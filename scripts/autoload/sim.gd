@@ -51,8 +51,10 @@ func _process(delta: float) -> void:
 	if is_running():
 		_update_skip(delta)
 		var walking := sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_waiting() and not sim.eco_active
-		if walking and not traveling:
-			event_emitted.emit("travel_started")
+		var group_walking := sim.group.state == MaraAgent.EN_ROUTE and not sim.group.is_waiting() and not sim.eco_active
+		if (walking or group_walking) and not traveling:
+			event_emitted.emit("group_travel_started" if group_walking and not walking else "travel_started")
+		walking = walking or group_walking
 		traveling = walking
 		var speed := 1.0
 		if skip_to_eco:

@@ -975,6 +975,8 @@ func _on_sim_event(event_name: String) -> void:
 			note(tr("m01.mara.safe"), 6.0)
 		"travel_started":
 			note(tr("note.travel"), 4.0)
+		"group_travel_started":
+			note(tr("note.group_travel"), 4.0)
 		"dead_air":
 			AudioDirector.set_loop("drone", -40.0)
 			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))

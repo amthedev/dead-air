@@ -8,7 +8,7 @@ extends Control
 
 signal closed
 
-const PAGES := ["controls", "receiver", "cameras", "board", "power", "robot", "archive", "intercom"]
+const PAGES := ["controls", "receiver", "cameras", "board", "power", "robot", "archive", "intercom", "timeline"]
 const INK := Color(0.13, 0.12, 0.1)
 
 var page: int = 0

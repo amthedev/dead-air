@@ -374,11 +374,11 @@ func pose_frame(id: String) -> void:
 		"R2":   # the group at the near door, two of them on the bar; the car lit, the pan on the wire
 			_set_tram("intacto", true, false)
 			_set_shutter(false)
-			_pose(0, NEAR_DOOR + Vector3(0.35, 0, 0.25), -90.0, "Step_Forward_and_Push", 0.6)
-			_pose(1, NEAR_DOOR + Vector3(0.4, 0, -0.45), -90.0, "Step_Forward_and_Push", 1.1)
+			_pose(0, NEAR_DOOR + Vector3(0.35, 0, 0.25), 90.0, "Step_Forward_and_Push", 0.6)
+			_pose(1, NEAR_DOOR + Vector3(0.4, 0, -0.45), 90.0, "Step_Forward_and_Push", 1.1)
 			for i in range(2, GROUP_SIZE):
 				var at := NEAR_DOOR + Vector3(1.1 + (i % 3) * 0.7, 0, 1.4 - (i / 3) * 1.1)
-				_pose(i, at, -120.0 + i * 9.0, "Idle" if i % 2 == 0 else "Long_Breathe_and_Look_Around", 0.3 * i)
+				_pose(i, at, 60.0 + i * 9.0, "Idle" if i % 2 == 0 else "Long_Breathe_and_Look_Around", 0.3 * i)
 		"R3":   # the arc: blue-white over the roof, people thrown back
 			_set_tram("intacto", true, true)
 			_set_shutter(false)
@@ -394,7 +394,7 @@ func pose_frame(id: String) -> void:
 			_set_tram("queimado", false, false)
 			_set_shutter(true)
 			_double.visible = true
-			_double.position = Vector3(-3.1, 0.16, -7.5)
+			_double.position = Vector3(-5.9, 0.16, -7.5)   # on the pavement, past the barricade
 			_double.rotation_degrees.y = 180.0   # facing the camera (the holder faces −Z)
 			if _double_anim:
 				_double_anim.play("Walking_Woman")
@@ -501,7 +501,7 @@ func _live_group(sim: Simulation) -> void:
 		if at_door:
 			var spot := NEAR_DOOR + Vector3(0.35 + (i / 2) * 0.75 * float(i > 1), 0, 0.3 - (i % 2) * 0.7 + float(i > 1) * 0.6)
 			p.position = spot
-			p.rotation_degrees.y = -90.0
+			p.rotation_degrees.y = 90.0   # facing the car
 			_play(i, "Step_Forward_and_Push" if i < 2 else "Idle")
 			continue
 		# Spread the file out behind the leader; the last ones are still back where they started.
@@ -511,8 +511,7 @@ func _live_group(sim: Simulation) -> void:
 		var ahead := _along(path, minf(t + 0.05, 1.0)) + Vector3((i % 2) * 0.6 - 0.3, 0, 0)
 		p.position = pos
 		if ahead.distance_to(pos) > 0.01:
-			p.look_at(Vector3(ahead.x, pos.y, ahead.z), Vector3.UP)
-			p.rotate_y(PI)   # the holder looks down −Z; the model inside already faces the other way
+			p.look_at(Vector3(ahead.x, pos.y, ahead.z), Vector3.UP)   # the holder's −Z is the model's front
 		_play(i, clip if t < 1.0 else "Idle")
 		p.visible = not (seg == "aurora_stairs" and t >= 0.9)
 

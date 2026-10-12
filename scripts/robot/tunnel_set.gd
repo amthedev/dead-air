@@ -175,6 +175,10 @@ func _build_sala_k() -> void:
 	Kit.place(self, "vintage_radio_transceiver", Vector3(-11.6, 0.95, K_DUCT_Z), 90.0)
 	Kit.place(self, "cassette_player", Vector3(-11.6, 1.4, K_DUCT_Z + 0.25), 90.0)
 	b.stencil(self, "tunnel.k_rack", Vector3(-11.98, 2.2, K_DUCT_Z), Vector3(1, 0, 0), 40)
+	# The counter nobody explains (HISTORIA §2): one step per night, seven in all.
+	var cycle := b.stencil(self, "tunnel.k_cycle", Vector3(-11.98, 1.98, K_DUCT_Z), Vector3(1, 0, 0), 28)
+	cycle.text = tr("tunnel.k_cycle") % int(Sim.sim.mission_data().get("day", 4))
+	cycle.modulate = Color(0.78, 0.25, 0.18, 0.9)
 	# Battery cells and the cables to the rack and up to the station.
 	# Battery cells: military crates (1.8 × 1.0 × 0.3 m) on the floor by the west wall.
 	Kit.place(self, "old_military_crate", Vector3(-11.32, 0, -14.0), 90.0)

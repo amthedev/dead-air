@@ -64,8 +64,8 @@ func on_radio_line(key: String, heard: bool) -> void:
 	var text := StoryText.line(key) if heard else tr("radio.lost")
 	var speaker := tr("speaker.hellem")
 	var via := tr("sub.radio")
-	if key.begins_with("m02.teo"):
-		speaker = "TEO"
+	if key.contains(".teo."):
+		speaker = tr("speaker.teo")
 		via = tr("sub.radio_teo")
 	elif Sim.sim and Sim.sim.world.is_flag("mara.in_station"):
 		via = tr("sub.intercom")

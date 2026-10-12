@@ -675,3 +675,18 @@ field.se07_live,"SE-07: 600 V ON LINE — closed itself at 02:44, no command sen
 field.se07_dead,SE-07: 0 V,SE-07: 0 V
 field.gate_open,Hospital ambulance gate: OPEN,Portão de ambulâncias do hospital: ABERTO
 field.gate_shut,Hospital ambulance gate: shut,Portão de ambulâncias do hospital: fechado
+tunnel.k_cycle,CYCLE %d/7,CICLO %d/7
+obj.m03.wait,Keep the radio near 151.10. Someone called from there last night.,"Fique perto de 151,10 no rádio. Alguém chamou de lá ontem."
+obj.m03.answer,Teo is calling on 151.10. Tune the radio and answer.,"O Teo está chamando em 151,10. Sintonize o rádio e responda."
+obj.m03.watch,"Watch CAM-04 (camera bank, left screen). It does not always show the same street.","Observe a CAM-04 (banco de câmeras, tela da esquerda). Ela nem sempre mostra a mesma rua."
+obj.m03.timeline,"On the timeline wall (radio room, by the door), put CAM-04's frames in order by what causes what. Frames that cannot be tonight go on the bottom string. Then CHECK.","Na parede da linha do tempo (sala de Rádio, junto à porta), ponha os quadros da CAM-04 na ordem do que causa o quê. Os que não podem ser desta noite vão na corda de baixo. Depois, CONFERIR."
+obj.m03.decide,"You know what happens at the tram. Before 03:30: take the wire out of their way (field controls) or talk Teo out of the tram (radio, 151.10).","Você sabe o que acontece no bonde. Antes das 03:30: tire o fio do caminho deles (comandos de campo) ou convença o Teo a não ir pelo bonde (rádio, 151,10)."
+obj.m03.follow,Teo's group is out. Follow them on CAM-04.,O grupo do Teo saiu. Acompanhe pela CAM-04.
+obj.m03.done,Nothing more for Teo tonight. The station is yours until 04:12.,Nada mais a fazer pelo Teo esta noite. A estação é sua até as 04:12.
+book.timeline.title,8. The timeline wall,8. A parede da linha do tempo
+book.timeline.body,"When a camera's stamps stop making sense, rebuild the night on the paper by the radio room door.
+Every frame you watch for two seconds is printed and pinned on the TONIGHT string, ordered by its stamp. Move it with ◀ ▶; send a frame that cannot belong to tonight to the bottom string with ⇅.
+Order by cause and effect: what makes something happen comes before it. CHECK costs two minutes and only says whether the montage holds, and how many pieces are out of place.","Quando os carimbos de uma câmera param de fazer sentido, reconstrua a noite no papel junto à porta da sala de Rádio.
+Todo quadro que você observa por dois segundos é impresso e preso na corda ESTA NOITE, na ordem do carimbo. Mova com ◀ ▶; mande para a corda de baixo, com ⇅, o quadro que não pode ser desta noite.
+Ordene pela causa e efeito: o que faz uma coisa acontecer vem antes dela. CONFERIR custa dois minutos e só diz se a montagem fecha, e quantas peças estão fora do lugar."
+note.group_travel,Teo's group is on the move — time runs faster.,O grupo do Teo está a caminho — o tempo corre mais rápido.
