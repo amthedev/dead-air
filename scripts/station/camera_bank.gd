@@ -159,6 +159,9 @@ func _refresh(delta: float) -> void:
 				and not sim.world.is_flag("k.cut")
 		screen.set_powered(powered)
 		var quality: float = 0.0 if sim.eco_active else float(def["quality"])
+		var hold: Variant = sim.world.flag("ensaio.hold")
+		if sim.eco_active and def["id"] == "cam01" and hold != null and int(hold) <= 0:
+			quality = float(def["quality"])   # chapter 5: during the Eco the D1 frame is the one thing on the air
 		if def["id"] == "cam02":
 			quality -= 0.15 * maxf(0.0, sin(Time.get_ticks_msec() / 2300.0))
 		# CAM-04: no address until Teo says where he is; a burst of tearing when it jumps versions.

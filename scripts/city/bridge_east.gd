@@ -9,6 +9,7 @@ var _span: Node3D
 var _flash: OmniLight3D
 var _bag: MeshInstance3D
 var _wet: StandardMaterial3D
+var _moving_since: float = -1.0   # chapter 5: when the frozen frame started moving again
 
 
 func _build() -> void:
@@ -109,7 +110,24 @@ func _build() -> void:
 	frozen = true
 
 
-func sync(_sim: Simulation) -> void:
+func sync(sim: Simulation) -> void:
+	# Chapter 5, "Before the Silence": the operator spoke into the frame and it moved on. The frame
+	# counter runs, the bag finishes falling, the rain that night was never shown starts, the lamps
+	# stay lit — the bridge does not fall.
+	if sim and sim.world.is_flag("d1.sent"):
+		if _moving_since < 0.0:
+			_moving_since = Time.get_ticks_msec() / 1000.0
+			frozen = false
+		var t := Time.get_ticks_msec() / 1000.0 - _moving_since
+		for l in _lamps:
+			set_lamp(l, true)
+		_flash.light_energy = 0.0
+		_span.rotation_degrees.x = 0.0
+		_bag.visible = t < 2.5
+		_bag.position = Vector3(1.4 + t * 0.6, 2.1 - t * t * 0.35, -3.0 + t * 0.3)
+		_bag.rotation_degrees += Vector3(3, 5, 2)
+		set_rain(t > 1.0)
+		return
 	# The relay only ever sends the D1 23:46 frame: lamps lit, dry, no rain, no Mara.
 	pose_recording("cam01_d1", 0.0)
 
