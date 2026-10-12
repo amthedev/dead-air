@@ -4,7 +4,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 4 — Capítulos 1 a 4 jogáveis em código (o 3 com arte do Meshy; o 4, "Fora de Alcance", com regras, galeria, laboratório e testes, arte do Meshy a fazer); história completa em `docs/HISTORIA.md`.**
+**Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
 - **Saldo do Meshy:** conta 1 = 32, conta 2 = 605, total 637 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
@@ -13,8 +13,9 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 1. **O Allan testar** o que mudou: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
 3. **O Allan jogar o capítulo 3** (menu → Capítulo 3, ou `--mission=m03`) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
-4. **Capturas dos capítulos 3 e 4** (pendentes: a janela de teste do Allan estava aberta) e correções do que aparecer nelas.
-5. **Capítulo 5 "Dead Air"**: design em `docs/CHAPTER_05.md` (o sétimo Eco, a negociação com o ENSAIO, os finais de `HISTORIA.md` §5) → simulação + testes → estação → capturas.
+4. **Capturas dos capítulos 3, 4 e 5** (pendentes: a janela de teste do Allan estava aberta) e correções do que aparecer nelas.
+5. **O Allan jogar a campanha inteira em ordem** (1 → 5), porque o capítulo 5 cita as escolhas reais das noites anteriores e o final oculto exige as cinco peças guardadas.
+6. **Fase 5 (lançamento):** builds Windows/Linux, GodotSteam, teste no PC do amigo (RTX 2050).
 
 ## Como rodar
 
@@ -77,6 +78,27 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Fase 4: Capítulo 5 "Dead Air", o final (só código, sem créditos)
+
+Design em `docs/CHAPTER_05.md`. Pedido do Allan: "faça o 5, ele tem que ser o melhor em tudo".
+- **Simulação:**
+  - herança de **todos** os capítulos (`carry_all` + `after_carry`): o ENSAIO recita a escolha real de cada noite (20 falas, uma por desfecho possível de cada capítulo, e uma genérica sem campanha);
+  - a negociação (`debate`): cinco afirmações ao longo da noite (E1–E5), respondidas pelo rádio com provas; prova certa derruba o domínio do ENSAIO (`ensaio.hold`, 5 → 0); prova que passou pela Linha K é **queimada** ("isso passou por mim"); prova limpa mas errada é desviada;
+  - provas da campanha (C1–C6) e da própria noite (F1 Teo ao vivo, F2 gaveta aberta, F3 fita nova, F5/F6 Hellem): sem campanha dá para zerar o domínio, mas o final oculto exige as cinco peças guardadas;
+  - atos da estação (`acts`): cortar o cabo K no poço, transmitir em todas as frequências (amplificador de 6 U), enviar ao quadro de D1 23:46 durante o Eco;
+  - o ENSAIO prevê o console em que o jogador senta (`operator.focus`), liga com a voz da Hellem em 147,30, derruba o disjuntor a cada corte e corta a transmissão no Eco se ainda tiver domínio;
+  - Hellem presente, ausente (liga da faixa do Teo) ou descendo pelo poço (fica na Linha K se o Eco a pegar); robô perdido no cap. 4 → doca vazia;
+  - desfechos decididos **depois** do Eco (`resolve_at_end`): Antes do Silêncio, Silêncio, No Ar, Operador.
+- **Estação:**
+  - a voz do ENSAIO no registro do rádio e na legenda com o nome do jogador, e as luzes falhando quando ele fala;
+  - o menu "RESPONDER AO ENSAIO", o domínio, "TRANSMITIR A VERDADE" e "ENVIAR AO QUADRO DE D1";
+  - a CAM-03 mostrando a própria Sala de Rádio, com o jogador de costas;
+  - "Turno 215" na mesa, a gaveta aberta, o cabo K que o jogador corta com as mãos;
+  - o disjuntor do laboratório baixando e o laboratório apagando;
+  - o quadro da CAM-01 voltando a andar no final oculto;
+  - a cartela final com epílogo.
+- **Testes:** 220 passando (20 de cenário e 9 de integração do capítulo 5).
 
 ### 12/10/2026 — Arte do capítulo 4 no Meshy (realista, com peças móveis; aprovado pelo Allan)
 
@@ -601,6 +623,8 @@ Nada. Esperando o Allan jogar o capítulo 2.
 | 12/10/2026 | Cap. 3: o Teo só sai depois das 03:20 e espera no máximo até 03:50 | Antes das 03:20 daria para passar pelo bonde antes de a linha voltar (02:44) e pular o capítulo; o limite de 03:50 é o que torna "Perdidos" possível. |
 | 12/10/2026 | Cap. 4: a galeria é construída a partir do mesmo grafo em que a simulação calcula o sinal | O túnel que o robô dirige é exatamente o que os testes medem; mudar a galeria é mudar um JSON. |
 | 12/10/2026 | Cap. 4: vídeo do laboratório exige sinal 0,38 | Medido: sem a antena o melhor arranjo dá 0,36; com ela e os repetidores nas curvas, 0,50. A antena (que custa a cicatriz) vira a escolha que decide. |
+| 12/10/2026 | Cap. 5: provas que passaram pela Linha K são "queimadas" pelo ENSAIO | O jogo ensinou a conferir a cadeia de cada sinal; no fim, essa regra decide a negociação. |
+| 12/10/2026 | Cap. 5: desfecho decidido depois dos 3 minutos do Eco | O final oculto acontece dentro do Eco (o quadro de D1 aberto) e a transmissão precisa aguentar o Eco inteiro. |
 | 12/10/2026 | Cap. 2: CAM-03 ligada em K (só na apresentação) | A prova mais forte de K8 é ver a CAM-03 viva com o B aberto. A simulação continua com o `cam03` no B para o quadro. |
 
 ## Problemas abertos

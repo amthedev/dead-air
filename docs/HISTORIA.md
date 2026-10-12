@@ -87,4 +87,4 @@ Você é o operador da última estação de rádio que ainda ouve uma cidade cal
 - [x] O jogador escolhe o nome; ele aparece na resposta ao primeiro contato, na assinatura das anotações de turno, na fita K e na transmissão do Eco.
 - [x] Etiqueta do rack K com "CICLO 4/7" (cap. 2).
 - [x] Gaveta de anotações do turno 214 no Arquivo (cap. 3).
-- [ ] Capítulos 3 a 5, cada um com o seu documento de design (`CHAPTER_03.md` feito; faltam 4 e 5).
+- [x] Capítulos 3 a 5, cada um com o seu documento de design (`CHAPTER_03.md`, `CHAPTER_04.md`, `CHAPTER_05.md`).
