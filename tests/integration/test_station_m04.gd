@@ -1,0 +1,94 @@
+extends GutTest
+## Chapter 4 in the real station scene (CHAPTER_04): the gallery built from the K graph under Sala
+## K, the robot reporting its position, repeaters on the floor, the map, door K-49 and Hellem.
+
+var station: Station
+
+
+func before_each() -> void:
+	Sim.new_game("m04")
+	station = load("res://scenes/station/station.tscn").instantiate()
+	add_child_autofree(station)
+	await wait_frames(3)
+
+
+func after_each() -> void:
+	get_tree().paused = false
+	Sim.fast_forward = false
+
+
+func _put_robot(x: float, z: float, y: float = -3.0) -> void:
+	var tunnel := station.tunnel
+	(station.consoles["robot"] as RobotConsole).lift_state = "down"
+	station.lift.position.y = -Station.TUNNEL_DEPTH
+	station.robot.global_position = tunnel.to_global(Vector3(x, y + 0.02, z))
+
+
+func test_the_gallery_is_built_under_sala_k() -> void:
+	var tunnel := station.tunnel
+	assert_not_null(tunnel.line_k, "Line K gallery")
+	assert_not_null(tunnel.get_node_or_null("KRack"), "Sala K is there too")
+	# A floor under the robot all along the way to the lab (cast down from above each node).
+	var space := tunnel.get_world_3d().direct_space_state
+	for id in ["N0", "N1", "N3", "N6", "N7", "N8", "LAB"]:
+		var p: Vector2 = Sim.sim.knet.nodes[id]
+		var from := tunnel.to_global(Vector3(p.x, -1.0, p.y))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -4, 0)))
+		assert_false(hit.is_empty(), "floor at %s" % id)
+		if not hit.is_empty():
+			assert_almost_eq(tunnel.to_local(hit["position"]).y, -3.0, 0.05, "gallery floor at %s" % id)
+
+
+func test_robot_reports_its_position_and_hears_the_chain() -> void:
+	var rc := station.consoles["robot"] as RobotConsole
+	var n1: Vector2 = Sim.sim.knet.nodes["N1"]
+	_put_robot(n1.x, n1.y)
+	rc._refresh(0.1)
+	assert_true(Sim.sim.robot_in_k)
+	assert_almost_eq(rc._strength, Sim.sim.k_signal(), 0.001)
+	assert_gt(rc._strength, 0.5)
+
+
+func test_repeaters_appear_on_the_floor() -> void:
+	var rc := station.consoles["robot"] as RobotConsole
+	var n1: Vector2 = Sim.sim.knet.nodes["N1"]
+	_put_robot(n1.x, n1.y)
+	rc._refresh(0.1)
+	var drop := InputEventAction.new()
+	drop.action = "robot_repeater"
+	drop.pressed = true
+	rc.focus_input(drop)
+	assert_eq(Sim.sim.repeaters.size(), 1)
+	station.tunnel.line_k.sync(Sim.sim)
+	assert_eq(station.tunnel.line_k.find_children("Repeater", "Node3D", false, false).size(), 1)
+
+
+func test_lost_link_backs_the_robot_up() -> void:
+	var rc := station.consoles["robot"] as RobotConsole
+	var n5: Vector2 = Sim.sim.knet.nodes["N5"]
+	station.robot._trail = PackedVector3Array([station.tunnel.to_global(Vector3(n5.x, -2.98, n5.y + 20.0))])
+	_put_robot(n5.x, n5.y)
+	for i in 20:
+		rc._refresh(0.1)
+	assert_true(rc._backtracking, "no signal at the collapse: it backs up its trail")
+
+
+func test_lab_targets_are_reachable_by_the_robot() -> void:
+	var targets: Dictionary = Sim.sim.mission_data()["k_network"]["targets"]
+	var tunnel := station.tunnel
+	for id in targets:
+		var t: Array = targets[id]
+		var spot := Vector3(float(t[0]), -3.0, float(t[2]) + 1.2)
+		var found := tunnel.target_near(tunnel.to_global(spot), tunnel.global_basis * Vector3(0, 0, -1))
+		assert_eq(found, id, "the robot facing %s from 1.2 m" % id)
+
+
+func test_hellem_opens_door_k49() -> void:
+	Sim.intent({"type": "mara.task", "task": "cut_k49"})
+	Sim.sim.advance(181.0)
+	assert_true(Sim.sim.world.is_flag("k49.open"))
+	station._update_k_door(Sim.sim)
+	assert_true(station._k49_open)
+	var mara := station.get_node("Hellem") as MaraActor
+	mara._process(0.1)
+	assert_not_null(mara._scar, "the cut on her left cheek")

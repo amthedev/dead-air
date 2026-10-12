@@ -22,6 +22,7 @@ const DEFAULTS := {
 	"wait_time": [KEY_T, {"joy_button": JOY_BUTTON_X}],
 	"robot_light": [KEY_L, {"joy_button": JOY_BUTTON_RIGHT_SHOULDER}],
 	"robot_return": [KEY_R, {"joy_button": JOY_BUTTON_LEFT_SHOULDER}],
+	"robot_repeater": [KEY_G, {"joy_button": JOY_BUTTON_DPAD_DOWN}],
 	"pause": [KEY_ESCAPE, {"joy_button": JOY_BUTTON_START}],
 	"quick_save": [KEY_F5],
 	"quick_load": [KEY_F9],

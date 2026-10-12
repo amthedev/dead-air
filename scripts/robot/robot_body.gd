@@ -105,7 +105,9 @@ func _physics_process(delta: float) -> void:
 		_follow_trail(delta)
 		return
 	var local := tunnel.to_local(global_position) if tunnel else global_position
-	var in_water := local.x > TunnelSet.WATER_X and local.z < -38.0
+	var in_water := local.x > TunnelSet.WATER_X and local.z < -38.0 and local.y > -1.0
+	if tunnel is TunnelSet and (tunnel as TunnelSet).line_k:
+		in_water = in_water or (tunnel as TunnelSet).line_k.in_water(local)
 	var speed := SPEED * (0.15 if in_water else 1.0)
 	rotate_y(-_turn * TURN * delta)
 	var fwd := -global_transform.basis.z

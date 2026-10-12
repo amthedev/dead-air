@@ -45,6 +45,9 @@ var _robot_t: float = 0.0
 var _k_revealed: bool = false
 var _vent: AudioStreamPlayer3D
 var _drip_timer: float = 2.0
+var _k_sparks: GPUParticles3D
+var _k_flash: OmniLight3D
+var _k49_open: bool = false
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 ## Tests that inspect individual objects (WorldQa) turn the static-geometry merge off.
@@ -588,16 +591,26 @@ func _build_chapter2() -> void:
 	add_child(door)
 	var steel := b.surface("rust")
 	var frame := b.surface("pipe")
-	b.box(door, Vector3(0.05, 2.0, 0.92), Vector3(0.0, 1.0, 0), steel).set_meta("dynamic", true)
+	# The leaf hangs on its north edge (chapter 4: Hellem cuts the welds and it swings open).
+	var leaf := Node3D.new()
+	leaf.name = "Leaf"
+	leaf.position = Vector3(0, 0, -0.46)
+	door.add_child(leaf)
+	b.box(leaf, Vector3(0.05, 2.0, 0.92), Vector3(0.0, 1.0, 0.46), steel).set_meta("dynamic", true)
 	for spec in [[Vector3(0.08, 0.08, 1.08), Vector3(0.03, 2.04, 0)], [Vector3(0.08, 2.08, 0.08), Vector3(0.03, 1.0, -0.5)],
 			[Vector3(0.08, 2.08, 0.08), Vector3(0.03, 1.0, 0.5)]]:
 		b.box(door, spec[0], spec[1], frame).set_meta("dynamic", true)
+	var welds := Node3D.new()
+	welds.name = "Welds"
+	door.add_child(welds)
 	var weld := b.paint(Color(0.16, 0.1, 0.07), 0.45, 0.8)
 	for spec in [[Vector3(0.03, 0.03, 0.92), Vector3(0.035, 1.995, 0)], [Vector3(0.03, 1.96, 0.03), Vector3(0.035, 1.0, -0.455)],
 			[Vector3(0.03, 1.96, 0.03), Vector3(0.035, 1.0, 0.455)]]:
-		b.box(door, spec[0], spec[1], weld).set_meta("dynamic", true)
-	var stencil := b.stencil(door, "station.k_door", Vector3(0.04, 1.55, 0), Vector3(1, 0, 0), 44)
+		b.box(welds, spec[0], spec[1], weld).set_meta("dynamic", true)
+	var stencil := b.stencil(leaf, "station.k_door", Vector3(0.04, 1.55, 0.46), Vector3(1, 0, 0), 44)
 	stencil.modulate = Color(0.55, 0.16, 0.12, 0.8)
+	if Sim.sim.mission_data().has("k_network"):
+		_build_k_shaft(door)
 	if not Sim.sim.signals.is_defined("K5"):
 		# Later chapters: the door was found on night four; its shelf already stands pulled out.
 		_k_revealed = true
@@ -610,6 +623,67 @@ func _build_chapter2() -> void:
 	add_child(gap)
 	gap.used.connect(func(_p: Node) -> void:
 		Sim.intent({"type": "signal.observe", "id": "K5"}))
+
+
+## Chapter 4: behind door K-49, the shaft the K cable goes down in, with a ladder; while Hellem cuts
+## the welds, sparks and a white-blue flicker at the door.
+func _build_k_shaft(door: Node3D) -> void:
+	var b := StationBuilder
+	var dark := b.paint(Color(0.06, 0.06, 0.06), 0.95)
+	var shaft := Node3D.new()
+	shaft.name = "KShaft"
+	door.add_child(shaft)
+	for spec in [[Vector3(0.1, 2.6, 1.2), Vector3(-1.3, 1.3, 0)], [Vector3(1.2, 2.6, 0.1), Vector3(-0.7, 1.3, -0.6)],
+			[Vector3(1.2, 2.6, 0.1), Vector3(-0.7, 1.3, 0.6)], [Vector3(1.2, 0.1, 1.2), Vector3(-0.7, 2.65, 0)]]:
+		b.box(shaft, spec[0], spec[1], dark).set_meta("qa", "wall")
+	var hole := b.box(shaft, Vector3(1.1, 0.02, 1.1), Vector3(-0.7, 0.01, 0), b.paint(Color(0.0, 0.0, 0.0), 1.0))
+	hole.set_meta("qa", "wall")
+	b.pipe(shaft, Vector3(-1.2, 2.6, -0.3), Vector3(-1.2, -1.0, -0.3), 0.04)   # the K cable going down
+	for y in [0.3, 0.6, 0.9, 1.2, 1.5, 1.8]:
+		b.box(shaft, Vector3(0.04, 0.03, 0.4), Vector3(-1.2, y, 0.25), b.surface("pipe")).set_meta("qa", "wall")
+	_k_sparks = GPUParticles3D.new()
+	_k_sparks.amount = 60
+	_k_sparks.lifetime = 0.6
+	_k_sparks.emitting = false
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(1, 0.4, 0)
+	pm.spread = 50.0
+	pm.initial_velocity_min = 1.5
+	pm.initial_velocity_max = 3.5
+	pm.gravity = Vector3(0, -9.8, 0)
+	_k_sparks.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.015, 0.05)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.albedo_color = Color(1.0, 0.75, 0.35)
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	quad.material = sm
+	_k_sparks.draw_pass_1 = quad
+	_k_sparks.position = Vector3(0.06, 1.2, 0.45)
+	door.add_child(_k_sparks)
+	_k_flash = OmniLight3D.new()
+	_k_flash.light_color = Color(0.75, 0.85, 1.0)
+	_k_flash.omni_range = 4.0
+	_k_flash.light_energy = 0.0
+	_k_flash.position = Vector3(0.3, 1.2, 0.45)
+	door.add_child(_k_flash)
+
+
+func _update_k_door(sim: Simulation) -> void:
+	var door := get_node_or_null("KDoor") as Node3D
+	if door == null or _k_sparks == null:
+		return
+	var cutting := str(sim.task.get("id", "")) == "cut_k49" and _mara and _mara._at == "archive" and _mara._path.is_empty()
+	_k_sparks.emitting = cutting
+	_k_flash.light_energy = randf_range(0.6, 2.4) if cutting else 0.0
+	if sim.world.is_flag("k49.open") and not _k49_open:
+		_k49_open = true
+		(door.get_node("Welds") as Node3D).visible = false
+		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4)
+		AudioDirector.play_at("chair", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.5)
+		note(tr("station.k49_open"), 4.0)
 
 
 ## The last archive shelf slides out from the wall once the door behind it is known (K5).
@@ -911,6 +985,7 @@ func _process(delta: float) -> void:
 	_animate_machines(sim, delta)
 	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
 		_reveal_k_door()
+	_update_k_door(sim)
 	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
 	var vent_on := sim.power.is_powered("ventilation")
 	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
@@ -977,6 +1052,8 @@ func _on_sim_event(event_name: String) -> void:
 			note(tr("note.travel"), 4.0)
 		"group_travel_started":
 			note(tr("note.group_travel"), 4.0)
+		"hellem_leaves":
+			note(tr("note.hellem_leaves"), 6.0)
 		"dead_air":
 			AudioDirector.set_loop("drone", -40.0)
 			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))

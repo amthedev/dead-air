@@ -1,0 +1,472 @@
+class_name LineKSet
+extends Node3D
+## Chapter 4 (CHAPTER_04): the Line K gallery under the city, built from the same graph the
+## Simulation reasons about (mission.json "k_network"), so the tunnels the robot drives are the ones
+## the link is computed along. Lives inside the TunnelSet, in its x/z metres, `level` below its floor:
+## a ramp from Sala K's south wall, straight concrete tunnels meeting at junction cells, the K cable
+## along the wall, a flooded stretch, the K cells, the collapse that ends the plan's route, the
+## Aurora metro grate, and lab 49/K. The repeaters the robot drops are placed here too.
+
+const OPERATOR := preload("res://assets/models/characters/operator.glb")
+const RADIO := preload("res://assets/models/articulated/radio_console.scn")
+const H := 2.6        # floor to ceiling
+const WALL := 0.2
+const LAB_SIZE := Vector2(10.0, 8.0)   # x, z (the room opens north onto the gallery)
+
+var data: Dictionary = {}
+var level: float = -3.0
+var width: float = 2.4
+var _nodes: Dictionary = {}     # id -> Vector2
+var _edges: Array = []          # [{a, b, w}]
+var _ramp: Array = []
+var _water: Dictionary = {}     # {a: Vector2, b: Vector2} the flooded stretch
+var _repeaters: Array[Node3D] = []
+var _repeater_sig: String = ""
+var _slides: Label3D
+var _screen: MeshInstance3D
+var _projector_light: SpotLight3D
+var _tape: Node3D
+var _cells_lamp: MeshInstance3D
+
+
+func setup(k: Dictionary) -> void:
+	data = k
+	level = float(k.get("level", -3.0))
+	width = float(k.get("width", 2.4))
+	for id in k.get("nodes", {}):
+		var p: Array = k["nodes"][id]
+		_nodes[str(id)] = Vector2(float(p[0]), float(p[1]))
+	_ramp = k.get("ramp", [])
+	for e in k.get("edges", []):
+		var is_ramp: bool = _ramp.size() == 2 and ((e[0] == _ramp[0] and e[1] == _ramp[1]) or (e[0] == _ramp[1] and e[1] == _ramp[0]))
+		_edges.append({"a": str(e[0]), "b": str(e[1]), "w": 1.4 if is_ramp else width, "ramp": is_ramp})
+	var water: Dictionary = k.get("water", {})
+	if not water.is_empty():
+		var a: Vector2 = _nodes[str(water["edge"][0])]
+		var b: Vector2 = _nodes[str(water["edge"][1])]
+		_water = {"a": a.lerp(b, float(water["from"])), "b": a.lerp(b, float(water["to"]))}
+
+
+func _ready() -> void:
+	for e in _edges:
+		_corridor(e)
+	for id in _nodes:
+		if id == _start_node():
+			continue
+		if id == "LAB":
+			_lab(_nodes[id])
+		else:
+			_cell(id)
+	_cable()
+	_dress()
+
+
+func _start_node() -> String:
+	return str(_ramp[0]) if not _ramp.is_empty() else ""
+
+
+## The floor height at a node: the ramp starts on Sala K's floor, everything else is down below.
+func _y(id: String) -> float:
+	return 0.0 if id == _start_node() else level
+
+
+func _v3(p: Vector2, y: float) -> Vector3:
+	return Vector3(p.x, y, p.y)
+
+
+# ---------------------------------------------------------------- tunnels
+
+## One straight tunnel between two junction cells (or the ramp from Sala K): floor, ceiling, walls.
+func _corridor(e: Dictionary) -> void:
+	var b := StationBuilder
+	var pa: Vector2 = _nodes[e["a"]]
+	var pb: Vector2 = _nodes[e["b"]]
+	var dir := (pb - pa).normalized()
+	var w: float = e["w"]
+	var ca := 0.0 if e["a"] in [_start_node(), "LAB"] else width * 0.5
+	var cb := 0.0 if e["b"] in [_start_node(), "LAB"] else width * 0.5
+	var s := pa + dir * ca
+	var t := pb - dir * cb
+	var ya := _y(e["a"])
+	var yb := _y(e["b"])
+	var floor_mat := b.surface("floor_oily")
+	var wall_mat := b.surface("concrete_old")
+	var side := Vector2(-dir.y, dir.x)
+	# Floor and ceiling as slabs running from s to t (sloped on the ramp).
+	_slab(_v3(s, ya), _v3(t, yb), w + 2.0 * WALL, 0.2, floor_mat, -0.1)
+	_slab(_v3(s, ya + H), _v3(t, yb + H), w + 2.0 * WALL, 0.2, wall_mat, 0.1)
+	for sgn in [-1.0, 1.0]:
+		var off: Vector2 = side * (w * 0.5 + WALL * 0.5) * sgn
+		var top := maxf(ya, yb) + H + 0.1
+		var bottom := minf(ya, yb) - 0.1
+		var mid := (s + t) * 0.5 + off
+		var length := s.distance_to(t)
+		var size := Vector3(WALL, top - bottom, length) if absf(dir.y) > 0.5 else Vector3(length, top - bottom, WALL)
+		b.box(self, size, Vector3(mid.x, (top + bottom) * 0.5, mid.y), wall_mat, true)
+	if not _water.is_empty() and _on_segment(_water["a"], pa, pb) and _on_segment(_water["b"], pa, pb):
+		var wa: Vector2 = _water["a"]
+		var wb: Vector2 = _water["b"]
+		var water := b.paint(Color(0.03, 0.05, 0.05), 0.04, 0.35)
+		var mid := (wa + wb) * 0.5
+		var size := Vector3(w, 0.05, wa.distance_to(wb)) if absf(dir.y) > 0.5 else Vector3(wa.distance_to(wb), 0.05, w)
+		var pool := b.box(self, size, Vector3(mid.x, level + 0.13, mid.y), water)
+		pool.set_meta("qa_float_ok", true)
+		b.stencil(self, "tunnel.flooded", _v3(wa - dir * 1.0 + side * (w * 0.5 - 0.02), level + 1.6), Vector3(side.x, 0, side.y) * -1.0, 32)
+
+
+func _slab(a: Vector3, b3: Vector3, w: float, thick: float, m: Material, lift: float) -> void:
+	var length := a.distance_to(b3)
+	var mi := StationBuilder.box(self, Vector3(w, thick, length), (a + b3) * 0.5, m, true)
+	if length > 0.01:
+		mi.look_at_from_position((a + b3) * 0.5, b3, Vector3.UP)
+	mi.position += mi.transform.basis.y.normalized() * lift
+
+
+static func _on_segment(p: Vector2, a: Vector2, b: Vector2) -> bool:
+	var ab := b - a
+	var t := (p - a).dot(ab) / maxf(ab.length_squared(), 0.0001)
+	return t >= -0.01 and t <= 1.01 and p.distance_to(a + ab * clampf(t, 0.0, 1.0)) < 0.05
+
+
+## A junction cell: floor and ceiling, and a wall on every side no tunnel leaves by (with fillers
+## beside a narrower tunnel's mouth).
+func _cell(id: String) -> void:
+	var b := StationBuilder
+	var p: Vector2 = _nodes[id]
+	var y := _y(id)
+	var half := width * 0.5
+	b.box(self, Vector3(width + 2 * WALL, 0.2, width + 2 * WALL), Vector3(p.x, y - 0.1, p.y), b.surface("floor_oily"), true)
+	b.box(self, Vector3(width + 2 * WALL, 0.2, width + 2 * WALL), Vector3(p.x, y + H + 0.1, p.y), b.surface("concrete_old"), true)
+	for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var mouth := 0.0
+		for e in _edges:
+			var other := ""
+			if e["a"] == id:
+				other = e["b"]
+			elif e["b"] == id:
+				other = e["a"]
+			if other != "" and ((_nodes[other] as Vector2) - p).normalized().dot(d) > 0.99:
+				mouth = e["w"]
+		var side := Vector2(-d.y, d.x)
+		var at := p + d * (half + WALL * 0.5)
+		if mouth <= 0.0:
+			if id == "N4" and d.x > 0.5:
+				_grate(at, d)
+				continue
+			_wall_piece(at, d, width + 2 * WALL, y)
+		elif mouth < width - 0.01:
+			var filler := (width - mouth) * 0.5
+			for sgn in [-1.0, 1.0]:
+				_wall_piece(at + side * sgn * (mouth * 0.5 + filler * 0.5), d, filler, y)
+
+
+func _wall_piece(at: Vector2, normal: Vector2, length: float, y: float) -> void:
+	var size := Vector3(WALL, H + 0.2, length) if absf(normal.x) > 0.5 else Vector3(length, H + 0.2, WALL)
+	StationBuilder.box(self, size, Vector3(at.x, y + H * 0.5, at.y), StationBuilder.surface("concrete_old"), true)
+
+
+## The K cable on the right-hand wall of every tunnel, with a brass tag every 15 m.
+func _cable() -> void:
+	var b := StationBuilder
+	var cable := b.paint(Color(0.06, 0.06, 0.06), 0.6, 0.2)
+	var brass := b.paint(Color(0.72, 0.62, 0.2), 0.5, 0.6)
+	for e in _edges:
+		var pa: Vector2 = _nodes[e["a"]]
+		var pb: Vector2 = _nodes[e["b"]]
+		var dir := (pb - pa).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var off := side * (float(e["w"]) * 0.5 - 0.09)
+		var a := _v3(pa + off, _y(e["a"]) + 2.15)
+		var c := _v3(pb + off, _y(e["b"]) + 2.15)
+		_rod(a, c, 0.045, cable)
+		var length := pa.distance_to(pb)
+		var at := 7.5
+		while at < length - 2.0:
+			var p := pa.lerp(pb, at / length) + off - side * 0.06
+			var y := lerpf(_y(e["a"]), _y(e["b"]), at / length) + 2.03
+			var tag := b.box(self, Vector3(0.16, 0.07, 0.005) if absf(dir.x) > 0.5 else Vector3(0.005, 0.07, 0.16), Vector3(p.x, y, p.y), brass)
+			tag.set_meta("qa_float_ok", true)
+			at += 15.0
+
+
+func _rod(a: Vector3, c: Vector3, radius: float, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = a.distance_to(c)
+	mesh.radial_segments = 8
+	mi.mesh = mesh
+	mi.material_override = m
+	add_child(mi)
+	mi.position = (a + c) * 0.5
+	var dir := (c - a).normalized()
+	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
+	mi.basis = Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, deg_to_rad(90.0))
+	mi.set_meta("qa_float_ok", true)
+
+
+# ---------------------------------------------------------------- places
+
+func _dress() -> void:
+	var b := StationBuilder
+	# Red emergency lamps still burn at the first two junctions; the rest of the gallery is dark.
+	for id in ["N0", "N1", "N3"]:
+		if _nodes.has(id):
+			var p: Vector2 = _nodes[id]
+			var lamp := b.box(self, Vector3(0.14, 0.08, 0.14), Vector3(p.x, level + H - 0.04, p.y), b.emissive(Color(1.0, 0.18, 0.1), 2.5))
+			lamp.set_meta("qa_attach", self)
+			var light := OmniLight3D.new()
+			light.light_color = Color(1.0, 0.25, 0.15)
+			light.light_energy = 0.55
+			light.omni_range = 7.0
+			light.position = Vector3(p.x, level + H - 0.3, p.y)
+			add_child(light)
+	# The K cells: battery crates against the end wall of the west branch, a charging socket.
+	var cells: Dictionary = data.get("cells", {})
+	if _nodes.has(str(cells.get("node", ""))):
+		var p: Vector2 = _nodes[str(cells["node"])]
+		for k in 3:
+			Kit.place(self, "old_military_crate", Vector3(p.x - 0.75, level, p.y - 0.75 + k * 0.75), 90.0)
+		var socket := b.box(self, Vector3(0.12, 0.4, 0.3), Vector3(p.x + 1.1, level + 0.8, p.y), b.paint(Color(0.25, 0.25, 0.22), 0.5, 0.6))
+		socket.set_meta("qa_float_ok", true)
+		_cells_lamp = b.box(self, Vector3(0.05, 0.06, 0.06), Vector3(p.x + 1.04, level + 1.08, p.y), b.emissive(UiTheme.AMBER, 2.0))
+		_cells_lamp.set_meta("qa_float_ok", true)
+		b.stencil(self, "K", Vector3(p.x + 1.18, level + 1.35, p.y), Vector3(-1, 0, 0), 60)
+	# The collapse at the end of the plan's route: the ceiling came down in slabs.
+	if _nodes.has("N5"):
+		var p: Vector2 = _nodes["N5"]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		for k in 9:
+			var size := Vector3(rng.randf_range(0.6, 1.6), rng.randf_range(0.3, 0.8), rng.randf_range(0.5, 1.4))
+			var at := Vector3(p.x + rng.randf_range(-0.9, 0.9), level + size.y * 0.4 + (k / 3) * 0.35, p.y - 0.6 + rng.randf_range(-0.5, 0.3))
+			var slab := b.box(self, size, at, b.surface("concrete_old"), k < 3)
+			slab.rotation_degrees = Vector3(rng.randf_range(-25, 25), rng.randf_range(0, 180), rng.randf_range(-20, 20))
+			slab.set_meta("qa_embed_ok", true)
+	_build_platform()
+
+
+## The Aurora metro grate: steel bars across the end of the east branch, and through them the
+## platform (with Teo's group on it, if they made it there in chapter 3).
+func _grate(at: Vector2, normal: Vector2) -> void:
+	var b := StationBuilder
+	var steel := b.paint(Color(0.18, 0.18, 0.17), 0.45, 0.8)
+	var k := -width * 0.5 + 0.1
+	while k < width * 0.5:
+		b.cylinder(self, 0.025, H, Vector3(at.x, level + H * 0.5, at.y + k), Vector3.ZERO, steel)
+		k += 0.16
+	for y in [0.15, H * 0.5, H - 0.1]:
+		b.box(self, Vector3(0.06, 0.06, width), Vector3(at.x, level + y, at.y), steel)
+	var blocker := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.2, H, width)
+	shape.shape = box
+	blocker.add_child(shape)
+	blocker.position = Vector3(at.x, level + H * 0.5, at.y)
+	add_child(blocker)
+
+
+func _build_platform() -> void:
+	if not _nodes.has("N4"):
+		return
+	var b := StationBuilder
+	var p: Vector2 = _nodes["N4"] + Vector2(width * 0.5 + 0.4, 0)
+	b.box(self, Vector3(12.0, 0.2, 6.0), Vector3(p.x + 6.0, level - 0.1, p.y), b.surface("sidewalk"))
+	b.box(self, Vector3(12.0, 0.2, 6.0), Vector3(p.x + 6.0, level + 3.6, p.y), b.surface("concrete_old"))
+	b.box(self, Vector3(12.0, 3.7, 0.2), Vector3(p.x + 6.0, level + 1.75, p.y - 3.0), b.surface("wall_block"))
+	b.box(self, Vector3(12.0, 3.7, 0.2), Vector3(p.x + 6.0, level + 1.75, p.y + 3.0), b.surface("wall_block"))
+	var light := OmniLight3D.new()   # the platform's own emergency strip, warm and dim
+	light.light_color = Color(1.0, 0.78, 0.5)
+	light.light_energy = 0.9
+	light.omni_range = 9.0
+	light.position = Vector3(p.x + 4.0, level + 3.0, p.y)
+	add_child(light)
+	var in_metro := Sim.sim != null and str(Sim.sim.world.flag("carry.m03")) in ["aurora", "viaduto"]
+	if not in_metro:
+		return
+	for spec in [[Vector3(p.x + 2.2, level, p.y - 0.6), -80.0], [Vector3(p.x + 3.1, level, p.y + 0.9), -110.0], [Vector3(p.x + 4.4, level, p.y - 1.5), -95.0]]:
+		var holder := Node3D.new()
+		holder.position = spec[0]
+		holder.rotation_degrees.y = spec[1]
+		add_child(holder)
+		var model := OPERATOR.instantiate() as Node3D
+		model.rotation_degrees.y = 180.0
+		holder.add_child(model)
+		var players := model.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty():
+			var anim := players[0] as AnimationPlayer
+			anim.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
+			anim.play("Idle")
+			anim.seek(randf() * 2.0, true)
+
+
+## Lab 49/K: a concrete room under the city, lit and recently used. A second RK-7 console (the
+## station's own model) with its screen on, a chair turned to it, the master tape on the desk, tape
+## racks, and a projector aimed at a screen on the far wall.
+func _lab(door: Vector2) -> void:
+	var b := StationBuilder
+	var c := Vector2(door.x, door.y - LAB_SIZE.y * 0.5)
+	var hx := LAB_SIZE.x * 0.5
+	var hz := LAB_SIZE.y * 0.5
+	var wall := b.surface("wall_plaster")
+	b.box(self, Vector3(LAB_SIZE.x + 0.4, 0.2, LAB_SIZE.y + 0.4), Vector3(c.x, level - 0.1, c.y), b.surface("floor_painted"), true)
+	b.box(self, Vector3(LAB_SIZE.x + 0.4, 0.2, LAB_SIZE.y + 0.4), Vector3(c.x, level + 3.1, c.y), b.surface("ceiling"), true)
+	b.box(self, Vector3(WALL, 3.2, LAB_SIZE.y), Vector3(c.x - hx - 0.1, level + 1.5, c.y), wall, true)
+	b.box(self, Vector3(WALL, 3.2, LAB_SIZE.y), Vector3(c.x + hx + 0.1, level + 1.5, c.y), wall, true)
+	b.box(self, Vector3(LAB_SIZE.x + 0.4, 3.2, WALL), Vector3(c.x, level + 1.5, c.y - hz - 0.1), wall, true)
+	var gap := width * 0.5
+	for sgn in [-1.0, 1.0]:   # north wall, with the gallery's mouth in the middle
+		var piece := hx - gap
+		b.box(self, Vector3(piece, 3.2, WALL), Vector3(c.x + sgn * (gap + piece * 0.5), level + 1.5, door.y + 0.1), wall, true)
+	b.box(self, Vector3(width, 3.2 - H, WALL), Vector3(c.x, level + H + (3.2 - H) * 0.5, door.y + 0.1), wall, true)
+	b.stencil(self, "LAB 49/K", Vector3(c.x, level + 2.75, door.y - 0.02), Vector3(0, 0, -1), 56)
+	# Fluorescent tubes, on.
+	for x in [-2.4, 2.4]:
+		var tube := b.box(self, Vector3(1.2, 0.05, 0.12), Vector3(c.x + x, level + 2.96, c.y), b.emissive(Color(0.86, 0.94, 1.0), 4.0))
+		tube.set_meta("qa_attach", self)
+		var light := OmniLight3D.new()
+		light.light_color = Color(0.86, 0.94, 1.0)
+		light.light_energy = 1.3
+		light.omni_range = 7.0
+		light.shadow_enabled = true
+		light.position = Vector3(c.x + x, level + 2.7, c.y)
+		add_child(light)
+	# The second RK-7 console, against the west part of the south wall, facing the door.
+	var targets: Dictionary = data.get("targets", {})
+	var console_at: Vector3 = _target(targets, "lab_console", Vector3(c.x - 3.6, level + 1.0, c.y - 3.2))
+	var console := RADIO.instantiate() as Node3D
+	console.position = Vector3(console_at.x, level, c.y - hz + 0.45)
+	add_child(console)
+	var screen_text := Label3D.new()
+	screen_text.text = StoryText.fill(tr("lab.console_screen"))
+	screen_text.font = UiTheme.mono()
+	screen_text.font_size = 28
+	screen_text.pixel_size = 0.0011
+	screen_text.modulate = UiTheme.PHOSPHOR
+	screen_text.outline_size = 0
+	screen_text.position = Vector3(console_at.x, level + 1.12, c.y - hz + 0.83)
+	add_child(screen_text)
+	Kit.place(self, "SchoolChair_01", Vector3(console_at.x + 0.15, level, c.y - hz + 1.6), 160.0)
+	var tape_at: Vector3 = _target(targets, "lab_tape", console_at + Vector3(1.2, 0, 0.5))
+	_tape = Kit.place(self, "cassette_player", Vector3(tape_at.x, level + 0.0, tape_at.z), 15.0)
+	Kit.place(self, "metal_office_desk", Vector3(tape_at.x + 0.2, level, tape_at.z - 0.35), 0.0)
+	_tape.position.y = level + 0.79
+	# Tape racks along the west wall.
+	for z in [c.y - 1.8, c.y + 0.6]:
+		Kit.place(self, "worn_metal_rack", Vector3(c.x - hx + 0.35, level, z), 90.0)
+	# Projector on a cart and the screen on the south wall's east half.
+	var proj_at: Vector3 = _target(targets, "lab_projector", Vector3(c.x + 3.6, level + 1.1, c.y - 3.2))
+	Kit.place(self, "tool_cart", Vector3(proj_at.x, level, c.y + 0.6), 180.0)
+	b.box(self, Vector3(0.36, 0.22, 0.4), Vector3(proj_at.x, level + 1.05, c.y + 0.6), b.paint(Color(0.12, 0.12, 0.13), 0.5, 0.4))
+	_screen = b.box(self, Vector3(2.2, 1.3, 0.03), Vector3(proj_at.x, level + 1.75, c.y - hz + 0.04), b.emissive(Color(0.9, 0.9, 0.86), 0.0))
+	_screen.set_meta("qa_attach", self)
+	_slides = Label3D.new()
+	_slides.font = UiTheme.stencil()
+	_slides.font_size = 54
+	_slides.pixel_size = 0.0028
+	_slides.modulate = Color(0.08, 0.08, 0.1)
+	_slides.outline_size = 0
+	_slides.width = 700.0
+	_slides.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_slides.position = Vector3(proj_at.x, level + 1.75, c.y - hz + 0.07)
+	_slides.visible = false
+	add_child(_slides)
+	_projector_light = SpotLight3D.new()
+	_projector_light.light_color = Color(0.95, 0.95, 1.0)
+	_projector_light.light_energy = 0.0
+	_projector_light.spot_range = 6.0
+	_projector_light.spot_angle = 22.0
+	add_child(_projector_light)
+	_projector_light.position = Vector3(proj_at.x, level + 1.15, c.y + 0.4)
+	_projector_light.look_at(Vector3(proj_at.x, level + 1.75, c.y - hz), Vector3.UP)
+
+
+func _target(targets: Dictionary, id: String, fallback: Vector3) -> Vector3:
+	if not targets.has(id):
+		return fallback
+	var t: Array = targets[id]
+	return Vector3(float(t[0]), float(t[1]), float(t[2]))
+
+
+# ---------------------------------------------------------------- live state
+
+## Called by the TunnelSet every frame: repeaters on the floor, the cells' lamp, the projector.
+func sync(sim: Simulation) -> void:
+	_sync_repeaters(sim)
+	if _cells_lamp:
+		var on := sim.world.is_flag("robot.on_cells")
+		(_cells_lamp.material_override as StandardMaterial3D).emission_energy_multiplier = (3.0 if fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0 else 0.5) if on else 1.2
+	if _tape:
+		_tape.visible = not sim.world.is_flag("robot.has_tape")
+	if _slides:
+		var playing := sim.world.is_flag("lab.playing")
+		_slides.visible = playing
+		_projector_light.light_energy = 2.5 if playing else 0.0
+		(_screen.material_override as StandardMaterial3D).emission_energy_multiplier = 1.4 if playing else 0.0
+		if playing:
+			var left := float(sim.world.flag("lab.play_left")) if sim.world.flag("lab.play_left") != null else 0.0
+			var slide := clampi(int((120.0 - left) / 30.0), 0, 3)
+			_slides.text = StoryText.fill(tr("lab.slide_%d" % slide))
+
+
+func _sync_repeaters(sim: Simulation) -> void:
+	var q := sim.repeater_qualities() if not sim.repeaters.is_empty() else ([] as Array[float])
+	var sig := "%s|%s" % [sim.repeaters, q.map(func(v: float) -> bool: return v >= 0.0)]
+	if sig == _repeater_sig:
+		for i in _repeaters.size():
+			_blink(_repeaters[i], q[i] >= 0.0)
+		return
+	_repeater_sig = sig
+	for r in _repeaters:
+		r.queue_free()
+	_repeaters.clear()
+	for i in sim.repeaters.size():
+		var p: Vector2 = sim.repeaters[i]
+		_repeaters.append(_repeater_prop(Vector3(p.x, level, p.y)))
+
+
+## A dropped repeater: a small grey case on the floor with a whip antenna and a status LED.
+func _repeater_prop(at: Vector3) -> Node3D:
+	var b := StationBuilder
+	var node := Node3D.new()
+	node.name = "Repeater"
+	node.position = at
+	add_child(node)
+	b.box(node, Vector3(0.26, 0.18, 0.32), Vector3(0, 0.09, 0), b.paint(Color(0.32, 0.34, 0.3), 0.6, 0.3))
+	b.cylinder(node, 0.006, 0.7, Vector3(0.08, 0.53, -0.1), Vector3.ZERO, b.paint(Color(0.1, 0.1, 0.1), 0.5, 0.6))
+	var led := b.box(node, Vector3(0.03, 0.02, 0.03), Vector3(-0.06, 0.19, 0.1), b.emissive(Color(0.3, 1.0, 0.4), 4.0))
+	led.name = "Led"
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.light_color = Color(0.3, 1.0, 0.4)
+	glow.light_energy = 0.4
+	glow.omni_range = 1.6
+	glow.position = Vector3(0, 0.3, 0)
+	node.add_child(glow)
+	return node
+
+
+func _blink(node: Node3D, linked: bool) -> void:
+	var on := fmod(Time.get_ticks_msec() / 500.0, 2.0) < (1.6 if linked else 0.4)
+	var color := Color(0.3, 1.0, 0.4) if linked else Color(1.0, 0.25, 0.15)
+	var led := node.get_node("Led") as MeshInstance3D
+	var m := led.material_override as StandardMaterial3D
+	m.emission = color
+	m.emission_energy_multiplier = 4.0 if on else 0.2
+	var glow := node.get_node("Glow") as OmniLight3D
+	glow.light_color = color
+	glow.light_energy = 0.4 if on else 0.05
+
+
+## The flooded stretch (the robot crawls through it).
+func in_water(local: Vector3) -> bool:
+	if _water.is_empty() or local.y > level + 1.0:
+		return false
+	var p := Vector2(local.x, local.z)
+	var a: Vector2 = _water["a"]
+	var c: Vector2 = _water["b"]
+	var ab := c - a
+	var t := (p - a).dot(ab) / maxf(ab.length_squared(), 0.0001)
+	return t > 0.0 and t < 1.0 and p.distance_to(a + ab * t) < width * 0.5 + 0.2

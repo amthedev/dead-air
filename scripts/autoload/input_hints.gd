@@ -32,6 +32,6 @@ func verb(action: String) -> String:
 
 ## Replaces {action} tokens in a text with the active device's binding ("[E]", "(A)").
 func format(text: String) -> String:
-	for action in ["interact", "focus_exit", "wait_time", "sprint", "flashlight", "pause"]:
+	for action in ["interact", "focus_exit", "wait_time", "sprint", "flashlight", "pause", "robot_repeater", "robot_light", "robot_return"]:
 		text = text.replace("{%s}" % action, verb(action))
 	return text

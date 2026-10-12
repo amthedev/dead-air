@@ -24,6 +24,8 @@ const K_RACK := Vector3(-10.9, 1.0, -12.0)
 const K_FUSE := Vector3(-9.6, 1.2, -14.5)
 var _k_light: OmniLight3D
 var _k_lamp: Node3D
+## Chapter 4 (CHAPTER_04): the Line K gallery down the ramp in Sala K's south wall.
+var line_k: LineKSet
 
 
 ## Built under the station (Station sets these before adding it): the tunnel shares the station's
@@ -68,6 +70,12 @@ func _ready() -> void:
 		b.box(self, Vector3(0.2, 2.6, 28.45), Vector3(-1.6, 1.3, -26.775), wall, true)
 		b.box(self, Vector3(0.2, 1.3, 1.1), Vector3(-1.6, 1.95, K_DUCT_Z), wall, true)
 		_build_sala_k()
+		var k: Dictionary = Sim.sim.mission_data().get("k_network", {})
+		if not k.is_empty():
+			line_k = LineKSet.new()
+			line_k.name = "LineK"
+			line_k.setup(k)
+			add_child(line_k)
 	else:
 		b.box(self, Vector3(0.2, 2.6, 42.0), Vector3(-1.6, 1.3, -20.0), wall, true)
 	b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(0, 1.3, 0.1), wall, true)
@@ -140,13 +148,25 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var f := get_node("Flicker") as OmniLight3D
 	f.visible = randf() > 0.08
+	if line_k and Sim.sim:
+		line_k.sync(Sim.sim)
 	if _k_light and Sim.sim:
 		var cut := Sim.sim.world.is_flag("k.cut")
 		_k_light.visible = not cut and not (RecorderConsole.pulsing(Sim.sim.power.clock_time) and randf() < 0.5)
 
 
 func _has_sala_k() -> bool:
-	return Sim.sim != null and (Sim.sim.mission_data().get("robot_targets", {}) as Dictionary).has("sala_k_rack")
+	return Sim.sim != null and ((Sim.sim.mission_data().get("robot_targets", {}) as Dictionary).has("sala_k_rack")
+		or Sim.sim.mission_data().has("k_network"))
+
+
+## Where the ramp to the Line K gallery leaves Sala K's south wall (x span), if there is one.
+func _ramp_gap() -> Vector2:
+	var k: Dictionary = Sim.sim.mission_data().get("k_network", {}) if Sim.sim else {}
+	if k.is_empty():
+		return Vector2.ZERO
+	var x := float(k["nodes"][str(k["ramp"][0])][0])
+	return Vector2(x - 0.7, x + 0.7)
 
 
 func _build_sala_k() -> void:
@@ -164,7 +184,14 @@ func _build_sala_k() -> void:
 	b.box(self, Vector3(4.7, 0.2, 6.3), Vector3(-9.8, -0.1, -12.0), floor_mat, true)   # under the walls, not flush with their faces
 	b.box(self, Vector3(4.4, 0.2, 6.0), Vector3(-9.8, 2.5, -12.0), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 6.0), Vector3(-12.1, 1.2, -12.0), wall, true)
-	b.box(self, Vector3(4.8, 2.6, 0.2), Vector3(-9.8, 1.2, -15.1), wall, true)   # corners overlap the side walls
+	var gap := _ramp_gap()
+	if gap == Vector2.ZERO:
+		b.box(self, Vector3(4.8, 2.6, 0.2), Vector3(-9.8, 1.2, -15.1), wall, true)   # corners overlap the side walls
+	else:   # chapter 4: the ramp down to the K gallery opens in this wall
+		b.box(self, Vector3(gap.x + 12.2, 2.6, 0.2), Vector3((gap.x - 12.2) * 0.5, 1.2, -15.1), wall, true)
+		b.box(self, Vector3(-7.4 - gap.y, 2.6, 0.2), Vector3((gap.y - 7.4) * 0.5, 1.2, -15.1), wall, true)
+		b.box(self, Vector3(gap.y - gap.x, 0.5, 0.2), Vector3((gap.x + gap.y) * 0.5, 2.35, -15.1), wall, true)
+		b.stencil(self, "tunnel.k_ramp", Vector3((gap.x + gap.y) * 0.5, 2.2, -14.98), Vector3(0, 0, 1), 32)
 	b.box(self, Vector3(4.8, 2.6, 0.2), Vector3(-9.8, 1.2, -8.9), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -13.775), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -10.225), wall, true)
@@ -223,12 +250,22 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 	var p := to_local(global_p)
 	var facing := (global_basis.inverse() * global_facing).normalized()
 	var targets := [["valve_v3", VALVE], ["junction_vs_n1", JUNCTION], ["inspection_port", PORT]]
-	if _k_light:
+	var mission_targets: Dictionary = Sim.sim.mission_data().get("robot_targets", {}) if Sim.sim else {}
+	if _k_light and mission_targets.has("sala_k_rack"):
 		targets.append(["sala_k_rack", K_RACK])
 		if not Sim.sim.world.is_flag("k.cut"):
 			targets.append(["sala_k_fuse", K_FUSE])
+	if line_k:   # chapter 4: the cells and the lab (taken once: the tape)
+		var k_targets: Dictionary = line_k.data.get("targets", {})
+		for id in k_targets:
+			if id == "lab_tape" and Sim.sim.world.is_flag("robot.has_tape"):
+				continue
+			var t: Array = k_targets[id]
+			targets.append([id, Vector3(float(t[0]), float(t[1]), float(t[2]))])
 	for spec in targets:
 		var to: Vector3 = spec[1] - p
+		if absf(to.y) > 2.5:
+			continue   # another level (the gallery runs under the service tunnel)
 		to.y = 0.0
 		if to.length() < 1.8 and facing.dot(to.normalized()) > 0.6:
 			return spec[0]

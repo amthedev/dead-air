@@ -753,3 +753,18 @@ obj.m04.inside,"You are in lab 49/K. Look at the console, the projector, the tap
 obj.m04.home,Bring the robot home before the Eco: what is still in Line K at 04:12 stays there.,Traga o robô de volta antes do Eco: o que estiver na Linha K às 04:12 fica lá.
 station.k49_open,Door K-49 stands open: a shaft goes down with the K cable.,A porta K-49 está aberta: um poço desce junto com o cabo K.
 note.hellem_leaves,Hellem walks to the blast door. She does not look back.,A Hellem vai até a porta blindada. Não olha para trás.
+tunnel.k_ramp,LINE K ↓,LINHA K ↓
+lab.console_screen,"RK-7 · SHIFT 214
+OPERATOR {operator}
+LAST ACCESS D6 02:31","RK-7 · TURNO 214
+OPERADOR {operator}
+ÚLTIMO ACESSO D6 02:31"
+lab.slide_0,"PROJECT ENSAIO
+ORDER 49/K · CONTINGENCY BOARD","PROJETO ENSAIO
+ORDEM 49/K · DIRETORIA DE CONTINGÊNCIA"
+lab.slide_1,"Record everything the city transmits: cameras, sensors, radio.","Gravar tudo o que a cidade transmite: câmeras, sensores, rádio."
+lab.slide_2,Run the recording a few hours ahead. See the disaster before it happens.,Rodar a gravação algumas horas à frente. Ver o desastre antes que aconteça.
+lab.slide_3,"Technical lead:
+{operator}","Responsável técnico:
+{operator}"
+robot.map,LINE K · MAP,LINHA K · MAPA

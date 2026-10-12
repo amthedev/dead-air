@@ -43,7 +43,7 @@ func _route(ids: Array) -> Array:
 
 ## The robot from the dock down to the gallery's foot (Sala K, the ramp).
 func _to_gallery() -> void:
-	_drive([Vector2(0, -1.5), Vector2(0, -12), Vector2(-8.3, -12), _node("SK"), _node("N0")])
+	_drive([Vector2(0, -1.5), Vector2(0, -12), Vector2(-8.4, -12), _node("SK"), _node("N0")])
 
 
 func _antenna() -> void:
@@ -72,7 +72,7 @@ func test_only_the_gallery_is_line_k() -> void:
 	assert_false(sim.robot_in_k, "service tunnel")
 	_do({"type": "robot.at", "x": -9.8, "z": -12.0})
 	assert_false(sim.robot_in_k, "inside Sala K")
-	_do({"type": "robot.at", "x": -8.3, "z": -40.0})
+	_do({"type": "robot.at", "x": -8.4, "z": -40.0})
 	assert_true(sim.robot_in_k)
 	assert_eq(sim.k_signal() > 0.5, true)
 
@@ -148,7 +148,7 @@ func test_the_gallery_drains_the_battery_faster() -> void:
 	var before := sim.robot.battery
 	sim.advance(60.0)
 	var outside := before - sim.robot.battery
-	_do({"type": "robot.at", "x": -8.3, "z": -40.0})
+	_do({"type": "robot.at", "x": -8.4, "z": -40.0})
 	before = sim.robot.battery
 	sim.advance(60.0)
 	assert_almost_eq((before - sim.robot.battery) / outside, 1.6, 0.01)
@@ -160,7 +160,7 @@ func test_a_careful_round_trip_just_makes_it() -> void:
 	_drop_at(["N3", "N6", "N7"])
 	_drive(_route(["N7", "N8", "LAB"]))
 	_do({"type": "robot.interact", "target": "lab_tape"})
-	_drive(_route(["N8", "N7", "N6", "N3", "N1", "N0", "SK"]) + [Vector2(-8.3, -12), Vector2(0, -12), Vector2(0, -1.5)])
+	_drive(_route(["N8", "N7", "N6", "N3", "N1", "N0", "SK"]) + [Vector2(-8.4, -12), Vector2(0, -12), Vector2(0, -1.5)])
 	assert_gt(sim.robot.battery, 0.0, "home with %.1f%% left" % sim.robot.battery)
 	assert_lt(sim.robot.battery, 20.0, "but not much")
 
@@ -241,7 +241,7 @@ func test_bringing_the_master_tape_home() -> void:
 	_drop_at(["N1", "N3", "N7"])
 	_drive(_route(["N7", "N8", "LAB"]))
 	_do({"type": "robot.interact", "target": "lab_tape"})
-	_drive(_route(["N8", "N7", "N6", "N3", "N1", "N0", "SK"]) + [Vector2(-8.3, -12), Vector2(0, -12), Vector2(0, -1.5)], false)
+	_drive(_route(["N8", "N7", "N6", "N3", "N1", "N0", "SK"]) + [Vector2(-8.4, -12), Vector2(0, -12), Vector2(0, -1.5)], false)
 	_do({"type": "robot.state", "docked": true})
 	sim.advance(1.0)
 	assert_true(sim.world.is_flag("lab.tape_home"))

@@ -57,6 +57,17 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	lines.append("[b]%s[/b]" % tr("end.%s.title" % outcome))
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
+	if results.has("lab_reached"):   # chapter 4
+		var hellem := "end.hellem_left" if results.get("hellem_left", false) else ("end.hellem_stays" if results.get("confessed", false) else "")
+		if hellem != "":
+			lines.append("[color=#8a8f86]%s[/color]" % StoryText.fill(tr(hellem)))
+		lines.append("[color=#8a8f86]%s: %s · %s: %s[/color]" % [tr("end.scar"), tr("ui.yes") if results.get("scar", false) else tr("ui.no"),
+			tr("end.robot_lost"), tr("ui.yes") if results.get("robot_lost", false) else tr("ui.no")])
+		lines.append("")
+		lines.append("[color=#8a8f86]%s %d[/color]" % [tr("end.trust"), int(results.get("trust", 0))])
+		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype4"))
+		_present(lines)
+		return
 	if results.has("group_safe"):   # chapter 3
 		for spec in [["end.montage", "montage"], ["end.drawer", "drawer_214"], ["end.double", "saw_double"]]:
 			lines.append("[color=#8a8f86]%s: %s[/color]" % [tr(spec[0]), tr("ui.yes") if results.get(spec[1], false) else tr("ui.no")])

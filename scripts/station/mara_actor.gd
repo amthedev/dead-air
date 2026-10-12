@@ -16,6 +16,7 @@ const SPOTS := {
 	"archive": {"pos": Vector3(-9.75, 0, -2.4), "face": Vector3(-1, 0, -0.4)},
 	"cameras": {"pos": Vector3(-2.45, 0, -4.35), "face": Vector3(-1, 0, -0.55)},   # chapter 3: beside the camera bank
 	"cabinet": {"pos": Vector3(-6.7, 0, -2.0), "face": Vector3(1, 0, 0)},           # chapter 3: the archive's filing cabinet
+	"exit": {"pos": Vector3(11.3, 0, 0.0), "face": Vector3(1, 0, 0)},               # chapter 4: leaving by the blast door
 }
 ## From each spot out to the corridor axis (z = 0).
 const LEGS := {
@@ -24,11 +25,13 @@ const LEGS := {
 	"archive": [Vector3(-9.75, 0, -2.4), Vector3(-9.2, 0, -2.2), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],
 	"cameras": [Vector3(-2.45, 0, -4.35), Vector3(-1.4, 0, -2.5), Vector3(0.0, 0, -1.25), Vector3(0.0, 0, 0.0)],
 	"cabinet": [Vector3(-6.7, 0, -2.0), Vector3(-7.6, 0, -1.95), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],
+	"exit": [Vector3(11.3, 0, 0.0), Vector3(9.0, 0, 0.0)],
 }
 ## Spots in the same room are walked between directly (round the north side of the map table).
 const SAME_ROOM := {"home|cameras": [Vector3(0.9, 0, -4.75), Vector3(-1.3, 0, -4.75)]}
 ## Every errand not listed here is at the panel.
-const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam04": "cameras"}
+const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam04": "cameras",
+	"cut_k49": "archive", "lower_antenna": "archive", "tell_truth": "home"}
 ## Her extra clips (Meshy, same rig), as libraries "x" (sitting, dozing, talking, the radio,
 ## crouching, alert) and "y" (torch search, headache, drinking, seated talk, listening, the Eco,
 ## waving for help, collapsing). See add_extra_clips().
@@ -56,6 +59,8 @@ const ANKLE := 0.105         # ankle bone height with the foot flat on the floor
 var _model: Node3D
 var _anim: AnimationPlayer
 var _at: String = "home"
+var _left_t: float = 0.0
+var _scar: Node3D
 var _going: String = ""
 var _path: PackedVector3Array = PackedVector3Array()
 var _leg: int = 0
@@ -153,6 +158,33 @@ func _plant_feet() -> TwoBoneIK3D:
 	return ik
 
 
+## Chapter 4: the cut the torch left on her left cheek (the scar the other Hellem had on CAM-04).
+func _make_scar() -> Node3D:
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return Node3D.new()
+	var sk := skeletons[0] as Skeleton3D
+	var head := sk.find_bone("Head")
+	var front := sk.find_bone("headfront")
+	if head < 0 or front < 0:
+		return Node3D.new()
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = "Head"
+	sk.add_child(attach)
+	# Skeleton space is in centimetres, the model faces +Z: her left cheek is +X of the face front.
+	var rest := sk.get_bone_global_rest(head)
+	var cheek := sk.get_bone_global_rest(front).origin + Vector3(4.6, -3.2, -1.6)
+	var scar := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.45, 3.4, 0.35)
+	scar.mesh = mesh
+	scar.material_override = StationBuilder.paint(Color(0.32, 0.08, 0.06), 0.6)
+	scar.transform = rest.affine_inverse() * Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(28.0)), cheek)
+	scar.name = "Scar"
+	attach.add_child(scar)
+	return scar
+
+
 ## An enamel camp mug held in the right hand: across the palm, upright when the hand is.
 func _make_mug() -> Node3D:
 	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
@@ -220,6 +252,8 @@ func _process(delta: float) -> void:
 	var sim := Sim.sim
 	if sim == null:
 		return
+	if _scar == null and sim.world.is_flag("hellem.scar"):
+		_scar = _make_scar()
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
 	_flashlight.visible = task_id in ["follow_cable", "find_plan"] or _going in ["archive", "cabinet"]
@@ -257,6 +291,15 @@ func _process(delta: float) -> void:
 	if _at == "panel" and task_id != "" and task_id != _acted_on:
 		_acted_on = task_id
 		_play_once("open_door")
+	elif _at == "exit":   # she leaves by the blast door: gone once she reaches it
+		_left_t += get_process_delta_time()
+		_play("Idle")
+		if _left_t > 1.5 and visible:
+			visible = false
+			_body.process_mode = Node.PROCESS_MODE_DISABLED
+			AudioDirector.play_at("thunk", global_position + Vector3(1, 1, 0), get_parent(), -2.0, 0.6)
+	elif _at == "archive" and task_id in ["cut_k49", "lower_antenna"]:
+		_play("open_door" if task_id == "cut_k49" else "y/Torch_Look_Around")
 	elif _at in ["archive", "cabinet"] and task_id in ["follow_cable", "find_plan"]:
 		if _crouched_for != task_id:
 			_crouched_for = task_id
@@ -384,6 +427,8 @@ func _play_timed(clip: String, speed: float = 1.0, backwards: bool = false) -> v
 
 
 func _wanted_spot(sim: Simulation, task_id: String) -> String:
+	if sim.world.is_flag("hellem.left"):
+		return "exit"
 	if task_id != "":
 		return TASK_SPOT.get(task_id, "panel")
 	if not sim.power.feeder_on.get("B", true) and not sim.power.reclose_left.has("B"):

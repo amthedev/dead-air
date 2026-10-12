@@ -27,6 +27,13 @@ var _beacon_t: float = 0.0
 var _lever_input: Vector2 = Vector2.ZERO   # left/right lever positions, −1..1 (for the hands)
 var _signal_dial: Gauge
 var _battery_dial: Gauge
+## Chapter 4 (CHAPTER_04): where the robot was last reported to the Simulation, the automatic back-up
+## when the gallery link dies, and the map drawn in the corner of the feed.
+var _reported := Vector2(1e6, 1e6)
+var _backtracking: bool = false
+var _lost_time: float = 0.0
+var _map: Control
+const MAP_SIZE := Vector2(210, 250)
 
 
 func _build() -> void:
@@ -57,6 +64,13 @@ func _build() -> void:
 	_lost.size = Vector2(640, 50)
 	_lost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_lost)
+	_map = Control.new()
+	_map.position = Vector2(640 - MAP_SIZE.x - 10, 52)
+	_map.size = MAP_SIZE
+	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map.visible = false
+	_map.draw.connect(_draw_map)
+	root.add_child(_map)
 
 
 ## Called by the station once the tunnel, the lift and the robot exist: the feed (sharing the
@@ -175,6 +189,89 @@ func set_state(state: Dictionary) -> void:
 	Sim.intent({"type": "robot.state", "light": r.headlight.visible, "moving": false})
 
 
+# ---------------------------------------------------------------- chapter 4: the Line K gallery
+
+## Tells the Simulation where the robot is (tunnel x/z metres) whenever it has moved half a metre.
+func _report_position(robot: RobotBody) -> void:
+	var local := tunnel.to_local(robot.global_position)
+	var p := Vector2(local.x, local.z)
+	if p.distance_to(_reported) >= 0.5:
+		_reported = p
+		Sim.intent({"type": "robot.at", "x": snappedf(p.x, 0.01), "z": snappedf(p.y, 0.01)})
+
+
+## Out of reach in the gallery: after a moment the robot backs up along its own trail until it
+## hears a relay again, then waits there.
+func _auto_backtrack(robot: RobotBody, delta: float) -> void:
+	if not Sim.sim.robot_in_k or Sim.sim.robot.is_dead():
+		_lost_time = 0.0
+		return
+	if _backtracking:
+		if _strength > 0.15:
+			_backtracking = false
+			robot.returning = false
+			robot.stop()
+		return
+	_lost_time = _lost_time + delta if _strength <= 0.05 else 0.0
+	if _lost_time > 1.5:
+		_lost_time = 0.0
+		_backtracking = true
+		robot.start_return()
+
+
+func _near_repeater() -> bool:
+	for r in Sim.sim.repeaters:
+		if r.distance_to(Sim.sim.robot_pos) < 2.0:
+			return true
+	return false
+
+
+## The gallery map in the corner of the feed: the 2048 plan dashed, the tunnels the robot has been
+## through solid, every repeater with its reach, the robot as an arrow.
+func _draw_map() -> void:
+	var sim := Sim.sim
+	var k: Dictionary = sim.mission_data().get("k_network", {})
+	var plan: Dictionary = k.get("plan", {})
+	var pts := {}
+	for id in sim.knet.nodes:
+		pts[id] = sim.knet.nodes[id]
+	for id in plan.get("nodes", {}):
+		pts[id] = Vector2(float(plan["nodes"][id][0]), float(plan["nodes"][id][1]))
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for id in pts:
+		lo = lo.min(pts[id])
+		hi = hi.max(pts[id])
+	var span := hi - lo
+	var scale := minf((MAP_SIZE.x - 20) / maxf(span.x, 1.0), (MAP_SIZE.y - 20) / maxf(span.y, 1.0))
+	var to_px := func(p: Vector2) -> Vector2: return Vector2(10, 10) + (p - lo) * scale
+	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color(0.0, 0.02, 0.01, 0.72))
+	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), UiTheme.PHOSPHOR_DIM, false, 1.0)
+	for e in plan.get("edges", []):
+		_map.draw_dashed_line(to_px.call(pts[e[0]]), to_px.call(pts[e[1]]), Color(0.55, 0.6, 0.55, 0.8), 1.5, 5.0)
+	for i in sim.knet.edges.size():
+		if sim.k_explored.has(i):
+			var e: Dictionary = sim.knet.edges[i]
+			_map.draw_line(to_px.call(pts[e["a"]]), to_px.call(pts[e["b"]]), UiTheme.PHOSPHOR, 3.0)
+	var base := sim.k_base()
+	_map.draw_rect(Rect2(to_px.call(base["pos"]) - Vector2(4, 4), Vector2(8, 8)), UiTheme.AMBER)
+	var q := sim.repeater_qualities()
+	for i in sim.repeaters.size():
+		var c: Vector2 = to_px.call(sim.repeaters[i])
+		var linked := q[i] >= 0.0
+		# Roughly how far (straight along a tunnel) this repeater can pass the link on.
+		var reach := sim.knet.range_m * pow(1.0 - sim.knet.connect_min, 1.0 / 1.6)
+		_map.draw_arc(c, reach * scale, 0, TAU, 32, Color(UiTheme.PHOSPHOR, 0.12 + 0.3 * q[i]) if linked else Color(UiTheme.ALERT, 0.3), 1.0)
+		_map.draw_circle(c, 4.0, UiTheme.PHOSPHOR if linked else UiTheme.ALERT)
+	if sim.robot_in_k:
+		var r: Vector2 = to_px.call(sim.robot_pos)
+		var fwd3 := tunnel.global_basis.inverse() * (-tunnel.robot.global_transform.basis.z)
+		var fwd := Vector2(fwd3.x, fwd3.z).normalized()
+		var side := Vector2(-fwd.y, fwd.x)
+		_map.draw_colored_polygon(PackedVector2Array([r + fwd * 7.0, r - fwd * 4.0 + side * 4.0, r - fwd * 4.0 - side * 4.0]), Color(1, 1, 1))
+	_map.draw_string(UiTheme.mono(), Vector2(8, MAP_SIZE.y - 6), tr("robot.map"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.PHOSPHOR_DIM)
+
+
 ## Both hands on the drive levers, which move with the sticks (tank steering).
 func hand_targets(_cam: Transform3D) -> Dictionary:
 	if _levers.size() < 2 or _levers[0] == null or _levers[1] == null:
@@ -196,6 +293,13 @@ func focus_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("robot_return"):
 		robot.start_return()
 		return true
+	if event.is_action_pressed("robot_repeater") and Sim.sim.robot_in_k:
+		var near := _near_repeater()
+		var result := Sim.intent({"type": "robot.pick_repeater" if near else "robot.drop_repeater"})
+		if result.get("ok", false):
+			AudioDirector.play_sfx("thunk", -10.0, 1.4 if near else 1.0)
+			robot.reach()
+		return true
 	if event.is_action_pressed("interact") and not event is InputEventMouseButton:
 		var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
 		if target != "" and _strength > 0.05:
@@ -214,6 +318,12 @@ func _refresh(delta: float) -> void:
 	var robot := tunnel.robot
 	var info := tunnel.path_info(robot.global_position)
 	_strength = RobotModel.signal_strength(float(info[0]), int(info[1]), sim.eco_active)
+	if not sim.knet.is_empty():
+		_report_position(robot)
+		var k_link := sim.k_signal()
+		if k_link >= 0.0:   # in the Line K gallery: the repeater chain decides
+			_strength = k_link
+		_auto_backtrack(robot, delta)
 	var dead := sim.robot.is_dead()
 	_update_lift()
 	var docked := lift_state == "up" and robot_on_lift()
@@ -245,16 +355,31 @@ func _refresh(delta: float) -> void:
 	_signal_dial.value = _strength if not dead else 0.0
 	_signal_dial.jitter = 0.05 * (1.0 - _strength)
 	_battery_dial.value = sim.robot.battery / 100.0
-	_lost.visible = _strength <= 0.05 or dead
-	_lost.text = tr("robot.battery_dead") if dead else tr("robot.lost")
+	_lost.visible = _strength <= 0.05 or dead or _backtracking
+	_lost.text = tr("robot.battery_dead") if dead else (tr("robot.backtrack") if _backtracking else tr("robot.lost"))
 	_telemetry.text = "%s  %s %d%%  %s %d%%  %.0f m" % [tr("robot.title"), tr("robot.battery"),
 		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), float(info[0])]
 	if docked and sim.power.is_powered("robot_charger"):
 		_telemetry.text += "  " + tr("robot.charging")
+	if not sim.knet.is_empty():
+		_telemetry.text += "  " + tr("robot.repeaters") % sim.repeaters_left
+		if sim.world.is_flag("robot.has_tape"):
+			_telemetry.text += "  " + tr("robot.tape")
 	if lift_state in ["lowering", "raising"]:
 		_telemetry.text += "  " + tr("robot.lift_" + ("down" if lift_state == "lowering" else "up"))
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
 	_hint.text = ("%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]) if target != "" else ""
+	if sim.robot_in_k and _hint.text == "" and (sim.repeaters_left > 0 or _near_repeater()):
+		_hint.text = InputHints.format(tr("robot.repeater_pick" if _near_repeater() else "robot.repeater_drop"))
+	if sim.world.is_flag("lab.playing"):
+		var needs := float((sim.mission_data()["k_network"]["video"] as Dictionary).get("needs", 90.0))
+		var got := float(sim.world.flag("lab.received")) if sim.world.flag("lab.received") != null else 0.0
+		var steady := _strength >= float(sim.mission_data()["k_network"]["video"].get("min_signal", 0.35))
+		_hint.text = tr("robot.video") % int(clampf(got / needs, 0.0, 1.0) * 100.0) if steady else tr("robot.video_weak")
+	if _map:
+		_map.visible = sim.robot_in_k or (not sim.knet.is_empty() and robot.global_position.y < tunnel.global_position.y - 1.0)
+		if _map.visible:
+			_map.queue_redraw()
 	if _valve_turn > 0.0:
 		_valve_turn -= delta
 		tunnel.valve_wheel.rotation_degrees.x = sin(_valve_turn * 40.0) * 1.5 * minf(_valve_turn, 1.0)
