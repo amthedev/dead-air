@@ -124,12 +124,14 @@ func _corridor(e: Dictionary) -> void:
 		b.stencil(self, "tunnel.flooded", _v3(wa - dir * 1.0 + side * (w * 0.5 - 0.02), level + 1.6), Vector3(side.x, 0, side.y) * -1.0, 32)
 
 
+## A slab from a to b (local to the gallery; look_at would take them as global and misplace every
+## tunnel when the gallery sits under the station).
 func _slab(a: Vector3, b3: Vector3, w: float, thick: float, m: Material, lift: float) -> void:
 	var length := a.distance_to(b3)
 	var mi := StationBuilder.box(self, Vector3(w, thick, length), (a + b3) * 0.5, m, true)
 	if length > 0.01:
-		mi.look_at_from_position((a + b3) * 0.5, b3, Vector3.UP)
-	mi.position += mi.transform.basis.y.normalized() * lift
+		mi.basis = Basis.looking_at((b3 - a).normalized(), Vector3.UP)
+	mi.position += mi.basis.y.normalized() * lift
 
 
 static func _on_segment(p: Vector2, a: Vector2, b: Vector2) -> bool:

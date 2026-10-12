@@ -623,7 +623,20 @@
 				-127.0
 			]
 		},
-		"known": true
+		"known": true,
+		"rooms": [
+			{
+				"node": "LAB",
+				"center": [
+					-16.0,
+					-128.0
+				],
+				"size": [
+					10.0,
+					8.0
+				]
+			}
+		]
 	},
 	"teo_answer": [
 		{

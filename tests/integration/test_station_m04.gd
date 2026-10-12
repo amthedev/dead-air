@@ -30,8 +30,14 @@ func test_the_gallery_is_built_under_sala_k() -> void:
 	assert_not_null(tunnel.get_node_or_null("KRack"), "Sala K is there too")
 	# A floor under the robot all along the way to the lab (cast down from above each node).
 	var space := tunnel.get_world_3d().direct_space_state
+	var probes: Array[Vector2] = []
 	for id in ["N0", "N1", "N3", "N6", "N7", "N8", "LAB"]:
-		var p: Vector2 = Sim.sim.knet.nodes[id]
+		probes.append(Sim.sim.knet.nodes[id])
+	for e in Sim.sim.knet.edges:   # mid-tunnel too, not only the junction cells
+		if e["a"] != "SK" and e["b"] != "SK":
+			probes.append((Sim.sim.knet.nodes[e["a"]] as Vector2).lerp(Sim.sim.knet.nodes[e["b"]], 0.5))
+	for p in probes:
+		var id := str(p)
 		var from := tunnel.to_global(Vector3(p.x, -1.0, p.y))
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -4, 0)))
 		assert_false(hit.is_empty(), "floor at %s" % id)

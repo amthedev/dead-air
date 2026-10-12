@@ -93,8 +93,8 @@ func _build_ui() -> void:
 	_empty = _ink(_root, tr("timeline.empty"), 28, INK_SOFT, Vector2(60, 330))
 	_result = _ink(_root, "", 30, STAMP_RED, Vector2(46, 1052))
 	_deduced = _ink(_root, "", 24, INK, Vector2(46, 1100))
-	_deduced.size = Vector2(1500, 90)
 	_deduced.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_deduced.size = Vector2(1500, 90)
 	var check := _stamp(tr("timeline.check"), 30)
 	check.position = Vector2(1640, 1060)
 	check.pressed.connect(_check)
@@ -183,11 +183,11 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2) -> void:
 	if _is_photo(sim, id):
 		if _prints.get(id) != null:
 			var img := TextureRect.new()
+			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # before the size: else the picture's own size wins
+			img.stretch_mode = TextureRect.STRETCH_SCALE
 			img.texture = _prints[id]
 			img.position = Vector2(11, 12)
 			img.size = Vector2(240, 180)
-			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			img.stretch_mode = TextureRect.STRETCH_SCALE
 			var m := ShaderMaterial.new()
 			m.shader = _print_shader
 			img.material = m
@@ -203,17 +203,18 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2) -> void:
 	else:
 		var slip := _ink(card, "%s\n%s" % [tr(str(sim.signals.sources.get(def.get("source", ""), {}).get("label_key", ""))), tr("sig.%s.short" % id)],
 			19, INK_SOFT, Vector2(14, 16))
-		slip.size = Vector2(234, 176)
-		slip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		slip.add_theme_font_override("font", UiTheme.mono())
+		slip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # before the size, so the text wraps to it
+		slip.custom_minimum_size = Vector2(234, 0)
+		slip.size = Vector2(234, 176)
 	var head := _ink(card, id, 30, INK, Vector2(12, 196))
 	head.add_theme_font_override("font", UiTheme.stencil())
 	var stamp := _ink(card, _stamp_text(sim, id), 20, STAMP_RED, Vector2(84, 202))
 	stamp.add_theme_font_override("font", UiTheme.mono())
 	var text := _ink(card, tr("sig.%s.short" % id) if _is_photo(sim, id) else "", 18, INK_SOFT, Vector2(12, 236))
-	text.size = Vector2(240, 62)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.clip_text = true
+	text.size = Vector2(240, 62)
 	text.add_theme_font_override("font", UiTheme.mono())
 	for spec in [["←", -1, false, 12.0], ["↕", 0, true, 101.0], ["→", 1, false, 190.0]]:   # glyphs the mono font has
 		var btn := _stamp(spec[0], 24)

@@ -289,11 +289,11 @@ func _build_effects() -> void:
 	_fire_light.position = Vector3(0, 3.0, TRAM_Z)
 	add_child(_fire_light)
 	for z in [-4.5, -1.5, 1.5, 4.5]:
-		var f := _particles(Vector3(1.0, 0.6, 1.3), Vector3(0, 2.6, TRAM_Z + z), 90, 0.9, Vector2(1.5, 3.2),
-			Color(1.0, 0.62, 0.22), true, 0.5)
+		var f := _particles(Vector3(0.9, 0.5, 1.3), Vector3(0, 2.6, TRAM_Z + z), 140, 0.8, Vector2(1.2, 2.8),
+			Color(1.0, 0.55, 0.18, 0.75), true, 0.55)
 		_flames.append(f)
-	_smoke = _particles(Vector3(1.6, 0.6, 5.0), Vector3(0, 3.6, TRAM_Z), 70, 5.0, Vector2(0.8, 1.6),
-		Color(0.06, 0.06, 0.065, 0.55), false, 2.2)
+	_smoke = _particles(Vector3(1.4, 0.5, 4.5), Vector3(0, 3.6, TRAM_Z), 90, 6.0, Vector2(0.6, 1.3),
+		Color(0.08, 0.078, 0.082, 0.55), false, 2.0)
 	_arc_light = OmniLight3D.new()
 	_arc_light.light_color = Color(0.62, 0.78, 1.0)
 	_arc_light.omni_range = 30.0
@@ -313,7 +313,8 @@ func _build_effects() -> void:
 		Color(0.85, 0.92, 1.0), true, 0.08, -9.8)
 
 
-## A burst of quads: flames (additive, rising), smoke (dark, slow) or sparks (falling).
+## A burst of soft round sprites: flames (additive, rising), smoke (dark, slow) or sparks (falling).
+## The colour is the material's (vertex colour only fades the alpha over each sprite's life).
 func _particles(extents: Vector3, pos: Vector3, amount: int, lifetime: float, speed: Vector2, color: Color,
 		additive: bool, size: float, gravity: float = 2.5) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
@@ -332,28 +333,59 @@ func _particles(extents: Vector3, pos: Vector3, amount: int, lifetime: float, sp
 	pm.gravity = Vector3(0.3, gravity, 0)
 	pm.scale_min = 0.6
 	pm.scale_max = 1.4
-	var ramp := Gradient.new()
-	ramp.set_color(0, color)
-	ramp.set_color(1, Color(color, 0.0))
-	var tex := GradientTexture1D.new()
-	tex.gradient = ramp
-	pm.color_ramp = tex
+	pm.angle_min = 0.0
+	pm.angle_max = 360.0
+	var grow := Curve.new()   # smoke swells as it rises, flames shrink as they burn out
+	grow.add_point(Vector2(0.0, 0.5 if not additive else 1.0))
+	grow.add_point(Vector2(1.0, 1.6 if not additive else 0.3))
+	var grow_tex := CurveTexture.new()
+	grow_tex.curve = grow
+	pm.scale_curve = grow_tex
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, color.a))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	var fade_tex := GradientTexture1D.new()
+	fade_tex.gradient = fade
+	pm.color_ramp = fade_tex
 	p.process_material = pm
 	var quad := QuadMesh.new()
-	quad.size = Vector2(size, size * (1.6 if additive and gravity > 0.0 else 1.0))
+	quad.size = Vector2(size, size)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.vertex_color_use_as_albedo = true
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	sm.albedo_color = Color.WHITE
+	sm.albedo_color = Color(color, 1.0)
+	sm.albedo_texture = _soft_dot()
+	sm.disable_receive_shadows = true
 	quad.material = sm
 	p.draw_pass_1 = quad
 	p.emitting = false
 	p.visible = false
 	add_child(p)
 	return p
+
+
+static var _dot: Texture2D
+
+
+## A round sprite, opaque in the middle and fading to nothing at the rim.
+static func _soft_dot() -> Texture2D:
+	if _dot:
+		return _dot
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 64
+	tex.height = 64
+	_dot = tex
+	return _dot
 
 
 # ---------------------------------------------------------------- what the set shows

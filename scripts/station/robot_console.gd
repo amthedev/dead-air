@@ -33,7 +33,7 @@ var _reported := Vector2(1e6, 1e6)
 var _backtracking: bool = false
 var _lost_time: float = 0.0
 var _map: Control
-const MAP_SIZE := Vector2(210, 250)
+const MAP_SIZE := Vector2(132, 170)   # a corner of the feed: the picture is what matters
 
 
 func _build() -> void:
@@ -245,7 +245,7 @@ func _draw_map() -> void:
 	var span := hi - lo
 	var scale := minf((MAP_SIZE.x - 20) / maxf(span.x, 1.0), (MAP_SIZE.y - 20) / maxf(span.y, 1.0))
 	var to_px := func(p: Vector2) -> Vector2: return Vector2(10, 10) + (p - lo) * scale
-	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color(0.0, 0.02, 0.01, 0.72))
+	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color(0.0, 0.02, 0.01, 0.55))
 	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), UiTheme.PHOSPHOR_DIM, false, 1.0)
 	for e in plan.get("edges", []):
 		_map.draw_dashed_line(to_px.call(pts[e[0]]), to_px.call(pts[e[1]]), Color(0.55, 0.6, 0.55, 0.8), 1.5, 5.0)
@@ -270,7 +270,7 @@ func _draw_map() -> void:
 		var fwd := Vector2(fwd3.x, fwd3.z).normalized()
 		var side := Vector2(-fwd.y, fwd.x)
 		_map.draw_colored_polygon(PackedVector2Array([r + fwd * 7.0, r - fwd * 4.0 + side * 4.0, r - fwd * 4.0 - side * 4.0]), Color(1, 1, 1))
-	_map.draw_string(UiTheme.mono(), Vector2(8, MAP_SIZE.y - 6), tr("robot.map"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.PHOSPHOR_DIM)
+	_map.draw_string(UiTheme.mono(), Vector2(6, MAP_SIZE.y - 5), tr("robot.map"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiTheme.PHOSPHOR_DIM)
 
 
 ## Both hands on the drive levers, which move with the sticks (tank steering).
@@ -361,8 +361,12 @@ func _refresh(delta: float) -> void:
 	if sim.world.is_flag("robot.lost") and dead:   # chapter 5: it never came back from line K
 		_lost.text = tr("robot.gone")
 		robot.visible = false
+	var metres := float(info[0])
+	if sim.robot_in_k:   # along the gallery from its base relay, as the radio travels
+		var base := sim.k_base()
+		metres = float(sim.knet.path(base["pos"], sim.robot_pos)["dist"])
 	_telemetry.text = "%s  %s %d%%  %s %d%%  %.0f m" % [tr("robot.title"), tr("robot.battery"),
-		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), float(info[0])]
+		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), metres]
 	if docked and sim.power.is_powered("robot_charger"):
 		_telemetry.text += "  " + tr("robot.charging")
 	if not sim.knet.is_empty():

@@ -1168,13 +1168,13 @@ func _apply_dev_args() -> void:
 				fixed.global_position = Vector3(v[0], v[1], v[2])
 				fixed.look_at.call_deferred(Vector3(v[3], v[4], v[5]), Vector3.UP)
 				fixed.make_current.call_deferred()
-			"robot":   # dev: put the robot at x,z,yaw_deg in the tunnel world (check Sala K and targets)
+			"robot":   # dev: put the robot at x,z,yaw_deg[,light[,y]] in the tunnel world (check Sala K, the K gallery, targets)
 				var v := parts[1].split_floats(",")
 				var bot := robot
 				var rc := consoles["robot"] as RobotConsole
 				rc.lift_state = "down"
 				lift.position.y = -TUNNEL_DEPTH
-				bot.global_position = tunnel.to_global(Vector3(v[0], 0.0, v[1]))
+				bot.global_position = tunnel.to_global(Vector3(v[0], v[4] if v.size() > 4 else 0.0, v[1]))   # 5th value: height (the K gallery is at −3)
 				bot.rotation_degrees.y = v[2]
 				bot.headlight.visible = v.size() < 4 or v[3] > 0.5
 			"manual":   # dev: open the station manual on page N (0 = controls)

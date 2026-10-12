@@ -16,6 +16,8 @@ var range_m: float = 90.0
 var bend_loss: float = 0.12
 var connect_min: float = 0.25
 var _adj: Dictionary = {}       # node id -> [neighbour ids]
+## Rooms opening off a node (the lab): inside one the robot is still in the gallery, at that node.
+var rooms: Array[Dictionary] = []   # {node, rect: Rect2}
 
 
 func setup(data: Dictionary) -> void:
@@ -29,6 +31,10 @@ func setup(data: Dictionary) -> void:
 		edges.append({"a": a, "b": b, "len": (nodes[a] as Vector2).distance_to(nodes[b])})
 		(_adj[a] as Array).append(b)
 		(_adj[b] as Array).append(a)
+	for r in data.get("rooms", []):
+		var c: Array = r["center"]
+		var size: Array = r["size"]
+		rooms.append({"node": str(r["node"]), "rect": Rect2(float(c[0]) - float(size[0]) * 0.5, float(c[1]) - float(size[1]) * 0.5, float(size[0]), float(size[1]))})
 	width = float(data.get("width", width))
 	range_m = float(data.get("range", range_m))
 	bend_loss = float(data.get("bend_loss", bend_loss))
@@ -55,7 +61,12 @@ func project(p: Vector2) -> Dictionary:
 
 ## Inside the gallery (on a tunnel, not in Sala K or the service tunnel).
 func contains(p: Vector2) -> bool:
-	return not is_empty() and float(project(p)["d"]) <= width * 0.5 + 0.4
+	if is_empty():
+		return false
+	for r in rooms:
+		if (r["rect"] as Rect2).has_point(p):
+			return true
+	return float(project(p)["d"]) <= width * 0.5 + 0.4
 
 
 func point_of(proj: Dictionary) -> Vector2:
