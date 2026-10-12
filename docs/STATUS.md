@@ -4,22 +4,18 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 3 — Vertical slice: em andamento.**
+**Fase 3 — Vertical slice: pronta para o Portão C.**
 - O Portão B foi aprovado pelo Allan sem playtest humano.
 - Os lotes A–D do Meshy estão gerados e integrados.
 - **Saldo abaixo de 300:** qualquer novo gasto precisa da aprovação do Allan.
 
 ## Próxima tarefa
 
-**O que falta na Fase 3:**
-1. **Clipes para o trailer** com o Movie Maker (`--write-movie`).
-2. **Desempenho:** LODs e oclusão. Draw calls ainda chegam a ~800.
-3. **Recontar o ritmo** da missão com a arte nova e revisar as legendas da Mara.
-4. **Portão C:** mostrar o vertical slice ao Allan e sugerir abrir a página "Em breve" na Steam.
-
-**Pendências de arte** (exigem créditos e aprovação):
-- Mara ferida no desfecho "Ferida" (usa a mesma malha com a animação `Injured_Walk`, que já existe).
-- Carros abandonados (P2).
+1. **Portão C:** o Allan aprova o vertical slice.
+   - Primeiro corte do trailer em `dev/out/trailer/dead_air_corte1.mp4`. Para gerar de novo: `dev/trailer.tscn` (veja "Como rodar").
+   - Sugerir que ele abra a página "Em breve" na Steam (US$ 100 do Steamworks, decisão dele) e decidir o nome antes disso.
+2. **Depois do Portão C: Fase 4** (capítulos 2 a 5). Ciclo por capítulo: design → greybox → teste → arte → polimento.
+   - Planejar os créditos mês a mês (renovação em 11/11).
 
 ## Como rodar
 
@@ -45,6 +41,14 @@ tools/run_tests.sh                                 # 79 testes GUT, headless
 
 Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`, `tapes`, `robot`, `works_log`, `shift_notes`.
 
+**Trailer** (Movie Maker, uma tomada por vez; tomadas: corridor, radio, anomaly, board, tape, robot, eco):
+
+```bash
+$GODOT --path . --write-movie dev/out/trailer/<tomada>.avi --fixed-fps 30 --resolution 1920x1080 res://dev/trailer.tscn -- --shot=<tomada>
+```
+
+A montagem com transições e a cartela final (`dev/title_card.tscn`) é feita com ffmpeg. Os comandos estão no histórico da sessão de 12/10; resumo: fade em cada clipe, concatenação, H.264 com CRF 27.
+
 **Captura:**
 
 ```bash
@@ -58,6 +62,14 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Fase 3: desempenho e trailer
+
+- **Geometria estática** juntada por material e por célula de 6 m (`StationBuilder.merge_static`), mais occluders nas paredes.
+  - O corredor caiu de 1.006 para ~400 draw calls.
+  - Comparação alternada na Sala de Rádio, em 1080p: 50–59 fps juntando contra 38–40 fps sem juntar; os picos (p99) caíram de 46–72 ms para 18–31 ms.
+- **Trailer:** 7 tomadas gravadas com o Movie Maker (`dev/trailer.tscn`), primeiro corte de 63 s com som (`dev/out/trailer/dead_air_corte1.mp4`, fora do git).
+- **Túnel:** neblina mais leve e farol mais forte. O feed do robô estava quase só ruído.
 
 ### 12/10/2026 — Fase 3: lotes A–D (arte final)
 

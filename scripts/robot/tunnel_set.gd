@@ -27,7 +27,7 @@ func _ready() -> void:
 	env.ambient_light_color = Color(0.4, 0.45, 0.5)
 	env.ambient_light_energy = 0.015
 	env.fog_enabled = true
-	env.fog_density = 0.045
+	env.fog_density = 0.022
 	env.fog_light_color = Color(0.2, 0.22, 0.22)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new()

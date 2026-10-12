@@ -55,7 +55,7 @@ func _ready() -> void:
 	head.add_child(camera)
 	headlight = SpotLight3D.new()
 	headlight.light_color = Color(0.95, 0.97, 1.0)
-	headlight.light_energy = 3.0
+	headlight.light_energy = 4.5
 	headlight.spot_range = 12.0
 	headlight.spot_angle = 32.0
 	headlight.shadow_enabled = true
