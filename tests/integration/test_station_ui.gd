@@ -1,0 +1,163 @@
+extends GutTest
+## Drives the real station scene headless: presses the in-world buttons and checks the
+## Simulation reacts. Covers the UI → intent wiring the unit tests cannot see.
+
+var station: Station
+
+
+func before_each() -> void:
+	Sim.new_game()
+	station = load("res://scenes/station/station.tscn").instantiate()
+	add_child_autofree(station)
+	await wait_frames(3)
+
+
+func after_each() -> void:
+	get_tree().paused = false
+	Sim.fast_forward = false
+
+
+func _buttons(root: Node) -> Array[Button]:
+	var out: Array[Button] = []
+	for n in root.find_children("*", "Button", true, false):
+		if not n.is_queued_for_deletion():
+			out.append(n)
+	return out
+
+
+func _button_with(root: Node, text: String) -> Button:
+	for b in _buttons(root):
+		if b.text.contains(text):
+			return b
+	return null
+
+
+func _press(root: Node, text: String) -> void:
+	var b := _button_with(root, text)
+	assert_not_null(b, "button containing '%s'" % text)
+	if b:
+		assert_false(b.disabled, "'%s' is enabled" % text)
+		b.pressed.emit()
+
+
+func test_radio_answer_requires_tuning() -> void:
+	var radio := station.consoles["radio"] as RadioConsole
+	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
+	radio._refresh(0.1)
+	var answer := _button_with(radio._menu, tr("radio.answer"))
+	assert_not_null(answer)
+	assert_true(answer.disabled, "not tuned yet")
+	radio.frequency = RadioConsole.MARA_FREQ
+	radio._refresh(0.1)
+	await wait_frames(1)
+	_press(radio._menu, tr("radio.answer"))
+	assert_true(Sim.sim.world.is_flag("mara.contacted"))
+
+
+func test_radio_propose_route_with_evidence() -> void:
+	var radio := station.consoles["radio"] as RadioConsole
+	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
+	Sim.intent({"type": "radio.answer"})
+	Sim.intent({"type": "signal.observe", "id": "S11"})
+	radio._refresh(0.1)
+	await wait_frames(1)
+	_press(radio._menu, tr("radio.propose"))
+	radio._refresh(0.1)
+	await wait_frames(1)
+	_press(radio._menu, tr("route.walkway"))
+	radio._refresh(0.1)
+	await wait_frames(1)
+	_press(radio._menu, "S11")
+	assert_eq(Sim.sim.mara.route_id, "walkway")
+
+
+func test_bulletin_is_recorded_when_tuned() -> void:
+	var radio := station.consoles["radio"] as RadioConsole
+	radio.frequency = RadioConsole.DC_FREQ
+	radio._tuned_time = 0.0
+	for i in 30:
+		radio._refresh(0.1)
+	assert_true(Sim.sim.signals.is_discovered("S01"))
+
+
+func test_power_rows_switch_loads_and_trip() -> void:
+	var power := station.consoles["power"] as PowerConsole
+	power._refresh(0.1)
+	await wait_frames(1)
+	var row := _button_with(power._rows, tr("power.sg_n2"))
+	assert_not_null(row)
+	row.toggled.emit(true)
+	assert_true(Sim.sim.power.is_switched("sg_n2"))
+	power._signature = ""
+	power._refresh(0.1)
+	await wait_frames(1)
+	_button_with(power._rows, tr("power.pump")).toggled.emit(true)
+	assert_false(Sim.sim.power.breaker_ok, "12 U exceeded")
+	_button_with(power._rows, tr("power.pump")).toggled.emit(false)
+	power._reset_breaker()
+	assert_true(Sim.sim.power.breaker_ok)
+
+
+func test_watching_feeds_records_signals() -> void:
+	var cams := station.consoles["cameras"] as CameraBank
+	cams.on_focus_entered()
+	for i in 25:
+		cams._refresh(0.1)
+	assert_true(Sim.sim.signals.is_discovered("S02"))
+	assert_true(Sim.sim.signals.is_discovered("S07"))
+	assert_false(Sim.sim.signals.is_discovered("S13"), "no anomaly at 03:00")
+
+
+func test_sensor_panel_reads_vibration() -> void:
+	var sensors := station.consoles["sensors"] as SensorPanel
+	sensors.on_focus_entered()
+	for i in 25:
+		sensors._refresh(0.1)
+	assert_true(Sim.sim.signals.is_discovered("S03"))
+
+
+func test_tape_tracking_recovers_the_recording() -> void:
+	var tapes := station.consoles["tapes"] as TapeDeckConsole
+	Sim.intent({"type": "power.switch", "load": "tape_deck", "on": true})
+	tapes._set_mode("tracking")
+	tapes._tracking = tapes._target
+	var before := Sim.sim.clock.time_s
+	for i in 30:
+		tapes._refresh(0.1)
+	assert_true(Sim.sim.signals.is_discovered("S08"))
+	assert_gte(Sim.sim.clock.time_s - before, 360.0, "recovery costs 6 game minutes")
+
+
+func test_robot_turns_the_valve() -> void:
+	var robot_console := station.consoles["robot"] as RobotConsole
+	var robot := robot_console.tunnel.robot
+	robot.global_position = TunnelSet.VALVE + Vector3(1.2, -0.9, 0)
+	robot.look_at(TunnelSet.VALVE + Vector3(0, -0.9, 0), Vector3.UP)
+	await wait_physics_frames(2)
+	var e := InputEventAction.new()
+	e.action = "interact"
+	e.pressed = true
+	robot_console.focus_input(e)
+	assert_eq(Sim.sim.world.fact("tunel.valvula_v3"), "aberta")
+
+
+func test_reading_the_works_log() -> void:
+	var doc := station.consoles["works_log"] as DocumentProp
+	doc._on_used(null)
+	assert_true(Sim.sim.signals.is_discovered("S11"))
+	assert_true(get_tree().paused, "reading pauses the clock")
+	doc._reader.queue_free()
+	get_tree().paused = false
+
+
+func test_quick_save_and_load_round_trip() -> void:
+	Sim.sim.advance(Sim.sim.time_until("03:10"))
+	Sim.intent({"type": "signal.observe", "id": "S11"})
+	assert_true(SaveSystem.save("test_slot"))
+	var t := Sim.sim.clock.time_s
+	Sim.new_game()
+	assert_false(Sim.sim.signals.is_discovered("S11"))
+	assert_true(SaveSystem.load_slot("test_slot"))
+	assert_true(Sim.sim.signals.is_discovered("S11"))
+	assert_almost_eq(Sim.sim.clock.time_s, t, 0.01)
+	DirAccess.remove_absolute(SaveSystem.DIR + "test_slot.json")

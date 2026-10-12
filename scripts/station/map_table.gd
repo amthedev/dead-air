@@ -22,6 +22,7 @@ func _build() -> void:
 	var root := UiTheme.screen_root(screens[0].viewport)
 	_view = MapView.new()
 	_view.size = Vector2(1088, 704)
+	_view.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(_view)
 
 
@@ -38,6 +39,25 @@ func _refresh(_delta: float) -> void:
 class MapView:
 	extends Control
 	## Draws the area map in phosphor vectors. Coordinates are map units (0..1088 × 0..704).
+
+	const ROUTES := ["deck", "walkway", "tunnel", "long"]
+	const PATHS := {
+		"deck": [Vector2(765, 360), Vector2(380, 360), Vector2(250, 410)],
+		"walkway": [Vector2(765, 345), Vector2(720, 330), Vector2(380, 330), Vector2(250, 410)],
+		"tunnel": [Vector2(780, 380), Vector2(780, 560), Vector2(270, 560)],
+		"long": [Vector2(800, 330), Vector2(880, 260), Vector2(880, 200), Vector2(800, 120), Vector2(300, 120), Vector2(250, 300)],
+	}
+	var selected: String = ""
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			var pos: Vector2 = event.position
+			if pos.x < 460 and pos.y > 78 and pos.y < 78 + 30 * ROUTES.size():
+				var i := int((pos.y - 78) / 30.0)
+				var r: String = ROUTES[clampi(i, 0, ROUTES.size() - 1)]
+				selected = "" if selected == r else r
+				AudioDirector.play_sfx("button", -12.0)
+				queue_redraw()
 
 	const C := UiTheme.PHOSPHOR
 	const DIM := UiTheme.PHOSPHOR_DIM
@@ -82,9 +102,17 @@ class MapView:
 		# Route times (Mara on foot, from the route data).
 		var y := 70.0
 		draw_string(font, Vector2(20, y), tr("map.routes"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, DIM)
-		for r in ["deck", "walkway", "tunnel", "long"]:
-			y += 26.0
-			draw_string(font, Vector2(20, y), "%s ~%d min" % [tr("route.%s" % r), _route_minutes(sim, r)], HORIZONTAL_ALIGNMENT_LEFT, 280, 18, C)
+		for r in ROUTES:
+			y += 30.0
+			var color := AMBER if r == selected else C
+			draw_string(font, Vector2(20, y), "%s %s ~%d min" % ["▶" if r == selected else "·", tr("route.%s" % r), _route_minutes(sim, r)], HORIZONTAL_ALIGNMENT_LEFT, 440, 21, color)
+		if selected != "":
+			var pts: Array = PATHS[selected]
+			for i in pts.size() - 1:
+				draw_line(pts[i], pts[i + 1], AMBER, 5.0)
+			draw_multiline_string(font, Vector2(20, y + 34), tr("map.req.%s" % selected), HORIZONTAL_ALIGNMENT_LEFT, 440, 19, -1, AMBER)
+		else:
+			draw_string(font, Vector2(20, y + 34), tr("map.click_hint"), HORIZONTAL_ALIGNMENT_LEFT, 440, 19, DIM)
 		# Mara's last reported position.
 		if sim.world.is_flag("mara.contacted"):
 			var p := _mara_point(sim)

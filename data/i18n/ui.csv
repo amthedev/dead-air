@@ -151,7 +151,7 @@ power.robot_charger,Robot charger,Carregador do robô
 sector.title,CITY GRID · STATUS,REDE DA CIDADE · ESTADO
 sector.ok,energized,energizado
 sector.off,no power,sem energia
-sector.n2,"NO POWER since D1 23:48 (North Bridge, east bank)","SEM ENERGIA desde D1 23:48 (Ponte Norte, margem leste)"
+sector.n2,NO POWER since D1 23:48,SEM ENERGIA desde D1 23:48
 sector.read,City grid board,Quadro da rede
 tapes.title,ARCHIVE · TAPE DECK,ARQUIVO · DECK DE FITA
 tapes.cam01_d1,CAM-01 · NORTH BRIDGE · D1 23:40–23:55  (DAMAGED),CAM-01 · PONTE NORTE · D1 23:40–23:55  (DANIFICADA)
@@ -254,3 +254,11 @@ ui.saved,Game saved.,Jogo salvo.
 ui.close_hint,[E] / [Q] close,[E] / [Q] fechar
 ui.yes,yes,sim
 ui.no,no,não
+map.click_hint,Click a route to see what it needs.,Clique numa rota para ver o que ela exige.
+map.req.deck,"Needs: road gate (1 U pulse), elevator (3 U).","Exige: portão da pista (pulso 1 U), elevador (3 U)."
+map.req.walkway,"Needs: walkway gate (1 U pulse), elevator (3 U). Map says CLOSED.","Exige: portão da passarela (pulso 1 U), elevador (3 U). Mapa diz INTERDITADA."
+map.req.tunnel,Needs: valve V-3 open (robot) + pump 3 U for 12 min. No elevator.,Exige: válvula V-3 aberta (robô) + bomba 3 U por 12 min. Sem elevador.
+map.req.long,Needs: ~30 min on foot + elevator (3 U). Map says yard gate OPEN.,Exige: ~30 min a pé + elevador (3 U). Mapa diz portão do pátio ABERTO.
+note.breaker,MAIN BREAKER TRIPPED — reset it in the POWER room.,DISJUNTOR GERAL DESARMOU — rearme na sala de ENERGIA.
+note.load_shed,Ventilation restarted on its own and cut: %s,A ventilação religou sozinha e cortou: %s
+sector.n2_note,"Sector N2 — North Bridge, east bank: no power since D1 23:48.","Setor N2 — Ponte Norte, margem leste: sem energia desde D1 23:48."

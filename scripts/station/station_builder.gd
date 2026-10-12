@@ -195,7 +195,8 @@ static func emergency(parent: Node, pos: Vector3, normal: Vector3, energy: float
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	holder.position = pos
-	holder.look_at(pos + normal, Vector3.UP)
+	var n := (parent as Node3D).global_transform.basis * normal if parent is Node3D else normal
+	holder.look_at(holder.global_position + n, Vector3.UP)
 	box(holder, Vector3(0.3, 0.12, 0.1), Vector3(0, 0, -0.05), paint(Color(0.15, 0.15, 0.14), 0.6, 0.4))
 	box(holder, Vector3(0.24, 0.07, 0.02), Vector3(0, 0, -0.105), emissive(SODIUM, 5.0))
 	var light := OmniLight3D.new()
@@ -209,6 +210,7 @@ static func emergency(parent: Node, pos: Vector3, normal: Vector3, energy: float
 
 
 ## Stenciled sign (Label3D) — text is a translation key resolved now and on language change.
+## `pos` and `normal` are in the parent's local space; the readable face points along `normal`.
 static func stencil(parent: Node, key: String, pos: Vector3, normal: Vector3, size: int = 64) -> Label3D:
 	var label := Label3D.new()
 	label.text = key
@@ -220,5 +222,6 @@ static func stencil(parent: Node, key: String, pos: Vector3, normal: Vector3, si
 	label.shaded = true
 	parent.add_child(label)
 	label.position = pos
-	label.look_at(pos - normal, Vector3.UP)
+	var n := (parent as Node3D).global_transform.basis * normal if parent is Node3D else normal
+	label.look_at(label.global_position - n, Vector3.UP)
 	return label

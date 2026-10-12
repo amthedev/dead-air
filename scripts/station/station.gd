@@ -25,6 +25,7 @@ var _pause: PauseMenu
 var _ending: EndingCard
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
+var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 
 
 func _ready() -> void:
@@ -48,6 +49,8 @@ func _ready() -> void:
 	_ending = EndingCard.new()
 	add_child(_ending)
 	Sim.ended.connect(_on_mission_ended)
+	Sim.started.connect(_connect_sim)
+	_connect_sim(Sim.sim)
 	Sim.event_emitted.connect(_on_sim_event)
 	AudioDirector.set_loop("drone", -14.0)
 	_apply_dev_args()
@@ -168,6 +171,13 @@ func _add_console(id: String, console: Console, pos: Vector3, yaw_deg: float) ->
 	consoles[id] = console
 
 
+## Power events become on-screen notes; reconnected whenever a new Simulation starts (load).
+func _connect_sim(sim: Simulation) -> void:
+	sim.power.breaker_tripped.connect(func() -> void: note(tr("note.breaker")))
+	sim.power.load_shed.connect(func(id: String) -> void:
+		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
+
+
 ## Short system note at the top of the screen.
 func note(text: String) -> void:
 	_subtitles.show_note(text)
@@ -205,6 +215,18 @@ func _build_props() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _perf.is_empty():
+		_perf["t"] = float(_perf["t"]) + delta
+		if float(_perf["t"]) > 1.5:
+			(_perf["frames"] as Array).append(delta)
+			var gpu := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+			var cpu := RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid())
+			for vp in find_children("*", "SubViewport", true, false):
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu((vp as SubViewport).get_viewport_rid())
+				cpu += RenderingServer.viewport_get_measured_render_time_cpu((vp as SubViewport).get_viewport_rid())
+			(_perf["gpu"] as Array).append(gpu)
+			(_perf["cpu"] as Array).append(cpu)
+			_perf["draw_calls"] = maxi(int(_perf["draw_calls"]), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 	if not Sim.sim:
 		return
 	var sim := Sim.sim
@@ -233,6 +255,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		if SaveSystem.has_save(SaveSystem.QUICK):
 			get_tree().reload_current_scene.call_deferred()
 			Engine.get_main_loop().set_meta("load_slot", SaveSystem.QUICK)
+
+
+func _exit_tree() -> void:
+	if _perf.is_empty() or (_perf["frames"] as Array).is_empty():
+		return
+	var frames: Array = _perf["frames"]
+	frames.sort()
+	var total := 0.0
+	for f in frames:
+		total += float(f)
+	var avg := total / frames.size()
+	var p99: float = frames[int(frames.size() * 0.99) - 1]
+	var gpu: Array = _perf["gpu"]
+	var cpu: Array = _perf["cpu"]
+	gpu.sort()
+	cpu.sort()
+	print("perf: frames=%d avg_ms=%.2f fps=%.1f p99_ms=%.2f gpu_med_ms=%.2f gpu_p95_ms=%.2f cpu_med_ms=%.2f max_draw_calls=%d video_mem_mb=%.0f" % [frames.size(),
+		avg * 1000.0, 1.0 / avg, p99 * 1000.0, float(gpu[gpu.size() / 2]), float(gpu[int(gpu.size() * 0.95)]),
+		float(cpu[cpu.size() / 2]), int(_perf["draw_calls"]),
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 
 
 func _on_sim_event(event_name: String) -> void:
@@ -275,6 +317,13 @@ func _apply_dev_args() -> void:
 			"zoom":
 				var idx := int(parts[1])
 				get_tree().create_timer(0.8).timeout.connect(func() -> void: (consoles["cameras"] as CameraBank)._toggle_zoom(idx))
+			"perf":
+				_perf = {"t": 0.0, "frames": [], "gpu": [], "cpu": [], "draw_calls": 0}
+				RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+				for vp in find_children("*", "SubViewport", true, false):
+					RenderingServer.viewport_set_measure_render_time((vp as SubViewport).get_viewport_rid(), true)
+				Engine.max_fps = 0
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			"lights":
 				Sim.intent({"type": "power.switch", "load": "lights", "on": parts[1] != "off"})
 			"intents":
