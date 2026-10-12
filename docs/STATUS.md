@@ -82,7 +82,12 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
   - `tools/reimport_fixes.sh` (reimporta depois de editar `asset_fixes.json`);
   - `dev/city_view.tscn` (vê um set da cidade sem o filtro de câmera);
   - a captura de modelos agora enquadra personagens pelo esqueleto.
+- **Câmeras da cidade com iluminador infravermelho**, como as de verdade:
+  - um spot junto da lente;
+  - uma camada `ir_reflect.gdshader` que faz faixas refletivas e pele brilharem.
+  - A Mara agora fica legível no feed noturno.
 - **Bugs achados nas capturas e corrigidos:**
+  - a Mara atravessava o vagão tombado e ficava invisível no feed;
   - a cabeça do poste fazia sombra na própria lâmpada e apagava a pista;
   - a cabine de pedágio tapava a CAM-01;
   - os prédios do outro lado do canal flutuavam;

@@ -35,7 +35,8 @@ func _ready() -> void:
 			var v := arg.trim_prefix("--orbit=").split_floats(",")
 			set.camera.position = Vector3(v[0], v[1], v[2])
 			set.camera.look_at(Vector3(v[3], v[4], v[5]) if v.size() >= 6 else Vector3.ZERO, Vector3.UP)
-	var boost := WorldEnvironment.new()
+	if OS.get_cmdline_user_args().has("--raw"):
+		return   # as the station renders it (before the CCTV shader)
 	for c in set.get_children():
 		if c is WorldEnvironment:
 			(c as WorldEnvironment).environment.ambient_light_energy = 0.6

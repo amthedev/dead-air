@@ -3,13 +3,16 @@ extends CitySet
 ## CAM-02, the rail yard (MISSION_01 §4). Reliable feed: rain, the tipped freight car across the
 ## main track and the west gate with a chain. Mara crosses it live if she takes the long route.
 
-const PATH := [Vector3(9, 0, 4), Vector3(4, 0, -2), Vector3(-1, 0, -6), Vector3(-5, 0, -9), Vector3(-12, 0, -14)]
-const OVERPASS_PATH := [Vector3(9, 0, 4), Vector3(6, 0, -3), Vector3(4, 3.5, -10), Vector3(-6, 3.5, -12), Vector3(-12, 0, -14)]
+# Both lines skirt the tipped freight car (centre (0, −4), lying across the track at 28°) on the
+# camera side, so the CCTV sees her pass.
+const PATH := [Vector3(9, 0, 4.5), Vector3(3, 0, 4.6), Vector3(-2, 0, 4.2), Vector3(-6, 0, 1.0), Vector3(-7.5, 0, -3.5), Vector3(-8.6, 0, -8.5)]
+const OVERPASS_PATH := [Vector3(9, 0, 4), Vector3(3, 0, 2.6), Vector3(5.5, 0, -1.5), Vector3(4, 3.5, -10), Vector3(-6, 3.5, -12), Vector3(-12, 0, -14)]
 
 
 func _build() -> void:
-	camera.position = Vector3(10.0, 6.5, 9.0)
-	camera.look_at(Vector3(-2.0, 0.5, -8.0), Vector3.UP)
+	camera.position = Vector3(6.5, 4.4, 7.0)
+	camera.fov = 54.0
+	camera.look_at(Vector3(-3.0, 0.4, -0.5), Vector3.UP)
 	block(Vector3(40, 0.2, 40), Vector3(0, -0.1, -6), Color(0.13, 0.12, 0.11))
 	for x in [-3.0, 3.0]:
 		for rail in [-0.7, 0.7]:
@@ -28,10 +31,12 @@ func _build() -> void:
 	for p in [Vector3(6.0, 1.8, -8.0), Vector3(-2.0, 1.8, -13.5)]:
 		block(Vector3(0.6, 3.6, 0.6), p, Color(0.25, 0.25, 0.24))
 	# One sodium yard light still working.
-	var light := lamp_post(Vector3(6.0, 0, -1.0), 8.0, 180.0)
+	var light := lamp_post(Vector3(8.5, 0, -4.0), 8.0, 180.0)
 	light.light_color = Color(1.0, 0.55, 0.25)
 	light.light_energy = 3.0
-	add_rain(Vector3(22, 12, 20), Vector3(-2, 10, -10))
+	var near := lamp_post(Vector3(-0.5, 0, 7.6), 6.0, -40.0)
+	near.light_energy = 3.2
+	add_rain(Vector3(22, 12, 20), Vector3(-2, 10, -6))
 
 
 var _follower: Node3D

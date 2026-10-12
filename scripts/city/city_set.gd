@@ -32,6 +32,17 @@ func _ready() -> void:
 	camera.fov = 58.0
 	camera.current = true
 	add_child(camera)
+	# Infrared illuminator next to the lens, as on real night CCTV: invisible to people, bright on
+	# the feed, falling off with distance, so nearby figures read against the dark.
+	var ir := SpotLight3D.new()
+	ir.light_color = Color(0.9, 0.95, 1.0)
+	ir.light_energy = 2.4
+	ir.spot_range = 24.0
+	ir.spot_angle = 38.0
+	ir.spot_attenuation = 1.6
+	ir.shadow_enabled = false
+	ir.light_volumetric_fog_energy = 0.0
+	camera.add_child(ir)
 	_build()
 
 
@@ -189,6 +200,7 @@ func mara_figure() -> Node3D:
 	var model := MARA.instantiate() as Node3D
 	model.rotation_degrees.y = 180.0
 	_mara.add_child(model)
+	ir_overlay(model)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_mara_anim = players[0]
@@ -207,6 +219,19 @@ func play_mara(clip: String) -> void:
 	_mara_anim.play(clip, 0.3)
 
 
+## Adds the infrared "reflective tape and skin glow" pass to every mesh under `root`.
+static func ir_overlay(root: Node) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var base := mi.mesh.surface_get_material(0) as BaseMaterial3D if mi.mesh else null
+		if base == null or base.albedo_texture == null:
+			continue
+		var overlay := ShaderMaterial.new()
+		overlay.shader = preload("res://assets/shaders/ir_reflect.gdshader")
+		overlay.set_shader_parameter("albedo_tex", base.albedo_texture)
+		mi.material_overlay = overlay
+
+
 ## A second, independent copy of Mara's model (the rail-yard tape's "second figure").
 func mara_double() -> Node3D:
 	var holder := Node3D.new()
@@ -214,6 +239,7 @@ func mara_double() -> Node3D:
 	var model := MARA.instantiate() as Node3D
 	model.rotation_degrees.y = 180.0
 	holder.add_child(model)
+	ir_overlay(model)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		var anim := players[0] as AnimationPlayer
