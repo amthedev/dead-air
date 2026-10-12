@@ -1,0 +1,100 @@
+extends Node
+## Player settings in user://settings.cfg (TECH_DESIGN §11): audio, controls, language,
+## subtitles, accessibility and graphics. Applied at startup and whenever a value changes.
+
+signal changed(key: String)
+
+const PATH := "user://settings.cfg"
+const BUSES := ["Master", "Ambience", "SFX", "Radio", "Voice", "Music", "UI"]
+const SUBTITLE_SIZES := [22, 28, 36, 46]
+
+const DEFAULTS := {
+	"audio/Master": 0.9, "audio/Ambience": 0.8, "audio/SFX": 0.9, "audio/Radio": 0.9,
+	"audio/Voice": 1.0, "audio/Music": 0.7, "audio/UI": 0.8,
+	"controls/mouse_sensitivity": 0.0025, "controls/invert_y": false, "controls/stick_sensitivity": 2.6,
+	"game/language": "", "game/subtitles": true, "game/subtitle_size": 1, "game/subtitle_background": true,
+	"game/pause_clock_in_dialogue": false,
+	"access/reduce_effects": false,
+	"video/fullscreen": false, "video/vsync": true, "video/fov": 62.0, "video/render_scale": 1.0,
+}
+
+var _cfg := ConfigFile.new()
+
+
+func _ready() -> void:
+	InputSetup.register_defaults()
+	_cfg.load(PATH)   # missing file is fine: defaults apply
+	_load_remaps()
+	apply_all()
+
+
+func get_value(key: String) -> Variant:
+	var parts := key.split("/")
+	return _cfg.get_value(parts[0], parts[1], DEFAULTS.get(key))
+
+
+func set_value(key: String, value: Variant) -> void:
+	var parts := key.split("/")
+	_cfg.set_value(parts[0], parts[1], value)
+	_cfg.save(PATH)
+	_apply(key)
+	changed.emit(key)
+
+
+func subtitle_font_size() -> int:
+	return SUBTITLE_SIZES[clampi(int(get_value("game/subtitle_size")), 0, SUBTITLE_SIZES.size() - 1)]
+
+
+func apply_all() -> void:
+	for key in DEFAULTS:
+		_apply(key)
+
+
+func _apply(key: String) -> void:
+	var value: Variant = get_value(key)
+	if key.begins_with("audio/"):
+		var bus := AudioServer.get_bus_index(key.trim_prefix("audio/"))
+		if bus >= 0:
+			AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(float(value), 0.0001)))
+	elif key == "game/language":
+		var lang := str(value)
+		TranslationServer.set_locale(lang if lang != "" else _system_language())
+	elif key == "video/fullscreen":
+		if DisplayServer.get_name() != "headless":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if value else DisplayServer.WINDOW_MODE_WINDOWED)
+	elif key == "video/vsync":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
+	elif key == "video/render_scale":
+		get_tree().root.scaling_3d_scale = float(value)
+
+
+func _system_language() -> String:
+	return "pt_BR" if OS.get_locale_language() == "pt" else "en"
+
+
+# ---------------------------------------------------------------- remapping
+
+func remap_action(action: String, events: Array[InputEvent]) -> void:
+	InputMap.action_erase_events(action)
+	for e in events:
+		InputMap.action_add_event(action, e)
+	_cfg.set_value("input", action, events)
+	_cfg.save(PATH)
+
+
+func reset_controls() -> void:
+	if _cfg.has_section("input"):
+		_cfg.erase_section("input")
+		_cfg.save(PATH)
+	InputSetup.register_defaults()
+
+
+func _load_remaps() -> void:
+	if not _cfg.has_section("input"):
+		return
+	for action in _cfg.get_section_keys("input"):
+		if InputMap.has_action(action):
+			InputMap.action_erase_events(action)
+			for e in _cfg.get_value("input", action, []):
+				if e is InputEvent:
+					InputMap.action_add_event(action, e)

@@ -12,6 +12,7 @@ config_version=5
 
 config/name="DEAD AIR"
 config/description="Systemic investigation thriller. Operate the last relay station of a silenced city."
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 
 [display]
@@ -33,8 +34,18 @@ scene={
 
 [autoload]
 
+Settings="*res://scripts/autoload/settings.gd"
+InputHints="*res://scripts/autoload/input_hints.gd"
+AudioDirector="*res://scripts/autoload/audio_director.gd"
+Sim="*res://scripts/autoload/sim.gd"
+SaveSystem="*res://scripts/autoload/save_system.gd"
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/gut/plugin.cfg")
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://data/i18n/m01.en.translation", "res://data/i18n/m01.pt_BR.translation", "res://data/i18n/ui.en.translation", "res://data/i18n/ui.pt_BR.translation")
+locale/fallback="en"

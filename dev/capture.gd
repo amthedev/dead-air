@@ -67,6 +67,9 @@ func _capture_model(path: String) -> void:
 	cam.near = dist * 0.01
 	cam.far = dist * 10.0
 
+	if _args.has("front"):
+		await _capture_front(model, aabb, cam)
+		return
 	var angles := int(_args.get("angles", "4"))
 	var base := _out_path("dev/out/model.png").get_basename()
 	for i in angles:
@@ -74,6 +77,42 @@ func _capture_model(path: String) -> void:
 		cam.position = center + Vector3(sin(yaw), 0.35, cos(yaw)).normalized() * dist
 		cam.look_at(center, Vector3.UP)
 		await _save_frame("%s_%d.png" % [base, i])
+
+
+## Orthographic front view (looking down -Z) with a 10 cm grid, for measuring positions on a model.
+## Prints the mapping so pixel coordinates can be converted back to model meters.
+func _capture_front(_model: Node3D, aabb: AABB, cam: Camera3D) -> void:
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	var extent := maxf(aabb.size.y, aabb.size.x * 900.0 / 1600.0) * 1.1
+	cam.size = extent
+	var center := aabb.get_center()
+	cam.position = Vector3(center.x, center.y, aabb.end.z + 2.0)
+	cam.near = 0.01
+	cam.far = 10.0
+	cam.look_at(Vector3(center.x, center.y, aabb.position.z), Vector3.UP)
+	var grid := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1, 0.2, 0.2, 0.5)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	im.surface_begin(Mesh.PRIMITIVE_LINES, mat)
+	var z := aabb.end.z + 0.5
+	var x0 := snappedf(aabb.position.x - 0.2, 0.1)
+	var y0 := snappedf(aabb.position.y - 0.2, 0.1)
+	for i in int((aabb.size.x + 0.4) / 0.1) + 2:
+		im.surface_add_vertex(Vector3(x0 + i * 0.1, y0, z))
+		im.surface_add_vertex(Vector3(x0 + i * 0.1, aabb.end.y + 0.2, z))
+	for i in int((aabb.size.y + 0.4) / 0.1) + 2:
+		im.surface_add_vertex(Vector3(x0, y0 + i * 0.1, z))
+		im.surface_add_vertex(Vector3(aabb.end.x + 0.2, y0 + i * 0.1, z))
+	im.surface_end()
+	grid.mesh = im
+	add_child(grid)
+	var size := get_window().size
+	var px_per_m := float(size.y) / extent
+	print("capture_front: center=(%.3f, %.3f) px_per_m=%.1f image=%dx%d (x_m = cx + (px - w/2)/k, y_m = cy - (py - h/2)/k)" % [center.x, center.y, px_per_m, size.x, size.y])
+	await _save_frame(_out_path("dev/out/front.png"))
 
 
 func _pose(model: Node) -> void:

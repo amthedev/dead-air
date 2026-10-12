@@ -1,0 +1,89 @@
+class_name Subtitles
+extends CanvasLayer
+## Accessibility subtitles for radio lines (ART_BIBLE §8): queued, paced by length, sized by the
+## player's setting, optional background. Also shows short system notes (saved, locked door).
+
+const CHARS_PER_SECOND := 15.0
+
+var _panel: PanelContainer
+var _label: RichTextLabel
+var _note: Label
+var _queue: Array[String] = []
+var _time_left: float = 0.0
+var _note_left: float = 0.0
+
+
+func _ready() -> void:
+	layer = 6
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_panel = PanelContainer.new()
+	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_panel)
+	_label = RichTextLabel.new()
+	_label.bbcode_enabled = true
+	_label.fit_content = true
+	_label.scroll_active = false
+	_label.custom_minimum_size = Vector2(1100, 0)
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.add_theme_font_override("normal_font", UiTheme.sans())
+	_label.add_theme_color_override("default_color", Color(0.92, 0.93, 0.9))
+	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_label.add_theme_constant_override("outline_size", 6)
+	_panel.add_child(_label)
+	_note = Label.new()
+	_note.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_note.position = Vector2(-400, 60)
+	_note.size = Vector2(800, 40)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.add_theme_font_override("font", UiTheme.sans())
+	_note.add_theme_font_size_override("font_size", 22)
+	_note.add_theme_color_override("font_color", Color(0.9, 0.9, 0.85))
+	_note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_note.add_theme_constant_override("outline_size", 6)
+	add_child(_note)
+	_panel.visible = false
+	Sim.line.connect(_on_line)
+	Settings.changed.connect(func(_k: String) -> void: _apply_style())
+	_apply_style()
+
+
+func _apply_style() -> void:
+	var size := Settings.subtitle_font_size()
+	_label.add_theme_font_size_override("normal_font_size", size)
+	_label.add_theme_font_size_override("bold_font_size", size)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0.62 if Settings.get_value("game/subtitle_background") else 0.0)
+	style.set_content_margin_all(14)
+	_panel.add_theme_stylebox_override("panel", style)
+
+
+func _on_line(key: String, heard: bool) -> void:
+	if not Settings.get_value("game/subtitles"):
+		return
+	var text := tr(key) if heard else tr("radio.lost")
+	_queue.append("[b][color=#ffb347]MARA[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [tr("sub.radio"), text])
+
+
+func show_note(text: String, seconds: float = 3.0) -> void:
+	_note.text = text
+	_note_left = seconds
+
+
+func _process(delta: float) -> void:
+	_note_left -= delta
+	_note.visible = _note_left > 0.0
+	if get_tree().paused:
+		return
+	_time_left -= delta
+	if _time_left > 0.0:
+		return
+	if _queue.is_empty():
+		_panel.visible = false
+		return
+	var line: String = _queue.pop_front()
+	_label.text = "[center]%s[/center]" % line
+	_panel.visible = true
+	_panel.reset_size()
+	_panel.position = Vector2(-_panel.size.x * 0.5, -_panel.size.y - 70)
+	_time_left = clampf(line.length() / CHARS_PER_SECOND * 0.75, 2.5, 8.0)

@@ -1,0 +1,137 @@
+class_name Console
+extends Node3D
+## Base for every station console (TECH_DESIGN §11, focus mode). Using it glides the camera to
+## `focus` and frees a pointer; pointer events are ray-cast onto the console's ScreenSurfaces and
+## pushed into their viewports. Subclasses build their model and screens in `_build()` and react
+## to the simulation in `_refresh()`, called every frame while the console is visible.
+
+signal focus_entered
+signal focus_exited
+
+var focus: Marker3D
+var screens: Array[ScreenSurface] = []
+var interactable: Interactable
+var focused: bool = false
+var power_load: String = ""   # screens go dark when this load is unpowered ("" = always on)
+
+
+func _ready() -> void:
+	focus = Marker3D.new()
+	focus.name = "Focus"
+	add_child(focus)
+	_build()
+	if interactable:
+		interactable.used.connect(_on_used)
+
+
+func _process(delta: float) -> void:
+	if not Sim.sim:
+		return
+	var on := power_load == "" or Sim.sim.power.is_powered(power_load)
+	for s in screens:
+		s.set_powered(on)
+	_refresh(delta)
+
+
+## Override: create model, screens, interactable and set the focus marker.
+func _build() -> void:
+	pass
+
+
+## Override: update visuals from Sim.sim.
+func _refresh(_delta: float) -> void:
+	pass
+
+
+## Override: true when the console uses movement actions itself (robot driving), so the
+## controller's left stick does not move the virtual pointer.
+func wants_movement_input() -> bool:
+	return false
+
+
+## Override: keyboard/controller input while focused (pointer input goes to the screens).
+func focus_input(_event: InputEvent) -> bool:
+	return false
+
+
+func add_screen(size_m: Vector2, local_transform: Transform3D, resolution: Vector2i = Vector2i(640, 480), feed: bool = false) -> ScreenSurface:
+	var screen := ScreenSurface.new(size_m, resolution, feed)
+	screen.transform = local_transform
+	add_child(screen)
+	screens.append(screen)
+	return screen
+
+
+## Places a screen flush on a model's display: samples the model surface at `center`
+## (console-local x, y) and above/below it to find depth and tilt.
+func fit_screen(model: Node3D, center: Vector2, size_m: Vector2, resolution: Vector2i = Vector2i(640, 480), feed: bool = false) -> ScreenSurface:
+	var verts := _local_vertices(model)
+	var dy := size_m.y * 0.35
+	var r := size_m.x * 0.25
+	var z_mid := _surface_z(verts, center.x, center.y, r)
+	var z_top := _surface_z(verts, center.x, center.y + dy, r)
+	var z_bot := _surface_z(verts, center.x, center.y - dy, r)
+	var tilt := atan2(z_bot - z_top, 2.0 * dy)
+	var t := Transform3D(Basis(Vector3.RIGHT, -tilt), Vector3(center.x, center.y, z_mid + 0.004))
+	return add_screen(size_m, t, resolution, feed)
+
+
+func _local_vertices(model: Node3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var to_local := global_transform.affine_inverse()
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var xf := to_local * mi.global_transform
+		for v in mi.mesh.get_faces():
+			out.append(xf * v)
+	return out
+
+
+func _surface_z(verts: PackedVector3Array, x: float, y: float, r: float) -> float:
+	var best := -INF
+	for v in verts:
+		if absf(v.x - x) < r and absf(v.y - y) < 0.02:
+			best = maxf(best, v.z)
+	return best if best > -INF else 0.0
+
+
+func add_interactable(prompt_key: String, size: Vector3, local_pos: Vector3) -> Interactable:
+	interactable = Interactable.new(prompt_key, size)
+	interactable.position = local_pos
+	add_child(interactable)
+	return interactable
+
+
+## Static collision so the player cannot walk through the console.
+func add_blocker(size: Vector3, local_pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = local_pos
+	add_child(body)
+
+
+func instance_model(scene: PackedScene, local_pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0) -> Node3D:
+	var model := scene.instantiate() as Node3D
+	model.position = local_pos
+	model.rotation_degrees.y = yaw_deg
+	add_child(model)
+	return model
+
+
+func _on_used(player: Node) -> void:
+	if player.has_method("enter_focus"):
+		player.enter_focus(self)
+
+
+func on_focus_entered() -> void:
+	focused = true
+	focus_entered.emit()
+
+
+func on_focus_exited() -> void:
+	focused = false
+	focus_exited.emit()

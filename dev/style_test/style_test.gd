@@ -9,8 +9,8 @@ extends Node3D
 const CONSOLE := preload("res://assets/models/station/radio_console.glb")
 const MICROPHONE := preload("res://assets/models/props/desk_microphone.glb")
 const CRT_SHADER := preload("res://dev/style_test/crt_screen.gdshader")
-const POST_STATION := preload("res://dev/style_test/post_station.gdshader")
-const POST_CAMFEED := preload("res://dev/style_test/post_camfeed.gdshader")
+const POST_STATION := preload("res://assets/shaders/post_station.gdshader")
+const POST_CAMFEED := preload("res://assets/shaders/post_camfeed.gdshader")
 
 const ROOM := Vector3(5.0, 3.0, 4.4)
 const WARM_BULB := Color(1.0, 0.68, 0.40)

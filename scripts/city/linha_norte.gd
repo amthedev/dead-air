@@ -1,0 +1,60 @@
+class_name LinhaNorte
+extends CitySet
+## CAM-03, the Linha Norte metro entrance (MISSION_01 §4): the maintenance elevator whose lamp
+## shows whether the station is powering it. At 03:24 the feed shows Mara at the elevator with a
+## source stamp of 03:58 — thirty-four minutes ahead of the station clock.
+
+var _lamp: MeshInstance3D
+var _door: MeshInstance3D
+
+
+func _build() -> void:
+	camera.position = Vector3(4.5, 4.2, 6.5)
+	camera.look_at(Vector3(-0.5, 1.2, -2.0), Vector3.UP)
+	block(Vector3(30, 0.2, 30), Vector3(0, -0.1, 0), Color(0.12, 0.12, 0.12))
+	block(Vector3(10, 5.0, 0.4), Vector3(0, 2.5, -3.2), Color(0.3, 0.3, 0.28))            # facade
+	_door = block(Vector3(1.6, 2.3, 0.1), Vector3(-1.5, 1.15, -2.95), Color(0.4, 0.42, 0.4))   # elevator door
+	_lamp = StationBuilder.box(self, Vector3(0.18, 0.1, 0.05), Vector3(-1.5, 2.55, -2.95), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
+	block(Vector3(3.0, 0.2, 2.0), Vector3(2.6, 3.4, -2.2), Color(0.25, 0.25, 0.24))         # stair canopy
+	for i in 6:
+		block(Vector3(2.6, 0.2, 0.5), Vector3(2.6, -0.1 - i * 0.2, -1.6 - i * 0.5), Color(0.18, 0.18, 0.18))
+	block(Vector3(0.6, 0.9, 0.6), Vector3(-4.2, 0.45, 1.5), Color(0.2, 0.25, 0.22))         # bin
+	var light := lamp_post(Vector3(-4.5, 0, 0.5), 5.0)
+	light.light_energy = 1.2
+	var over := OmniLight3D.new()
+	over.light_color = Color(1.0, 0.5, 0.2)
+	over.light_energy = 1.6
+	over.omni_range = 5.0
+	over.position = Vector3(-1.5, 3.0, -2.2)
+	add_child(over)
+	StationBuilder.box(self, Vector3(0.3, 0.1, 0.1), Vector3(-1.5, 3.1, -2.95), StationBuilder.emissive(Color(1.0, 0.5, 0.2), 5.0))
+	add_rain(Vector3(10, 10, 8), Vector3(-1, 8, -1))
+
+
+func sync(sim: Simulation) -> void:
+	set_rain(true)
+	var lamp := _lamp.material_override as StandardMaterial3D
+	lamp.emission_energy_multiplier = 5.0 if sim.power.is_powered("elevator") else 0.0
+	var m := mara_figure()
+	var seg_id := str(sim.mara.current_segment().get("id", ""))
+	var at_elevator := sim.mara.state == MaraAgent.EN_ROUTE and seg_id == "elevator_wait"
+	if sim.world.is_flag("cam03.anomaly") or at_elevator:
+		m.visible = true
+		m.position = Vector3(-1.5, 0, -1.6)
+		m.rotation_degrees.y = 180.0
+	elif sim.mara.state == MaraAgent.EN_ROUTE and seg_id in ["west_to_metro", "rail_to_metro"]:
+		var minutes := float(sim.mara.current_segment().get("minutes", 1.0))
+		var progress := sim.mara.segment_elapsed / (minutes * 60.0)
+		if progress > 0.75:
+			place_on_path(PackedVector3Array([Vector3(6, 0, 5), Vector3(-1.5, 0, -1.6)]), (progress - 0.75) / 0.25)
+		else:
+			m.visible = false
+	else:
+		m.visible = false
+
+
+## The source stamp: the camera's own clock, which is 34 minutes ahead during the anomaly.
+func stamp_time(sim: Simulation) -> float:
+	if sim.world.is_flag("cam03.anomaly"):
+		return MissionClock.parse("03:58:14") + (sim.clock.time_s - MissionClock.parse("03:24"))
+	return sim.clock.time_s

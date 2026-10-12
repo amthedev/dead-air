@@ -1,0 +1,298 @@
+class_name RadioConsole
+extends Console
+## The main radio (MISSION_01 §9/§11). Left CRT: frequency, signal meter and the radio log.
+## Right CRT: what the operator can say. Tuning is local presentation state; everything that
+## changes the world goes through Sim intents.
+
+const MODEL := preload("res://assets/models/station/radio_console.glb")
+const MIC := preload("res://assets/models/props/desk_microphone.glb")
+const MARA_FREQ := 147.30
+const DC_FREQ := 152.40
+const BAND_MIN := 140.0
+const BAND_MAX := 175.0
+const LOCK_WIDTH := 0.06
+const ROUTES := ["deck", "walkway", "tunnel", "long"]
+
+var frequency: float = 144.10
+var _left: ScreenSurface
+var _right: ScreenSurface
+var _freq_label: Label
+var _meter: Label
+var _log: RichTextLabel
+var _menu: VBoxContainer
+var _menu_state: String = "root"
+var _menu_route: String = ""
+var _menu_sig: String = ""
+var _log_lines: Array[String] = []
+var _static: AudioStreamPlayer3D
+var _voice: AudioStreamPlayer3D
+var _voice_left: float = 0.0
+var _tuned_time: float = 0.0
+var _call_lamp: MeshInstance3D
+var _call_beep: float = 0.0
+
+
+func _build() -> void:
+	power_load = "radio"
+	var model := instance_model(MODEL)
+	var mic := MIC.instantiate() as Node3D
+	add_child(mic)
+	mic.position = Vector3(0.33, 0.722, 0.22)
+	mic.rotation_degrees.y = -24.0
+	add_blocker(Vector3(1.29, 1.2, 0.84), Vector3(0, 0.6, 0))
+	add_interactable("console.radio", Vector3(1.3, 0.6, 0.5), Vector3(0, 1.0, 0.3))
+	_left = fit_screen(model, Vector2(-0.432, 1.061), Vector2(0.205, 0.152), Vector2i(400, 300))
+	_right = fit_screen(model, Vector2(-0.171, 1.061), Vector2(0.205, 0.152), Vector2i(400, 300))
+	# Lean in close: the two CRTs fill the view.
+	var mid := (_left.position + _right.position) * 0.5
+	var normal := _left.transform.basis.z
+	focus.transform = Transform3D(Basis(), mid + normal * 0.34 + Vector3(0, 0.01, 0)).looking_at(mid, Vector3.UP)
+	_left.set_corner_radius.call_deferred(0.14)
+	_right.set_corner_radius.call_deferred(0.14)
+	_build_left()
+	_build_right()
+	_static = AudioDirector.loop_3d("static", self, "Radio", -18.0)
+	_static.position = Vector3(0.3, 1.0, 0.2)
+	_voice = AudioDirector.loop_3d("babble", self, "Voice", -80.0)
+	_voice.position = _static.position
+	_call_lamp = StationBuilder.box(self, Vector3(0.016, 0.016, 0.01), Vector3(-0.302, 1.15, 0.0), StationBuilder.emissive(UiTheme.AMBER, 0.0))
+	_call_lamp.position.z = _surface_front(model, -0.302, 1.15)
+	_call_lamp.rotation = _left.rotation
+	Sim.line.connect(_on_line)
+
+
+func _surface_front(model: Node3D, x: float, y: float) -> float:
+	return _surface_z(_local_vertices(model), x, y, 0.02) + 0.006
+
+
+func _build_left() -> void:
+	var root := UiTheme.screen_root(_left.viewport)
+	var box := VBoxContainer.new()
+	box.position = Vector2(14, 8)
+	box.size = Vector2(372, 284)
+	box.add_theme_constant_override("separation", 2)
+	root.add_child(box)
+	var head := UiTheme.label(tr("radio.title"), 22, UiTheme.PHOSPHOR_DIM)
+	box.add_child(head)
+	_freq_label = UiTheme.label("", 46)
+	box.add_child(_freq_label)
+	_meter = UiTheme.label("", 22)
+	box.add_child(_meter)
+	_log = RichTextLabel.new()
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.custom_minimum_size = Vector2(372, 150)
+	_log.add_theme_font_size_override("normal_font_size", 20)
+	box.add_child(_log)
+	var tune := HBoxContainer.new()
+	tune.alignment = BoxContainer.ALIGNMENT_CENTER
+	for spec in [["<<", -0.5], ["<", -0.05], [">", 0.05], [">>", 0.5]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", 22)
+		var step: float = spec[1]
+		b.pressed.connect(func() -> void: tune_by(step))
+		tune.add_child(b)
+	box.add_child(tune)
+
+
+func _build_right() -> void:
+	var root := UiTheme.screen_root(_right.viewport)
+	var title := UiTheme.label(tr("radio.reply"), 22, UiTheme.PHOSPHOR_DIM)
+	title.position = Vector2(14, 6)
+	root.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(10, 34)
+	scroll.size = Vector2(380, 258)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	_menu = VBoxContainer.new()
+	_menu.custom_minimum_size = Vector2(366, 0)
+	_menu.add_theme_constant_override("separation", 4)
+	scroll.add_child(_menu)
+
+
+# ---------------------------------------------------------------- tuning
+
+func tune_by(step: float) -> void:
+	frequency = clampf(snappedf(frequency + step, 0.05), BAND_MIN, BAND_MAX)
+	_tuned_time = 0.0
+	AudioDirector.play_sfx("button", -14.0)
+
+
+func tuned_to(f: float) -> bool:
+	return absf(frequency - f) < LOCK_WIDTH
+
+
+## After first contact the receiver keeps Mara's channel locked (MISSION_01: her lines are
+## never lost to tuning once she is in contact).
+func hears_mara() -> bool:
+	return tuned_to(MARA_FREQ) or Sim.sim.world.is_flag("mara.contacted")
+
+
+func focus_input(event: InputEvent) -> bool:
+	if event is InputEventKey and event.pressed:
+		var step := 0.5 if event.shift_pressed else 0.05
+		if event.is_action("move_left") or event.is_action("ui_left"):
+			tune_by(-step)
+			return true
+		if event.is_action("move_right") or event.is_action("ui_right"):
+			tune_by(step)
+			return true
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_DPAD_LEFT:
+			tune_by(-0.05)
+			return true
+		if event.button_index == JOY_BUTTON_DPAD_RIGHT:
+			tune_by(0.05)
+			return true
+	if event.is_action_pressed("wait_time"):
+		Sim.fast_forward = true
+		return true
+	if event.is_action_released("wait_time"):
+		Sim.fast_forward = false
+		return true
+	return false
+
+
+func on_focus_exited() -> void:
+	Sim.fast_forward = false
+	super.on_focus_exited()
+
+
+# ---------------------------------------------------------------- frame
+
+func _refresh(delta: float) -> void:
+	var sim := Sim.sim
+	var on := sim.can_talk()
+	_freq_label.text = "%06.2f MHz" % frequency
+	var strength := _strength()
+	var bars := int(round(strength * 8.0))
+	_meter.text = tr("radio.signal") + " " + "|".repeat(bars) + ".".repeat(8 - bars)
+	_tuned_time += delta
+	if tuned_to(DC_FREQ) and on:
+		if _tuned_time > 2.5 and not sim.signals.is_discovered("S01"):
+			Sim.intent({"type": "signal.observe", "id": "S01"})
+			_append("[color=#ffb347]%s[/color] %s" % [tr("radio.dc"), tr("m01.bulletin")])
+	# Audio: static fades as a station comes in; Mara's "voice" while a line is up.
+	_voice_left = maxf(0.0, _voice_left - delta)
+	if not sim.power.is_powered("radio"):
+		_static.volume_db = -80.0
+		_voice.volume_db = -80.0
+	else:
+		_static.volume_db = lerpf(-12.0, -26.0, strength) + (6.0 if sim.eco_active else 0.0)
+		_voice.volume_db = -8.0 if _voice_left > 0.0 else -80.0
+	# Call lamp blinks while Mara is calling and nobody answered.
+	var calling := sim.world.is_flag("mara.calling") and not sim.world.is_flag("mara.contacted") and on
+	var lamp := _call_lamp.material_override as StandardMaterial3D
+	lamp.emission_energy_multiplier = 3.0 if calling and fmod(Time.get_ticks_msec() / 500.0, 2.0) < 1.0 else 0.0
+	if calling:
+		_call_beep -= delta
+		if _call_beep <= 0.0:
+			_call_beep = 3.0
+			AudioDirector.play_at("beep", global_position + Vector3(0, 1.0, 0), self, -6.0)
+	_rebuild_menu_if_needed()
+
+
+func _strength() -> float:
+	var best := 0.0
+	for f in [MARA_FREQ, DC_FREQ]:
+		best = maxf(best, clampf(1.0 - absf(frequency - f) / 0.6, 0.0, 1.0))
+	if Sim.sim.eco_active:
+		return 0.0
+	return best
+
+
+func _on_line(key: String, heard: bool) -> void:
+	if not heard or not hears_mara():
+		_append("[color=#2f6b40]%s[/color]" % tr("radio.lost"))
+		return
+	_append("[color=#73ff9e]MARA:[/color] %s" % tr(key))
+	_voice_left = clampf(tr(key).length() / 15.0, 1.5, 7.0)
+
+
+func _append(line: String) -> void:
+	_log_lines.append(line)
+	if _log_lines.size() > 30:
+		_log_lines.pop_front()
+	_log.text = "\n".join(_log_lines)
+
+
+# ---------------------------------------------------------------- reply menu
+
+var _menu_signature: String = ""
+
+
+func _rebuild_menu_if_needed() -> void:
+	var sim := Sim.sim
+	var sig := "%s|%s|%s|%s|%s|%s|%s|%d" % [_menu_state, _menu_route, sim.world.is_flag("mara.calling"),
+		sim.world.is_flag("mara.contacted"), sim.mara.state, sim.world.is_flag("mara.knows_overpass"),
+		tuned_to(MARA_FREQ), sim.signals.discovered_ids().size()]
+	if sig == _menu_signature:
+		return
+	_menu_signature = sig
+	for c in _menu.get_children():
+		c.queue_free()
+	match _menu_state:
+		"root":
+			_root_menu()
+		"route":
+			for r in ROUTES:
+				var route: String = r
+				_button(tr("route.%s" % route), func() -> void: _menu_route = route; _menu_state = "evidence")
+			_button(tr("ui.back"), func() -> void: _menu_state = "root")
+		"evidence":
+			_menu.add_child(_wrapped(tr("radio.argument") % tr("route.%s" % _menu_route)))
+			for id in sim.signals.discovered_ids():
+				var sid: String = id
+				_button("%s  %s" % [sid, tr("sig.%s.short" % sid)], func() -> void: _propose(sid))
+			_button(tr("radio.trust_me"), func() -> void: _propose("trust"))
+			_button(tr("radio.no_argument"), func() -> void: _propose(""))
+			_button(tr("ui.back"), func() -> void: _menu_state = "route")
+
+
+func _root_menu() -> void:
+	var sim := Sim.sim
+	if sim.world.is_flag("mara.calling") and not sim.world.is_flag("mara.contacted"):
+		var answer := _button(tr("radio.answer"), func() -> void: Sim.intent({"type": "radio.answer"}))
+		answer.disabled = not tuned_to(MARA_FREQ)
+		if answer.disabled:
+			_menu.add_child(_wrapped(tr("radio.tune_hint")))
+	if sim.world.is_flag("mara.contacted") and sim.mara.state == MaraAgent.IDLE:
+		_button(tr("radio.propose"), func() -> void: _menu_state = "route")
+	var long_ok := sim.mara.state == MaraAgent.IDLE or sim.mara.route_id == "long"
+	if sim.signals.is_discovered("S07") and not sim.world.is_flag("mara.knows_overpass") and long_ok \
+			and sim.world.is_flag("mara.contacted"):
+		_button(tr("radio.overpass"), func() -> void: Sim.intent({"type": "radio.tell_overpass"}))
+	if sim.mara.state == MaraAgent.EN_ROUTE:
+		_menu.add_child(_wrapped(tr("radio.mara_moving") % tr("route.%s" % sim.mara.route_id)))
+	var wait := _button(tr("radio.wait"), func() -> void: pass)
+	wait.toggle_mode = true
+	wait.toggled.connect(func(on: bool) -> void: Sim.fast_forward = on)
+
+
+func _wrapped(text: String) -> Label:
+	var l := UiTheme.label(text, 20, UiTheme.PHOSPHOR_DIM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(360, 0)
+	return l
+
+
+func _propose(evidence: String) -> void:
+	Sim.intent({"type": "radio.propose", "route": _menu_route, "evidence": evidence})
+	AudioDirector.play_sfx("blip", -10.0)
+	_menu_state = "root"
+
+
+func _button(text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", 22)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size = Vector2(360, 0)
+	b.pressed.connect(func() -> void:
+		AudioDirector.play_sfx("button", -12.0)
+		action.call())
+	_menu.add_child(b)
+	return b

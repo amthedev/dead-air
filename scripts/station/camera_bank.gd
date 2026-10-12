@@ -1,0 +1,141 @@
+class_name CameraBank
+extends Console
+## The three city cameras (MISSION_01 §4). Each CRT shows a CitySet rendered in its own world,
+## throttled to CCTV frame rates. Clicking a screen leans in on it. Watching a live feed for a
+## couple of seconds records what it shows as a signal on the board.
+
+const MODEL := preload("res://assets/models/station/camera_bank.glb")
+const FEED_SIZE := Vector2(0.235, 0.188)
+const FEEDS := [
+	{"id": "cam01", "x": -0.325, "set": "bridge", "label": "CAM-01", "place": "cam.place.cam01", "signal": "S02", "quality": 0.82},
+	{"id": "cam02", "x": 0.0, "set": "yard", "label": "CAM-02", "place": "cam.place.cam02", "signal": "S07", "quality": 0.68},
+	{"id": "cam03", "x": 0.325, "set": "metro", "label": "CAM-03", "place": "cam.place.cam03", "signal": "", "quality": 0.6},
+]
+
+var _feeds: Array[Dictionary] = []
+var _zoom: int = -1
+var _watch: Array[float] = [0.0, 0.0, 0.0]
+var _notifier: VisibleOnScreenNotifier3D
+var _sync_timer: float = 0.0
+
+
+func _build() -> void:
+	var model := instance_model(MODEL)
+	add_blocker(Vector3(1.07, 1.4, 0.78), Vector3(0, 0.7, 0))
+	add_interactable("console.cameras", Vector3(1.1, 0.5, 0.4), Vector3(0, 1.1, 0.35))
+	focus.transform = Transform3D(Basis(), Vector3(0, 1.22, 0.95)).looking_at(Vector3(0, 1.08, 0.0), Vector3.UP)
+	for i in FEEDS.size():
+		var def: Dictionary = FEEDS[i]
+		var screen := fit_screen(model, Vector2(def["x"], 1.099), FEED_SIZE, Vector2i(640, 480), true)
+		var set: CitySet
+		match def["set"]:
+			"bridge":
+				set = BridgeEast.new()
+			"yard":
+				set = RailYard.new()
+			_:
+				set = LinhaNorte.new()
+		screen.viewport.add_child(set)
+		screen.set_corner_radius.call_deferred(0.16)
+		var overlay := _make_overlay(screen.viewport, def, i)
+		var zoom := Marker3D.new()
+		add_child(zoom)
+		zoom.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.27).looking_at(screen.position, Vector3.UP)
+		_feeds.append({"def": def, "screen": screen, "set": set, "overlay": overlay, "zoom": zoom, "timer": 0.0})
+	_notifier = VisibleOnScreenNotifier3D.new()
+	_notifier.aabb = AABB(Vector3(-0.6, 0, -0.4), Vector3(1.2, 1.5, 0.8))
+	add_child(_notifier)
+
+
+func _make_overlay(viewport: SubViewport, def: Dictionary, index: int) -> Dictionary:
+	var root := Control.new()
+	root.size = Vector2(viewport.size)
+	root.theme = UiTheme.screen_theme()
+	viewport.add_child(root)
+	var stamp := UiTheme.label("", 26, Color(0.95, 0.97, 0.95))
+	stamp.position = Vector2(18, 12)
+	root.add_child(stamp)
+	var status := UiTheme.label("", 26, Color(0.95, 0.97, 0.95))
+	status.position = Vector2(400, 12)
+	status.size = Vector2(222, 40)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(status)
+	var nosignal := UiTheme.label(tr("cam.no_signal"), 44, Color(0.95, 0.97, 0.95))
+	nosignal.position = Vector2(0, 210)
+	nosignal.size = Vector2(640, 60)
+	nosignal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(nosignal)
+	var click := Button.new()
+	click.flat = true
+	click.size = Vector2(viewport.size)
+	click.focus_mode = Control.FOCUS_NONE
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "focus"]:
+		click.add_theme_stylebox_override(state, empty)
+	click.pressed.connect(func() -> void: _toggle_zoom(index))
+	root.add_child(click)
+	return {"stamp": stamp, "status": status, "nosignal": nosignal}
+
+
+func _toggle_zoom(index: int) -> void:
+	_zoom = -1 if _zoom == index else index
+	var target: Marker3D = focus if _zoom < 0 else _feeds[_zoom]["zoom"]
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p:
+		p.refocus(target.global_transform)
+	AudioDirector.play_sfx("button", -12.0)
+
+
+func on_focus_exited() -> void:
+	_zoom = -1
+	super.on_focus_exited()
+
+
+func _refresh(delta: float) -> void:
+	var sim := Sim.sim
+	var visible_now := _notifier.is_on_screen() or focused
+	_sync_timer -= delta
+	var do_sync := _sync_timer <= 0.0
+	if do_sync:
+		_sync_timer = 0.2
+	for i in _feeds.size():
+		var f: Dictionary = _feeds[i]
+		var def: Dictionary = f["def"]
+		var screen: ScreenSurface = f["screen"]
+		var powered := sim.power.is_powered(def["id"])
+		screen.set_powered(powered)
+		var quality: float = 0.0 if sim.eco_active else float(def["quality"])
+		if def["id"] == "cam02":
+			quality -= 0.15 * maxf(0.0, sin(Time.get_ticks_msec() / 2300.0))
+		screen.set_signal_quality(quality)
+		var overlay: Dictionary = f["overlay"]
+		(overlay["nosignal"] as Label).visible = quality < 0.08
+		var t := sim.clock.time_s
+		if f["set"] is LinhaNorte:
+			t = (f["set"] as LinhaNorte).stamp_time(sim)
+		(overlay["stamp"] as Label).text = "%s  %s\n%s %d  %s" % [def["label"], tr(def["place"]), tr("cam.day"), 3, MissionClock.format(t, true)]
+		(overlay["status"] as Label).text = "● REC\n%s %d%%" % [tr("cam.signal"), int(quality * 100.0)]
+		if do_sync:
+			(f["set"] as CitySet).sync(sim)
+		# CCTV frame rate: 15 fps when leaned in, 5 fps otherwise, nothing when out of sight.
+		var fps := 15.0 if _zoom == i else 5.0
+		f["timer"] = float(f["timer"]) - delta
+		if not powered or not visible_now:
+			screen.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		elif float(f["timer"]) <= 0.0:
+			f["timer"] = 1.0 / fps
+			screen.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_observe(i, def, powered, delta)
+
+
+## Watching a feed in focus mode for two seconds records its signal.
+func _observe(i: int, def: Dictionary, powered: bool, delta: float) -> void:
+	var watching := focused and powered and (_zoom == -1 or _zoom == i)
+	_watch[i] = _watch[i] + delta if watching else 0.0
+	if _watch[i] < 2.0:
+		return
+	var sim := Sim.sim
+	if def["signal"] != "" and not sim.signals.is_discovered(def["signal"]):
+		Sim.intent({"type": "signal.observe", "id": def["signal"]})
+	if def["id"] == "cam03" and sim.world.is_flag("cam03.anomaly") and not sim.signals.is_discovered("S13"):
+		Sim.intent({"type": "signal.observe", "id": "S13"})

@@ -1,0 +1,85 @@
+class_name MainMenu
+extends Control
+## Title screen: new game, continue (latest save), settings, quit. A slow static field behind it.
+
+var _main: VBoxContainer
+var _settings: SettingsPanel
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = MenuTheme.build()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	var s := Shader.new()
+	s.code = """shader_type canvas_item;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	float n = hash(floor(UV * vec2(480.0, 270.0)) + floor(TIME * 18.0));
+	float scan = 0.85 + 0.15 * sin(UV.y * 900.0);
+	float band = smoothstep(0.0, 0.1, abs(fract(UV.y * 0.7 - TIME * 0.05) - 0.5) - 0.38);
+	COLOR = vec4(vec3(0.02 + n * 0.05 * scan + band * 0.015), 1.0);
+}"""
+	mat.shader = s
+	bg.material = mat
+	add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var stack := VBoxContainer.new()
+	center.add_child(stack)
+	_main = VBoxContainer.new()
+	_main.add_theme_constant_override("separation", 14)
+	stack.add_child(_main)
+	var title := Label.new()
+	title.text = "DEAD AIR"
+	title.add_theme_font_override("font", UiTheme.stencil())
+	title.add_theme_font_size_override("font_size", 120)
+	title.add_theme_color_override("font_color", Color(0.85, 0.83, 0.76))
+	_main.add_child(title)
+	var sub := Label.new()
+	sub.text = tr("menu.subtitle")
+	sub.add_theme_color_override("font_color", Color(0.55, 0.56, 0.52))
+	_main.add_child(sub)
+	_main.add_child(Control.new())
+	var latest := SaveSystem.latest_slot()
+	if latest != "":
+		_button(tr("menu.continue"), func() -> void:
+			Engine.get_main_loop().set_meta("load_slot", latest)
+			Sim.new_game()
+			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
+	_button(tr("menu.new"), func() -> void:
+		Sim.new_game()
+		get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
+	_button(tr("menu.settings"), func() -> void:
+		_main.visible = false
+		_settings.visible = true)
+	_button(tr("menu.quit"), func() -> void: get_tree().quit())
+	var note := Label.new()
+	note.text = tr("menu.prototype_note")
+	note.add_theme_font_size_override("font_size", 18)
+	note.add_theme_color_override("font_color", Color(0.45, 0.46, 0.43))
+	_main.add_child(note)
+	_settings = SettingsPanel.new()
+	_settings.visible = false
+	_settings.closed.connect(func() -> void:
+		_settings.visible = false
+		_main.visible = true
+		get_tree().reload_current_scene())
+	stack.add_child(_settings)
+	AudioDirector.set_loop("drone", -18.0)
+	AudioDirector.set_loop("static", -30.0, 1.0, "Radio")
+	(_main.get_child(3) as Button).grab_focus()
+
+
+func _button(text: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(420, 56)
+	b.pressed.connect(func() -> void:
+		AudioDirector.set_loop("static", -80.0)
+		action.call())
+	_main.add_child(b)

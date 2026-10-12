@@ -1,0 +1,284 @@
+class_name Station
+extends Node3D
+## The RK-7 relay station (MISSION_01 §3 / TECH_DESIGN): builds the greybox rooms, places the
+## consoles, wires the room lights to the "lights" power load and hosts the player, subtitles,
+## pause menu and ending card. Starts a new mission if none is running.
+##
+## Dev args (after `--`): --view=x,y,z,yaw_deg,pitch_deg  --advance=<game seconds>
+##                        --focus=<console name>           --lights=off
+
+const RADIO_ROOM := Rect2(-4.0, -8.5, 8.0, 7.25)
+const ARCHIVE := Rect2(-11.0, -6.5, 5.5, 5.25)
+const ENERGY := Rect2(-11.0, 1.25, 6.5, 6.25)
+const WORKSHOP := Rect2(4.5, 1.25, 6.5, 6.25)
+const CORRIDOR := Rect2(-12.0, -1.25, 24.0, 2.5)
+const PLAYER_START := Vector3(0.0, 0.0, -5.6)
+
+var player: Player
+var consoles: Dictionary = {}       # name -> Console
+var _room_lights: Array[OmniLight3D] = []
+var _lights_on: bool = true
+var _env: Environment
+var _flicker: float = 0.0
+var _subtitles: Subtitles
+var _pause: PauseMenu
+var _ending: EndingCard
+var _autosave_timer: float = 0.0
+var _hum: AudioStreamPlayer3D
+
+
+func _ready() -> void:
+	if Sim.sim == null:
+		Sim.new_game()
+	_build_environment()
+	_build_rooms()
+	_build_lights()
+	_build_consoles()
+	_build_props()
+	player = Player.new()
+	player.name = "Player"
+	add_child(player)
+	player.global_position = PLAYER_START
+	SaveSystem.player_state_provider = player.get_state
+	SaveSystem.player_state_consumer = player.set_state
+	_subtitles = Subtitles.new()
+	add_child(_subtitles)
+	_pause = PauseMenu.new()
+	add_child(_pause)
+	_ending = EndingCard.new()
+	add_child(_ending)
+	Sim.ended.connect(_on_mission_ended)
+	Sim.event_emitted.connect(_on_sim_event)
+	AudioDirector.set_loop("drone", -14.0)
+	_apply_dev_args()
+
+
+func _build_environment() -> void:
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color.BLACK
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color(0.42, 0.5, 0.55)
+	_env.ambient_light_energy = 0.03
+	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	_env.tonemap_exposure = 1.15
+	_env.ssao_enabled = true
+	_env.ssao_radius = 0.8
+	_env.ssao_intensity = 2.0
+	_env.ssil_enabled = true
+	_env.glow_enabled = true
+	_env.glow_intensity = 0.55
+	_env.glow_bloom = 0.04
+	_env.glow_hdr_threshold = 0.9
+	_env.volumetric_fog_enabled = true
+	_env.volumetric_fog_density = 0.03
+	_env.volumetric_fog_albedo = Color(0.82, 0.84, 0.86)
+	_env.volumetric_fog_anisotropy = 0.55
+	_env.volumetric_fog_length = 24.0
+	_env.adjustment_enabled = true
+	_env.adjustment_contrast = 1.08
+	_env.adjustment_saturation = 0.82
+	var world_env := WorldEnvironment.new()
+	world_env.environment = _env
+	add_child(world_env)
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	add_child(layer)
+	var post := ColorRect.new()
+	post.set_anchors_preset(Control.PRESET_FULL_RECT)
+	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/shaders/post_station.gdshader")
+	if Settings.get_value("access/reduce_effects"):
+		mat.set_shader_parameter("grain", 0.0)
+		mat.set_shader_parameter("aberration", 0.0)
+	post.material = mat
+	layer.add_child(post)
+
+
+func _build_rooms() -> void:
+	var b := StationBuilder
+	for rect in [RADIO_ROOM, ARCHIVE, ENERGY, WORKSHOP, CORRIDOR]:
+		b.room_shell(self, rect, b.HEIGHT, rect == ENERGY or rect == CORRIDOR)
+	# Corridor walls: north (to radio room and archive), south (to energy and workshop), ends.
+	b.wall(self, "x", -1.25, -12.0, 12.0, [{"at": -8.25, "width": 1.1}, {"at": 0.0, "width": 1.3}])
+	b.wall(self, "x", 1.25, -12.0, 12.0, [{"at": -7.75, "width": 1.2}, {"at": 7.75, "width": 1.2}])
+	b.wall(self, "z", -12.0, -1.25, 1.25)
+	b.wall(self, "z", 12.0, -1.25, 1.25, [{"at": 0.0, "width": 1.4, "height": 2.25}])
+	# Radio room.
+	b.wall(self, "z", -4.0, -8.5, -1.25)
+	b.wall(self, "z", 4.0, -8.5, -1.25)
+	b.wall(self, "x", -8.5, -4.0, 4.0)
+	# Archive.
+	b.wall(self, "z", -11.0, -6.5, -1.25)
+	b.wall(self, "z", -5.5, -6.5, -1.25)
+	b.wall(self, "x", -6.5, -11.0, -5.5)
+	# Energy.
+	b.wall(self, "z", -11.0, 1.25, 7.5)
+	b.wall(self, "z", -4.5, 1.25, 7.5)
+	b.wall(self, "x", 7.5, -11.0, -4.5)
+	# Workshop (service tunnel hatch in the south wall).
+	b.wall(self, "z", 4.5, 1.25, 7.5)
+	b.wall(self, "z", 11.0, 1.25, 7.5)
+	b.wall(self, "x", 7.5, 4.5, 11.0, [{"at": 9.6, "width": 1.0, "height": 1.6}])
+	# Ceiling services along the corridor.
+	var steel := b.paint(Color(0.22, 0.24, 0.24), 0.55, 0.5)
+	b.cylinder(self, 0.07, 24.0, Vector3(0, 2.75, -0.9), Vector3(0, 0, 90), steel)
+	b.cylinder(self, 0.045, 24.0, Vector3(0, 2.6, -0.7), Vector3(0, 0, 90), steel)
+	b.box(self, Vector3(24.0, 0.05, 0.3), Vector3(0, 2.85, 0.8), steel)
+	# Door signs.
+	b.stencil(self, "station.sign.radio", Vector3(0, 2.45, -1.14), Vector3(0, 0, 1))
+	b.stencil(self, "station.sign.archive", Vector3(-8.25, 2.45, -1.14), Vector3(0, 0, 1))
+	b.stencil(self, "station.sign.energy", Vector3(-7.75, 2.45, 1.14), Vector3(0, 0, -1))
+	b.stencil(self, "station.sign.workshop", Vector3(7.75, 2.45, 1.14), Vector3(0, 0, -1))
+	b.stencil(self, "station.sign.tunnel", Vector3(9.6, 1.85, 7.39), Vector3(0, 0, -1), 48)
+
+
+func _build_lights() -> void:
+	var b := StationBuilder
+	for pos in [Vector3(0.5, 2.5, -6.9), Vector3(-1.5, 2.55, -3.0), Vector3(-8.3, 2.55, -4.0),
+			Vector3(-7.8, 2.55, 4.4), Vector3(7.8, 2.55, 4.4), Vector3(-6.0, 2.3, 0.0), Vector3(6.0, 2.3, 0.0)]:
+		_room_lights.append(b.bulb(self, pos))
+	b.emergency(self, Vector3(0, 2.35, -1.36), Vector3(0, 0, -1), 0.35)
+	b.emergency(self, Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4)
+	b.emergency(self, Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45)
+	b.emergency(self, Vector3(-4.62, 2.3, 6.0), Vector3(-1, 0, 0), 0.35)
+	b.emergency(self, Vector3(10.88, 2.3, 6.5), Vector3(-1, 0, 0), 0.35)
+	b.emergency(self, Vector3(-10.88, 2.3, -3.0), Vector3(1, 0, 0), 0.3)
+
+
+func _build_consoles() -> void:
+	_add_console("radio", RadioConsole.new(), Vector3(0, 0, -7.98), 0.0)
+	_add_console("cameras", CameraBank.new(), Vector3(-3.5, 0, -5.4), 90.0)
+	_add_console("board", SignalBoard.new(), Vector3(3.55, 0, -5.4), -90.0)
+	_add_console("sensors", SensorPanel.new(), Vector3(3.7, 0, -2.7), -90.0)
+	_add_console("map", MapTable.new(), Vector3(-0.2, 0, -3.6), 0.0)
+	_add_console("power", PowerConsole.new(), Vector3(-10.6, 0, 3.6), 90.0)
+	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
+	_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.3, 0, -2.6), -90.0)
+	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", "doc.shift_notes.body"), Vector3(-0.55, 0.72, -7.75), 0.0)
+	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
+
+
+func _add_console(id: String, console: Console, pos: Vector3, yaw_deg: float) -> void:
+	console.name = id
+	console.position = pos
+	console.rotation_degrees.y = yaw_deg
+	add_child(console)
+	consoles[id] = console
+
+
+## Short system note at the top of the screen.
+func note(text: String) -> void:
+	_subtitles.show_note(text)
+
+
+func _build_props() -> void:
+	var b := StationBuilder
+	# Generator in the energy room, with its hum.
+	var gen := preload("res://assets/models/station/generator.glb").instantiate() as Node3D
+	add_child(gen)
+	gen.position = Vector3(-8.3, 0, 6.3)
+	b.box(self, Vector3(2.1, 1.5, 1.15), Vector3(-8.3, 0.75, 6.3), b.paint(Color.BLACK), true).visible = false
+	_hum = AudioDirector.loop_3d("hum", gen, "Ambience", -6.0)
+	_hum.position.y = 0.8
+	# Blast door at the east end of the corridor (elevator side, locked).
+	var door := preload("res://assets/models/station/blast_door.glb").instantiate() as Node3D
+	add_child(door)
+	door.position = Vector3(11.95, 0.1, 0)
+	door.rotation_degrees.y = -90.0
+	var door_note := Interactable.new("station.blast_door", Vector3(0.3, 2.0, 1.4))
+	door_note.position = Vector3(11.8, 1.0, 0)
+	add_child(door_note)
+	door_note.used.connect(func(_p: Node) -> void: _subtitles.show_note(tr("station.blast_door.locked")))
+	# Service hatch in the workshop.
+	b.box(self, Vector3(1.0, 1.6, 0.08), Vector3(9.6, 0.8, 7.36), b.paint(Color(0.25, 0.27, 0.25), 0.5, 0.5))
+	# Sector map in the energy room: the clue that sector N2 has no power.
+	add_child(SectorMap.new())
+	# Archive shelves (greybox) and the radio-room chair.
+	var shelf := b.paint(Color(0.24, 0.26, 0.24), 0.6, 0.4)
+	for i in 3:
+		b.box(self, Vector3(0.45, 2.0, 1.6), Vector3(-10.7, 1.0, -5.4 + i * 1.75), shelf, true)
+	b.box(self, Vector3(1.2, 0.75, 0.6), Vector3(-6.1, 0.375, -2.6), shelf, true)
+	b.box(self, Vector3(1.6, 0.9, 0.7), Vector3(6.6, 0.45, 6.9), shelf, true)
+	b.box(self, Vector3(1.2, 0.18, 0.9), Vector3(8.2, 0.09, 6.4), b.paint(Color(0.2, 0.2, 0.18), 0.6, 0.6))
+
+
+func _process(delta: float) -> void:
+	if not Sim.sim:
+		return
+	var sim := Sim.sim
+	var lit := sim.power.is_powered("lights")
+	if lit != _lights_on:
+		_lights_on = lit
+		AudioDirector.play_sfx("relay", -6.0)
+	_flicker = maxf(0.0, _flicker - delta)
+	for light in _room_lights:
+		var on := lit and not (sim.eco_active and randf() < 0.35) and not (_flicker > 0.0 and randf() < 0.5)
+		light.visible = on
+	var load := float(sim.power.demand()) / float(sim.power.capacity)
+	_hum.pitch_scale = 0.9 + 0.2 * load if sim.power.breaker_ok else 0.6
+	_hum.volume_db = -8.0 + 6.0 * load if sim.power.breaker_ok else -30.0
+	_autosave_timer += delta * sim.clock.scale
+	if _autosave_timer >= 300.0 and not sim.ended:
+		_autosave_timer = 0.0
+		SaveSystem.save(SaveSystem.AUTO)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("quick_save"):
+		if SaveSystem.save(SaveSystem.QUICK):
+			_subtitles.show_note(tr("ui.saved"))
+	elif event.is_action_pressed("quick_load"):
+		if SaveSystem.has_save(SaveSystem.QUICK):
+			get_tree().reload_current_scene.call_deferred()
+			Engine.get_main_loop().set_meta("load_slot", SaveSystem.QUICK)
+
+
+func _on_sim_event(event_name: String) -> void:
+	match event_name:
+		"eco_start":
+			_flicker = 3.0
+			AudioDirector.play_sfx("thunk", 0.0, 0.5)
+		"dead_air":
+			AudioDirector.set_loop("drone", -40.0)
+			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))
+
+
+func _on_mission_ended(outcome: String) -> void:
+	if player.console:
+		player.exit_focus()
+	SaveSystem.save(SaveSystem.AUTO)
+	_ending.show_outcome(outcome, Sim.sim.campaign_results())
+
+
+func _apply_dev_args() -> void:
+	if Engine.get_main_loop().has_meta("load_slot"):
+		var slot := str(Engine.get_main_loop().get_meta("load_slot"))
+		Engine.get_main_loop().remove_meta("load_slot")
+		SaveSystem.load_slot(slot)
+	for arg in OS.get_cmdline_user_args():
+		var parts := arg.trim_prefix("--").split("=", true, 1)
+		if parts.size() < 2:
+			continue
+		match parts[0]:
+			"view":
+				var v := parts[1].split_floats(",")
+				player.global_position = Vector3(v[0], v[1], v[2])
+				player.rotation_degrees.y = v[3]
+				player.head.rotation_degrees.x = v[4] if v.size() > 4 else 0.0
+			"advance":
+				Sim.sim.advance(float(parts[1]))
+			"focus":
+				if consoles.has(parts[1]):
+					player.enter_focus.call_deferred(consoles[parts[1]])
+			"zoom":
+				var idx := int(parts[1])
+				get_tree().create_timer(0.8).timeout.connect(func() -> void: (consoles["cameras"] as CameraBank)._toggle_zoom(idx))
+			"lights":
+				Sim.intent({"type": "power.switch", "load": "lights", "on": parts[1] != "off"})
+			"intents":
+				for raw in parts[1].split(";"):
+					var parsed: Variant = JSON.parse_string(raw)
+					if parsed is Dictionary:
+						Sim.intent(parsed)

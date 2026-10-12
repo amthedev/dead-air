@@ -1,0 +1,61 @@
+[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+
+[sub_resource type="AudioEffectBandPassFilter" id="radio_band"]
+resource_name = "RadioBand"
+cutoff_hz = 1500.0
+resonance = 0.35
+
+[sub_resource type="AudioEffectDistortion" id="radio_drive"]
+resource_name = "RadioDrive"
+mode = 4
+drive = 0.18
+post_gain = -2.0
+
+[sub_resource type="AudioEffectCompressor" id="radio_comp"]
+resource_name = "RadioComp"
+threshold = -18.0
+ratio = 6.0
+
+[resource]
+bus/1/name = &"Ambience"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"SFX"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/3/name = &"Radio"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/3/effect/0/effect = SubResource("radio_band")
+bus/3/effect/0/enabled = true
+bus/3/effect/1/effect = SubResource("radio_drive")
+bus/3/effect/1/enabled = true
+bus/3/effect/2/effect = SubResource("radio_comp")
+bus/3/effect/2/enabled = true
+bus/4/name = &"Voice"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"Radio"
+bus/5/name = &"Music"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"Master"
+bus/6/name = &"UI"
+bus/6/solo = false
+bus/6/mute = false
+bus/6/bypass_fx = false
+bus/6/volume_db = 0.0
+bus/6/send = &"Master"

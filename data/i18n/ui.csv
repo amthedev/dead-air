@@ -1,0 +1,256 @@
+keys,en,pt_BR
+station.sign.radio,RADIO,RÁDIO
+station.sign.archive,ARCHIVE,ARQUIVO
+station.sign.energy,POWER,ENERGIA
+station.sign.workshop,WORKSHOP,OFICINA
+station.sign.tunnel,SERVICE TUNNEL,TÚNEL DE SERVIÇO
+station.blast_door,Blast door,Porta blindada
+station.blast_door.locked,Locked from the other side. Beyond it: the Linha Norte maintenance elevator.,Trancada pelo outro lado. Atrás dela: o elevador de manutenção da Linha Norte.
+console.radio,Use radio,Usar o rádio
+console.cameras,Watch cameras,Ver as câmeras
+console.board,Signal board,Quadro de sinais
+console.sensors,Bridge sensors,Sensores da ponte
+console.map,Map table,Mesa de mapa
+console.power,Power distribution,Distribuição de energia
+console.breaker,Main breaker,Disjuntor geral
+console.tapes,Tape deck,Deck de fita
+console.read,Read,Ler
+console.robot,Robot control,Controle do robô
+radio.title,RK-7 RECEIVER,RECEPTOR RK-7
+radio.reply,REPLY  (hold [T] to wait),RESPOSTA  (segure [T] p/ aguardar)
+radio.signal,SIG,SINAL
+radio.dc,CIVIL DEFENSE:,DEFESA CIVIL:
+radio.lost,[transmission lost],[transmissão perdida]
+radio.answer,ANSWER THE CALL,RESPONDER AO CHAMADO
+radio.tune_hint,Tune the emergency frequency first (see shift notes).,Sintonize antes a frequência de emergência (veja as anotações de turno).
+radio.propose,PROPOSE A ROUTE,PROPOR UMA ROTA
+radio.argument,Route: %s — your argument?,Rota: %s — seu argumento?
+radio.trust_me,"""TRUST ME""","""CONFIE EM MIM"""
+radio.no_argument,NO ARGUMENT,SEM ARGUMENTO
+radio.overpass,"WARN: YARD GATE CHAINED, USE THE OVERPASS","AVISAR: PORTÃO DO PÁTIO ACORRENTADO, USE O VIADUTO"
+radio.mara_moving,Mara is on the move: %s,Mara está a caminho: %s
+radio.wait,WAIT (toggle),AGUARDAR (liga/desliga)
+m01.bulletin,"North Bridge: traffic clear. Evacuation routes: North Bridge, Rail Bridge. Stay tuned.","Ponte Norte: tráfego livre. Rotas de evacuação: Ponte Norte, Ponte Ferroviária. Permaneça na escuta."
+sub.radio,radio,rádio
+route.deck,Bridge road (deck gate),Pista da ponte (portão da pista)
+route.walkway,Pedestrian walkway,Passarela de pedestres
+route.tunnel,Service tunnel,Túnel de serviço
+route.long,Through the rail yard (long route),Pelo pátio ferroviário (rota longa)
+route.after_collapse,Canal bank,Margem do canal
+cam.day,DAY,DIA
+cam.signal,SIG,SINAL
+cam.no_signal,NO SIGNAL,SEM SINAL
+cam.place.cam01,NORTH BRIDGE E,PONTE NORTE L
+cam.place.cam02,RAIL YARD,PÁTIO FERROV.
+cam.place.cam03,LINHA NORTE,LINHA NORTE
+board.title,SIGNAL BOARD · RK-7,QUADRO DE SINAIS · RK-7
+board.empty,No signals recorded yet.,Nenhum sinal registrado ainda.
+board.conflict,CONFLICT,CONFLITO
+board.no_conflict,No conflicts between recorded signals.,Nenhum conflito entre os sinais registrados.
+board.source,Source,Fonte
+board.chain,Chain,Cadeia
+board.observed,Observed,Observado
+board.received,Received,Recebido
+board.claims,Claims,Afirma
+board.support,independent,independente
+board.depends,Depends on,Depende de
+board.none,nothing,nada
+board.open_meta,OPEN METADATA,ABRIR METADADOS
+board.live,live,ao vivo
+sig.S01.short,Civil Defense bulletin,Boletim da Defesa Civil
+sig.S02.short,"CAM-01 live, bridge","CAM-01 ao vivo, ponte"
+sig.S03.short,"VS-N1 vibration, pier P2","VS-N1 vibração, pilar P2"
+sig.S04.short,"SG-N2 strain, walkway","SG-N2 extensômetro, passarela"
+sig.S05.short,Official map (2048),Mapa oficial (2048)
+sig.S06.short,Mara's reports,Relatos de Mara
+sig.S07.short,"CAM-02 live, rail yard","CAM-02 ao vivo, pátio"
+sig.S08.short,"Tape CAM-01, D1 23:46","Fita CAM-01, D1 23:46"
+sig.S09.short,VS-N1 local log,Registro local VS-N1
+sig.S10.short,Robot: pier inspection,Robô: inspeção dos pilares
+sig.S11.short,Works log (paper),Livro de obras (papel)
+sig.S12.short,"TX reel ""RK-7 / D4""","Rolo TX ""RK-7 / D4"""
+sig.S13.short,CAM-03 anomaly,CAM-03 anomalia
+sig.S13.note,Mara at the elevator. Source stamp 03:58:14 — received at 03:24.,Mara no elevador. Carimbo da fonte 03:58:14 — recebido às 03:24.
+src.bulletin_dc,Civil Defense automatic bulletin (SAEC),Boletim automático da Defesa Civil (SAEC)
+src.cam01,"Camera CAM-01, North Bridge east","Câmera CAM-01, Ponte Norte leste"
+src.cam02,"Camera CAM-02, rail yard","Câmera CAM-02, pátio ferroviário"
+src.cam03,"Camera CAM-03, Linha Norte","Câmera CAM-03, Linha Norte"
+src.vs_n1,Vibration sensor VS-N1 (pier P2),Sensor de vibração VS-N1 (pilar P2)
+src.sg_n2,Strain gauge SG-N2 (walkway),Extensômetro SG-N2 (passarela)
+src.map_db,"Station map database, rev. Aug 2048","Base cartográfica da estação, rev. ago/2048"
+src.mara,"Mara, by radio","Mara, pelo rádio"
+src.archive,RK-7 archive (magnetic tape),Arquivo da RK-7 (fita magnética)
+src.robot,Maintenance robot camera,Câmera do robô de manutenção
+src.works_log,Bridge works log (paper),Livro de obras da ponte (papel)
+src.unknown,Unknown origin,Origem desconhecida
+fact.ponte.pista,Bridge road,Pista da ponte
+fact.ponte.passarela,Walkway,Passarela
+fact.patio.portao_oeste,Yard west gate,Portão oeste do pátio
+fact.patio.vagao,Freight car,Vagão
+fact.tunel.servico,Service tunnel,Túnel de serviço
+fact.cam01.feed,CAM-01 feed,Feed da CAM-01
+val.intacta,intact,intacta
+val.comprometida,compromised,comprometida
+val.aberto,open,aberto
+val.acorrentado,chained,acorrentado
+val.integra,sound,íntegra
+val.interditada,closed,interditada
+val.seco,dry,seco
+val.alagado,flooded,alagado
+val.tombado,tipped over,tombado
+val.congelado,frozen,congelado
+meta.frame_counter_frozen,Frame counter has not advanced since the connection opened.,O contador de quadros não avançou desde que a conexão abriu.
+meta.stamp_from_relay,"Timestamp inserted by relay R3, not by the camera.","Carimbo de hora inserido pelo relé R3, não pela câmera."
+meta.noise_with_pump,Technical note: readings are unreliable while the tunnel pump runs.,Nota técnica: leituras não confiáveis com a bomba do túnel ligada.
+meta.voice_match_operator,"Voiceprint match: RK-7 OPERATOR, 97%.","Correspondência de voz: OPERADOR RK-7, 97%."
+meta.stamp_ahead,Source stamp is 34 minutes ahead of the station clock.,O carimbo da fonte está 34 minutos adiantado em relação ao relógio da estação.
+map.title,OFFICIAL MAP · NORTH DISTRICT · REV. AUG 2048,MAPA OFICIAL · DISTRITO NORTE · REV. AGO/2048
+map.canal,RIBEIRA CANAL,CANAL RIBEIRA
+map.rail_bridge,RAIL BRIDGE,PONTE FERROVIÁRIA
+map.deck,NORTH BRIDGE — ROAD,PONTE NORTE — PISTA
+map.walkway_closed,WALKWAY — CLOSED (WORKS),PASSARELA — INTERDITADA (OBRAS)
+map.tunnel_dry,SERVICE TUNNEL — DRY,TÚNEL DE SERVIÇO — SECO
+map.bridgehead,EAST BRIDGEHEAD,CABECEIRA LESTE
+map.yard,RAIL YARD,PÁTIO FERROVIÁRIO
+map.yard_gate_open,WEST GATE — OPEN,PORTÃO OESTE — ABERTO
+map.linha_norte,LINHA NORTE,LINHA NORTE
+map.routes,MARA ON FOOT:,MARA A PÉ:
+map.mara_last,MARA (last report),MARA (último relato)
+sensors.title,BRIDGE SENSORS · R3,SENSORES DA PONTE · R3
+sensors.vs,VS-N1 · PIER P2 (ROAD),VS-N1 · PILAR P2 (PISTA)
+sensors.sg,SG-N2 · WALKWAY,SG-N2 · PASSARELA
+sensors.over_limit,ABOVE LIMIT (2.5 mm/s),"ACIMA DO LIMITE (2,5 mm/s)"
+sensors.noise,NOISE — TUNNEL PUMP RUNNING,RUÍDO — BOMBA DO TÚNEL LIGADA
+sensors.no_link,NO LINK,SEM ENLACE
+sensors.sg_off,"NO POWER (2 U, see POWER room)","SEM ENERGIA (2 U, ver sala de ENERGIA)"
+sensors.warming,WARMING UP,AQUECENDO
+sensors.sg_normal,OF LIMIT — NORMAL,DO LIMITE — NORMAL
+sensors.note,Readings via relay R3.,Leituras via relé R3.
+power.title,POWER DISTRIBUTION · GENERATOR 12 U,DISTRIBUIÇÃO DE ENERGIA · GERADOR 12 U
+power.load,LOAD,CARGA
+power.breaker_ok,Main breaker: ON,Disjuntor geral: LIGADO
+power.breaker_tripped,MAIN BREAKER TRIPPED,DISJUNTOR GERAL DESARMADO
+power.reset,RESET BREAKER,REARMAR DISJUNTOR
+power.pulse,pulse %ds,pulso %ds
+power.pulsing,ON %ds,LIGADO %ds
+power.warming,warming %ds,aquecendo %ds
+power.radio,Transmitter,Transmissor
+power.ventilation,Ventilation,Ventilação
+power.lights,Station lights,Luz da estação
+power.cam01,Camera CAM-01,Câmera CAM-01
+power.cam02,Camera CAM-02,Câmera CAM-02
+power.cam03,Camera CAM-03,Câmera CAM-03
+power.board,Board + map + sensors,Quadro + mapa + sensores
+power.sg_n2,Strain gauge SG-N2,Extensômetro SG-N2
+power.pump,Tunnel pump,Bomba do túnel
+power.gate_walkway,Walkway gate,Portão da passarela
+power.gate_deck,Road gate,Portão da pista
+power.elevator,Linha Norte elevator,Elevador Linha Norte
+power.tape_deck,Archive tape deck,Deck de fita (arquivo)
+power.robot_charger,Robot charger,Carregador do robô
+sector.title,CITY GRID · STATUS,REDE DA CIDADE · ESTADO
+sector.ok,energized,energizado
+sector.off,no power,sem energia
+sector.n2,"NO POWER since D1 23:48 (North Bridge, east bank)","SEM ENERGIA desde D1 23:48 (Ponte Norte, margem leste)"
+sector.read,City grid board,Quadro da rede
+tapes.title,ARCHIVE · TAPE DECK,ARQUIVO · DECK DE FITA
+tapes.cam01_d1,CAM-01 · NORTH BRIDGE · D1 23:40–23:55  (DAMAGED),CAM-01 · PONTE NORTE · D1 23:40–23:55  (DANIFICADA)
+tapes.tx_d4,"TX REEL ""RK-7 / D4""  (not in the register)","ROLO TX ""RK-7 / D4""  (fora do registro)"
+tapes.hint,Recovering a damaged tape takes about 6 minutes of station time.,Recuperar uma fita danificada leva cerca de 6 minutos do relógio da estação.
+tapes.tracking,TRACKING,TRACKING
+tapes.locking,Synchronizing... %d%%,Sincronizando... %d%%
+tapes.unstable,Unstable image — adjust tracking (A/D),Imagem instável — ajuste o tracking (A/D)
+tapes.recovered,Recovered.,Recuperada.
+tapes.playing,PLAYBACK,REPRODUÇÃO
+tapes.eject,EJECT,EJETAR
+tapes.tx_meta,Recorded D4 03:40 · received D2 04:12 (during the Eco),Gravado D4 03:40 · recebido D2 04:12 (durante o Eco)
+tapes.tx_transcript,"[static]... Mara... not the road... [static]... the walkway... the walkway holds... [static]... the tunnel... [static]... if you hear this, don't trust the bridge camera.","[ruído]... Mara... não pela pista... [ruído]... a passarela... a passarela aguenta... [ruído]... o túnel... [ruído]... se você ouvir isto, não confie na câmera da ponte."
+robot.title,ROBOT M-3,ROBÔ M-3
+robot.battery,BAT,BAT
+robot.lost,SIGNAL LOST — press R to return,SINAL PERDIDO — aperte R para retornar
+robot.battery_dead,BATTERY DEPLETED,BATERIA ESGOTADA
+robot.charging,CHARGING,CARREGANDO
+robot.target.valve_v3,Turn valve V-3,Girar a válvula V-3
+robot.target.junction_vs_n1,Copy VS-N1 local log,Copiar registro local do VS-N1
+robot.target.inspection_port,Record the piers,Registrar os pilares
+tunnel.port,INSPECTION · PIER P2,INSPEÇÃO · PILAR P2
+tunnel.flooded,FLOODED,ALAGADO
+doc.shift_notes.title,SHIFT NOTES — RK-7,ANOTAÇÕES DE TURNO — RK-7
+doc.shift_notes.body,"Day 3. The city has been silent for two nights.
+
+• Emergency frequency: 147.30 MHz. Civil Defense bulletin: 152.40 MHz.
+• Every night at 04:12 the signal dies for three minutes. The Eco. Nobody knows why.
+• Generator gives 12 units. If the breaker trips, reset it in the POWER room.
+• Cameras, sensors and the map feed the SIGNAL BOARD. Check where each thing comes from.
+• The robot is in the WORKSHOP. It goes out through the service tunnel.
+
+Don't believe anything just because two screens agree.","Dia 3. A cidade está em silêncio há duas noites.
+
+• Frequência de emergência: 147,30 MHz. Boletim da Defesa Civil: 152,40 MHz.
+• Toda noite às 04:12 o sinal morre por três minutos. O Eco. Ninguém sabe por quê.
+• O gerador dá 12 unidades. Se o disjuntor desarmar, rearme na sala de ENERGIA.
+• Câmeras, sensores e o mapa alimentam o QUADRO DE SINAIS. Confira de onde vem cada coisa.
+• O robô fica na OFICINA. Ele sai pelo túnel de serviço.
+
+Não acredite em nada só porque duas telas concordam."
+doc.works_log.title,NORTH BRIDGE — WORKS LOG,PONTE NORTE — LIVRO DE OBRAS
+doc.works_log.body,"14/09/2048 — East-west pedestrian walkway: reinforcement of piers W1 and W2 completed. Load test passed. Walkway RELEASED for use.
+
+Pending: update the official map (still shows 'closed').
+
+— Eng. on duty, Municipal Works","14/09/2048 — Passarela de pedestres leste-oeste: reforço dos pilares W1 e W2 concluído. Prova de carga aprovada. Passarela LIBERADA para uso.
+
+Pendente: atualizar o mapa oficial (ainda mostra 'interditada').
+
+— Eng. de plantão, Obras Municipais"
+end.travessia.title,CROSSING,TRAVESSIA
+end.travessia.body,"Mara made it underground before the Eco. Somewhere above, the bridge camera still shows lamps that no longer exist.","Mara chegou ao subsolo antes do Eco. Lá em cima, a câmera da ponte ainda mostra postes que não existem mais."
+end.rota_longa.title,THE LONG WAY,A ROTA LONGA
+end.rota_longa.body,"Mara arrived exhausted, through the rail yard. She says someone followed her there — someone who walked exactly like her.","Mara chegou exausta, pelo pátio ferroviário. Diz que alguém a seguiu lá — alguém que andava exatamente como ela."
+end.ferida.title,INJURED,FERIDA
+end.ferida.body,"The bridge gave way. Forty seconds of dead air. Then her breathing. She crawled out of the canal and reached the station hurt, without her recorder.","A ponte cedeu. Quarenta segundos de silêncio no rádio. Depois, a respiração dela. Ela se arrastou para fora do canal e chegou à estação ferida, sem o gravador."
+end.silencio.title,SILENCE,SILÊNCIO
+end.silencio.body,"The Eco cut everything. When the signal returned, there was only static. Mara did not answer until dawn.","O Eco cortou tudo. Quando o sinal voltou, só havia estática. Mara não respondeu até o amanhecer."
+end.transmission,04:12 — a transmission arrives with the Eco. Voiceprint: RK-7 OPERATOR.,04:12 — uma transmissão chega com o Eco. Voz: OPERADOR RK-7.
+end.tx_first,"""...Mara... not the road... the walkway holds... don't trust the bridge camera.""","""...Mara... não pela pista... a passarela aguenta... não confie na câmera da ponte."""
+end.tx_new,"""...if you are hearing this, it has already happened again.""","""...se você está ouvindo isto, já aconteceu de novo."""
+end.trust,Trust,Confiança
+end.recorder,Recorder,Gravador
+end.anomaly,CAM-03 anomaly seen,Anomalia da CAM-03 vista
+end.prototype,End of the Mission 1 prototype. Thank you for playing.,Fim do protótipo da Missão 1. Obrigado por jogar.
+end.again,Play again,Jogar de novo
+end.menu,Main menu,Menu principal
+menu.subtitle,Prototype — Mission 1: The North Bridge,Protótipo — Missão 1: A Ponte Norte
+menu.continue,Continue,Continuar
+menu.new,New game,Novo jogo
+menu.settings,Settings,Configurações
+menu.quit,Quit,Sair
+menu.prototype_note,Greybox prototype. WASD move · E use · Q/right click leave a console · F flashlight · Esc pause,Protótipo em greybox. WASD anda · E usa · Q/botão direito sai do console · F lanterna · Esc pausa
+pause.title,PAUSED,PAUSA
+pause.continue,Continue,Continuar
+pause.save,Save,Salvar
+pause.load,Load last save,Carregar último save
+pause.settings,Settings,Configurações
+pause.menu,Quit to main menu,Sair para o menu
+settings.title,SETTINGS,CONFIGURAÇÕES
+settings.master,Master volume,Volume geral
+settings.radio,Radio volume,Volume do rádio
+settings.ambience,Ambience volume,Volume do ambiente
+settings.mouse,Mouse sensitivity,Sensibilidade do mouse
+settings.fov,Field of view,Campo de visão
+settings.invert_y,Invert Y axis,Inverter eixo Y
+settings.language,Language,Idioma
+settings.subtitles,Subtitles,Legendas
+settings.subtitle_size,Subtitle size,Tamanho da legenda
+settings.subtitle_bg,Subtitle background,Fundo da legenda
+settings.reduce_effects,Reduce flashes and effects,Reduzir flashes e efeitos
+settings.fullscreen,Fullscreen,Tela cheia
+settings.size.s,Small,Pequena
+settings.size.m,Medium,Média
+settings.size.l,Large,Grande
+settings.size.xl,Extra large,Muito grande
+ui.back,Back,Voltar
+ui.saved,Game saved.,Jogo salvo.
+ui.close_hint,[E] / [Q] close,[E] / [Q] fechar
+ui.yes,yes,sim
+ui.no,no,não
