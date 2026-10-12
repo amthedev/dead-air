@@ -4,7 +4,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 4 — Capítulo 2 "Energia Fantasma" jogável; história completa definida em `docs/HISTORIA.md`.**
+**Fase 4 — Capítulos 1 a 3 jogáveis (o 3, "A Cidade Impossível", com regras, estação e testes; a arte dele está sendo trocada por modelos do Meshy); história completa em `docs/HISTORIA.md`.**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
 - **Saldo do Meshy:** conta 1 = 59, conta 2 = 1070, total 1129 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
@@ -12,8 +12,8 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 ## Próxima tarefa
 
 1. **O Allan testar** o que mudou: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
-3. **Pendências da história** (`docs/HISTORIA.md` §9): etiqueta "CICLO 4/7" no rack K (cap. 2); gaveta do turno 214 (cap. 3).
-4. **Capítulo 3 "A Cidade Impossível"**: design em `docs/CHAPTER_03.md` → simulação + testes → estação → capturas.
+3. **O Allan jogar o capítulo 3** (menu → Capítulo 3, ou `--mission=m03`) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
+4. **Capítulo 4 "Fora de Alcance"**: design em `docs/CHAPTER_04.md` (robô pela Linha K até o laboratório 49/K) → simulação + testes → estação/túnel → capturas.
 
 ## Como rodar
 
@@ -21,6 +21,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 $GODOT --path .                                   # menu principal → Capítulo 1 ou 2
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
 $GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
+$GODOT --path . res://scenes/station/station.tscn -- --mission=m03   # direto no capítulo 3
 tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 130 testes GUT, headless (~2 min)
 ```
 
@@ -37,7 +38,7 @@ tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 130 teste
 | `--lights=off` | Desliga as luzes |
 | `--quality=high\|medium\|low` | Preset gráfico |
 | `--probe=taa+triplanar+decals+lampshadows+fog+ssao` | Desliga recursos, para medir o custo de cada um |
-| `--mission=m02` | Começa direto nesse capítulo |
+| `--mission=m02` / `m03` | Começa direto nesse capítulo |
 | `--robot=x,z,yaw[,luz]` | Põe o robô num ponto do túnel, em coordenadas do túnel (ex.: Sala K: `-8.6,-12,90,0`); o elevador já fica embaixo |
 | `--cam=x,y,z,tx,ty,tz` | Câmera fixa olhando para um ponto (o mouse do Allan não mexe nela) |
 | `--press=move_forward,move_left` | Segura ações de entrada (dirigir o robô numa captura) |
@@ -75,6 +76,28 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Fase 4: Capítulo 3 "A Cidade Impossível" (só código, sem créditos)
+
+Design em `docs/CHAPTER_03.md`. Pedido do Allan: "faça o próximo capítulo, só o código; geração não". A arte do Meshy (bonde, entrada do metrô, arquivo de aço) está com a outra sessão.
+- **Simulação** (`scripts/sim/`, dados em `data/missions/m03/`):
+  - `Timeline` (nova): clipes em duas cordas (ESTA NOITE / NÃO CABE NESTA NOITE), ligações de causa → efeito, conferência que custa 2 min e só diz "fecha" ou "N peças fora do lugar", deduções T1–T3;
+  - o grupo do Teo é um segundo "andarilho" (`Simulation.group`, rotas em `routes.json` → `group_routes`) com persuasão própria (`group_persuasion`): aurora (pelo bonde), viaduto (pátio + viaduto), ficar, esperar, sair agora;
+  - `feed_frame("cam04")`: a CAM-04 alterna a rua de agora (R1) e quadros da outra versão (R5, R3, R2, R4) a cada 24 s de jogo; para de alternar quando a noite diverge ou quando o incêndio acontece de verdade;
+  - o rádio informa à simulação em que estação está travado (`radio.tune`): o Teo só é ouvido em 151,10;
+  - SE-07 religa sozinha às 02:44; relés SE-07/SE-03/portão do pátio nos comandos de campo; a gaveta do turno 214 (G214) via tarefa da Hellem; cinco desfechos (aurora, viaduto, ficaram, incêndio, perdidos).
+- **Estação:**
+  - CAM-04 no banco de câmeras (tela da esquerda, no lugar da CAM-01; lista de câmeras por capítulo em `mission.json` → `cameras`), carimbo próprio nos quadros da outra versão e rasgo de imagem quando pula;
+  - cenário `AuroraStreet`: bonde 12 em greybox (inteiro, aceso, arco, em chamas, queimado), barricada, fio aéreo, grade do metrô, grupo do Teo (modelo do operador) e a outra Hellem;
+  - parede da linha do tempo (Sala de Rádio, parede sul, à direita da porta) com cópias impressas dos quadros, renderizadas de uma cópia privada da rua;
+  - arquivo de aço no Arquivo (planta da tração; gaveta forçada com 213 anotações assinadas pelo jogador);
+  - rádio: chamada do Teo, menu de plano com argumento, "esperem/saiam agora", "como está a rua?";
+  - Hellem: "procurar a planta" (vai ao arquivo de aço com lanterna) e "olhar a CAM-04" (vai ao banco de câmeras);
+  - a porta K-49 e a estante já aparecem abertas a partir do cap. 3; cartão de frequências ganha "TEO 151,10" se ele foi ouvido no cap. 2;
+  - menu (Capítulo 3), cartela final, dicas de objetivo (`data/hints/m03.json`) e página 8 do manual (linha do tempo).
+- **Cap. 2:** etiqueta "CICLO 4/7" no rack da Sala K (pendência da história).
+- **Testes:** 163 passando (26 de cenário e 7 de integração do capítulo 3).
+- **Capturas:** ainda não; a janela do teste do Allan estava aberta e a captura não desenha por baixo dela.
 
 ### 12/10/2026 — Objetos com peças móveis refeitos com o Meshy T2 (peças nativas)
 
@@ -527,6 +550,8 @@ Nada. Esperando o Allan jogar o capítulo 2.
 | 12/10/2026 | Estação montada por código (`StationBuilder`), não em `.tscn` à mão | Rápido de iterar em texto; na Fase 3 entram o kit modular e as texturas CC0. |
 | 12/10/2026 | Fase 4 começa sem o Portão C formal | Pedido do Allan ("depois que terminar começa a fase 4"). |
 | 12/10/2026 | Cap. 2: registrador na Sala de Rádio e religador no B | Assim o experimento a dois (Mara + jogador) é necessário: sozinho, o B religa antes de o jogador voltar às câmeras. |
+| 12/10/2026 | Cap. 3: dedução por linha do tempo com duas cordas e conferência que só diz "fecha / N fora do lugar" | Ordem por causa e efeito sem dar a resposta; o custo de 2 min por conferência desestimula tentativa e erro. |
+| 12/10/2026 | Cap. 3: o Teo só sai depois das 03:20 e espera no máximo até 03:50 | Antes das 03:20 daria para passar pelo bonde antes de a linha voltar (02:44) e pular o capítulo; o limite de 03:50 é o que torna "Perdidos" possível. |
 | 12/10/2026 | Cap. 2: CAM-03 ligada em K (só na apresentação) | A prova mais forte de K8 é ver a CAM-03 viva com o B aberto. A simulação continua com o `cam03` no B para o quadro. |
 
 ## Problemas abertos
