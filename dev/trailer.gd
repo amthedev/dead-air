@@ -42,6 +42,7 @@ func _ready() -> void:
 		_after_focus.call_deferred()
 	else:
 		_cam = Camera3D.new()
+		_cam.cull_mask = PlayerBody.others_mask()
 		_cam.fov = 58.0
 		add_child(_cam)
 		_cam.make_current()

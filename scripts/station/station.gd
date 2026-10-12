@@ -1023,15 +1023,16 @@ func _apply_dev_args() -> void:
 			"orbit":   # dev: external camera at x,y,z looking at the player (checks the body and shadow)
 				var v := parts[1].split_floats(",")
 				var cam := Camera3D.new()
+				cam.cull_mask = PlayerBody.others_mask()
 				add_child(cam)
 				cam.global_position = Vector3(v[0], v[1], v[2])
 				cam.look_at.call_deferred(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 				cam.make_current.call_deferred()
-				for mi in player.body.find_children("*", "MeshInstance3D", true, false):
-					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
 			"cam":   # dev: fixed camera at x,y,z looking at tx,ty,tz (the mouse cannot turn it)
 				var v := parts[1].split_floats(",")
 				var fixed := Camera3D.new()
+				fixed.cull_mask = PlayerBody.others_mask()
 				add_child(fixed)
 				fixed.global_position = Vector3(v[0], v[1], v[2])
 				fixed.look_at.call_deferred(Vector3(v[3], v[4], v[5]), Vector3.UP)

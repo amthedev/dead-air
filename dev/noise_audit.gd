@@ -38,6 +38,7 @@ func _ready() -> void:
 	station.player.set_physics_process(false)
 	var cam := Camera3D.new()
 	cam.fov = 75.0
+	cam.cull_mask = PlayerBody.others_mask()
 	add_child(cam)
 	cam.make_current()
 	var frames := int(_args.get("frames", "8"))

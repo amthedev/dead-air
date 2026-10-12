@@ -64,6 +64,7 @@ func attach(p_tunnel: TunnelSet, p_lift: AnimatableBody3D) -> void:
 	tunnel = p_tunnel
 	lift = p_lift
 	_feed_cam = Camera3D.new()
+	_feed_cam.cull_mask = PlayerBody.others_mask()   # it sees the operator whole, head and all
 	_feed_cam.fov = 70.0
 	_feed_cam.near = 0.05
 	_feed_cam.current = true

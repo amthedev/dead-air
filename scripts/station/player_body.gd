@@ -3,9 +3,11 @@ extends Node3D
 ## Full-body first person (Allan: "I have to control a real body"): looking down shows the legs and
 ## feet, the body casts a real shadow, and idle / walk / run clips blend with the speed.
 ##
-## Two copies of the rigged model share one animation state:
-##   • the visible body, with the head and neck collapsed (the camera sits inside the head);
-##   • a shadow-only body, complete, so the shadow on the floor has a head.
+## Two copies of the rigged model share one animation state, told apart by render layer:
+##   • the first-person body (layer 11), with the head and neck collapsed (the camera sits inside
+##     the head): only the player's own camera draws it;
+##   • the whole body (layer 12): every other camera draws it (the robot's camera, dev and trailer
+##     cameras: they use others_mask()), and it casts the shadow, head included.
 ## The legs turn towards the direction of travel (strafing, backing up) within ±75°.
 ## The operator (Meshy: concept → image-to-3d → rig → 10 clips): grey-green coveralls, vest, thick
 ## work gloves (the rig has no finger bones), boots. Turning on the spot shuffles the feet.
@@ -19,6 +21,9 @@ const TURN_RIGHT := "Idle_Turn_Right"
 const WALK_SPEED_REF := 1.35     # m/s the walk clip was authored at
 const RUN_SPEED_REF := 3.4
 const HEAD_BONES := ["Head", "neck"]
+const LAYER_FIRST_PERSON := 11   # seen only from inside the head (the player's camera)
+const LAYER_THIRD_PERSON := 12   # seen by every other camera
+const ALL_LAYERS := 0xFFFFF
 
 var _visible_body: Node3D
 var _shadow_body: Node3D
@@ -33,7 +38,7 @@ var _turn_rate: float = 0.0
 
 func _ready() -> void:
 	_visible_body = _make_body(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, true)
-	_shadow_body = _make_body(GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, false)
+	_shadow_body = _make_body(GeometryInstance3D.SHADOW_CASTING_SETTING_ON, false)
 	_skeleton = _visible_body.find_children("*", "Skeleton3D", true, false)[0]
 	_head_bone = _skeleton.find_bone("Head")
 	_play(IDLE, 1.0)
@@ -45,7 +50,7 @@ func _make_body(shadow_mode: int, hide_head: bool) -> Node3D:
 	add_child(body)
 	for mi in body.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = shadow_mode
-		(mi as MeshInstance3D).set_layer_mask_value(2, true)
+		(mi as MeshInstance3D).layers = 1 << ((LAYER_FIRST_PERSON if hide_head else LAYER_THIRD_PERSON) - 1)
 	var ap := body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	for clip in [IDLE, WALK, RUN, TURN_LEFT, TURN_RIGHT]:
 		ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -65,6 +70,16 @@ func _make_body(shadow_mode: int, hide_head: bool) -> Node3D:
 func show_body(on: bool) -> void:
 	_visible_body.visible = on
 	_shadow_body.visible = on
+
+
+## Cull mask for the player's own camera: everything but the whole body.
+static func first_person_mask() -> int:
+	return ALL_LAYERS & ~(1 << (LAYER_THIRD_PERSON - 1))
+
+
+## Cull mask for any other camera in the station's world: everything but the headless body.
+static func others_mask() -> int:
+	return ALL_LAYERS & ~(1 << (LAYER_FIRST_PERSON - 1))
 
 
 ## Called by the player every physics frame with its velocity in local space (x right, z back).

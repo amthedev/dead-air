@@ -52,6 +52,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = float(Settings.get_value("video/fov"))
 	camera.near = 0.03
+	camera.cull_mask = PlayerBody.first_person_mask()
 	camera.current = true
 	head.add_child(camera)
 	flashlight = SpotLight3D.new()

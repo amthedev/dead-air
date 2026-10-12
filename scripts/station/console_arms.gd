@@ -39,7 +39,7 @@ func _ready() -> void:
 		var mi := node as MeshInstance3D
 		mi.mesh = _arms_only(mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.set_layer_mask_value(2, true)
+		mi.layers = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)   # the player's own view only
 	var players := _model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		var ap := players[0] as AnimationPlayer
