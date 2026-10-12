@@ -12,6 +12,7 @@ var _rows: VBoxContainer
 var _load_rows: LoadRows
 var _free: Label
 var _breaker: Label
+var _relay_state: Label   # chapter 3: what the remote substations and the hospital gate report
 
 
 func _build() -> void:
@@ -41,6 +42,11 @@ func _build() -> void:
 	var hint := UiTheme.label(tr("field.hint"), 20, UiTheme.PHOSPHOR_DIM)
 	hint.position = Vector2(14, 440)
 	root.add_child(hint)
+	_relay_state = UiTheme.label("", 22)
+	_relay_state.position = Vector2(14, 330)
+	_relay_state.size = Vector2(612, 100)
+	_relay_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(_relay_state)
 
 
 func _refresh(_delta: float) -> void:
@@ -50,7 +56,16 @@ func _refresh(_delta: float) -> void:
 	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
 	if _load_rows == null:
 		var ids := LOADS.filter(func(id: String) -> bool: return p.ids().has(id))
+		var relays: Array = Sim.sim.mission_data().get("field_relays", [])
+		if not relays.is_empty():   # chapter 3: the substations and the hospital gate
+			ids = relays.filter(func(id: String) -> bool: return p.ids().has(id))
 		if ids.is_empty():
 			ids = CITY_LINK.filter(func(id: String) -> bool: return p.ids().has(id))
 		_load_rows = LoadRows.new(_rows, ids)
 	_load_rows.refresh(p)
+	var world := Sim.sim.world
+	if world.fact("tracao.aurora") != null:
+		var live := str(world.fact("tracao.aurora")) == "ligada"
+		_relay_state.text = "%s\n%s" % [tr("field.se07_live") if live else tr("field.se07_dead"),
+			tr("field.gate_open") if str(world.fact("hospital.portao_patio")) == "aberto" else tr("field.gate_shut")]
+		_relay_state.add_theme_color_override("font_color", UiTheme.ALERT if live else UiTheme.PHOSPHOR)

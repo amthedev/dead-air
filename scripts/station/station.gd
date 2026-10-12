@@ -310,6 +310,9 @@ func _build_consoles() -> void:
 	if sim.power.ids().has("recorder"):
 		_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.04), 0.0)
 	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", "doc.shift_notes.body"), Vector3(-0.38, 0.724, -7.70), 8.0)   # on the T2 radio's worktop, clear of its panel
+	if sim.timeline.has_thread("aurora"):   # chapter 3: the timeline wall and the archive's filing cabinet
+		_add_console("timeline", TimelineWall.new(), Vector3(1.95, 0, -1.802), 180.0)
+		_add_console("cabinet", ArchiveCabinet.new(), Vector3(-5.93, 0, -2.0), -90.0)
 	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
 
 
@@ -595,6 +598,13 @@ func _build_chapter2() -> void:
 		b.box(door, spec[0], spec[1], weld).set_meta("dynamic", true)
 	var stencil := b.stencil(door, "station.k_door", Vector3(0.04, 1.55, 0), Vector3(1, 0, 0), 44)
 	stencil.modulate = Color(0.55, 0.16, 0.12, 0.8)
+	if not Sim.sim.signals.is_defined("K5"):
+		# Later chapters: the door was found on night four; its shelf already stands pulled out.
+		_k_revealed = true
+		var shelf := get_node("Shelf2") as Node3D
+		shelf.position += Vector3(0.3, 0, 1.05)
+		shelf.rotation_degrees.y = 10.0
+		return
 	var gap := Interactable.new("station.shelf_gap", Vector3(0.7, 1.6, 0.5))
 	gap.position = Vector3(-10.3, 1.0, -2.55)
 	add_child(gap)
@@ -619,7 +629,8 @@ func _freq_card(pos: Vector3) -> void:
 	card.rotation_degrees.z = -3.0
 	card.set_meta("dynamic", true)
 	var text := Label3D.new()
-	text.text = tr("station.freq_card")
+	var teo_heard: Variant = Sim.sim.world.flag("carry.teo_heard")   # Teo's frequency, added by hand
+	text.text = tr("station.freq_card_teo" if teo_heard != null and int(teo_heard) >= 1 else "station.freq_card")
 	text.font = UiTheme.mono()
 	text.font_size = 22
 	text.pixel_size = 0.0007
@@ -859,7 +870,7 @@ func _build_props() -> void:
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
 	_dress_cc0()
-	if Sim.sim.signals.is_defined("K5"):
+	if Sim.sim.signals.is_defined("K5") or Sim.sim.world.is_flag("mara.in_station"):
 		_build_chapter2()
 
 

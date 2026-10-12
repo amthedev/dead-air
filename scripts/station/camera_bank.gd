@@ -12,11 +12,16 @@ const FEEDS := [
 	{"id": "cam02", "x": 0.0, "set": "yard", "label": "CAM-02", "place": "cam.place.cam02", "signal": "S07", "quality": 0.68},
 	{"id": "cam03", "x": 0.325, "set": "metro", "label": "CAM-03", "place": "cam.place.cam03", "signal": "", "quality": 0.6},
 ]
+## Chapter 3: the Hospital Central camera on Rua Aurora. Its frames are chosen by the Simulation
+## (`feed_frame`): watching one for two seconds records that frame as a clip.
+const CAM04 := {"id": "cam04", "x": -0.325, "set": "aurora", "label": "CAM-04", "place": "cam.place.cam04", "signal": "", "quality": 0.74}
+const GLITCH := 0.35   # seconds of torn picture when the feed jumps between versions
 
 var _feeds: Array[Dictionary] = []
 var _zoom: int = -1
 var _meters: Array[Gauge] = []
 var _watch: Array[float] = [0.0, 0.0, 0.0]
+var _watch_frame: Array[String] = ["", "", ""]
 var _notifier: VisibleOnScreenNotifier3D
 var _sync_timer: float = 0.0
 var _stick: Node3D
@@ -28,8 +33,9 @@ func _build() -> void:
 	add_blocker(Vector3(1.07, 1.4, 0.78), Vector3(0, 0.7, 0))
 	add_interactable("console.cameras", Vector3(1.1, 0.5, 0.4), Vector3(0, 1.1, 0.35))
 	focus.transform = Transform3D(Basis(), Vector3(0, 1.22, 0.95)).looking_at(Vector3(0, 1.08, 0.0), Vector3.UP)
-	for i in FEEDS.size():
-		var def: Dictionary = FEEDS[i]
+	var feeds := feed_list(Sim.sim.mission_data() if Sim.sim else {})
+	for i in feeds.size():
+		var def: Dictionary = feeds[i]
 		var screen := add_fitted_screen(model, "screen_%d" % i, Vector2i(640, 480), true)
 		var set: CitySet
 		match def["set"]:
@@ -37,6 +43,8 @@ func _build() -> void:
 				set = BridgeEast.new()
 			"yard":
 				set = RailYard.new()
+			"aurora":
+				set = AuroraStreet.new()
 			_:
 				set = LinhaNorte.new()
 		screen.viewport.add_child(set)
@@ -51,6 +59,19 @@ func _build() -> void:
 	# One live signal meter over each screen, two on the desk (feeds up, station load).
 	for part in ["feed_0", "feed_1", "feed_2", "feeds_up", "load"]:
 		_meters.append(add_fitted_gauge(model, part, Gauge.Style.VU))
+
+
+## The three feeds on the bank this chapter (mission.json "cameras", default CAM-01..03).
+static func feed_list(mission: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ids: Array = mission.get("cameras", ["cam01", "cam02", "cam03"])
+	for id in ids:
+		if id == "cam04":
+			out.append(CAM04)
+		for def in FEEDS:
+			if def["id"] == id:
+				out.append(def)
+	return out
 
 
 func _make_overlay(viewport: SubViewport, def: Dictionary, index: int) -> Dictionary:
@@ -121,14 +142,29 @@ func _refresh(delta: float) -> void:
 		var quality: float = 0.0 if sim.eco_active else float(def["quality"])
 		if def["id"] == "cam02":
 			quality -= 0.15 * maxf(0.0, sin(Time.get_ticks_msec() / 2300.0))
+		# CAM-04: no address until Teo says where he is; a burst of tearing when it jumps versions.
+		var frame := sim.feed_frame(def["id"]) if def["id"] == "cam04" else ""
+		if def["id"] == "cam04":
+			if frame == "":
+				quality = 0.0
+			if frame != str(f.get("frame", "")):
+				f["frame"] = frame
+				f["glitch"] = GLITCH
+			f["glitch"] = maxf(0.0, float(f.get("glitch", 0.0)) - delta)
+			if float(f["glitch"]) > 0.0:
+				quality *= 0.25
 		screen.set_signal_quality(quality)
 		var overlay: Dictionary = f["overlay"]
-		(overlay["nosignal"] as Label).visible = quality < 0.08
+		(overlay["nosignal"] as Label).visible = quality < 0.08 and float(f.get("glitch", 0.0)) <= 0.0
 		var t := sim.clock.time_s
 		if f["set"] is LinhaNorte:
 			t = (f["set"] as LinhaNorte).stamp_time(sim)
 		var day := int(sim.mission_data().get("day", 3)) + (1 if k_cam else 0)   # one night ahead
-		(overlay["stamp"] as Label).text = "%s  %s\n%s %d  %s" % [def["label"], tr(def["place"]), tr("cam.day"), day, MissionClock.format(t, true)]
+		var stamp := "%s %d  %s" % [tr("cam.day"), day, MissionClock.format(t, true)]
+		var clip_def := sim.signals.definition(frame) if frame != "" else {}
+		if clip_def.has("stamp"):   # a frame of the other version carries the stamp it arrived with
+			stamp = "%s %d  %s" % [tr("cam.day"), day, str(clip_def["stamp"])]
+		(overlay["stamp"] as Label).text = "%s  %s\n%s" % [def["label"], tr(def["place"]), stamp]
 		(overlay["status"] as Label).text = "● REC\n%s %d%%" % [tr("cam.signal"), int(quality * 100.0)]
 		if do_sync:
 			(f["set"] as CitySet).sync(sim)
@@ -145,7 +181,7 @@ func _refresh(delta: float) -> void:
 		elif float(f["timer"]) <= 0.0:
 			f["timer"] = 1.0 / fps
 			screen.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_observe(i, def, powered, delta)
+		_observe(i, def, powered, delta, frame)
 		_meters[i].value = quality if powered else 0.0
 		_meters[i].jitter = 0.06 if powered else 0.0
 	var up := 0
@@ -155,16 +191,21 @@ func _refresh(delta: float) -> void:
 	_meters[4].value = float(sim.power.demand()) / float(sim.power.capacity) if sim.power.breaker_ok else 0.0
 
 
-## Watching a feed in focus mode for two seconds records its signal.
-func _observe(i: int, def: Dictionary, powered: bool, delta: float) -> void:
+## Watching a feed in focus mode for two seconds records its signal (on CAM-04, the frame it shows).
+func _observe(i: int, def: Dictionary, powered: bool, delta: float, frame: String = "") -> void:
 	var watching := focused and powered and (_zoom == -1 or _zoom == i)
+	if frame != _watch_frame[i]:
+		_watch_frame[i] = frame
+		_watch[i] = 0.0
 	_watch[i] = _watch[i] + delta if watching else 0.0
 	if _watch[i] < 2.0:
 		return
 	var sim := Sim.sim
+	if frame != "" and not sim.signals.is_discovered(frame) and sim.is_available(frame):
+		Sim.intent({"type": "signal.observe", "id": frame})
 	if def["signal"] != "" and not sim.signals.is_discovered(def["signal"]):
 		Sim.intent({"type": "signal.observe", "id": def["signal"]})
-	if def["id"] == "cam03" and sim.is_available("K8") and not sim.signals.is_discovered("K8"):
+	if def["id"] == "cam03" and sim.signals.is_defined("K8") and sim.is_available("K8") and not sim.signals.is_discovered("K8"):
 		Sim.intent({"type": "signal.observe", "id": "K8"})   # the city link is open and CAM-03 is still on
 	if def["id"] == "cam03" and sim.world.is_flag("cam03.anomaly") and not sim.signals.is_discovered("S13"):
 		Sim.intent({"type": "signal.observe", "id": "S13"})

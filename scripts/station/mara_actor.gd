@@ -14,14 +14,21 @@ const SPOTS := {
 	"home": {"pos": Vector3(1.9, 0, -4.0), "face": Vector3(-1, 0, -0.3)},
 	"panel": {"pos": Vector3(-9.7, 0, 3.75), "face": Vector3(-1, 0, 0)},
 	"archive": {"pos": Vector3(-9.75, 0, -2.4), "face": Vector3(-1, 0, -0.4)},
+	"cameras": {"pos": Vector3(-2.45, 0, -4.35), "face": Vector3(-1, 0, -0.55)},   # chapter 3: beside the camera bank
+	"cabinet": {"pos": Vector3(-6.7, 0, -2.0), "face": Vector3(1, 0, 0)},           # chapter 3: the archive's filing cabinet
 }
 ## From each spot out to the corridor axis (z = 0).
 const LEGS := {
 	"home": [Vector3(1.9, 0, -4.0), Vector3(0.9, 0, -2.2), Vector3(0.0, 0, -1.25), Vector3(0.0, 0, 0.0)],
 	"panel": [Vector3(-9.7, 0, 3.75), Vector3(-9.0, 0, 3.0), Vector3(-7.75, 0, 1.6), Vector3(-7.75, 0, 0.0)],
 	"archive": [Vector3(-9.75, 0, -2.4), Vector3(-9.2, 0, -2.2), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],
+	"cameras": [Vector3(-2.45, 0, -4.35), Vector3(-1.4, 0, -2.5), Vector3(0.0, 0, -1.25), Vector3(0.0, 0, 0.0)],
+	"cabinet": [Vector3(-6.7, 0, -2.0), Vector3(-7.6, 0, -1.95), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],
 }
-const TASK_SPOT := {"follow_cable": "archive"}   # every other errand is at the panel
+## Spots in the same room are walked between directly (round the north side of the map table).
+const SAME_ROOM := {"home|cameras": [Vector3(0.9, 0, -4.75), Vector3(-1.3, 0, -4.75)]}
+## Every errand not listed here is at the panel.
+const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam04": "cameras"}
 ## Her extra clips (Meshy, same rig), as libraries "x" (sitting, dozing, talking, the radio,
 ## crouching, alert) and "y" (torch search, headache, drinking, seated talk, listening, the Eco,
 ## waving for help, collapsing). See add_extra_clips().
@@ -215,7 +222,7 @@ func _process(delta: float) -> void:
 		return
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
-	_flashlight.visible = task_id == "follow_cable" or (_going == "archive")
+	_flashlight.visible = task_id in ["follow_cable", "find_plan"] or _going in ["archive", "cabinet"]
 	if _mug:
 		_mug.visible = _clip.contains("Drink")
 	if _feet:
@@ -250,7 +257,7 @@ func _process(delta: float) -> void:
 	if _at == "panel" and task_id != "" and task_id != _acted_on:
 		_acted_on = task_id
 		_play_once("open_door")
-	elif _at == "archive" and task_id == "follow_cable":
+	elif _at in ["archive", "cabinet"] and task_id in ["follow_cable", "find_plan"]:
 		if _crouched_for != task_id:
 			_crouched_for = task_id
 			_play_once("x/Female_Crouch_Pick_Up_Place_Side")
@@ -329,7 +336,7 @@ func _collapsed(delta: float, condition: String) -> void:
 ## Hellem on the intercom (she is in the station): at the panel she answers on the radio clipped
 ## to her jacket; at home, by the player, she talks with her hands.
 func on_line(key: String, _audible: bool) -> void:
-	if key.begins_with("m02.teo") or not _path.is_empty() or _once != "" or _down != "":
+	if key.contains(".teo.") or not _path.is_empty() or _once != "" or _down != "":
 		return
 	if _sitting == "sat":
 		_play_once("y/Sitting_Answering_Questions")   # she answers from her chair
@@ -387,12 +394,21 @@ func _wanted_spot(sim: Simulation, task_id: String) -> String:
 func _start_walk(to: String) -> void:
 	var path := PackedVector3Array()
 	path.append(global_position)
-	for p in LEGS[_at]:
-		path.append(p)
-	var back: Array = (LEGS[to] as Array).duplicate()
-	back.reverse()
-	for p in back:
-		path.append(p)
+	if SAME_ROOM.has("%s|%s" % [_at, to]) or SAME_ROOM.has("%s|%s" % [to, _at]):
+		var via: Array = (SAME_ROOM.get("%s|%s" % [_at, to], []) as Array).duplicate()
+		if via.is_empty():
+			via = (SAME_ROOM["%s|%s" % [to, _at]] as Array).duplicate()
+			via.reverse()
+		for p in via:
+			path.append(p)
+		path.append(SPOTS[to]["pos"])
+	else:
+		for p in LEGS[_at]:
+			path.append(p)
+		var back: Array = (LEGS[to] as Array).duplicate()
+		back.reverse()
+		for p in back:
+			path.append(p)
 	_path = path
 	_leg = 0
 	_going = to

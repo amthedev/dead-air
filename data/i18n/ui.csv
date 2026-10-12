@@ -671,3 +671,7 @@ Turno 211. Dia 3. A cidade está em silêncio há duas noites.
 Turno 001. Dia 3. A cidade está em silêncio há duas noites. Não acredite em nada só porque duas telas concordam.
 
 Todas assinadas: {operator}."
+field.se07_live,"SE-07: 600 V ON LINE — closed itself at 02:44, no command sent","SE-07: 600 V NA LINHA — religou sozinha às 02:44, sem comando"
+field.se07_dead,SE-07: 0 V,SE-07: 0 V
+field.gate_open,Hospital ambulance gate: OPEN,Portão de ambulâncias do hospital: ABERTO
+field.gate_shut,Hospital ambulance gate: shut,Portão de ambulâncias do hospital: fechado

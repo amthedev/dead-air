@@ -221,6 +221,8 @@ static func build(target: String) -> Node3D:
 			return RailYard.new()
 		"metro":
 			return LinhaNorte.new()
+		"aurora":
+			return AuroraStreet.new()
 		"tunnel":
 			return TunnelSet.new()
 		"station":

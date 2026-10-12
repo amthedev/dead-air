@@ -412,6 +412,9 @@ func _analyze(fact: String) -> void:
 		_selected = inference
 		_analysis.text = tr("board.deduced") % tr("sig.%s.short" % inference)
 		AudioDirector.play_sfx("beep", -6.0, 1.3)
+	elif str(result.get("hint", "")) != "":   # settled somewhere else (chapter 3: the timeline wall)
+		_analysis.text = tr(str(result["hint"]))
+		AudioDirector.play_sfx("button", -10.0, 0.7)
 	else:
 		_analysis.text = tr("board.inconclusive")
 		AudioDirector.play_sfx("button", -10.0, 0.7)
@@ -432,8 +435,9 @@ func _detail_text(sim: Simulation, id: String) -> String:
 	for claim in def.get("claims", []):
 		var support := sim.signals.independent_support(claim["fact"], claim["value"])
 		out.append("  • %s: %s  [color=#5b5649](%s %d)[/color]" % [tr("fact.%s" % claim["fact"]), tr("val.%s" % claim["value"]), tr("board.support"), support])
-	if def.get("claims", []).is_empty() or def["source"] == "analysis":
-		out.append("  • %s" % tr("sig.%s.note" % id))
+	var note_key := "sig.%s.note" % id
+	if def.get("claims", []).is_empty() or def["source"] == "analysis" or tr(note_key) != note_key:
+		out.append("  • %s" % StoryText.fill(tr(note_key)))
 	if sim.signals.is_inspected(id):
 		var deps := sim.signals.revealed_dependencies(id)
 		out.append("\n%s: %s" % [tr("board.depends"), ", ".join(deps) if not deps.is_empty() else tr("board.none")])

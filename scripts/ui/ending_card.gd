@@ -57,6 +57,14 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	lines.append("[b]%s[/b]" % tr("end.%s.title" % outcome))
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
+	if results.has("group_safe"):   # chapter 3
+		for spec in [["end.montage", "montage"], ["end.drawer", "drawer_214"], ["end.double", "saw_double"]]:
+			lines.append("[color=#8a8f86]%s: %s[/color]" % [tr(spec[0]), tr("ui.yes") if results.get(spec[1], false) else tr("ui.no")])
+		lines.append("")
+		lines.append("[color=#8a8f86]%s %d[/color]" % [tr("end.trust"), int(results.get("trust", 0))])
+		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype3"))
+		_present(lines)
+		return
 	if results.has("teo_heard"):   # chapter 2
 		lines.append(tr("end.teo") % int(results.get("teo_heard", 0) if results.get("teo_heard") != null else 0))
 		if results.get("tape_k", false):
