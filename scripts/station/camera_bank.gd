@@ -14,6 +14,7 @@ const FEEDS := [
 
 var _feeds: Array[Dictionary] = []
 var _zoom: int = -1
+var _meters: Array[Gauge] = []
 var _watch: Array[float] = [0.0, 0.0, 0.0]
 var _notifier: VisibleOnScreenNotifier3D
 var _sync_timer: float = 0.0
@@ -45,6 +46,12 @@ func _build() -> void:
 	_notifier = VisibleOnScreenNotifier3D.new()
 	_notifier.aabb = AABB(Vector3(-0.6, 0, -0.4), Vector3(1.2, 1.5, 0.8))
 	add_child(_notifier)
+	# One live signal meter over each screen, two on the desk (feeds up, station load).
+	var verts := _local_vertices(model)
+	for x in [-0.326, 0.008, 0.324]:
+		_meters.append(add_gauge(verts, Vector2(x, 1.307), Vector2(0.086, 0.052), Gauge.Style.VU))
+	for x in [-0.331, -0.001]:
+		_meters.append(add_gauge(verts, Vector2(x, 0.768), Vector2(0.086, 0.052), Gauge.Style.VU))
 
 
 func _make_overlay(viewport: SubViewport, def: Dictionary, index: int) -> Dictionary:
@@ -138,6 +145,13 @@ func _refresh(delta: float) -> void:
 			f["timer"] = 1.0 / fps
 			screen.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_observe(i, def, powered, delta)
+		_meters[i].value = quality if powered else 0.0
+		_meters[i].jitter = 0.06 if powered else 0.0
+	var up := 0
+	for f in _feeds:
+		up += 1 if sim.power.is_powered((f["def"] as Dictionary)["id"]) else 0
+	_meters[3].value = float(up) / _feeds.size()
+	_meters[4].value = float(sim.power.demand()) / float(sim.power.capacity) if sim.power.breaker_ok else 0.0
 
 
 ## Watching a feed in focus mode for two seconds records its signal.

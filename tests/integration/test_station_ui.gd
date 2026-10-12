@@ -151,6 +151,7 @@ func test_reading_the_works_log() -> void:
 	var doc := station.consoles["works_log"] as DocumentProp
 	doc._on_used(null)
 	assert_true(Sim.sim.signals.is_discovered("S11"))
+	await get_tree().create_timer(0.4).timeout   # the clipboard is picked up first
 	assert_true(get_tree().paused, "reading pauses the clock")
 	doc._reader.queue_free()
 	get_tree().paused = false

@@ -30,6 +30,11 @@ var _tube: OmniLight3D
 var _dock_robot: Node3D
 var _arrival: MaraArrival
 var _mara: MaraActor
+var _generator: Node3D
+var _sway: float = 0.0          # pendant lamps swinging after a jolt (trip, Eco, blast door)
+var _sway_t: float = 0.0
+var _robot_t: float = 0.0
+var _dock_head: Node3D
 var _k_revealed: bool = false
 var _vent: AudioStreamPlayer3D
 var _drip_timer: float = 2.0
@@ -411,7 +416,9 @@ func _connect_sim(sim: Simulation) -> void:
 		AudioDirector.play_sfx("blip", -8.0, 1.2))
 	sim.signals.conflict_found.connect(func(fact: String) -> void:
 		note(tr("note.conflict") % tr("fact.%s" % fact)))
-	sim.power.breaker_tripped.connect(func() -> void: note(tr("note.breaker")))
+	sim.power.breaker_tripped.connect(func() -> void:
+		note(tr("note.breaker"))
+		jolt(0.6))
 	sim.power.load_shed.connect(func(id: String) -> void:
 		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
 
@@ -686,6 +693,35 @@ func _chapter_card() -> void:
 		t.tween_callback(func() -> void: note(tr(intro), 7.0))
 
 
+## A jolt through the station (breaker trip, the Eco, the blast door): the pendant lamps swing on
+## their chains and settle, their light and shadows swinging with them.
+func jolt(strength: float) -> void:
+	_sway = maxf(_sway, strength)
+	_sway_t = 0.0
+
+
+## The machines move while they run: the generator shivers on its mounts at its load, the docked
+## robot's camera head scans slowly, and pendants swing after a jolt.
+func _animate_machines(sim: Simulation, delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	if _generator:
+		var running := sim.power.generator_on
+		var load := float(sim.power.demand()) / float(sim.power.capacity) if sim.power.breaker_ok else 0.15
+		var amp := (0.0012 + 0.0016 * load) if running else 0.0
+		_generator.position = Vector3(-8.3 + sin(t * 61.0) * amp, sin(t * 47.0) * amp * 0.6, 6.3 + sin(t * 53.0) * amp * 0.7)
+	if _sway > 0.001:
+		_sway_t += delta
+		_sway = maxf(0.0, _sway - delta * 0.12)
+		var angle := deg_to_rad(4.5 * _sway) * sin(_sway_t * 3.1)
+		for light in _room_lights:
+			var pivot := light.get_parent().get_parent() as Node3D
+			if pivot and pivot.has_meta("pendant"):
+				pivot.rotation = Vector3(angle, 0, angle * 0.6)
+	if sim.robot.docked and _dock_head:
+		_robot_t += delta
+		_dock_head.rotation_degrees.y = 180.0 + sin(_robot_t * 0.35) * 28.0 * clampf(sin(_robot_t * 0.11) * 2.0, 0.0, 1.0)
+
+
 ## Short system note at the top of the screen.
 func note(text: String, seconds: float = 3.0) -> void:
 	_subtitles.show_note(text, seconds)
@@ -697,6 +733,7 @@ func _build_props() -> void:
 	var gen := preload("res://assets/models/station/generator.glb").instantiate() as Node3D
 	add_child(gen)
 	gen.position = Vector3(-8.3, 0, 6.3)
+	_generator = gen
 	b.box(self, Vector3(2.1, 1.5, 1.15), Vector3(-8.3, 0.75, 6.3), b.paint(Color.BLACK), true).visible = false
 	_hum = AudioDirector.loop_3d("hum", gen, "Ambience", -6.0)
 	_hum.position.y = 0.8
@@ -730,6 +767,7 @@ func _build_props() -> void:
 	dock_head.position = Vector3(0, 0.41, -0.04)
 	dock_head.rotation_degrees.y = 180.0
 	_dock_robot.add_child(dock_head)
+	_dock_head = dock_head
 	var dock_arm := RobotBody.ARM.instantiate() as Node3D
 	dock_arm.position = Vector3(0.14, 0.38, 0.18)
 	dock_arm.rotation_degrees.y = -90.0
@@ -779,6 +817,7 @@ func _process(delta: float) -> void:
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
 	_dock_robot.visible = sim.robot.docked
+	_animate_machines(sim, delta)
 	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
 		_reveal_k_door()
 	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
@@ -830,12 +869,14 @@ func _exit_tree() -> void:
 func _on_sim_event(event_name: String) -> void:
 	match event_name:
 		"eco_start":
+			jolt(1.0)
 			_flicker = 3.0
 			AudioDirector.play_sfx("thunk", 0.0, 0.5)
 			AudioDirector.play_sfx("eco", -2.0, 1.0, "Ambience")
 		"mara_arrived":
 			var sim := Sim.sim
 			_arrival.arrive(sim.mara.route_id, sim.mara.injured)
+			jolt(0.35)   # the blast door's bolts / the hatch
 			if sim.mara.route_id != "tunnel":
 				get_node("DoorBlocker").queue_free.call_deferred()
 			note(tr("note.mara_here_tunnel" if sim.mara.route_id == "tunnel" else "note.mara_here_door"), 6.0)
@@ -917,6 +958,8 @@ func _apply_dev_args() -> void:
 				get_tree().create_timer(0.5).timeout.connect(func() -> void:
 					_pause.open_manual()
 					_pause._book.show_page(clampi(int(parts[1]), 0, StationManual.PAGES.size() - 1)))
+			"jolt":   # dev: swing the pendant lamps
+				jolt(float(parts[1]))
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
 				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":

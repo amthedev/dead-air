@@ -37,6 +37,8 @@ var _tuned_time: float = 0.0
 var _call_lamp: MeshInstance3D
 var _call_beep: float = 0.0
 var _carrier_shown: String = ""
+var _vu: Array[Gauge] = []
+var _dial: Node3D
 
 
 func _build() -> void:
@@ -69,6 +71,15 @@ func _build() -> void:
 	_call_lamp = StationBuilder.box(self, Vector3(0.016, 0.016, 0.01), Vector3(-0.302, 1.15, 0.0), StationBuilder.emissive(UiTheme.AMBER, 0.0))
 	_call_lamp.position.z = _surface_front(model, -0.302, 1.15)
 	_call_lamp.rotation = _left.rotation
+	# Live meters (signal, audio, transmitter, supply) and a pointer on the tuning dial.
+	var verts := _local_vertices(model)
+	for x in [0.056, 0.201, 0.346, 0.491]:
+		_vu.append(add_gauge(verts, Vector2(x, 1.119), Vector2(0.118, 0.08), Gauge.Style.VU))
+	_dial = Node3D.new()
+	_dial.position = Vector3(0.107, 0.876, _surface_z(verts, 0.107, 0.79, 0.02) + 0.004)
+	add_child(_dial)
+	var pointer := StationBuilder.box(_dial, Vector3(0.004, 0.026, 0.002), Vector3(0, 0.088, 0), StationBuilder.emissive(UiTheme.ALERT, 0.6))
+	pointer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Sim.line.connect(_on_line)
 
 
@@ -206,6 +217,24 @@ func _refresh(delta: float) -> void:
 			_call_beep = 3.0
 			AudioDirector.play_at("beep", global_position + Vector3(0, 1.0, 0), self, -6.0)
 	_rebuild_menu_if_needed()
+	_animate_meters(sim, strength, delta)
+
+
+## The VU meters live with the receiver: signal strength, audio (voice or static), transmitter and
+## supply; the tuning pointer turns with the frequency. All drop when the radio loses power.
+func _animate_meters(sim: Simulation, strength: float, delta: float) -> void:
+	var powered := sim.power.is_powered("radio")
+	var audio := 0.0
+	if powered:
+		audio = randf_range(0.45, 0.85) if _voice_left > 0.0 else 0.12 + (1.0 - strength) * 0.12
+	var values := [strength if powered else 0.0, audio, 0.62 if powered else 0.0,
+		float(sim.power.demand()) / float(sim.power.capacity) if powered else 0.0]
+	for i in _vu.size():
+		_vu[i].lit = powered
+		_vu[i].value = values[i]
+		_vu[i].jitter = 0.04 if powered and i < 2 else 0.0
+	var target := deg_to_rad(150.0 - 300.0 * (frequency - BAND_MIN) / (BAND_MAX - BAND_MIN))
+	_dial.rotation.z = lerp_angle(_dial.rotation.z, target, minf(1.0, 12.0 * delta))
 
 
 ## Teo is only heard by someone tuned to 151.10 while he is on the air; a carrier shows up on the

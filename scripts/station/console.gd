@@ -119,6 +119,55 @@ func add_tv(pos: Vector3, resolution: Vector2i = Vector2i(640, 480)) -> ScreenSu
 	return screen
 
 
+## A live meter over one printed on the model (Gauge): a flat glass laid on the front-most point
+## of the model inside the meter's window (console-local `center`, `size`), so it can neither sink
+## behind the face nor stick out of a tilted bezel. `verts` = _local_vertices(model), once.
+## `on_face`: for a meter recessed in a tilted panel, sit on the dial face itself (median depth at
+## its top and bottom) instead of in front of the bezel.
+func add_gauge(verts: PackedVector3Array, center: Vector2, size: Vector2, style: Gauge.Style, on_face: bool = false) -> Gauge:
+	var g := Gauge.new(style, size)
+	if on_face:
+		var top := _median_z(verts, center.x, center.y + size.y * 0.3, size.x * 0.25)
+		var bottom := _median_z(verts, center.x, center.y - size.y * 0.3, size.x * 0.25)
+		var tilt := atan2(bottom - top, size.y * 0.6)
+		g.transform = Transform3D(Basis(Vector3.RIGHT, -tilt), Vector3(center.x, center.y, (top + bottom) * 0.5 + 0.003))
+	else:
+		var front := -INF
+		for v in verts:
+			if absf(v.x - center.x) <= size.x * 0.5 and absf(v.y - center.y) <= size.y * 0.5:
+				front = maxf(front, v.z)
+		g.position = Vector3(center.x, center.y, front + 0.0015)
+	add_child(g)
+	return g
+
+
+func _median_z(verts: PackedVector3Array, x: float, y: float, r: float) -> float:
+	var zs: Array[float] = []
+	for v in verts:
+		if absf(v.x - x) < r and absf(v.y - y) < 0.012:
+			zs.append(v.z)
+	if zs.is_empty():
+		return _surface_z(verts, x, y, r)
+	zs.sort()
+	return zs[zs.size() / 2]
+
+
+## A small indicator lamp on the model's surface (console-local x, y); returns its material so the
+## console can light it.
+func add_lamp(verts: PackedVector3Array, at: Vector2, color: Color, radius: float = 0.011) -> StandardMaterial3D:
+	var lamp := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = radius
+	dome.height = radius * 1.2
+	lamp.mesh = dome
+	var mat := StationBuilder.emissive(color, 0.0)
+	lamp.material_override = mat
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lamp.position = Vector3(at.x, at.y, _surface_z(verts, at.x, at.y, radius) + radius * 0.2)
+	add_child(lamp)
+	return mat
+
+
 func _local_vertices(model: Node3D) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var to_local := global_transform.affine_inverse()

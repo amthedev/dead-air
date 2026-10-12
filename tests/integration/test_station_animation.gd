@@ -1,0 +1,60 @@
+extends GutTest
+## Things the player uses move (Allan: "items we interact with should be animated"): meters follow
+## the simulation, lamps swing after a jolt, a document is picked up before it is read.
+
+var station: Station
+
+
+func before_each() -> void:
+	Sim.new_game("m01")
+	station = load("res://scenes/station/station.tscn").instantiate()
+	add_child_autofree(station)
+	await wait_frames(3)
+
+
+func after_each() -> void:
+	get_tree().paused = false
+
+
+func test_radio_meters_drop_when_the_radio_loses_power() -> void:
+	var radio := station.consoles["radio"] as RadioConsole
+	radio._refresh(0.1)
+	assert_gt(radio._vu[2].value, 0.0, "the transmitter meter shows power")
+	Sim.intent({"type": "power.switch", "load": "radio", "on": false})
+	radio._refresh(0.1)
+	for g in radio._vu:
+		assert_eq(g.value, 0.0)
+		assert_false(g.lit)
+
+
+func test_power_panel_lamps_follow_the_loads() -> void:
+	var power := station.consoles["power"] as PowerConsole
+	power._refresh(0.1)
+	var lit_before := power._lamps.filter(func(m: StandardMaterial3D) -> bool: return m.emission_energy_multiplier > 0.0).size()
+	Sim.intent({"type": "power.switch", "load": "lights", "on": false})
+	power._refresh(0.1)
+	var lit_after := power._lamps.filter(func(m: StandardMaterial3D) -> bool: return m.emission_energy_multiplier > 0.0).size()
+	assert_eq(lit_after, lit_before - 1)
+
+
+func test_a_jolt_swings_the_pendants() -> void:
+	station.jolt(1.0)
+	for i in 10:
+		station._animate_machines(Sim.sim, 0.05)
+	var swinging := 0
+	for light in station._room_lights:
+		var pivot := light.get_parent().get_parent() as Node3D
+		if pivot and pivot.has_meta("pendant") and absf(pivot.rotation.x) > 0.001:
+			swinging += 1
+	assert_gt(swinging, 0)
+
+
+func test_reading_picks_the_clipboard_up_and_puts_it_back() -> void:
+	var doc := station.consoles["works_log"] as DocumentProp
+	doc._on_used(null)
+	await get_tree().create_timer(0.4).timeout   # runs while the reader pauses the tree
+	assert_gt(doc._held.position.y, 0.1, "lifted towards the reader")
+	doc._reader.queue_free()
+	get_tree().paused = false
+	await get_tree().create_timer(0.6).timeout
+	assert_almost_eq(doc._held.position.y, 0.0, 0.01, "put back on the desk")

@@ -15,6 +15,8 @@ var _strength: float = 1.0
 var _valve_turn: float = 0.0
 var _notifier: VisibleOnScreenNotifier3D
 var _idle_timer: float = 0.0
+var _signal_dial: Gauge
+var _battery_dial: Gauge
 
 
 func _build() -> void:
@@ -22,6 +24,9 @@ func _build() -> void:
 	add_blocker(Vector3(1.25, 1.2, 0.78), Vector3(0, 0.6, 0))
 	add_interactable("console.robot", Vector3(1.2, 0.6, 0.4), Vector3(0, 1.0, 0.3))
 	_feed = fit_screen(model, Vector2(-0.059, 1.0), Vector2(0.36, 0.25), Vector2i(640, 444), true)
+	var verts := _local_vertices(model)
+	_signal_dial = add_gauge(verts, Vector2(-0.436, 1.084), Vector2(0.106, 0.1), Gauge.Style.VU, true)
+	_battery_dial = add_gauge(verts, Vector2(-0.436, 0.918), Vector2(0.106, 0.1), Gauge.Style.VU, true)
 	focus.transform = Transform3D(Basis(), Vector3(-0.06, 1.3, 0.62)).looking_at(Vector3(-0.06, 1.0, 0.0), Vector3.UP)
 	_feed.set_corner_radius.call_deferred(0.12)
 	_notifier = VisibleOnScreenNotifier3D.new()
@@ -118,6 +123,9 @@ func _refresh(delta: float) -> void:
 	if moving != sim.robot.moving or docked != sim.robot.docked:
 		Sim.intent({"type": "robot.state", "moving": moving, "docked": docked})
 	_feed.set_signal_quality(_strength)
+	_signal_dial.value = _strength if not dead else 0.0
+	_signal_dial.jitter = 0.05 * (1.0 - _strength)
+	_battery_dial.value = sim.robot.battery / 100.0
 	_lost.visible = _strength <= 0.05 or dead
 	_lost.text = tr("robot.battery_dead") if dead else tr("robot.lost")
 	_telemetry.text = "%s  %s %d%%  %s %d%%  %.0f m" % [tr("robot.title"), tr("robot.battery"),

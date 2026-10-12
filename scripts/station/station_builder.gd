@@ -216,9 +216,14 @@ static func _sphere(radius: float) -> SphereMesh:
 ## station switches and flickers; the cone follows it.
 static func bulb(parent: Node, pos: Vector3, energy: float = 1.4, light_range: float = 6.5) -> OmniLight3D:
 	tag = "lamp"
+	# The lamp hangs from a pivot at the ceiling, so a jolt swings it on its chain (Station.jolt).
+	var pivot := Node3D.new()
+	pivot.position = Vector3(pos.x, HEIGHT, pos.z)
+	parent.add_child(pivot)
 	var holder := Node3D.new()
-	holder.position = pos
-	parent.add_child(holder)
+	holder.position = Vector3(0, pos.y - HEIGHT, 0)
+	pivot.add_child(holder)
+	pivot.set_meta("pendant", true)
 	var model := PENDANT.instantiate() as Node3D
 	model.position = Vector3(0, 0.09, 0)   # model origin sits 9 cm above its bulb
 	holder.add_child(model)

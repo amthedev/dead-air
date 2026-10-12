@@ -13,6 +13,8 @@ var _breaker: Label
 var _reset: Button
 var _load_rows: LoadRows
 var _lever: Interactable
+var _dials: Array[Gauge] = []
+var _lamps: Array[StandardMaterial3D] = []
 ## Chapter 2: the generator's own ammeter, the feeder breakers, the generator switch, the K tie
 ## (S-49, only once its label is known) and the air quality line.
 var _feeders: HBoxContainer
@@ -22,8 +24,16 @@ var _focus_time: float = 0.0
 
 
 func _build() -> void:
-	instance_model(MODEL)
+	var panel := instance_model(MODEL)
 	add_blocker(Vector3(1.22, 1.8, 0.54), Vector3(0, 0.9, 0))
+	# Live dials and the lamps over the switches (raw model measured with dev/capture --front,
+	# imported at ×1.5): the lamps show which loads are fed, the dials the generator.
+	var verts := _local_vertices(panel)
+	for x in [-0.30, -0.182, -0.056, 0.059, 0.183, 0.308]:
+		_dials.append(add_gauge(verts, Vector2(x * 1.5, 1.329), Vector2(0.125, 0.125), Gauge.Style.ROUND))
+	for y in [0.688, 0.453]:
+		for x in [-0.334, -0.240, -0.147, -0.053, 0.041]:
+			_lamps.append(add_lamp(verts, Vector2(x * 1.5, y * 1.5), UiTheme.AMBER, 0.014))
 	# Control monitor on a narrow electrical cabinet beside the panel (CC0, Poly Haven).
 	var cabinet := Kit.scene("utility_box_01").instantiate() as Node3D
 	add_child(cabinet)
@@ -117,6 +127,7 @@ func _reset_breaker() -> void:
 
 func _refresh(_delta: float) -> void:
 	var p := Sim.sim.power
+	_animate_panel(p)
 	_demand.text = "%s %d/%d U" % [tr("power.load"), p.demand(), p.capacity]
 	if _feeders:
 		_refresh_chapter2(p, _delta)
@@ -154,3 +165,21 @@ func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
 	_focus_time = _focus_time + delta if focused else 0.0
 	if _focus_time > 2.0 and sim.is_available("K1") and not sim.signals.is_discovered("K1"):
 		Sim.intent({"type": "signal.observe", "id": "K1"})
+
+
+## The panel itself is alive: volts, amps, load, frequency and the two feeders on the dials, and one
+## lamp per load over its switch. A trip drops every needle but the generator's own.
+func _animate_panel(p: PowerGrid) -> void:
+	var running := p.generator_on
+	var bus := p.breaker_ok and running
+	var amps := float(p.demand()) / float(p.capacity) if bus else (float(p.phantom_units) / p.capacity if running and p.k_on_bus else 0.0)
+	var values := [0.62 if running else 0.0, amps, float(p.panel_load()) / p.capacity, 0.5 if running else 0.0,
+		float(p.feeder_load("A")) / p.capacity, float(p.feeder_load("B")) / p.capacity]
+	for i in _dials.size():
+		_dials[i].lit = running
+		_dials[i].value = values[i]
+		_dials[i].jitter = 0.015 if running else 0.0
+	var ids := p.ids()
+	for i in _lamps.size():
+		var lit := i < ids.size() and p.is_powered(ids[i])
+		_lamps[i].emission_energy_multiplier = 2.6 if lit else 0.0

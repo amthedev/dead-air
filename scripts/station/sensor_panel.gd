@@ -11,6 +11,7 @@ var _sg: Label
 var _sg_state: Label
 var _graph: Line2D
 var _read_timer: float = 0.0
+var _dials: Array[Gauge] = []
 
 
 func _build() -> void:
@@ -19,6 +20,12 @@ func _build() -> void:
 	var o := align_model(model, -0.12, 1.15)
 	add_interactable("console.sensors", Vector3(0.9, 0.6, 0.3), Vector3(0, 1.45, 0.15))
 	var screen := fit_screen_flat(model, Vector2(-0.279 + o.x, 1.598), Vector2(0.145, 0.109), Vector2i(640, 480))
+	# The two big dials read VS-N1 and SG-N2; the small one the panel's own supply.
+	var verts := _local_vertices(model)
+	# Measured on the raw model (dev/capture --front), which is imported at ×1.8.
+	for x in [-0.013, 0.212]:
+		_dials.append(add_gauge(verts, Vector2(x + o.x, 0.454 + o.y), Vector2(0.155, 0.155), Gauge.Style.ROUND))
+	_dials.append(add_gauge(verts, Vector2(0.356 + o.x, 0.466 + o.y), Vector2(0.06, 0.044), Gauge.Style.VU))
 	screen.set_corner_radius(0.1)
 	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.2).looking_at(screen.position, Vector3.UP)
 	var root := UiTheme.screen_root(screens[0].viewport)
@@ -81,6 +88,13 @@ func _refresh(delta: float) -> void:
 	else:
 		_sg.text = "%d%%" % (12 + int(sin(t) * 1.0))
 		_sg_state.text = tr("sensors.sg_normal")
+	var link := not sim.eco_active and sim.power.is_powered("board")
+	_dials[0].value = (0.9 if pump else 0.82 + sin(t * 1.7) * 0.03) if link else 0.0
+	_dials[0].jitter = 0.08 if pump and link else 0.01
+	_dials[1].value = 0.12 + sin(t) * 0.01 if link and sim.power.is_ready("sg_n2") else 0.0
+	_dials[2].value = 0.6 if sim.power.is_powered("board") else 0.0
+	for d in _dials:
+		d.lit = sim.power.is_powered("board")
 	# Two seconds of attention record whatever is readable.
 	_read_timer = _read_timer + delta if focused else 0.0
 	if _read_timer > 2.0:
