@@ -7,7 +7,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Capítulos 1 a 3 jogáveis (o 3, "A Cidade Impossível", com regras, estação e testes; a arte dele está sendo trocada por modelos do Meshy); história completa em `docs/HISTORIA.md`.**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 59, conta 2 = 1070, total 1129 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 32, conta 2 = 951, total 983 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
@@ -76,6 +76,21 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Arte do capítulo 3 no Meshy (realista, com peças móveis)
+
+- **Regra nova do Allan:** todo objeto novo é gerado no **modo realista** (`latest`), nunca no `meshy-t2` ("massinha de modelar"), e já pensado para as peças que vão se mexer. Registrada no `CLAUDE.md` e no `ART_BIBLE.md`.
+- **Bonde 12** (Meshy, Auto Split): substitui o bonde de caixas na Rua Aurora.
+  - As duas folhas da porta da frente são articuladas: abrem aos poucos enquanto o grupo força a porta, ficam abertas depois que ele passa, e no quadro R2 aparecem entreabertas.
+  - O pantógrafo encosta no fio (o fio baixou para 4,42 m) e o arco sai da cabeça dele.
+  - A tinta carboniza quando o bonde queima.
+  - As janelas brilham quando a linha está ligada, há faróis e o número 12.
+- **Entrada da Estação Aurora** (Meshy): escada descendo de verdade, sob um toldo curvo; a rua tem um vão sobre o poço da escada. A grade de incêndio desce da caixa do toldo, e o grupo desce os degraus em vez de andar no ar.
+- **Arquivo de aço** (Meshy, Auto Split): a gaveta de baixo, amassada, dá um tranco e desliza para fora com a bandeja de anotações quando a Hellem a força (G214).
+- **QA visual da Rua Aurora zerada:** carros paralelos ao meio-fio, barris longe do caixote, trilhos terminando antes do poço, recortes do chão sem faces coincidentes. A Rua Aurora e a estação do cap. 3 entraram no teste automático `test_world_qa`. **185 testes passando.**
+- **`dev/articulate`:** novos filtros `zmax(v)` / `zmin(v)` (só um lado do modelo) e junta `slide_z` (gaveta).
+- **`meshy.py`:** a criação de tarefas usa uma trava (`assets_src/meshy/.create.lock`). Três conceitos pedidos em paralelo leram o mesmo saldo e furaram a reserva da conta 1 (ficou com 32).
+- **Créditos:** 146 neste bloco (4 conceitos, 3 modelos e 2 cortes).
 
 ### 12/10/2026 — Fase 4: Capítulo 3 "A Cidade Impossível" (só código, sem créditos)
 

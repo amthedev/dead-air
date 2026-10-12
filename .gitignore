@@ -15,3 +15,4 @@ dev/out/*
 
 # macOS
 .DS_Store
+assets_src/meshy/.create.lock

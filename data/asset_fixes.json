@@ -245,5 +245,31 @@
 			30
 		],
 		"drop_islands": 0.004
+	},
+	"res://assets/models/city/tram_12.glb": {
+		"metallic": 0.25,
+		"normal_scale": 0.5,
+		"scale": 1.1,
+		"smooth": [
+			4,
+			30
+		]
+	},
+	"res://assets/models/city/metro_aurora.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.5,
+		"scale": 1.45,
+		"smooth": [
+			4,
+			30
+		]
+	},
+	"res://assets/models/station/filing_cabinet.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.45,
+		"smooth": [
+			4,
+			30
+		]
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "id": "01a131f3-1162-7530-84ed-92ea6482efc6",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, soft even neutral studio lighting, plain light grey background. Three-quarter front view from above, looking down into it. Subject: an underground metro station entrance at street level, about 4.5 m wide: a rectangular opening in the pavement with a wide concrete staircase DESCENDING below street level into darkness (the steps go down and away from the viewer, the top step flush with the pavement, the lower steps sunk into the ground), low parapet side walls of riveted grey-green steel and cracked white tiles around the opening with railings on top, two steel posts at the front carrying a curved steel canopy, an unlit sign box on the canopy with a blank face, and a roll-down steel security shutter rolled up into its box housing under the canopy front edge, so the stairs are open.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791839375726,
+  "started_at": 1791839375734,
+  "finished_at": 1791839401556,
+  "expires_at": 1792098601556,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a131f3-1162-7530-84ed-92ea6482efc6_0.png?Expires=1792098601&Signature=WuStPyTQBEPu35NP1iEnSZzd6SU3zesRUqu~uYCq7RtsmoF-Z~gmz283IK-eOxLzXAgOMzUwkx~-wzhCm31ZLeDqFF65attQFkEbol7yCRwOdEKWOmlVY7fjdKYXdOEUGtb48VvTmwG33qXTCuRocagRsodwgBqd4ckdCAw07HfGwWiBbgmf59lW~e~SW1HlNNLMaijHzLABzKIcJvIduNhQtgE3AGmZYEfHpAM9ItXfqx3TuFF18Ufp6AgjNBP1rc~9J4X3YQEGydpkKRkDUeTJudpBboKTFeWnQkSf6xZl1xwfZYc9clPREUvS-PXAva70hjiPt95T5WYNOIbbPg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

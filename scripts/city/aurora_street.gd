@@ -7,8 +7,17 @@ extends CitySet
 ## other Hellem), chosen by `Simulation.feed_frame("cam04")`.
 
 const OPERATOR := preload("res://assets/models/characters/operator.glb")
+## Meshy (realistic, Auto Split): the tram with its near door's two leaves as hinged parts, and the
+## Aurora metro entrance (stairs going down under a canopy). Their placement is measured on the
+## imported models (scale 1.1 and 1.45 in data/asset_fixes.json).
+const TRAM_MODEL := preload("res://assets/models/articulated/tram_12.scn")
+const METRO_MODEL := preload("res://assets/models/city/metro_aurora.glb")
+const TRAM_SHIFT := -0.2         # the model's doors line up with NEAR_DOOR / FAR_DOOR
+const PANTOGRAPH_Z := 2.55       # the pan head, along the car from its centre (towards the hospital)
+const METRO_SINK := -1.109       # the entrance's pavement ring flush with the street
+const PIT := Rect2(-1.45, -35.15, 2.75, 3.2)   # x, z of the stairwell: no street over it
 const GROUP_SIZE := 8
-const WIRE_Y := 5.5
+const WIRE_Y := 4.42             # the contact wire, at the pan head of the tram model
 const TRAM_Z := -12.5            # centre of the car; the barricade crosses the street here
 const TRAM_LENGTH := 13.0
 const NEAR_DOOR := Vector3(1.85, 0, -8.6)    # where the group forces its way in
@@ -29,6 +38,7 @@ var _arc_light: OmniLight3D
 var _arc_spark: MeshInstance3D
 var _sparks: GPUParticles3D
 var _shutter: Node3D
+var _doors: Array[Node3D] = []    # the near door's leaves (articulated), opened while forced
 var _street_lamps: Array[OmniLight3D] = []
 var _people: Array[Node3D] = []
 var _anims: Array[AnimationPlayer] = []
@@ -52,12 +62,13 @@ func _build() -> void:
 
 
 func _build_street() -> void:
-	slab(Vector3(160, 0.2, 160), Vector3(0, -0.12, -14), "ground")
-	slab(Vector3(10.0, 0.22, 56.0), Vector3(0, -0.1, -14.0), "asphalt")
+	_slab_around(Rect2(-80, -94, 160, 160), -0.12, 0.2, "ground", 0.03)   # its cut a little wider (no shared faces)
+	_slab_around(Rect2(-5, -42, 10, 56), -0.1, 0.22, "asphalt")
 	for x in [-6.25, 6.25]:
 		slab(Vector3(2.5, 0.16, 56.0), Vector3(x, 0.08, -14.0), "sidewalk")
-	for x in [-0.72, 0.72]:   # rails, flush with the asphalt
-		slab(Vector3(0.09, 0.03, 56.0), Vector3(x, 0.012, -14.0), "rust")
+	for x in [-0.72, 0.72]:   # rails, flush with the asphalt, ending before the metro stairwell
+		var rail_end := PIT.position.y + PIT.size.y + 0.4
+		slab(Vector3(0.09, 0.03, 13.95 - rail_end), Vector3(x, 0.012, (13.95 + rail_end) * 0.5), "rust")
 	# Building fronts along both sides, then one across the far end, past the metro.
 	var flats := ["wall_window_centered_large_01", "wall_window_centered_double_01", "wall_window_offset_small_02", "wall_window_centered_small_02"]
 	var flat_ground := ["wall_door_centered_large_01", "wall_window_centered_large_02"]
@@ -73,13 +84,13 @@ func _build_street() -> void:
 	# The barricade: concrete blocks butted against the tram on both sides, junk on the pavements.
 	for x in [-2.15, -3.8, -5.45, 2.15, 3.8, 5.45]:
 		cc0("concrete_road_barrier", Vector3(x, 0, TRAM_Z + (0.15 if x < 0 else -0.1)), 0.0)
-	cc0("covered_car", Vector3(-6.0, 0.16, TRAM_Z - 1.6), 82.0)
+	cc0("covered_car", Vector3(-5.5, 0.16, TRAM_Z - 2.4), 8.0)
 	cc0("old_military_crate", Vector3(6.4, 0.16, TRAM_Z + 0.4), 12.0)
-	cc0("Barrel_01", Vector3(5.6, 0.16, TRAM_Z + 1.1), 0.0)
-	cc0("Barrel_01", Vector3(6.9, 0.16, TRAM_Z - 0.6), 30.0)
+	cc0("Barrel_01", Vector3(5.3, 0.16, TRAM_Z + 1.5), 0.0)
+	cc0("Barrel_01", Vector3(7.0, 0.16, TRAM_Z - 1.2), 30.0)
 	cc0("cardboard_box_01", Vector3(-4.6, 0.0, TRAM_Z + 0.9), 20.0)
-	cc0("covered_car", Vector3(6.1, 0.16, -2.5), 92.0)
-	cc0("covered_car", Vector3(-6.2, 0.16, -24.0), 86.0)
+	cc0("covered_car", Vector3(5.6, 0.16, -2.5), 178.0)   # parked along the kerbs
+	cc0("covered_car", Vector3(-5.6, 0.16, -23.0), 3.0)   # between a lamp post and a wire pole
 	cc0("metal_trash_can", Vector3(5.8, 0.16, -27.0), 0.0)
 	# Street lamps: the hospital's own circuit still lights the near pair.
 	for spec in [[Vector3(-5.6, 0.16, 2.0), true], [Vector3(5.6, 0.16, -6.0), true],
@@ -96,6 +107,20 @@ func _build_street() -> void:
 		_wire(Vector3(-5.3, 6.3, z), Vector3(5.3, 6.3, z), 0.012)
 		_wire(Vector3(0, 6.3, z), Vector3(0, WIRE_Y, z), 0.008)
 	_wire(Vector3(0, WIRE_Y, 12.0), Vector3(0, WIRE_Y, -36.0), 0.014)
+
+
+## A slab over `area` (x, z) with the metro's stairwell left open.
+func _slab_around(area: Rect2, y: float, thickness: float, kind: String, margin: float = 0.0) -> void:
+	var cut := area.intersection(PIT.grow(margin))
+	var pieces: Array[Rect2] = [area]
+	if cut.has_area():
+		pieces = [Rect2(area.position.x, area.position.y, area.size.x, cut.position.y - area.position.y),
+			Rect2(area.position.x, cut.end.y, area.size.x, area.end.y - cut.end.y),
+			Rect2(area.position.x, cut.position.y, cut.position.x - area.position.x, cut.size.y),
+			Rect2(cut.end.x, cut.position.y, area.end.x - cut.end.x, cut.size.y)]
+	for r in pieces:
+		if r.size.x > 0.001 and r.size.y > 0.001:
+			slab(Vector3(r.size.x, thickness, r.size.y), Vector3(r.get_center().x, y, r.get_center().y), kind)
 
 
 func _wire(a: Vector3, b: Vector3, radius: float) -> void:
@@ -115,66 +140,74 @@ func _wire(a: Vector3, b: Vector3, radius: float) -> void:
 	mi.set_meta("qa_float_ok", true)
 
 
-## Tram 12: a high-floor city car on two bogies, cream over faded red, a diamond pantograph up
-## to the wire. Its paint is its own (not the shared paint cache): it chars when the car burns.
+## Tram 12 (Meshy): cream over oxblood, its pantograph up on the wire. Its materials are its own
+## copies (the timeline wall instances the set twice): they char when the car burns. The cabin glow
+## shows through the side windows when the line is live; the near door's leaves are hinged.
 func _build_tram() -> void:
 	_tram = Node3D.new()
 	_tram.name = "Tram12"
-	_tram.position = Vector3(0, 0, TRAM_Z)
+	_tram.position = Vector3(0, 0, TRAM_Z + TRAM_SHIFT)
+	_tram.rotation_degrees.y = -90.0   # the model runs along its X: front towards the hospital (+Z)
 	add_child(_tram)
-	var cream := _tram_paint(Color(0.62, 0.58, 0.48), 0.6)
-	var red := _tram_paint(Color(0.42, 0.12, 0.09), 0.65)
-	var dark := _tram_paint(Color(0.08, 0.08, 0.085), 0.5, 0.4)
-	var grey := _tram_paint(Color(0.3, 0.3, 0.31), 0.55, 0.6)
-	var half := TRAM_LENGTH * 0.5
-	for z in [-half + 2.0, half - 2.0]:   # bogies and wheels
-		StationBuilder.box(_tram, Vector3(2.0, 0.45, 2.3), Vector3(0, 0.42, z), dark)
-		for dz in [-0.7, 0.7]:
-			for x in [-0.72, 0.72]:
-				StationBuilder.cylinder(_tram, 0.33, 0.12, Vector3(x, 0.34, z + dz), Vector3(0, 0, 90), grey)
-	StationBuilder.box(_tram, Vector3(2.4, 1.0, TRAM_LENGTH), Vector3(0, 1.15, 0), red)
-	StationBuilder.box(_tram, Vector3(2.4, 1.55, TRAM_LENGTH), Vector3(0, 2.42, 0), cream)
-	StationBuilder.box(_tram, Vector3(2.25, 0.18, TRAM_LENGTH - 0.4), Vector3(0, 3.28, 0), grey)   # roof
-	StationBuilder.box(_tram, Vector3(1.2, 0.35, 2.4), Vector3(0, 3.5, 2.5), dark)                 # roof equipment
-	StationBuilder.box(_tram, Vector3(2.42, 0.08, TRAM_LENGTH + 0.02), Vector3(0, 1.66, 0), dark)  # waist rail
-	# Window band (dark glass) with the cabin glow behind it, doors on the right side.
-	var glass := _tram_paint(Color(0.03, 0.035, 0.04), 0.1, 0.3)
-	for x in [-1.215, 1.215]:
-		StationBuilder.box(_tram, Vector3(0.03, 0.85, TRAM_LENGTH - 1.2), Vector3(x, 2.42, 0), glass)
-		var glow := StationBuilder.box(_tram, Vector3(0.02, 0.8, TRAM_LENGTH - 1.4), Vector3(x * 0.96, 2.42, 0), StationBuilder.emissive(Color(1.0, 0.86, 0.62), 0.0))
-		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_cabin_glow.append(glow)
-	for z in [NEAR_DOOR.z - TRAM_Z, FAR_DOOR.z - TRAM_Z]:
-		StationBuilder.box(_tram, Vector3(0.05, 2.0, 1.25), Vector3(1.225, 1.62, z), dark)
-		StationBuilder.box(_tram, Vector3(0.06, 0.9, 0.5), Vector3(1.235, 2.2, z - 0.31), glass)
-		StationBuilder.box(_tram, Vector3(0.06, 0.9, 0.5), Vector3(1.235, 2.2, z + 0.31), glass)
-	# Ends: windscreen, route number, headlights.
+	var model := TRAM_MODEL.instantiate() as Node3D
+	_tram.add_child(model)
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		for k in mi.mesh.get_surface_count():
+			var m := (mi.get_active_material(k) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			mi.set_surface_override_material(k, m)
+			_tram_mats.append(m)
+			_tram_colors.append(m.albedo_color)
+	for leaf in ["door_a", "door_b"]:
+		_doors.append(Console.joint(model, leaf))
+	# Children of the model are in its raw units (it is scaled 1.1): window band y 1.42–2.11 on both
+	# sides between the doors, headlights at the ends, the route box over the windscreen.
 	for side in [-1.0, 1.0]:
-		var end_z: float = side * half
-		StationBuilder.box(_tram, Vector3(2.0, 1.0, 0.04), Vector3(0, 2.45, end_z + side * 0.005), glass)
-		for x in [-0.75, 0.75]:
-			var head := StationBuilder.box(_tram, Vector3(0.22, 0.18, 0.04), Vector3(x, 1.25, end_z + side * 0.01), StationBuilder.emissive(Color(1.0, 0.92, 0.75), 0.0))
+		for span in [Vector2(0.6, 3.33), Vector2(-3.18, -0.58)]:
+			var glow := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(span.y - span.x, 0.66)
+			glow.mesh = quad
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			m.albedo_color = Color.BLACK
+			glow.material_override = m
+			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glow.position = Vector3((span.x + span.y) * 0.5, 1.765, side * 1.115)
+			glow.rotation_degrees.y = 0.0 if side > 0.0 else 180.0
+			glow.set_meta("qa_attach", model)
+			glow.visible = false
+			model.add_child(glow)
+			_cabin_glow.append(glow)
+	for end in [-5.3, 5.3]:
+		for z in [-0.48, 0.48]:
+			var head := MeshInstance3D.new()
+			var lens := SphereMesh.new()
+			lens.radius = 0.075
+			lens.height = 0.05
+			head.mesh = lens
+			head.material_override = StationBuilder.emissive(Color(1.0, 0.92, 0.75), 0.0)
+			head.position = Vector3(end, 0.9, z)
+			head.rotation_degrees.z = 90.0
+			head.set_meta("qa_attach", model)
+			model.add_child(head)
 			_headlights.append(head)
 	var number := Label3D.new()
 	number.text = "12"
 	number.font = UiTheme.stencil()
 	number.font_size = 64
-	number.pixel_size = 0.006
-	number.modulate = Color(0.85, 0.82, 0.7)
+	number.pixel_size = 0.0028
+	number.modulate = Color(0.12, 0.11, 0.1)
 	number.outline_size = 0
-	number.position = Vector3(0, 3.06, half + 0.02)
-	_tram.add_child(number)
-	# Pantograph: two arms folding up to a pan bar that rides the contact wire.
-	var base := Vector3(0, 3.4, -2.6)
-	for dx in [-0.45, 0.45]:
-		_arm(base + Vector3(dx, 0, 0.5), base + Vector3(dx, 1.05, -0.5), grey)
-		_arm(base + Vector3(dx, 1.05, -0.5), Vector3(dx * 0.4, WIRE_Y - 0.04, base.z), grey)
-	StationBuilder.box(_tram, Vector3(1.5, 0.05, 0.12), Vector3(0, WIRE_Y - 0.03, base.z), dark)
+	number.position = Vector3(5.34, 2.24, 0.0)
+	number.rotation_degrees.y = 90.0
+	model.add_child(number)
 	_cabin_light = OmniLight3D.new()
 	_cabin_light.light_color = Color(1.0, 0.86, 0.62)
-	_cabin_light.omni_range = 7.0
+	_cabin_light.omni_range = 6.0
 	_cabin_light.light_energy = 0.0
-	_cabin_light.position = Vector3(0, 2.6, 0)
+	_cabin_light.position = Vector3(0.0, 2.0, -1.9)   # spill from the windows onto the near pavement
 	_tram.add_child(_cabin_light)
 
 
@@ -188,44 +221,34 @@ func _tram_paint(color: Color, roughness: float, metallic: float = 0.0) -> Stand
 	return m
 
 
-func _arm(a: Vector3, b: Vector3, m: Material) -> void:
-	var mi := StationBuilder.box(_tram, Vector3(0.05, 0.05, a.distance_to(b)), (a + b) * 0.5, m)
-	mi.look_at_from_position((a + b) * 0.5 + _tram.position, b + _tram.position, Vector3.UP)
-	mi.position = (a + b) * 0.5
-
-
-## The Aurora metro stairs at the end of the street: a concrete kiosk over a dark stairwell, its
-## sign, and the roll-down fire shutter (pivot at the top: scale.y 0 = rolled up, 1 = down).
+## The Aurora metro entrance (Meshy): stairs going down under a curved canopy, sunk so its pavement
+## ring is flush with the street (the street slabs leave PIT open over the stairwell); its sign; and
+## the roll-down fire shutter hanging from the canopy's box (pivot at the top: scale.y 0 = rolled up).
 func _build_metro() -> void:
-	var concrete := StationBuilder.surface("concrete_old")
-	var z := METRO.z - 0.6
-	StationBuilder.box(self, Vector3(0.4, 3.0, 5.0), Vector3(-1.9, 1.5, z - 2.5), concrete)
-	StationBuilder.box(self, Vector3(0.4, 3.0, 5.0), Vector3(1.9, 1.5, z - 2.5), concrete)
-	StationBuilder.box(self, Vector3(4.2, 0.4, 5.4), Vector3(0, 3.2, z - 2.5), concrete)
-	StationBuilder.box(self, Vector3(4.2, 3.0, 0.3), Vector3(0, 1.5, z - 5.0), concrete)
-	StationBuilder.box(self, Vector3(3.4, 0.2, 4.6), Vector3(0, -0.02, z - 2.5), mat(Color(0.008, 0.008, 0.01), 1.0))   # the stairwell, black
-	StationBuilder.box(self, Vector3(4.3, 0.35, 0.5), Vector3(0, 2.83, z + 0.05), StationBuilder.surface("pipe"))   # shutter housing
+	var entrance := METRO_MODEL.instantiate() as Node3D
+	entrance.position = Vector3(0, METRO_SINK, METRO.z)
+	entrance.rotation_degrees.y = -90.0   # its open front (model +X) towards the hospital
+	entrance.set_meta("qa_embed_ok", true)
+	add_child(entrance)
 	_shutter = Node3D.new()
-	_shutter.position = Vector3(0, 2.65, z + 0.1)
+	_shutter.position = Vector3(0, 3.025 + METRO_SINK, METRO.z + 1.85)
 	add_child(_shutter)
-	var slats := StationBuilder.box(_shutter, Vector3(3.4, 2.65, 0.06), Vector3(0, -1.325, 0), StationBuilder.surface("rust"))
+	var slats := StationBuilder.box(_shutter, Vector3(2.3, 3.025 + METRO_SINK, 0.04), Vector3(0, -(3.025 + METRO_SINK) * 0.5, 0), StationBuilder.surface("rust"))
 	slats.set_meta("qa_attach", _shutter)
-	var sign_box := StationBuilder.box(self, Vector3(3.0, 0.5, 0.12), Vector3(0, 3.65, z + 0.1), mat(Color(0.05, 0.06, 0.07), 0.6))
-	sign_box.set_meta("qa_float_ok", true)
 	var sign_text := Label3D.new()
 	sign_text.text = "M · AURORA"
 	sign_text.font = UiTheme.stencil()
 	sign_text.font_size = 64
-	sign_text.pixel_size = 0.006
-	sign_text.modulate = Color(0.95, 0.92, 0.82)
+	sign_text.pixel_size = 0.0045
+	sign_text.modulate = Color(0.12, 0.13, 0.14)
 	sign_text.outline_size = 0
-	sign_text.position = Vector3(0, 3.65, z + 0.17)
+	sign_text.position = Vector3(0, 4.2 + METRO_SINK, METRO.z + 2.255)
 	add_child(sign_text)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(0.85, 0.9, 1.0)
 	glow.light_energy = 0.8
 	glow.omni_range = 5.0
-	glow.position = Vector3(0, 3.2, z + 1.2)
+	glow.position = Vector3(0, 2.2, METRO.z + 1.2)
 	add_child(glow)
 
 
@@ -275,7 +298,7 @@ func _build_effects() -> void:
 	_arc_light.light_color = Color(0.62, 0.78, 1.0)
 	_arc_light.omni_range = 30.0
 	_arc_light.light_energy = 0.0
-	_arc_light.position = Vector3(0, WIRE_Y - 0.2, TRAM_Z - 2.6)
+	_arc_light.position = Vector3(0, WIRE_Y - 0.2, TRAM_Z + TRAM_SHIFT + PANTOGRAPH_Z)
 	add_child(_arc_light)
 	_arc_spark = MeshInstance3D.new()
 	var sphere := SphereMesh.new()
@@ -366,6 +389,7 @@ func pose_frame(id: String) -> void:
 	_state = id
 	_double.visible = false
 	_hide_people()
+	_set_doors(0.0)
 	match id:
 		"R1":   # tonight, as recorded: the tram in its gap, empty street, the shutter up
 			var lit := Sim.sim != null and str(Sim.sim.world.fact("tracao.aurora")) == "ligada"
@@ -373,6 +397,7 @@ func pose_frame(id: String) -> void:
 			_set_shutter(false)
 		"R2":   # the group at the near door, two of them on the bar; the car lit, the pan on the wire
 			_set_tram("intacto", true, false)
+			_set_doors(14.0)
 			_set_shutter(false)
 			_pose(0, NEAR_DOOR + Vector3(0.35, 0, 0.25), 90.0, "Step_Forward_and_Push", 0.6)
 			_pose(1, NEAR_DOOR + Vector3(0.4, 0, -0.45), 90.0, "Step_Forward_and_Push", 1.1)
@@ -409,8 +434,9 @@ func _set_tram(state: String, lit: bool, arc: bool) -> void:
 		_tram_mats[i].albedo_color = base if not charred else base.darkened(0.88 if state == "queimado" else 0.7)
 		_tram_mats[i].roughness = 0.95 if charred else _tram_mats[i].roughness
 	for g in _cabin_glow:
-		(g.material_override as StandardMaterial3D).emission_energy_multiplier = 2.2 if lit else (3.5 if state == "em_chamas" else 0.0)
-		(g.material_override as StandardMaterial3D).emission = Color(1.0, 0.86, 0.62) if lit else Color(1.0, 0.45, 0.12)
+		var on := lit or state == "em_chamas"
+		g.visible = on
+		(g.material_override as StandardMaterial3D).albedo_color = Color(0.55, 0.42, 0.26) if lit else Color(0.9, 0.38, 0.1)
 	for h in _headlights:
 		(h.material_override as StandardMaterial3D).emission_energy_multiplier = 3.0 if lit else 0.0
 	_cabin_light.light_energy = 1.6 if lit else 0.0
@@ -422,6 +448,13 @@ func _set_tram(state: String, lit: bool, arc: bool) -> void:
 	_toggle(_sparks, arc)
 	_arc_light.light_energy = 14.0 if arc else 0.0
 	_arc_spark.visible = arc
+
+
+## The near door's two leaves swung out by `degrees` (forced with a bar), at once.
+func _set_doors(degrees: float, delta: float = 1.0, speed: float = 100.0) -> void:
+	if _doors.size() == 2:
+		Console.drive_joint(_doors[0], degrees, delta, speed)
+		Console.drive_joint(_doors[1], -degrees, delta, speed)
 
 
 func _toggle(p: GPUParticles3D, on: bool) -> void:
@@ -479,6 +512,14 @@ func _live_group(sim: Simulation) -> void:
 	var path := PackedVector3Array()
 	var clip := "Casual_Walk"
 	var at_door := false
+	# The near door: forced open bit by bit, then left open once they are through.
+	var intact := str(sim.world.fact("aurora.bonde")) == "intacto"
+	var door := 0.0
+	if seg == "tram_force":
+		door = 40.0 * progress
+	elif seg in ["aurora_walk", "aurora_stairs"] and intact:
+		door = 40.0
+	_set_doors(door, 0.2, 4.0)
 	match seg:
 		"hospital_door":
 			path = PackedVector3Array([HOSPITAL_DOOR, NEAR_DOOR + Vector3(1.0, 0, 1.0)])
@@ -509,6 +550,10 @@ func _live_group(sim: Simulation) -> void:
 		var t := clampf(progress - lag, 0.0, 1.0)
 		var pos := _along(path, t) + Vector3((i % 2) * 0.6 - 0.3, 0, 0)
 		var ahead := _along(path, minf(t + 0.05, 1.0)) + Vector3((i % 2) * 0.6 - 0.3, 0, 0)
+		if seg == "aurora_stairs":   # down the steps: the stairwell drops ~1.1 m over its length
+			var down := clampf((METRO.z + 1.5 - pos.z) / 2.6, 0.0, 1.0) * 1.05
+			pos.y -= down
+			ahead.y = pos.y
 		p.position = pos
 		if ahead.distance_to(pos) > 0.01:
 			p.look_at(Vector3(ahead.x, pos.y, ahead.z), Vector3.UP)   # the holder's −Z is the model's front

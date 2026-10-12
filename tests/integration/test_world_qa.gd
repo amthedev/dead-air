@@ -4,7 +4,7 @@ extends GutTest
 ## is it floating, or clashing with another?"
 
 const WORLDS := [["bridge", "m01"], ["yard", "m01"], ["metro", "m01"], ["tunnel", "m01"],
-	["tunnel", "m02"], ["station", "m01"], ["station", "m02"]]
+	["tunnel", "m02"], ["station", "m01"], ["station", "m02"], ["aurora", "m03"], ["station", "m03"]]
 
 
 func after_all() -> void:

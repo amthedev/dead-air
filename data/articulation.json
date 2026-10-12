@@ -204,5 +204,32 @@
                 "pivot": "bottom"
             }
         }
+    },
+    "res://assets/models/city/tram_12.glb": {
+        "split": "assets_src/meshy/tram-12/auto-split_01a131f6/model.glb",
+        "out": "res://assets/models/articulated/tram_12.scn",
+        "parts": {
+            "door_a": {
+                "split_parts": "all",
+                "keep": "box(3.47,0.33,3.875,2.01)+zmax(-0.6)",
+                "joint": "hinge_y_left"
+            },
+            "door_b": {
+                "split_parts": "all",
+                "keep": "box(3.875,0.33,4.28,2.01)+zmax(-0.6)",
+                "joint": "hinge_y_right"
+            }
+        }
+    },
+    "res://assets/models/station/filing_cabinet.glb": {
+        "split": "assets_src/meshy/filing-cabinet/auto-split_01a131f6/model.glb",
+        "out": "res://assets/models/articulated/filing_cabinet.scn",
+        "parts": {
+            "bottom_drawer": {
+                "split_parts": "all",
+                "keep": "box(-0.226,0.08,0.226,0.375)+zmin(0.3)",
+                "joint": "slide_z"
+            }
+        }
     }
 }

@@ -136,6 +136,11 @@ python3 tools/meshy/meshy.py library walk injured   # busca nas 678 animações 
 4. Depois de promover, rode a importação headless e capture o asset numa cena do jogo.
 5. Correções de escala e material ficam em `data/asset_fixes.json`. Todo modelo "duro" do Meshy leva `"smooth": [4, 30]` (40 nas peças redondas), que tira o sombreamento amassado; `"drop_islands": 0.004` apaga fragmentos soltos. **Depois de editar esse arquivo, rode `tools/reimport_fixes.sh`**: o Godot só reimporta um modelo quando o próprio `.glb` muda.
 
+### Regra de estilo (Allan)
+
+- Todo objeto novo no **modo realista** (`ai_model: latest`); **nunca `meshy-t2`** em objetos visíveis (fica com cara de "massinha de modelar").
+- Antes de gerar, pense nas **peças que vão se mexer**; elas são separadas com Auto Split `by_parts` e montadas com `dev/articulate`.
+
 ### Limitações conhecidas do Meshy
 
 - **Rigging** só funciona em humanoides e quadrúpedes com textura e até 300 mil faces.

@@ -12,6 +12,7 @@ Run `python3 tools/meshy/meshy.py --help` for usage. Stdlib only.
 
 import argparse
 import base64
+import fcntl
 import json
 import mimetypes
 import os
@@ -248,6 +249,19 @@ def balance():
 # ---------------------------------------------------------------- task flow
 
 def create_task(endpoint, params, slug, reserve, force):
+    # One creation at a time across processes: three tasks started in parallel each read the same
+    # balance and together went below the reserve (2026-10-12). The lock makes the balance check and
+    # the create one step.
+    lock = open(Path(__file__).resolve().parents[2] / "assets_src" / "meshy" / ".create.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    try:
+        return _create_task(endpoint, params, slug, reserve, force)
+    finally:
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        lock.close()
+
+
+def _create_task(endpoint, params, slug, reserve, force):
     est = estimate(endpoint, params)
     # A task built on another one (input_task_id, rig_task_id...) must stay on that task's account.
     linked = [v for k, v in params.items() if k.endswith("task_id") and isinstance(v, str)]

@@ -258,6 +258,11 @@ func _keep(tris: Array, mode: String) -> Array:
 		var r := mode.trim_prefix("box(").trim_suffix(")").split_floats(",")
 		return tris.filter(func(t: Array) -> bool:
 			return t[3].x >= r[0] and t[3].x <= r[2] and t[3].y >= r[1] and t[3].y <= r[3])
+	if mode.begins_with("zmax(") or mode.begins_with("zmin("):
+		# One side of the model only (a tram's door on its -z flank, not the one opposite).
+		var v := float(mode.substr(5).trim_suffix(")"))
+		var below := mode.begins_with("zmax")
+		return tris.filter(func(t: Array) -> bool: return (t[3].z <= v) if below else (t[3].z >= v))
 	if mode == "left" or mode == "right":
 		var mid := box.get_center().x
 		return tris.filter(func(t: Array) -> bool: return (t[3].x < mid) == (mode == "left"))
@@ -310,6 +315,8 @@ func _joint(tris: Array, kind: String, src_meshes: Array[MeshInstance3D], src: N
 			return {"pivot": Vector3(box.get_center().x, base.y, base.z), "axis": Vector3.RIGHT}
 		"slide_x":
 			return {"pivot": box.get_center(), "axis": Vector3.RIGHT}
+		"slide_z":   # a drawer pulled out towards the front
+			return {"pivot": box.get_center(), "axis": Vector3.BACK}
 		"hinge_y_left":
 			return {"pivot": Vector3(box.position.x, box.get_center().y, box.get_center().z), "axis": Vector3.UP}
 		"hinge_y_right":

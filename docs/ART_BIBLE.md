@@ -140,6 +140,11 @@ Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utili
 Photorealistic game character concept, full body, A-pose. 2049, survivor of an evacuated city: practical layered clothing, worn utility jacket, backpack with a handheld radio, dirt and wear. Neutral expression, plain light grey background, soft even studio lighting.
 ```
 
+### Regra do Allan (12/10/2026): realista e pensado para animar
+
+- **Todo objeto novo é gerado no modo realista** (`ai_model: latest`, PBR, textura 2k). **Nunca** use o Smart Topology (`meshy-t2`, o modo em que se escolhe o número de polígonos) para objetos visíveis: ele deixa tudo com cara de "massinha de modelar".
+- **Antes de gerar, liste as peças que se mexem** (portas, gavetas, alavancas, volantes, pantógrafo...). Elas são separadas por Auto Split `by_parts` + `dev/articulate` (que recupera a textura). Personagens: rigging + animações.
+
 ### Polycount por categoria (triângulos)
 
 | Categoria | Alvo | Método |
@@ -147,8 +152,8 @@ Photorealistic game character concept, full body, A-pose. 2049, survivor of an e
 | Herói de perto (console de rádio, banco de câmeras, painel de energia) | 30–40 mil | text-to-image `nano-banana-pro` → image-to-3d `latest`, remesh, 2k (4k só para o console principal) |
 | Equipamento grande (gerador, porta blindada, deck de fita) | 15–30 mil | idem, 2k |
 | Objeto médio (armário, cadeira, bancada) | 5–15 mil | conceito `nano-banana` → image-to-3d, 2k |
-| Objeto pequeno (microfone, caneca, ferramenta) | 1–5 mil | conceito `nano-banana` → image-to-3d `meshy-t2` com textura |
-| Visto só pelas câmeras da cidade (carros, postes, barreiras) | 2–8 mil | `meshy-t2`; o feed em 640×480 perdoa |
+| Objeto pequeno (microfone, caneca, ferramenta) | 1–5 mil | conceito `nano-banana` → image-to-3d `latest` com textura (não `meshy-t2`) |
+| Visto só pelas câmeras da cidade (carros, postes, barreiras, bonde) | 8–40 mil | `latest`; o feed é 640×480, mas as cópias impressas e o zoom mostram de perto |
 | Hellem | 30–50 mil | receita de personagem (seção 7 do `PROMPT_MESTRE.md`) |
 | Peças do robô | 8–15 mil cada | herói, em partes separadas |
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a131f2-0daa-756a-a3aa-3726f223c0b0",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, soft even neutral studio lighting, plain light grey background. Three-quarter view from the front right side, slightly above. Subject: a single-car electric city tram (streetcar) from the 1970s, about 13 m long, 2.4 m wide and 3.4 m tall, faded cream upper body over dark oxblood red lower body, rounded front and rear ends with large flat windscreens and two round headlights low on each end, a long row of side windows, two double-leaf passenger doors on the right side (one near each end, closed, each leaf with a tall window), a diamond-shaped pantograph folded down on the roof, roof equipment boxes, two bogies with steel wheels, a blank route number box above the windscreen, rust streaks and city grime.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791839309233,
+  "started_at": 1791839309240,
+  "finished_at": 1791839337569,
+  "expires_at": 1792098537569,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a131f2-0daa-756a-a3aa-3726f223c0b0_0.png?Expires=1792098537&Signature=dNN037rRHyRl~sY2DQnph66E1JcOKxQV8gyqxvCm8ogCbl3PLU4gmX7fyGo5n1Eo6znk9be7e2KwjR99AtVTLOK6ov5JFbd9DxN1jpXAgm8LYGEC3BRIkiKhnSxg4pNJY-TaDuiAApZC5GYh-T3Bdjf4mdwRr9E8A2rSLcn1RjEKMxpbNgJHBQTs34KPt3060CAN60u5AetqTthsgTlPUvvScF~OPvwBlTZhp5NcHlw72xlnLoK4GuvMbUcXsT~89-FNBrZnIpCgNONNPKbxbzNTrwE8JRatdo2BdtVNYi0ScG1LOkKs1MA2JxBr-cVsge9DEXO~XJV45c9qDhxbrA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

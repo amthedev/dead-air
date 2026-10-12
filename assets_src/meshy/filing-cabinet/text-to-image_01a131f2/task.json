@@ -1,0 +1,16 @@
+{
+  "id": "01a131f2-0d88-77c0-8375-ffcabf969d45",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, soft even neutral studio lighting, plain light grey background. Three-quarter view from the front left, slightly above. Subject: a tall four-drawer steel office filing cabinet, 1.32 m tall, 0.48 m wide, 0.62 m deep, grey-green enamel, each drawer front with a recessed chrome pull handle and a small blank card label holder, a lock cylinder at the top right, the bottom drawer front dented and scratched around its edge as if pried open with a bar, all drawers closed.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791839309209,
+  "started_at": 1791839309218,
+  "finished_at": 1791839325872,
+  "expires_at": 1792098525872,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a131f2-0d88-77c0-8375-ffcabf969d45_0.png?Expires=1792098525&Signature=aSHTU7wyi0KpVXI8e2NgzZrmyMLB3FFF3ZWbJhaI2d8-Stnhqjhb2RzUo7PZcorjuTSS6KStN1qyYTmVdVs5Ogu8kIQd6COJ5jodKJlixLhLMeBCpgysyQfe3IjXICHdkDV72bBWeDhakgl~pTkOuWLtxyy7uBKnczZ~SXYagkoK-M3Lb-XC-uvd3tos9P48~AlKmn00euixiljXpkT0WEuiaYTCVywk-q43mBJ3H51chJn8eOw8DawPcukr2Cb8KDM5svCkS2K7FbCAvQ5eeSk53QFY9x9IS2ulaB6pEtbYx8MfFYo0rIMYL8YhYLGSO0ZQDpHiz1gM0F8n4OEn6g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
