@@ -21,7 +21,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 $GODOT --path .                                   # menu principal → Capítulo 1 ou 2
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
 $GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
-tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 115 testes GUT, headless (~2 min)
+tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 119 testes GUT, headless (~2 min)
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -65,6 +65,23 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — O que se usa, se mexe (animação por código, sem créditos)
+
+- **Mostradores vivos** (`scripts/station/gauge.gd`): um mostrador com luz de fundo e ponteiro com mola (passa um pouco do ponto e assenta) sobre os mostradores pintados dos modelos.
+  - Rádio: 4 VU (sinal, áudio, transmissor, alimentação) e ponteiro da sintonia.
+  - Sensores: VS-N1, SG-N2 e alimentação.
+  - Painel de Energia: 6 mostradores (volts, corrente do gerador, quadro, frequência, alimentadores A e B) e uma lâmpada por carga em cima de cada chave.
+  - Robô: sinal e bateria.
+  - Banco de câmeras: um por imagem e dois na mesa.
+  - Tudo cai e apaga sem energia.
+- **Gerador** treme no suporte conforme a carga; parado quando desligado.
+- **Luminárias pendentes** balançam na corrente depois de um tranco (disjuntor desarmando, Eco, porta blindada); a luz e as sombras balançam junto.
+- **Robô na doca** gira a cabeça devagar.
+- **Prancheta:** é levantada antes de ler e colocada de volta depois.
+- **Meshy:** o Animation API só anima personagens com esqueleto (humanoide ou quadrúpede). Pela documentação, "Props, buildings, and vehicles cannot be rigged". Proposta ao Allan: 10 ações para a Mara num pedido só (30 créditos), aguardando aprovação.
+- Proposta de história, inimigo, capítulos 3–5 e finais em `docs/CAMPANHA.md` (aguardando o Allan).
+- Testes: `test_station_animation.gd`. **119 passando.**
 
 ### 12/10/2026 — Texturas piscando nas faixas listradas (z-fighting)
 
