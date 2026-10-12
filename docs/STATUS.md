@@ -249,6 +249,8 @@ Nada. Esperando o Portão B.
 
 ## Problemas abertos
 
+- **Disco:** em 12/10 o Allan liberou espaço, e agora são 65 GB livres. O alerta de 10 GB continua valendo.
+
 - **Deck de fita provisório:** textura borrada. Refazer na Fase 3 (conceito frontal 1:1, ~39 créditos).
 - **Arquivo da CAM-02** (Mara às 02:10) ainda não está implementado. Não é necessário para resolver a missão.
 - **Draw calls:** até ~800. Mesclar a geometria estática (`StationBuilder`) antes da Fase 3.

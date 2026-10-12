@@ -46,6 +46,9 @@ func _ready() -> void:
 	_build_lights()
 	_build_consoles()
 	_build_props()
+	if not OS.get_cmdline_user_args().has("--nomerge"):   # dev A/B switch
+		StationBuilder.merge_static(self)
+		_build_occluders()
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
@@ -270,7 +273,7 @@ const QA_RULES := {
 
 
 func qa_overlaps() -> Array[String]:
-	var items: Array = []   # [kind, AABB, label]
+	var items: Array = (get_meta("qa_boxes", []) as Array).duplicate()   # [kind, AABB, label]
 	for mi in find_children("*", "MeshInstance3D", true, false):
 		if mi.has_meta("qa") and (mi as MeshInstance3D).is_visible_in_tree() and mi.get_viewport() == get_viewport():
 			items.append([str(mi.get_meta("qa")), _world_aabb(mi), str(mi.get_path()).get_file()])
@@ -369,6 +372,24 @@ func _connect_sim(sim: Simulation) -> void:
 	sim.power.breaker_tripped.connect(func() -> void: note(tr("note.breaker")))
 	sim.power.load_shed.connect(func(id: String) -> void:
 		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
+
+
+## Occlusion culling: the station's walls hide whole rooms (and their lights and screens).
+## Uses the solid full-height wall pieces (not room boxes, which would cover the door gaps).
+func _build_occluders() -> void:
+	for body in find_children("*", "StaticBody3D", false, false):
+		var shape := (body as Node).get_child(0) as CollisionShape3D
+		if shape == null or not shape.shape is BoxShape3D:
+			continue
+		var size := (shape.shape as BoxShape3D).size
+		if maxf(size.x, size.z) < 1.5 or size.y < 2.0:
+			continue   # only full-height walls
+		var occ := OccluderInstance3D.new()
+		var box := BoxOccluder3D.new()
+		box.size = size - Vector3(0.02, 0.02, 0.02)
+		occ.occluder = box
+		add_child(occ)
+		occ.global_transform = (body as Node3D).global_transform
 
 
 ## Short system note at the top of the screen.

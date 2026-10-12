@@ -526,3 +526,55 @@ static func shelf_unit(parent: Node, pos: Vector3, yaw_deg: float, seed_value: i
 					x += 0.02
 				x += 0.08
 	tag = ""
+
+
+## Merges the static boxes and cylinders built directly under `root` into one mesh per material and
+## 6 m cell (cells keep frustum and occlusion culling useful)
+## (playtest perf: ~1000 draw calls in the corridor). Collision bodies are kept; QA tags survive as
+## per-piece AABBs in `root`'s "qa_boxes" meta so the clipping test still sees every piece.
+## Emissive meshes (bulbs, tubes, lenses) and anything flagged "dynamic" are left alone.
+static func merge_static(root: Node3D) -> int:
+	const CELL := 6.0
+	var groups := {}   # [material, cell x, cell z] -> Array[MeshInstance3D]
+	for child in root.get_children():
+		var mi := child as MeshInstance3D
+		if mi == null or not mi.visible or mi.mesh == null or mi.has_meta("dynamic"):
+			continue
+		var mat := mi.material_override as BaseMaterial3D
+		if mat == null or mat.emission_enabled or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		var c := (mi.transform * mi.get_aabb()).get_center()
+		var key := [mat, floori(c.x / CELL), floori(c.z / CELL)]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(mi)
+	var qa: Array = root.get_meta("qa_boxes", [])
+	var merged := 0
+	for key in groups:
+		var mat: Material = key[0]
+		var parts: Array = groups[key]
+		if parts.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for p in parts:
+			var mi := p as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				st.append_from(mi.mesh, s, mi.transform)
+			if mi.has_meta("qa"):
+				qa.append([str(mi.get_meta("qa")), (mi.global_transform * mi.get_aabb()).abs(), mi.name])
+			for body in mi.get_children():
+				if body is StaticBody3D:
+					var xf := (body as Node3D).global_transform
+					mi.remove_child(body)
+					root.add_child(body)
+					(body as Node3D).global_transform = xf
+			mi.queue_free()
+			merged += 1
+		var out := MeshInstance3D.new()
+		out.mesh = st.commit()
+		out.material_override = mat
+		out.name = "Merged"
+		root.add_child(out)
+	root.set_meta("qa_boxes", qa)
+	return merged

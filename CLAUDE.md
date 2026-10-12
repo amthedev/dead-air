@@ -14,7 +14,7 @@ Jogo de investigação sistêmica com suspense psicológico, feito em **Godot 4.
 ## Máquina (do Allan)
 
 - Mac com chip **M4, 16 GB de RAM**, macOS 26.
-- **Só ~20 GB livres no disco.** Rode `df -h /` antes de downloads grandes e avise o Allan se ficar abaixo de 10 GB.
+- **Disco:** ~65 GB livres em 12/10/2026, depois que o Allan liberou espaço. Rode `df -h /` antes de downloads grandes e avise o Allan se ficar abaixo de 10 GB.
 - **Godot 4.6.2** em `/Applications/Godot.app`. A variável `$GODOT` aponta para o binário (definida em `.claude/settings.json`).
 - Já instalados: Python 3.14, Node 22, git + git-lfs, gh, uv e Homebrew.
 - Não instalados:
