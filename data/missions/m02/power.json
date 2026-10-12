@@ -1,6 +1,7 @@
 {
 	"capacity": 12,
 	"trip_lockout_seconds": 30,
+	"feeders": {"B": {"reclose_seconds": 6}},
 	"loads": [
 		{"id": "radio", "units": 3, "default_on": true, "priority": 5, "feeder": "A", "label_key": "power.radio"},
 		{"id": "ventilation", "units": 2, "default_on": true, "priority": 10, "feeder": "A", "label_key": "power.ventilation"},

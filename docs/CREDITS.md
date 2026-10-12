@@ -106,3 +106,7 @@ Fonte: [polyhaven.com](https://polyhaven.com), licença CC0 1.0.
 | concrete_floor_damaged_01 | Poly Haven (textura) | túnel |
 | Television_01 | Poly Haven (modelo) | monitor de reprodução do arquivo |
 | television_02 | Poly Haven (modelo) | monitor de reprodução do arquivo |
+| worn_metal_rack | Poly Haven (modelo) | Sala K (capítulo 2) |
+| vintage_radio_transceiver | Poly Haven (modelo) | Sala K (capítulo 2) |
+| caged_hanging_light | Poly Haven (modelo) | Sala K (capítulo 2) |
+| cassette_player | Poly Haven (modelo) | Sala K (capítulo 2) |

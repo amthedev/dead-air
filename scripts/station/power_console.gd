@@ -13,6 +13,12 @@ var _breaker: Label
 var _reset: Button
 var _load_rows: LoadRows
 var _lever: Interactable
+## Chapter 2: the generator's own ammeter, the feeder breakers, the generator switch, the K tie
+## (S-49, only once its label is known) and the air quality line.
+var _feeders: HBoxContainer
+var _feeder_buttons: Dictionary = {}   # "A" | "B" | "gen" | "k" -> Button
+var _air: Label
+var _focus_time: float = 0.0
 
 
 func _build() -> void:
@@ -58,9 +64,28 @@ func _build_ui() -> void:
 	_reset.add_theme_font_size_override("font_size", 22)
 	_reset.pressed.connect(_reset_breaker)
 	root.add_child(_reset)
+	var chapter2 := Sim.sim != null and Sim.sim.power.ids().has("recorder")
+	if chapter2:
+		_bar.visible = false   # the ammeter line replaces the bar (generator vs panel)
+		_reset.position = Vector2(400, 66)
+		_feeders = HBoxContainer.new()
+		_feeders.position = Vector2(10, 104)
+		_feeders.add_theme_constant_override("separation", 6)
+		root.add_child(_feeders)
+		for key in ["A", "B", "gen", "k"]:
+			var id: String = key
+			var b := Button.new()
+			b.toggle_mode = true
+			b.add_theme_font_size_override("font_size", 20)
+			b.custom_minimum_size = Vector2(150, 36)
+			b.toggled.connect(func(on: bool) -> void: _switch_feeder(id, on))
+			_feeders.add_child(b)
+			_feeder_buttons[id] = b
+		_air = _at(UiTheme.label("", 22, UiTheme.PHOSPHOR_DIM), Vector2(24, 444))
+		root.add_child(_air)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(10, 146)
-	scroll.size = Vector2(620, 328)
+	scroll.size = Vector2(620, 296 if chapter2 else 328)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
 	_rows = VBoxContainer.new()
@@ -74,6 +99,17 @@ func _at(c: Control, pos: Vector2) -> Control:
 	return c
 
 
+func _switch_feeder(id: String, on: bool) -> void:
+	match id:
+		"A", "B":
+			Sim.intent({"type": "power.feeder", "feeder": id, "on": on})
+		"gen":
+			Sim.intent({"type": "power.generator", "on": on})
+		"k":
+			Sim.intent({"type": "power.k_tie", "on": on})
+	AudioDirector.play_sfx("breaker" if id != "k" else "relay", -4.0, 0.9)
+
+
 func _reset_breaker() -> void:
 	var ok := bool(Sim.intent({"type": "power.reset_breaker"}).get("ok", false))
 	AudioDirector.play_sfx("breaker" if ok else "thunk", -2.0, 1.0 if ok else 0.7)
@@ -82,6 +118,8 @@ func _reset_breaker() -> void:
 func _refresh(_delta: float) -> void:
 	var p := Sim.sim.power
 	_demand.text = "%s %d/%d U" % [tr("power.load"), p.demand(), p.capacity]
+	if _feeders:
+		_refresh_chapter2(p, _delta)
 	_bar.max_value = p.capacity
 	_bar.value = p.demand()
 	_breaker.text = tr("power.breaker_ok") if p.breaker_ok else tr("power.breaker_tripped")
@@ -92,3 +130,27 @@ func _refresh(_delta: float) -> void:
 	if _load_rows == null:
 		_load_rows = LoadRows.new(_rows, p.ids())
 	_load_rows.refresh(p)
+
+
+func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
+	var sim := Sim.sim
+	# The generator's ammeter reads the whole bus; the panel only adds what it knows.
+	var generator := (p.panel_load() + (p.phantom_units if p.k_on_bus else 0)) if p.generator_on else 0
+	_demand.text = tr("power.ammeter") % [generator, p.panel_load(), p.capacity]
+	var states := {"A": p.feeder_on["A"], "B": p.feeder_on["B"], "gen": p.generator_on, "k": p.k_on_bus}
+	for id in _feeder_buttons:
+		var b: Button = _feeder_buttons[id]
+		b.set_pressed_no_signal(bool(states[id]))
+		var label := tr("power.switch_%s" % id)
+		if id == "B" and p.reclose_left.has("B"):
+			label += " %d" % int(ceil(float(p.reclose_left["B"])))
+		b.text = "%s %s" % ["[■]" if states[id] else "[ ]", label]
+	(_feeder_buttons["k"] as Button).visible = sim.signals.is_discovered("K4") or sim.signals.is_discovered("K6") \
+		or not p.k_on_bus
+	var co2 := float(sim.meters.get("co2", 0.0))
+	_air.text = tr("power.air") % int(800.0 + co2 * 3.0)
+	_air.add_theme_color_override("font_color", UiTheme.ALERT if sim.mara_condition() != "ok" else UiTheme.PHOSPHOR_DIM)
+	# Reading the ammeter against the panel is the K1 observation.
+	_focus_time = _focus_time + delta if focused else 0.0
+	if _focus_time > 2.0 and sim.is_available("K1") and not sim.signals.is_discovered("K1"):
+		Sim.intent({"type": "signal.observe", "id": "K1"})

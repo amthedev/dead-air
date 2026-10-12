@@ -103,6 +103,12 @@ func _refresh(delta: float) -> void:
 		var def: Dictionary = f["def"]
 		var screen: ScreenSurface = f["screen"]
 		var powered := sim.power.is_powered(def["id"])
+		# Chapter 2: CAM-03 really hangs on feeder K (own cells): it ignores the panel and the
+		# city link, refreshes only on K's 40-second pulses, and dies when K is cut.
+		var k_cam: bool = def["id"] == "cam03" and bool(sim.mission_data().get("cam03_on_k", false))
+		if k_cam:   # the monitor needs the station; the picture only needs K
+			powered = sim.power.breaker_ok and sim.power.generator_on and sim.power.feeder_on["A"] \
+				and not sim.world.is_flag("k.cut")
 		screen.set_powered(powered)
 		var quality: float = 0.0 if sim.eco_active else float(def["quality"])
 		if def["id"] == "cam02":
@@ -113,15 +119,21 @@ func _refresh(delta: float) -> void:
 		var t := sim.clock.time_s
 		if f["set"] is LinhaNorte:
 			t = (f["set"] as LinhaNorte).stamp_time(sim)
-		(overlay["stamp"] as Label).text = "%s  %s\n%s %d  %s" % [def["label"], tr(def["place"]), tr("cam.day"), 3, MissionClock.format(t, true)]
+		var day := int(sim.mission_data().get("day", 3)) + (1 if k_cam else 0)   # one night ahead
+		(overlay["stamp"] as Label).text = "%s  %s\n%s %d  %s" % [def["label"], tr(def["place"]), tr("cam.day"), day, MissionClock.format(t, true)]
 		(overlay["status"] as Label).text = "● REC\n%s %d%%" % [tr("cam.signal"), int(quality * 100.0)]
 		if do_sync:
 			(f["set"] as CitySet).sync(sim)
 		# CCTV frame rate: 15 fps when leaned in, 5 fps otherwise, nothing when out of sight.
 		var fps := 15.0 if _zoom == i else 5.0
 		f["timer"] = float(f["timer"]) - delta
+		var pulse := RecorderConsole.pulsing(sim.power.clock_time)
 		if not powered or not visible_now:
 			screen.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		elif k_cam:   # a held frame that jumps on each pulse
+			var jump := pulse and not bool(f.get("pulse", false))
+			screen.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if jump or not f.has("pulse") else SubViewport.UPDATE_DISABLED
+			f["pulse"] = pulse
 		elif float(f["timer"]) <= 0.0:
 			f["timer"] = 1.0 / fps
 			screen.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -137,5 +149,7 @@ func _observe(i: int, def: Dictionary, powered: bool, delta: float) -> void:
 	var sim := Sim.sim
 	if def["signal"] != "" and not sim.signals.is_discovered(def["signal"]):
 		Sim.intent({"type": "signal.observe", "id": def["signal"]})
+	if def["id"] == "cam03" and sim.is_available("K8") and not sim.signals.is_discovered("K8"):
+		Sim.intent({"type": "signal.observe", "id": "K8"})   # the city link is open and CAM-03 is still on
 	if def["id"] == "cam03" and sim.world.is_flag("cam03.anomaly") and not sim.signals.is_discovered("S13"):
 		Sim.intent({"type": "signal.observe", "id": "S13"})

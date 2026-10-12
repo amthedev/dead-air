@@ -5,6 +5,7 @@ extends CanvasLayer
 
 var _root: Control
 var _text: RichTextLabel
+var _mission: String = "m01"
 
 
 func _ready() -> void:
@@ -39,7 +40,7 @@ func _ready() -> void:
 	again.text = tr("end.again")
 	again.pressed.connect(func() -> void:
 		get_tree().paused = false
-		Sim.new_game()
+		Sim.new_game(_mission)
 		get_tree().reload_current_scene())
 	row.add_child(again)
 	var menu := Button.new()
@@ -51,10 +52,20 @@ func _ready() -> void:
 
 
 func show_outcome(outcome: String, results: Dictionary) -> void:
+	_mission = Sim.sim.mission_id if Sim.sim else "m01"
 	var lines: Array[String] = []
 	lines.append("[b]%s[/b]" % tr("end.%s.title" % outcome))
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
+	if results.has("teo_heard"):   # chapter 2
+		lines.append(tr("end.teo") % int(results.get("teo_heard", 0) if results.get("teo_heard") != null else 0))
+		if results.get("tape_k", false):
+			lines.append("[i][color=#73ff9e]%s[/color][/i]" % tr("tapes.k_loop_meta"))
+		lines.append("")
+		lines.append("[color=#8a8f86]%s %d[/color]" % [tr("end.trust"), int(results.get("trust", 0))])
+		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype2"))
+		_present(lines)
+		return
 	lines.append("[color=#8a8f86]%s[/color]" % tr("end.transmission"))
 	var tx := "end.tx_new" if results.get("heard_tx", false) else "end.tx_first"
 	lines.append("[i][color=#73ff9e]%s[/color][/i]" % tr(tx))
@@ -63,6 +74,10 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 		tr("end.recorder"), tr("ui.yes") if results.get("recorder", false) else tr("ui.no"),
 		tr("end.anomaly"), tr("ui.yes") if results.get("saw_cam03_anomaly", false) else tr("ui.no")])
 	lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype"))
+	_present(lines)
+
+
+func _present(lines: Array[String]) -> void:
 	_text.text = "\n".join(lines)
 	_root.visible = true
 	_root.modulate.a = 0.0

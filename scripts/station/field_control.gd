@@ -5,6 +5,8 @@ extends Console
 ## and resetting the breaker still happen there.
 
 const LOADS := ["gate_deck", "gate_walkway", "elevator", "pump", "sg_n2"]
+## Chapter 2 has no field relays: the city link (feeder B) is what can be shed from here.
+const CITY_LINK := ["cam01", "cam02", "cam03"]
 
 var _rows: VBoxContainer
 var _load_rows: LoadRows
@@ -47,5 +49,8 @@ func _refresh(_delta: float) -> void:
 	_breaker.text = tr("power.breaker_ok") if p.breaker_ok else tr("power.breaker_tripped")
 	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
 	if _load_rows == null:
-		_load_rows = LoadRows.new(_rows, LOADS)
+		var ids := LOADS.filter(func(id: String) -> bool: return p.ids().has(id))
+		if ids.is_empty():
+			ids = CITY_LINK.filter(func(id: String) -> bool: return p.ids().has(id))
+		_load_rows = LoadRows.new(_rows, ids)
 	_load_rows.refresh(p)

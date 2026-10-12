@@ -58,9 +58,17 @@ void fragment() {
 			Engine.get_main_loop().set_meta("load_slot", latest)
 			Sim.new_game()
 			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
-	_button(tr("menu.new"), func() -> void:
-		Sim.new_game()
-		get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
+	for spec in [["m01", "menu.chapter1"], ["m02", "menu.chapter2"]]:
+		var mission: String = spec[0]
+		_button(tr(spec[1]), func() -> void:
+			Sim.new_game(mission)
+			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
+	if SaveSystem.campaign_results("m01").is_empty():
+		var hint := Label.new()
+		hint.text = tr("menu.chapter2_note")
+		hint.add_theme_font_size_override("font_size", 18)
+		hint.add_theme_color_override("font_color", Color(0.45, 0.46, 0.43))
+		_main.add_child(hint)
 	_button(tr("menu.settings"), func() -> void:
 		_main.visible = false
 		_settings.visible = true)

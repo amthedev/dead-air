@@ -62,7 +62,14 @@ func on_radio_line(key: String, heard: bool) -> void:
 	if not Settings.get_value("game/subtitles"):
 		return
 	var text := tr(key) if heard else tr("radio.lost")
-	_queue.append("[b][color=#ffb347]MARA[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [tr("sub.radio"), text])
+	var speaker := "MARA"
+	var via := tr("sub.radio")
+	if key.begins_with("m02.teo"):
+		speaker = "TEO"
+		via = tr("sub.radio_teo")
+	elif Sim.sim and Sim.sim.world.is_flag("mara.in_station"):
+		via = tr("sub.intercom")
+	_queue.append("[b][color=#ffb347]%s[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [speaker, via, text])
 
 
 var _notes: Array[Dictionary] = []

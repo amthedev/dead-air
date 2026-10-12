@@ -17,6 +17,13 @@ const VALVE_MODEL := preload("res://assets/models/tunnel/valve_v3.glb")
 const JUNCTION_MODEL := preload("res://assets/models/tunnel/junction_box.glb")
 
 var valve_wheel: Node3D
+## Chapter 2 (CHAPTER_02 §3, K6): Sala K, reached through a crawl duct off the west wall. The
+## retransmitter on its rack, the loop recorder, the battery cells and the K fuse box.
+const K_DUCT_Z := -12.0
+const K_RACK := Vector3(-10.9, 1.0, -12.0)
+const K_FUSE := Vector3(-9.6, 1.2, -14.5)
+var _k_light: OmniLight3D
+var _k_lamp: Node3D
 
 
 func _ready() -> void:
@@ -40,7 +47,13 @@ func _ready() -> void:
 	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, -0.1, -20.0), wet, true)
 	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, 2.6, -20.0), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 38.5), Vector3(1.6, 1.3, -19.25), wall, true)
-	b.box(self, Vector3(0.2, 2.6, 42.0), Vector3(-1.6, 1.3, -20.0), wall, true)
+	if _has_sala_k():   # chapter 2: a broken grate in the west wall opens onto the K duct
+		b.box(self, Vector3(0.2, 2.6, 12.45), Vector3(-1.6, 1.3, -5.225), wall, true)
+		b.box(self, Vector3(0.2, 2.6, 28.45), Vector3(-1.6, 1.3, -26.775), wall, true)
+		b.box(self, Vector3(0.2, 1.3, 1.1), Vector3(-1.6, 1.95, K_DUCT_Z), wall, true)
+		_build_sala_k()
+	else:
+		b.box(self, Vector3(0.2, 2.6, 42.0), Vector3(-1.6, 1.3, -20.0), wall, true)
 	b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(0, 1.3, 0.1), wall, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, -0.1, -40.0), wet, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, 2.6, -40.0), wall, true)
@@ -100,10 +113,71 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var f := get_node("Flicker") as OmniLight3D
 	f.visible = randf() > 0.08
+	if _k_light and Sim.sim:
+		var cut := Sim.sim.world.is_flag("k.cut")
+		_k_light.visible = not cut and not (RecorderConsole.pulsing(Sim.sim.power.clock_time) and randf() < 0.5)
+
+
+func _has_sala_k() -> bool:
+	return Sim.sim != null and (Sim.sim.mission_data().get("robot_targets", {}) as Dictionary).has("sala_k_rack")
+
+
+func _build_sala_k() -> void:
+	var b := StationBuilder
+	var floor_mat := b.surface("floor_oily")
+	var wall := b.surface("concrete_old")
+	# The duct: 6 m long, 1.1 m wide, 1.3 m high.
+	b.box(self, Vector3(6.0, 0.2, 1.1), Vector3(-4.6, -0.1, K_DUCT_Z), floor_mat, true)
+	b.box(self, Vector3(6.0, 0.2, 1.1), Vector3(-4.6, 1.4, K_DUCT_Z), wall, true)
+	for dz in [-0.65, 0.65]:
+		b.box(self, Vector3(6.0, 1.3, 0.2), Vector3(-4.6, 0.65, K_DUCT_Z + dz), wall, true)
+	var grate := b.box(self, Vector3(0.04, 1.0, 1.0), Vector3(-1.2, 0.05, K_DUCT_Z + 0.1), b.surface("rust"))
+	grate.rotation_degrees = Vector3(0, 12, 84)   # kicked in, lying on the tunnel floor
+	# The room: 4.4 × 6 m, 2.4 m high.
+	b.box(self, Vector3(4.4, 0.2, 6.0), Vector3(-9.8, -0.1, -12.0), floor_mat, true)
+	b.box(self, Vector3(4.4, 0.2, 6.0), Vector3(-9.8, 2.5, -12.0), wall, true)
+	b.box(self, Vector3(0.2, 2.6, 6.0), Vector3(-12.1, 1.2, -12.0), wall, true)
+	b.box(self, Vector3(4.6, 2.6, 0.2), Vector3(-9.8, 1.2, -15.1), wall, true)
+	b.box(self, Vector3(4.6, 2.6, 0.2), Vector3(-9.8, 1.2, -8.9), wall, true)
+	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -13.775), wall, true)
+	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -10.225), wall, true)
+	b.box(self, Vector3(0.2, 1.2, 1.1), Vector3(-7.5, 1.9, K_DUCT_Z), wall, true)
+	# Rack with the retransmitter and the loop recorder (CC0, Poly Haven).
+	var rack := Kit.place(self, "worn_metal_rack", Vector3(-11.6, 0, K_DUCT_Z), 90.0)
+	rack.name = "KRack"
+	Kit.place(self, "vintage_radio_transceiver", Vector3(-11.6, 0.95, K_DUCT_Z), 90.0)
+	Kit.place(self, "cassette_player", Vector3(-11.6, 1.4, K_DUCT_Z + 0.25), 90.0)
+	b.stencil(self, "tunnel.k_rack", Vector3(-11.98, 2.2, K_DUCT_Z), Vector3(1, 0, 0), 40)
+	# Battery cells and the cables to the rack and up to the station.
+	for i in 2:
+		Kit.place(self, "old_military_crate", Vector3(-11.45, 0, -14.4 + i * 0.8), 90.0)
+	Kit.place(self, "old_military_crate", Vector3(-11.45, 0.42, -14.0), 84.0).position.y = 0.42
+	b.pipe(self, Vector3(-11.2, 0.35, -13.4), Vector3(-11.25, 0.75, -12.5), 0.025)
+	b.pipe(self, Vector3(-11.9, 1.9, -12.6), Vector3(-11.9, 2.4, -12.6), 0.03)
+	b.pipe(self, Vector3(-11.9, 2.35, -12.6), Vector3(-7.6, 2.35, -12.6), 0.03)
+	# Someone sat here, facing the rack, listening.
+	Kit.place(self, "SchoolChair_01", Vector3(-10.3, 0, -11.3), -100.0)
+	Kit.place(self, "office_notepads", Vector3(-11.45, 0.84, -14.0), 70.0).position.y = 0.84
+	# Fuse box on the north wall: pulling K's fuse is the "cut" ending.
+	var fuse := Kit.place(self, "power_box_01", Vector3(K_FUSE.x, 0.8, -14.95), 0.0)
+	fuse.position.y = 0.8
+	b.stencil(self, "tunnel.k_fuse", K_FUSE + Vector3(0, 0.75, -0.4), Vector3(0, 0, 1), 32)
+	# K has its own power: a caged lamp still burns, red.
+	_k_lamp = Kit.place(self, "caged_hanging_light", Vector3(-9.4, 1.6, -12.9), 0.0)   # along the room: clear of the robot's view
+	_k_lamp.position.y = 1.65
+	_k_light = OmniLight3D.new()
+	_k_light.light_color = Color(1.0, 0.25, 0.18)
+	_k_light.light_energy = 0.9
+	_k_light.omni_range = 5.5
+	_k_light.shadow_enabled = true
+	_k_light.position = Vector3(-9.4, 1.95, -12.9)
+	add_child(_k_light)
 
 
 ## Distance travelled along the tunnel from the hatch, and the number of bends in between.
 func path_info(p: Vector3) -> Array:
+	if p.x < -1.5 and p.z > BEND.z + 1.5:   # in the K duct or Sala K: one turn off the tunnel
+		return [absf(K_DUCT_Z) + (-1.5 - p.x), 1]
 	if p.z > BEND.z + 1.5:
 		return [absf(p.z), 0]
 	return [absf(BEND.z) + maxf(0.0, p.x), 1]
@@ -111,7 +185,12 @@ func path_info(p: Vector3) -> Array:
 
 ## The target the robot can act on from here, if any.
 func target_near(p: Vector3, facing: Vector3) -> String:
-	for spec in [["valve_v3", VALVE], ["junction_vs_n1", JUNCTION], ["inspection_port", PORT]]:
+	var targets := [["valve_v3", VALVE], ["junction_vs_n1", JUNCTION], ["inspection_port", PORT]]
+	if _k_light:
+		targets.append(["sala_k_rack", K_RACK])
+		if not Sim.sim.world.is_flag("k.cut"):
+			targets.append(["sala_k_fuse", K_FUSE])
+	for spec in targets:
 		var to: Vector3 = spec[1] - p
 		to.y = 0.0
 		if to.length() < 1.8 and facing.dot(to.normalized()) > 0.6:

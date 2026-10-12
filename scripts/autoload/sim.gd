@@ -26,7 +26,9 @@ func _ready() -> void:
 
 
 func new_game(mission_id: String = "m01") -> void:
-	_attach(Simulation.create(mission_id))
+	var s := Simulation.create(mission_id)
+	s.apply_carry(SaveSystem.campaign_results(s.mission_data().get("carry_from", "")))
+	_attach(s)
 
 
 func load_state(state: Dictionary) -> void:
@@ -66,7 +68,7 @@ func _process(delta: float) -> void:
 ## Once Mara is safe there is nothing left to decide: after her line lands (10 s), hurry the
 ## clock to the Eco. Derived from the Simulation, so it also works after loading a save.
 func _update_skip(delta: float) -> void:
-	if sim.eco_active or sim.mara.state != MaraAgent.ARRIVED:
+	if sim.eco_active or sim.mara.state != MaraAgent.ARRIVED or sim.world.is_flag("mara.in_station"):
 		_since_arrival = 0.0
 		skip_to_eco = false
 		return

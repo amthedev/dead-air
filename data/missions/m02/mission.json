@@ -8,6 +8,8 @@
 	"time_scale": 2.0,
 	"trust_start": 55,
 	"mara_in_station": true,
+	"carry_from": "m01",
+	"cam03_on_k": true,
 	"carry": {
 		"trust_from": "trust",
 		"trust_offsets": {"ferida": -10, "silencio": -10},

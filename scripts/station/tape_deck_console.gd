@@ -24,6 +24,7 @@ var _noise: ColorRect
 var _mode: String = "list"      # list | tracking | playing | tx
 var _tracking: float = 0.2
 var _target: float = 0.67
+var _tx_tape: String = "tx_d4"
 var _hold: float = 0.0
 var _play_t: float = 0.0
 var _tape_audio: AudioStreamPlayer3D
@@ -156,13 +157,18 @@ func _set_mode(mode: String) -> void:
 
 func _rebuild_list() -> void:
 	var sim := Sim.sim
-	var sig := "%s%s" % [sim.world.is_flag("tape.cam01_d1"), sim.world.is_flag("tape.tx_d4")]
+	var tapes: Array = []
+	var defs: Dictionary = sim.mission_data().get("tapes", {})
+	for id in defs:   # a tape is listed once whatever it needs (a patched line...) is there
+		if Condition.evaluate((defs[id] as Dictionary).get("requires", {}), sim):
+			tapes.append(str(id))
+	var sig := "%s%s%s" % [tapes, sim.world.is_flag("tape.cam01_d1"), sim.world.is_flag("tape.tx_d4")]
 	if sig == _signature:
 		return
 	_signature = sig
 	for c in _list.get_children():
 		c.queue_free()
-	for tape in ["cam01_d1", "cam02_d3", "tx_d4"]:
+	for tape in tapes:
 		var id: String = tape
 		var done := sim.world.is_flag("tape.%s" % id)
 		var b := Button.new()
@@ -180,6 +186,7 @@ func _rebuild_list() -> void:
 				_show_set(_yard_set)
 				_set_mode("yard")
 			else:
+				_tx_tape = id
 				_set_mode("tx"))
 		_list.add_child(b)
 	_list.add_child(UiTheme.label(tr("tapes.hint"), 20, UiTheme.PHOSPHOR_DIM))
@@ -252,9 +259,11 @@ func _refresh(delta: float) -> void:
 				Sim.intent({"type": "tape.play", "tape": "cam02_d3"})
 		"tx":
 			_play_t += delta
-			var full := tr("tapes.tx_transcript")
+			# Transcribed audio tapes: the operator's transmission (tx_d4), the K loop (k_loop).
+			var prefix := "tapes.tx" if _tx_tape == "tx_d4" else "tapes.%s" % _tx_tape
+			var full := tr(prefix + "_transcript")
 			_transcript.text = full.substr(0, int(_play_t * 14.0))
 			(_noise.material as ShaderMaterial).set_shader_parameter("amount", 0.06)
-			if _play_t * 14.0 >= full.length() and not sim.world.is_flag("tape.tx_d4"):
-				Sim.intent({"type": "tape.play", "tape": "tx_d4"})
-			_status.text = tr("tapes.tx_meta")
+			if _play_t * 14.0 >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape):
+				Sim.intent({"type": "tape.play", "tape": _tx_tape})
+			_status.text = tr(prefix + "_meta")

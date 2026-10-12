@@ -59,7 +59,17 @@ func test_two_person_experiment_with_mara() -> void:
 	assert_false(sim.power.feeder_on["B"])
 	assert_false(sim.power.is_powered("cam03"), "the cameras are dark")
 	assert_true(lines.has("m02.mara.b_off"))
-	assert_true(sim.is_available("K8"), "K still pulses with B off")
+	assert_true(sim.is_available("K8"), "CAM-03 still on the air with B off")
+	sim.advance(120.0)
+	assert_false(sim.power.feeder_on["B"], "Mara holds the lever: no reclosing")
+
+
+func test_alone_the_city_link_recloses_itself() -> void:
+	_until("01:31")
+	_do({"type": "power.feeder", "feeder": "B", "on": false})
+	assert_false(sim.power.feeder_on["B"])
+	sim.advance(7.0)
+	assert_true(sim.power.feeder_on["B"], "the recloser shut B again: one person cannot hold it open")
 
 
 func test_mara_does_one_task_at_a_time() -> void:

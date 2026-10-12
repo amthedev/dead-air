@@ -15,7 +15,7 @@ _Foco (DEAD_AIR §4): gerenciamento e engenharia. Dia 4, 01:30 → 04:12, cerca 
 
 ### 2.1 Registrador de carga (perícia)
 
-Um registrador gráfico em papel, no monitor da sala de Energia, desenha a corrente dos **três alimentadores** da estação na última hora:
+Um registrador de carga, num monitor da **Sala de Rádio** (ao lado do rádio), desenha a corrente dos **três alimentadores** da estação nos últimos 40 minutos:
 
 | Alimentador | O que alimenta | Disjuntor |
 |---|---|---|
@@ -23,7 +23,8 @@ Um registrador gráfico em papel, no monitor da sala de Energia, desenha a corre
 | **B**, enlace da cidade | Câmeras, sensores, relés de campo | No painel |
 | **K**, sem rótulo | Nada que esteja no mapa | **Não existe no painel** |
 
-- **O que o jogador vê:** o desenho mostra que a carga fantasma está em K. Mostra também que ela **pulsa a cada 40 s**, junto com a atualização da CAM-03 (a câmera que mostra o futuro). Mas isso só aparece se o jogador tiver um ponto de comparação.
+- **O que o jogador vê:** o desenho mostra que a carga fantasma está em K. Mostra também que ela **pulsa a cada 40 s**, junto com a atualização da CAM-03 (a câmera que mostra o futuro): a imagem da CAM-03 fica congelada e só pula de quadro nesses pulsos.
+- **Religador do B:** o alimentador B tem religador automático. Desligado à mão no painel, ele religa sozinho em 6 s. Só fica aberto se alguém **segurar a alavanca** na sala de Energia.
 - **O dado também mente:** o próprio registrador está ligado em A. Se A cair (disjuntor), o registro fica com um buraco.
 
 ### 2.2 Experimento a dois (Mara como agente)
@@ -39,15 +40,16 @@ Pelo interfone do rádio, o jogador pede tarefas à Mara. Ela vai até o lugar e
 | Segurar a porta do Arquivo enquanto o robô passa | Arquivo | contínuo | Ela fica presa ali |
 
 **O experimento central:**
-1. O jogador olha a CAM-03 e o registrador na Sala de Rádio.
-2. Pede à Mara para desligar o alimentador B.
-3. Se a carga fantasma **continua pulsando com a CAM-03 apagada**, a câmera não é a causa: é K que **alimenta** a CAM-03.
+1. O jogador fica na Sala de Rádio, de olho nas câmeras e no registrador.
+2. Pede à Mara, pelo interfone, para segurar o alimentador B desligado.
+3. CAM-01 e CAM-02 apagam. **A CAM-03 continua no ar**, pulsando com K: ela nunca esteve no B. É K que alimenta a CAM-03 (sinal K8).
 
-Sozinho, o jogador não consegue ver as duas coisas ao mesmo tempo. Com a Mara, consegue, se ela confiar nele e estiver acordada.
+Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à Sala de Rádio. Com a Mara, consegue, se ela confiar nele e estiver acordada.
 
 ### 2.3 Ar ruim
 
-- A ventilação desligada por muito tempo faz o CO₂ subir: até 15 min, o efeito é nenhum; de 15 a 25 min, Mara fica sonolenta (tarefas atrasam e podem falhar); acima de 25 min, ela adormece e não atende o interfone até a ventilação voltar por 10 min.
+- A ventilação desligada por muito tempo faz o CO₂ subir: até 15 min, o efeito é nenhum; de 15 a 25 min, Mara fica sonolenta (tarefas levam o dobro do tempo e ela anda arrastada); acima de 25 min, ela cochila em pé e não atende o interfone. Com a ventilação de volta, o ar limpa no mesmo ritmo em que piorou.
+- O painel de energia mostra o CO₂ em ppm.
 - **Por quê:** tira a ventilação da lista de "coisas que posso desligar à vontade" e liga a energia ao bem-estar de uma pessoa, não a uma barra de HP.
 
 ## 3. Sinais do capítulo
@@ -61,7 +63,7 @@ Sozinho, o jogador não consegue ver as duas coisas ao mesmo tempo. Com a Mara, 
 | K5 | Porta lacrada atrás das estantes do Arquivo | sala não consta na planta da RK-7 | Mara ou o jogador |
 | K6 | Câmera do robô em Sala K, pelo duto do túnel | rack "RETRANSMISSOR K" ligado, com fita em loop gravando o rádio da estação | Robô |
 | K7 | Fita do loop | a voz do operador, datada **D5 04:12** | Deck do Arquivo |
-| K8 | Experimento a dois | K continua pulsando sem o alimentador B | Mara desliga B enquanto o jogador observa |
+| K8 | Experimento a dois | com o alimentador B aberto, a CAM-03 continua no ar | Mara segura B aberto enquanto o jogador observa |
 
 ## 4. Decisão final (até 04:12)
 
@@ -69,10 +71,24 @@ Sozinho, o jogador não consegue ver as duas coisas ao mesmo tempo. Com a Mara, 
 |---|---|---|---|
 | **Cortar K** | Robô em Sala K, puxando o fusível (ou Mara, se a porta for aberta) | A carga fantasma some. **A CAM-03 morre.** O Eco às 04:12 vem mais forte. | Sem o canal do futuro; a estação fica "limpa" |
 | **Isolar K** | Saber que K não passa pelo gerador (K8) e passar a estação para o alimentador B | Mantém o canal do futuro. Ventilação e câmeras em rodízio até 04:12. | O canal do futuro continua |
-| **Ignorar** | Nada | Às 03:50, o disjuntor desarma no meio da 3ª transmissão de Teo | Teo perdido |
+| **Ignorar** | Nada | A cada degrau da carga fantasma (02:20, 03:10, 03:50) o disjuntor desarma se o jogador não cortar consumo. Para manter rádio e ar, ele vai desligando câmeras e luz | Teo perdido se o rádio cair nas transmissões |
 | **Armadilha: desligar o gerador para "zerar"** | Mara ou o jogador na sala de Energia | A carga fantasma **continua** (K não vem do gerador), e a estação fica 5 min no escuro | Confiança −15 ("você não sabe o que está fazendo") |
 
 **Teo:** ouvir as três transmissões dá ao capítulo 3 a localização do hospital (nova câmera).
+
+## 4.1 Onde fica cada coisa (implementado)
+
+| Coisa | Lugar |
+|---|---|
+| Registrador de carga (K2, K8) | Sala de Rádio, parede norte, à esquerda do rádio |
+| Amperímetro do gerador (K1), alimentadores A/B, gerador, chave S-49 | Painel da sala de Energia (S-49 aparece depois da etiqueta K4 ou do rack K6) |
+| Planta elétrica de 1971 (K0) | Mesa do Arquivo |
+| Etiqueta da linha K (K4) | Cabo no teto do corredor, entre a Energia e o Arquivo |
+| Porta lacrada K-49 (K5) | Parede oeste do Arquivo, atrás da última estante (a estante desliza quando a porta é achada) |
+| Sala K (K6, fusível) | Túnel do robô: duto na parede oeste, a 12 m da escotilha |
+| Fita da linha K (K7) | Deck do Arquivo, depois que o robô liga a linha de monitoração no rack |
+| Teo | Rádio, 151,10 MHz, às 02:00, 02:40 e 03:20 (o log mostra "portadora perto de 151 MHz") |
+| Mara | Anda de verdade até a tarefa; fica na Energia segurando o B |
 
 ## 5. Por que não é FNAF
 

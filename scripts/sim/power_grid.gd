@@ -22,6 +22,10 @@ var feeder_on: Dictionary = {"A": true, "B": true}
 var phantom_units: int = 0
 var k_on_bus: bool = true
 var generator_on: bool = true
+## Automatic reclosers: a feeder opened by hand closes itself again after this many seconds unless
+## someone holds the lever (feeder B, the city link). {feeder: seconds}
+var _reclose: Dictionary = {}
+var reclose_left: Dictionary = {}
 ## Load history for the chart recorder: [{t, A, B, K}] every HISTORY_STEP game seconds.
 const HISTORY_STEP := 30.0
 const HISTORY_MAX := 160
@@ -36,6 +40,9 @@ var _order_counter: int = 0
 func setup(data: Dictionary) -> void:
 	capacity = int(data["capacity"])
 	lockout_seconds = float(data.get("trip_lockout_seconds", 0.0))
+	for f in data.get("feeders", {}):
+		if (data["feeders"][f] as Dictionary).has("reclose_seconds"):
+			_reclose[f] = float(data["feeders"][f]["reclose_seconds"])
 	for d in data["loads"]:
 		var def := d as Dictionary
 		_defs[def["id"]] = def
@@ -112,7 +119,11 @@ func panel_load() -> int:
 
 
 ## Opens or closes a feeder breaker. Closing it may trip the main breaker. Returns "ok"/"tripped".
-func set_feeder(name: String, on: bool) -> String:
+func set_feeder(name: String, on: bool, held: bool = false) -> String:
+	if on or held:
+		reclose_left.erase(name)
+	elif _reclose.has(name):
+		reclose_left[name] = _reclose[name]
 	if bool(feeder_on.get(name, true)) == on:
 		return "ok"
 	feeder_on[name] = on
@@ -185,6 +196,10 @@ func update(dt: float) -> void:
 		if history.size() > HISTORY_MAX:
 			history.pop_front()
 	lockout_left = maxf(0.0, lockout_left - dt)
+	for f in reclose_left.keys():
+		reclose_left[f] = float(reclose_left[f]) - dt
+		if float(reclose_left[f]) <= 0.0:
+			set_feeder(str(f), true)
 	if breaker_ok and generator_on:
 		energy_used += demand() * dt
 	for id in _state:
@@ -249,7 +264,7 @@ func to_dict() -> Dictionary:
 	return {"breaker_ok": breaker_ok, "order": _order_counter, "state": _state.duplicate(true),
 		"lockout_left": lockout_left, "energy_used": energy_used, "feeder_on": feeder_on.duplicate(),
 		"phantom_units": phantom_units, "k_on_bus": k_on_bus, "generator_on": generator_on,
-		"history": history.duplicate(true), "clock_time": clock_time}
+		"history": history.duplicate(true), "clock_time": clock_time, "reclose_left": reclose_left.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -265,6 +280,7 @@ func from_dict(d: Dictionary) -> void:
 	for row in d.get("history", []):   # JSON turns the ints into floats
 		history.append({"t": float(row["t"]), "A": int(row["A"]), "B": int(row["B"]), "K": int(row["K"])})
 	clock_time = float(d.get("clock_time", 0.0))
+	reclose_left = (d.get("reclose_left", {}) as Dictionary).duplicate()
 	for id in d["state"]:
 		if _state.has(id):
 			var src: Dictionary = d["state"][id]

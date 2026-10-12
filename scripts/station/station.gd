@@ -28,6 +28,8 @@ var _hum: AudioStreamPlayer3D
 var _tube: OmniLight3D
 var _dock_robot: Node3D
 var _arrival: MaraArrival
+var _mara: MaraActor
+var _k_revealed: bool = false
 var _vent: AudioStreamPlayer3D
 var _drip_timer: float = 2.0
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
@@ -36,6 +38,9 @@ var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 
 func _ready() -> void:
 	add_to_group("station")
+	for arg in OS.get_cmdline_user_args():   # dev: --mission=m02 starts that chapter directly
+		if arg.begins_with("--mission="):
+			Sim.new_game(arg.trim_prefix("--mission="))
 	if Sim.sim == null:
 		Sim.new_game()
 	_build_environment()
@@ -75,7 +80,10 @@ func _ready() -> void:
 	_vent = AudioDirector.loop_3d("vent", vent_box, "Ambience", -10.0)
 	_vent.max_distance = 30.0
 	apply_quality(str(Settings.get_value("video/quality")))
+	var fresh := not Engine.get_main_loop().has_meta("load_slot")
 	_apply_dev_args()
+	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty():   # no card in dev captures
+		_chapter_card()
 
 
 func _build_environment() -> void:
@@ -264,7 +272,13 @@ func _build_consoles() -> void:
 	_add_console("field", FieldControl.new(), Vector3(-3.6, 0, -2.6), 90.0)
 	_add_console("power", PowerConsole.new(), Vector3(-10.6, 0, 3.6), 90.0)
 	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
-	_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
+	var sim := Sim.sim
+	if sim.signals.is_defined("S11"):
+		_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
+	if sim.signals.is_defined("K0"):   # chapter 2: the 1971 electrical plan lies on the archive desk
+		_add_console("plan", DocumentProp.new("K0", "doc.plan.title", "doc.plan.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
+	if sim.power.ids().has("recorder"):
+		_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.15), 0.0)
 	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", "doc.shift_notes.body"), Vector3(-0.55, 0.72, -7.75), 0.0)
 	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
 
@@ -431,10 +445,13 @@ func _dress_cc0() -> void:
 	Kit.place(self, "metal_trash_can", Vector3(-11.4, 0, 0.82), 0.0)
 	# --- Archive
 	for i in 3:
-		var z := -5.9 + i * 1.3
-		Kit.place(self, "steel_frame_shelves_01", Vector3(-10.62, 0, z), 90.0, 0.1, "shelf")
-		_stock_shelf(Vector3(-10.62, 0, z), 31 + i)
-		StationBuilder.box(self, Vector3(0.5, 2.1, 1.1), Vector3(-10.62, 1.05, z), StationBuilder.surface("furniture"), true).visible = false
+		var shelf := Node3D.new()   # one node per shelf and its stock: chapter 2 slides the last one out
+		shelf.name = "Shelf%d" % i
+		shelf.position = Vector3(-10.62, 0, -5.9 + i * 1.3)
+		add_child(shelf)
+		Kit.place(shelf, "steel_frame_shelves_01", Vector3.ZERO, 90.0, 0.1, "shelf")
+		_stock_shelf(shelf, 31 + i)
+		StationBuilder.box(shelf, Vector3(0.5, 2.1, 1.1), Vector3(0, 1.05, 0), StationBuilder.surface("furniture"), true).visible = false
 	Kit.place(self, "metal_office_desk", Vector3(-6.08, 0, -4.0), -90.0, 1.0, "desk")
 	StationBuilder.box(self, Vector3(0.95, 0.8, 2.0), Vector3(-6.08, 0.4, -4.0), StationBuilder.surface("furniture"), true).visible = false
 	Kit.place(self, "desk_lamp_arm_01", Vector3(-5.95, 0.79, -4.75), -120.0)
@@ -472,6 +489,71 @@ func _dress_cc0() -> void:
 		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
 
 
+## Chapter 2 (CHAPTER_02): Mara in the station, feeder K's cable from the power room across the
+## corridor into the archive, its tag (K4), and the welded door behind the last archive shelf (K5).
+func _build_chapter2() -> void:
+	var b := StationBuilder
+	_mara = MaraActor.new()
+	_mara.name = "Mara"
+	add_child(_mara)
+	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
+	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),
+		Vector3(-10.85, 2.66, -2.55), Vector3(-10.85, 2.2, -2.55)]
+	for i in run.size() - 1:
+		b.pipe(self, run[i], run[i + 1], 0.028)
+	# Its tag, hanging under the cable in the corridor.
+	var tag := b.box(self, Vector3(0.005, 0.07, 0.16), Vector3(-9.3, 2.55, -0.3), b.paint(Color(0.72, 0.62, 0.2), 0.8))
+	tag.set_meta("dynamic", true)
+	var text := Label3D.new()
+	text.text = tr("station.k_tag")
+	text.font = UiTheme.stencil()
+	text.font_size = 18
+	text.pixel_size = 0.0012
+	text.modulate = Color(0.12, 0.1, 0.08)
+	text.outline_size = 0
+	text.position = Vector3(-9.296, 2.55, -0.3)
+	text.rotation_degrees.y = 90.0
+	add_child(text)
+	var tag_use := Interactable.new("station.k_tag.read", Vector3(0.5, 0.5, 0.6))
+	tag_use.position = Vector3(-9.3, 2.35, -0.3)
+	add_child(tag_use)
+	tag_use.used.connect(func(_p: Node) -> void:
+		Sim.intent({"type": "signal.observe", "id": "K4"})
+		note(tr("station.k_tag.text"), 5.0))
+	# The welded door in the archive's west wall, hidden by the last shelf.
+	var door := Node3D.new()
+	door.name = "KDoor"
+	door.position = Vector3(-10.88, 0, -3.3)
+	add_child(door)
+	var steel := b.surface("rust")
+	var frame := b.surface("pipe")
+	b.box(door, Vector3(0.05, 2.0, 0.92), Vector3(0.0, 1.0, 0), steel).set_meta("dynamic", true)
+	for spec in [[Vector3(0.08, 0.08, 1.08), Vector3(0.03, 2.04, 0)], [Vector3(0.08, 2.08, 0.08), Vector3(0.03, 1.0, -0.5)],
+			[Vector3(0.08, 2.08, 0.08), Vector3(0.03, 1.0, 0.5)]]:
+		b.box(door, spec[0], spec[1], frame).set_meta("dynamic", true)
+	var weld := b.paint(Color(0.16, 0.1, 0.07), 0.45, 0.8)
+	for spec in [[Vector3(0.03, 0.03, 0.92), Vector3(0.035, 1.995, 0)], [Vector3(0.03, 1.96, 0.03), Vector3(0.035, 1.0, -0.455)],
+			[Vector3(0.03, 1.96, 0.03), Vector3(0.035, 1.0, 0.455)]]:
+		b.box(door, spec[0], spec[1], weld).set_meta("dynamic", true)
+	var stencil := b.stencil(door, "station.k_door", Vector3(0.04, 1.55, 0), Vector3(1, 0, 0), 44)
+	stencil.modulate = Color(0.55, 0.16, 0.12, 0.8)
+	var gap := Interactable.new("station.shelf_gap", Vector3(0.7, 1.6, 0.5))
+	gap.position = Vector3(-10.3, 1.0, -2.55)
+	add_child(gap)
+	gap.used.connect(func(_p: Node) -> void:
+		Sim.intent({"type": "signal.observe", "id": "K5"}))
+
+
+## The last archive shelf slides out from the wall once the door behind it is known (K5).
+func _reveal_k_door() -> void:
+	_k_revealed = true
+	var shelf := get_node("Shelf2") as Node3D
+	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_property(shelf, "position", shelf.position + Vector3(0.3, 0, 1.05), 2.2)
+	t.parallel().tween_property(shelf, "rotation_degrees:y", 10.0, 2.2)
+	AudioDirector.play_at("chair", shelf.global_position + Vector3(0, 0.5, 0), self, -4.0, 0.55)
+
+
 ## Wall-hung CC0 model: `pos` is where its back touches the wall; yaw turns its face.
 func _place_on_wall(id: String, pos: Vector3, yaw: float) -> void:
 	var node := Kit.scene(id).instantiate() as Node3D
@@ -482,20 +564,21 @@ func _place_on_wall(id: String, pos: Vector3, yaw: float) -> void:
 		mi.set_meta("qa", "prop")
 
 
-## Fills one steel shelf (plank tops at 0.12, 0.62, 1.13, 1.63 m) with archive boxes and binders.
-func _stock_shelf(base: Vector3, seed_value: int) -> void:
+## Fills one steel shelf (plank tops at 0.12, 0.62, 1.13, 1.63 m) with archive boxes and binders,
+## in the shelf node's own space.
+func _stock_shelf(shelf: Node3D, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for level in [0.12, 0.62, 1.13, 1.63]:
-		var z := base.z - 0.42
-		while z < base.z + 0.36:
+		var z := -0.42
+		while z < 0.36:
 			if rng.randf() < 0.55:
-				var box := Kit.place(self, "cardboard_box_01", Vector3(base.x + 0.02, level, z + 0.17), 90.0 + rng.randf_range(-5.0, 5.0), 0.85, "shelf")
+				var box := Kit.place(shelf, "cardboard_box_01", Vector3(0.02, level, z + 0.17), 90.0 + rng.randf_range(-5.0, 5.0), 0.85, "shelf")
 				box.position.y = level + 0.002
 				z += 0.36
 			else:
 				for k in rng.randi_range(4, 9):
-					var b := Kit.place(self, "binder_notebook", Vector3(base.x, level + 0.12, z), 90.0, 1.0, "shelf")
+					var b := Kit.place(shelf, "binder_notebook", Vector3(0, level + 0.12, z), 90.0, 1.0, "shelf")
 					b.rotation_degrees = Vector3(0, 90.0, 90.0 + rng.randf_range(-8.0, 8.0))
 					b.position.y = level + 0.1
 					z += 0.035
@@ -518,6 +601,45 @@ func _build_occluders() -> void:
 		occ.occluder = box
 		add_child(occ)
 		occ.global_transform = (body as Node3D).global_transform
+
+
+## Opening card of a fresh chapter: number, title, day and time, fading into the station; then
+## the chapter's one-line situation as a note.
+func _chapter_card() -> void:
+	var sim := Sim.sim
+	var layer := CanvasLayer.new()
+	layer.layer = 30
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(bg)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	bg.add_child(box)
+	var data := sim.mission_data()
+	var lines := [[tr("chapter.number") % int(sim.mission_id.trim_prefix("m")), 28, Color(0.55, 0.56, 0.52)],
+		[tr(str(data.get("title_key", ""))).to_upper(), 72, Color(0.85, 0.83, 0.76)],
+		[tr("chapter.day") % [int(data.get("day", 3)), MissionClock.format(sim.clock.time_s)], 26, Color(0.55, 0.56, 0.52)]]
+	for spec in lines:
+		var l := Label.new()
+		l.text = spec[0]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_override("font", UiTheme.stencil())
+		l.add_theme_font_size_override("font_size", spec[1])
+		l.add_theme_color_override("font_color", spec[2])
+		box.add_child(l)
+	var t := create_tween()
+	t.tween_interval(2.6)
+	t.tween_property(bg, "modulate:a", 0.0, 1.6)
+	t.tween_callback(layer.queue_free)
+	var intro := "%s.intro" % sim.mission_id
+	if tr(intro) != intro:
+		t.tween_callback(func() -> void: note(tr(intro), 7.0))
 
 
 ## Short system note at the top of the screen.
@@ -576,6 +698,8 @@ func _build_props() -> void:
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
 	_dress_cc0()
+	if Sim.sim.signals.is_defined("K5"):
+		_build_chapter2()
 
 
 func _process(delta: float) -> void:
@@ -610,6 +734,8 @@ func _process(delta: float) -> void:
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
 	_dock_robot.visible = sim.robot.docked
+	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
+		_reveal_k_door()
 	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
 	var vent_on := sim.power.is_powered("ventilation")
 	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
@@ -681,7 +807,9 @@ func _on_mission_ended(outcome: String) -> void:
 	if player.console:
 		player.exit_focus()
 	SaveSystem.save(SaveSystem.AUTO)
-	_ending.show_outcome(outcome, Sim.sim.campaign_results())
+	var results := Sim.sim.campaign_results()
+	SaveSystem.record_campaign(Sim.sim.mission_id, results)
+	_ending.show_outcome(outcome, results)
 
 
 func _apply_dev_args() -> void:
@@ -733,6 +861,12 @@ func _apply_dev_args() -> void:
 				cam.make_current.call_deferred()
 				for mi in player.body.find_children("*", "MeshInstance3D", true, false):
 					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			"robot":   # dev: put the robot at x,z,yaw_deg in the tunnel world (check Sala K and targets)
+				var v := parts[1].split_floats(",")
+				var bot := (consoles["robot"] as RobotConsole).tunnel.robot
+				bot.global_position = Vector3(v[0], 0.0, v[1])
+				bot.rotation_degrees.y = v[2]
+				bot.headlight.visible = v.size() < 4 or v[3] > 0.5
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
 				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":

@@ -91,6 +91,11 @@ func apply_carry(results: Dictionary) -> void:
 		world.set_flag(str(rules["flags"][key]), results.get(key, false))
 
 
+## Read-only view of the mission definition (tasks, tapes...) for the station's presentation.
+func mission_data() -> Dictionary:
+	return _mission
+
+
 static func create(id: String) -> Simulation:
 	var sim := Simulation.new()
 	sim.setup(MissionData.load_mission(id))
@@ -402,9 +407,9 @@ func run_effects(effects: Array) -> void:
 					_start_eco()
 				"phantom":
 					power.set_phantom(int(value))
-				"feeder":
+				"feeder":   # by hand (Mara): she holds the lever, the recloser stays out
 					for f in value:
-						power.set_feeder(str(f), bool(value[f]))
+						power.set_feeder(str(f), bool(value[f]), true)
 				"reset_breaker":
 					power.reset_breaker()
 				"radio_say":
@@ -428,7 +433,8 @@ static func known_effects() -> Array[String]:
 
 
 func _say(key: String) -> void:
-	line_requested.emit(key, can_talk())
+	# Inside the station Mara answers on the intercom (battery bus): heard even in a blackout.
+	line_requested.emit(key, can_talk() or world.is_flag("mara.in_station"))
 
 
 # ---------------------------------------------------------------- systems

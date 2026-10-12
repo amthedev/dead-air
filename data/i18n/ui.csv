@@ -220,12 +220,12 @@ end.anomaly,CAM-03 anomaly seen,Anomalia da CAM-03 vista
 end.prototype,End of the Mission 1 prototype. Thank you for playing.,Fim do protótipo da Missão 1. Obrigado por jogar.
 end.again,Play again,Jogar de novo
 end.menu,Main menu,Menu principal
-menu.subtitle,Prototype — Mission 1: The North Bridge,Protótipo — Missão 1: A Ponte Norte
+menu.subtitle,Prototype — Chapters 1 and 2,Protótipo — Capítulos 1 e 2
 menu.continue,Continue,Continuar
 menu.new,New game,Novo jogo
 menu.settings,Settings,Configurações
 menu.quit,Quit,Sair
-menu.prototype_note,Greybox prototype. WASD move · E use · Q/right click leave a console · F flashlight · Esc pause,Protótipo em greybox. WASD anda · E usa · Q/botão direito sai do console · F lanterna · Esc pausa
+menu.prototype_note,WASD move · Shift run · E use · Q/right click leave a console · F flashlight · Esc pause,WASD anda · Shift corre · E usa · Q/botão direito sai do console · F lanterna · Esc pausa
 pause.title,PAUSED,PAUSA
 pause.continue,Continue,Continuar
 pause.save,Save,Salvar
@@ -341,7 +341,7 @@ sig.K5.short,Welded door behind the archive shelf,Porta soldada atrás da estant
 sig.K6.short,"Robot: rack 'RETRANSMITTER K', tape looping","Robô: rack 'RETRANSMISSOR K', fita em loop"
 sig.K7.short,"Loop tape: your voice, dated D5 04:12","Fita do loop: sua voz, datada D5 04:12"
 sig.K7.note,"Your voice, reading tomorrow's log. It ends: '...and tonight I let it keep running.'","Sua voz, lendo o registro de amanhã. Termina: '...e esta noite eu deixei aquilo ligado.'"
-sig.K8.short,K keeps pulsing with feeder B off,K continua pulsando com o alimentador B desligado
+sig.K8.short,"With feeder B open, CAM-03 stays on the air","Com o alimentador B desligado, a CAM-03 continua no ar"
 fact.estacao.alimentadores,Station feeders,Alimentadores da estação
 fact.cam03.alimentacao,CAM-03 power,Alimentação da CAM-03
 fact.sala_k,Room K,Sala K
@@ -370,3 +370,62 @@ end.ignorado.body,"You never found where the power went. At 04:12 the needle jum
 end.teo,Teo's transmissions heard: %d of 3,Transmissões do Teo ouvidas: %d de 3
 menu.chapter1,Chapter 1 — The North Bridge,Capítulo 1 — A Ponte Norte
 menu.chapter2,Chapter 2 — Ghost Power,Capítulo 2 — Energia Fantasma
+menu.chapter2_note,Chapter 2 without a finished Chapter 1 starts from default trust.,O Capítulo 2 sem o Capítulo 1 terminado começa com a confiança padrão.
+console.recorder,Read the load recorder,Ler o registrador de carga
+recorder.title,LOAD RECORDER · FEEDERS,REGISTRADOR DE CARGA · ALIMENTADORES
+recorder.scale,40 min per screen · 0–12 U,40 min por tela · 0–12 U
+recorder.lane_a,A · STATION,A · ESTAÇÃO
+recorder.lane_b,B · CITY LINK,B · ENLACE DA CIDADE
+recorder.lane_k,— (no label),— (sem rótulo)
+power.ammeter,GENERATOR %d U · PANEL %d U · CAP. %d U,GERADOR %d U · QUADRO %d U · CAP. %d U
+power.switch_A,FEEDER A,ALIM. A
+power.switch_B,FEEDER B,ALIM. B
+power.switch_gen,GENERATOR,GERADOR
+power.switch_k,S-49 · K,S-49 · K
+power.air,AIR · CO₂ %d ppm,AR · CO₂ %d ppm
+radio.carrier,[carrier near 151 MHz],[portadora perto de 151 MHz]
+radio.intercom,Intercom: ask Mara to…,Interfone: pedir à Mara…
+radio.mara_ready,"Mara: by the map table, waiting.","Mara: perto da mesa do mapa, esperando."
+radio.mara_drowsy,Mara: drowsy. The air is bad.,Mara: sonolenta. O ar está ruim.
+radio.mara_asleep,Mara: asleep. Turn the ventilation back on.,Mara: dormindo. Religue a ventilação.
+radio.mara_busy,Mara: %s (%d s),Mara: %s (%d s)
+task.feeder_b_off,Hold feeder B open (power room),Segurar o alimentador B desligado (sala de energia)
+task.feeder_b_on,Close feeder B again,Religar o alimentador B
+task.reset_breaker,Reset the main breaker,Rearmar o disjuntor geral
+task.read_meter,Read the generator ammeter aloud,Ler o amperímetro do gerador em voz alta
+task.follow_cable,Follow the unlabelled cable with a flashlight,Seguir o cabo sem rótulo com a lanterna
+sub.intercom,intercom,interfone
+sub.radio_teo,radio 151.10,"rádio 151,10"
+doc.plan.title,ELECTRICAL PLAN — RK-7 (1971),PLANTA ELÉTRICA — RK-7 (1971)
+doc.plan.body,"Generator G-1, 12 U.
+
+FEEDER A — station: lighting, ventilation, transmitter, signal board, archive deck, workshop charger.
+
+FEEDER B — city link: cameras CAM-01, CAM-02, CAM-03; field sensors; remote relays.
+
+No other feeder. Archive: four walls, no openings but the corridor door.
+
+Revised by hand, 1974: ""B recloser fitted. Hold the lever to keep it open.""","Gerador G-1, 12 U.
+
+ALIMENTADOR A — estação: iluminação, ventilação, transmissor, quadro de sinais, deck do arquivo, carregador da oficina.
+
+ALIMENTADOR B — enlace da cidade: câmeras CAM-01, CAM-02, CAM-03; sensores de campo; relés remotos.
+
+Nenhum outro alimentador. Arquivo: quatro paredes, nenhuma abertura além da porta do corredor.
+
+Revisado à mão, 1974: ""Religador instalado no B. Segure a alavanca para mantê-lo aberto."""
+station.k_tag,LINE K · DO NOT SWITCH OFF · ORD. 49/K,LINHA K · NÃO DESLIGAR · ORD. 49/K
+station.k_tag.read,Read the cable tag,Ler a etiqueta do cabo
+station.k_tag.text,Brass tag: LINE K — DO NOT SWITCH OFF — ord. 49/K. There is no line K on the plan.,Etiqueta de latão: LINHA K — NÃO DESLIGAR — ord. 49/K. Não existe linha K na planta.
+station.k_door,K-49,K-49
+station.shelf_gap,Look behind the shelf,Olhar atrás da estante
+tunnel.k_rack,RETRANSMITTER K,RETRANSMISSOR K
+tunnel.k_fuse,FUSE K,FUSÍVEL K
+robot.target.sala_k_rack,inspect the rack · patch the monitor line,examinar o rack · ligar a linha de monitoração
+robot.target.sala_k_fuse,pull fuse K,puxar o fusível K
+tapes.k_loop,Line K — monitor (loop tape),Linha K — monitoração (fita em loop)
+tapes.k_loop_transcript,"""...RK-7 to anyone on this band. Mara, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7 para quem estiver na faixa. Mara, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
+tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: RK-7 OPERATOR,LINHA K · gravação em loop · carimbo D5 04:12 · voz: OPERADOR RK-7
+end.prototype2,End of the Chapter 2 prototype. Thank you for playing.,Fim do protótipo do Capítulo 2. Obrigado por jogar.
+chapter.number,CHAPTER %d,CAPÍTULO %d
+chapter.day,Day %d · %s,Dia %d · %s

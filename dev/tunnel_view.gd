@@ -1,0 +1,21 @@
+extends Node3D
+## Dev: the robot's tunnel world seen from a free camera (checks Sala K and its props).
+##   --mission=m02 --cam=x,y,z --at=x,y,z
+func _ready() -> void:
+	var args := {"mission": "m02", "cam": "-8.0,1.6,-10.0", "at": "-11.5,1.0,-12.0"}
+	for a in OS.get_cmdline_user_args():
+		var p := a.trim_prefix("--").split("=", true, 1)
+		if p.size() > 1:
+			args[p[0]] = p[1]
+	Sim.new_game(args["mission"])
+	var tunnel := TunnelSet.new()
+	add_child(tunnel)
+	tunnel.robot.headlight.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	add_child(cam)
+	var c := (args["cam"] as String).split_floats(",")
+	var t := (args["at"] as String).split_floats(",")
+	cam.position = Vector3(c[0], c[1], c[2])
+	cam.look_at(Vector3(t[0], t[1], t[2]))
+	cam.make_current()

@@ -12,6 +12,7 @@ const MODEL := preload("res://assets/models/station/radio_console.glb")
 const MIC := preload("res://assets/models/props/desk_microphone.glb")
 const MARA_FREQ := 147.30
 const DC_FREQ := 152.40
+const TEO_FREQ := 151.10      # chapter 2: a second survivor, central hospital
 const BAND_MIN := 140.0
 const BAND_MAX := 175.0
 const LOCK_WIDTH := 0.06
@@ -35,6 +36,7 @@ var _voice_left: float = 0.0
 var _tuned_time: float = 0.0
 var _call_lamp: MeshInstance3D
 var _call_beep: float = 0.0
+var _carrier_shown: String = ""
 
 
 func _build() -> void:
@@ -181,9 +183,10 @@ func _refresh(delta: float) -> void:
 	_meter.text = tr("radio.signal") + " " + "|".repeat(bars) + ".".repeat(8 - bars)
 	_tuned_time += delta
 	if tuned_to(DC_FREQ) and on:
-		if _tuned_time > 2.5 and not sim.signals.is_discovered("S01"):
+		if _tuned_time > 2.5 and not sim.signals.is_discovered("S01") and sim.signals.is_defined("S01"):
 			Sim.intent({"type": "signal.observe", "id": "S01"})
 			_append("[color=#ffb347]%s[/color] %s" % [tr("radio.dc"), tr("m01.bulletin")])
+	_listen_teo(sim, on)
 	# Audio: static fades as a station comes in; Mara's "voice" while a line is up.
 	_voice_left = maxf(0.0, _voice_left - delta)
 	if not sim.power.is_powered("radio"):
@@ -204,9 +207,27 @@ func _refresh(delta: float) -> void:
 	_rebuild_menu_if_needed()
 
 
+## Teo is only heard by someone tuned to 151.10 while he is on the air; a carrier shows up on the
+## log for anyone tuned elsewhere, so the player knows there is something to find.
+func _listen_teo(sim: Simulation, on: bool) -> void:
+	var air := str(sim.world.flag("radio.on_air")) if sim.world.flag("radio.on_air") != null else ""
+	if not air.begins_with("teo") or not on:
+		_carrier_shown = ""
+		return
+	if tuned_to(TEO_FREQ):
+		if _tuned_time > 1.5 and not sim.world.is_flag("heard.%s" % air):
+			Sim.intent({"type": "radio.listen", "station": "teo"})
+			_append("[color=#9fd3ff]TEO:[/color] %s" % tr("m02.%s" % air))
+			line_received.emit("m02.%s" % air, true)
+			_voice_left = clampf(tr("m02.%s" % air).length() / 15.0, 2.0, 9.0)
+	elif _carrier_shown != air:
+		_carrier_shown = air
+		_append("[color=#2f6b40]%s[/color]" % tr("radio.carrier"))
+
+
 func _strength() -> float:
 	var best := 0.0
-	for f in [MARA_FREQ, DC_FREQ]:
+	for f in [MARA_FREQ, DC_FREQ, TEO_FREQ]:
 		best = maxf(best, clampf(1.0 - absf(frequency - f) / 0.6, 0.0, 1.0))
 	if Sim.sim.eco_active:
 		return 0.0
@@ -214,6 +235,12 @@ func _strength() -> float:
 
 
 func _on_line(key: String, heard: bool) -> void:
+	if key.begins_with("m02.teo"):
+		return   # Teo goes through the tuner (_listen_teo), never straight to the log
+	if Sim.sim.world.is_flag("mara.in_station"):   # the intercom: no tuning, works in a blackout
+		_append("[color=#73ff9e]MARA (%s):[/color] %s" % [tr("sub.intercom"), tr(key)])
+		line_received.emit(key, true)
+		return
 	if not heard or not hears_mara():
 		_append("[color=#2f6b40]%s[/color]" % tr("radio.lost"))
 		line_received.emit(key, false)
@@ -251,6 +278,8 @@ func _rebuild_menu_if_needed() -> void:
 	var sig := "%s|%s|%s|%s|%s|%s%s|%s|%s|%d" % [_menu_state, _menu_route, sim.world.is_flag("mara.doubts_deck"), sim.world.is_flag("mara.calling"),
 		sim.world.is_flag("mara.contacted"), sim.mara.state, sim.mara.is_at_start(), sim.world.is_flag("mara.knows_overpass"),
 		tuned_to(MARA_FREQ), sim.signals.discovered_ids().size()]
+	sig += "|%s|%s|%s|%s" % [sim.task.get("id", ""), int(float(sim.task.get("left", 0.0)) / 5.0), sim.mara_condition(),
+		sim.power.feeder_on.get("B", true) and sim.power.breaker_ok]
 	if sig == _menu_signature:
 		return
 	_menu_signature = sig
@@ -279,6 +308,15 @@ func _rebuild_menu_if_needed() -> void:
 			_button(tr("radio.trust_me"), func() -> void: _propose("trust"))
 			_button(tr("radio.no_argument"), func() -> void: _propose(""))
 			_button(tr("ui.back"), func() -> void: _menu_state = "route")
+		"tasks":
+			_menu.add_child(_wrapped(_mara_status()))
+			for id in _available_tasks():
+				var task_id: String = id
+				var b := _button(tr("task.%s" % task_id), func() -> void:
+					Sim.intent({"type": "mara.task", "task": task_id})
+					_menu_state = "root")
+				b.disabled = not sim.task.is_empty() or sim.mara_condition() == "asleep"
+			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 
 
 func _root_menu() -> void:
@@ -296,12 +334,47 @@ func _root_menu() -> void:
 	if sim.signals.is_discovered("S07") and not sim.world.is_flag("mara.knows_overpass") and long_ok \
 			and sim.world.is_flag("mara.contacted"):
 		_button(tr("radio.overpass"), func() -> void: Sim.intent({"type": "radio.tell_overpass"}))
+	if sim.world.is_flag("mara.in_station"):
+		_menu.add_child(_wrapped(_mara_status()))
+		_button(tr("radio.intercom"), func() -> void: _menu_state = "tasks")
 	if sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_at_start():
 		_menu.add_child(_wrapped(tr("radio.mara_moving") % tr("route.%s" % sim.mara.route_id)))
 	var wait := _button(tr("radio.wait"), func() -> void: pass)
 	wait.toggle_mode = true
 	wait.button_pressed = Sim.fast_forward   # the menu is rebuilt often; keep the button truthful
 	wait.toggled.connect(func(on: bool) -> void: Sim.fast_forward = on)
+
+
+## The errands that make sense right now (B can only be held open while it is closed, etc.).
+func _available_tasks() -> Array[String]:
+	var sim := Sim.sim
+	var out: Array[String] = []
+	for id in sim.mission_data().get("tasks", {}):
+		match str(id):
+			"feeder_b_off":
+				if not sim.power.feeder_on["B"]:
+					continue
+			"feeder_b_on":
+				if sim.power.feeder_on["B"]:
+					continue
+			"reset_breaker":
+				if sim.power.breaker_ok:
+					continue
+			"follow_cable":
+				if sim.signals.is_discovered("K5"):
+					continue
+		out.append(str(id))
+	return out
+
+
+func _mara_status() -> String:
+	var sim := Sim.sim
+	var cond := sim.mara_condition()
+	if cond == "asleep":
+		return tr("radio.mara_asleep")
+	if not sim.task.is_empty():
+		return tr("radio.mara_busy") % [tr("task.%s" % sim.task["id"]), int(ceil(float(sim.task["left"])))]
+	return tr("radio.mara_drowsy") if cond == "drowsy" else tr("radio.mara_ready")
 
 
 func _wrapped(text: String) -> Label:

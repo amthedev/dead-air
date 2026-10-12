@@ -4,25 +4,24 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 3 — Vertical slice: pronta para o Portão C.**
-- O Portão B foi aprovado pelo Allan sem playtest humano.
-- Os lotes A–D do Meshy estão gerados e integrados.
-- **Saldo abaixo de 300:** qualquer novo gasto precisa da aprovação do Allan.
+**Fase 4 — Capítulo 2 "Energia Fantasma": jogável de ponta a ponta (protótipo).**
+- O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
+- Capítulo 2 feito só com CC0 e modelos do Meshy já pagos (o Allan negou créditos agora).
+- **Saldo do Meshy: 322** (22 mensais + 300 permanentes; renova em 11/11/2026). Qualquer gasto acima de 150, ou com saldo abaixo de 300, precisa da aprovação do Allan.
 
 ## Próxima tarefa
 
-1. **Portão C:** o Allan aprova o vertical slice.
-   - Primeiro corte do trailer em `dev/out/trailer/dead_air_corte1.mp4`. Para gerar de novo: `dev/trailer.tscn` (veja "Como rodar").
-   - Sugerir que ele abra a página "Em breve" na Steam (US$ 100 do Steamworks, decisão dele) e decidir o nome antes disso.
-2. **Depois do Portão C: Fase 4** (capítulos 2 a 5). Ciclo por capítulo: design → greybox → teste → arte → polimento.
-   - Planejar os créditos mês a mês (renovação em 11/11).
+1. **O Allan jogar o capítulo 2** (menu → "Capítulo 2 — Energia Fantasma") e dizer o que achou. Pontos a observar: se o experimento a dois (Mara segurando o B) fica claro, se o registrador é legível, se a Sala K assusta.
+2. **Capítulo 3** (DEAD_AIR §4): design em `docs/CHAPTER_03.md` → simulação + testes → estação → capturas. Usar o que o cap. 2 carrega: canal do futuro (CAM-03) vivo ou morto, Teo e o hospital.
+3. Depois de 11/11 (créditos novos, com aprovação): corpo próprio do operador (~70) e arte da Sala K/porta lacrada pelo Meshy (~80).
 
 ## Como rodar
 
 ```bash
-$GODOT --path .                                   # menu principal → Novo jogo
-$GODOT --path . res://scenes/station/station.tscn  # direto na estação
-tools/run_tests.sh                                 # 79 testes GUT, headless
+$GODOT --path .                                   # menu principal → Capítulo 1 ou 2
+$GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
+$GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
+tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 108 testes GUT, headless
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -38,8 +37,12 @@ tools/run_tests.sh                                 # 79 testes GUT, headless
 | `--lights=off` | Desliga as luzes |
 | `--quality=high\|medium\|low` | Preset gráfico |
 | `--probe=taa+triplanar+decals+lampshadows+fog+ssao` | Desliga recursos, para medir o custo de cada um |
+| `--mission=m02` | Começa direto nesse capítulo |
+| `--robot=x,z,yaw[,luz]` | Põe o robô num ponto do túnel (ex.: Sala K: `-8.6,-12,90,0`) |
 
-Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`, `tapes`, `robot`, `works_log`, `shift_notes`.
+Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`, `tapes`, `robot`, `works_log`, `shift_notes`; no capítulo 2 também `recorder` e `plan` (e não há `works_log`).
+
+**Ver a Sala K com câmera livre:** `$GODOT --path . res://dev/capture.tscn -- --scene=res://dev/tunnel_view.tscn --cam=x,y,z --at=x,y,z --out=dev/out/x.png`
 
 **Trailer** (Movie Maker, uma tomada por vez; tomadas: corridor, radio, anomaly, board, tape, robot, eco):
 
@@ -62,6 +65,29 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Fase 4: Capítulo 2 "Energia Fantasma"
+
+Design em `docs/CHAPTER_02.md` (inclui a tabela "onde fica cada coisa").
+- **Simulação** (`scripts/sim/`, dados em `data/missions/m02/`):
+  - alimentadores A e B, carga fantasma em K (1→4 U às 01:30, 02:20, 03:10, 03:50), histórico de carga a cada 30 s;
+  - religador do B: desligado à mão, religa em 6 s; só fica aberto com a Mara segurando;
+  - tarefas da Mara pelo interfone (segurar/religar B, rearmar disjuntor, ler o amperímetro, seguir o cabo K); uma por vez; recusa com confiança < 30;
+  - CO₂: ventilação desligada → sonolenta aos 15 min (tarefas no dobro do tempo), dormindo aos 25 min;
+  - Teo em 151,10 às 02:00, 02:40 e 03:20, contado só se o jogador estiver sintonizado;
+  - armadilha do gerador (confiança −15), desfechos corte / isolado / ignorado, herança do capítulo 1 (`user://campaign.json`).
+- **Estação:**
+  - menu com escolha de capítulo e cartela de abertura ("CAPÍTULO 2 · ENERGIA FANTASMA · Dia 4 · 01:28");
+  - registrador de carga novo na Sala de Rádio (três penas, pulsos de 40 s);
+  - painel de energia com amperímetro do gerador × soma do quadro, chaves A/B/gerador/S-49 e CO₂;
+  - CAM-03 alimentada por K: imagem congelada que só pula nos pulsos, continua no ar com o B aberto, morre se K for cortado; carimbo do Dia 5;
+  - rádio com a frequência do Teo, "portadora perto de 151 MHz" no log e o menu do interfone com o estado da Mara;
+  - **Mara dentro da estação:** anda de verdade pelas portas até a tarefa, com passos e sombra; lanterna no Arquivo; fica na Energia segurando o B; cochila em pé com ar ruim;
+  - cabo K pelo teto do corredor com etiqueta de latão (K4); porta soldada K-49 atrás da última estante do Arquivo, que desliza quando a porta é achada (K5);
+  - **Sala K** no túnel do robô: duto com grade arrombada, rack com transmissor antigo, toca-fitas, baterias, cadeira virada para o rack, luz vermelha que pisca nos pulsos e fusível K;
+  - fita da linha K no deck do Arquivo (K7) e cartela final do capítulo 2 com as transmissões do Teo.
+- **CC0 novos (Poly Haven):** worn_metal_rack, vintage_radio_transceiver, caged_hanging_light, cassette_player.
+- **Testes:** 108 passando (18 de cenário do capítulo 2 e 8 de integração na estação).
 
 ### 12/10/2026 — Revisão geral pedida pelo Allan (sem créditos)
 
@@ -271,7 +297,7 @@ O Allan **negou créditos agora**, então tudo veio de CC0 (Poly Haven, ambientC
 
 ## Em andamento
 
-Nada. Esperando o Portão B.
+Nada. Esperando o Allan jogar o capítulo 2.
 
 ## Decisões
 
@@ -292,6 +318,9 @@ Nada. Esperando o Portão B.
 | 12/10/2026 | Fase 3: lotes A–D do Meshy aprovados (559 créditos) | Aprovação do Allan. Usa os créditos que vencem em 11/11; ~160 ficam de reserva para refazer. |
 | 12/10/2026 | Teste de PC com o amigo do Allan (RTX 2050) via build Windows; sem Steam Deck por enquanto | Hardware disponível. A 2050 fica abaixo do alvo (GTX 1660), então se rodar bem lá, roda no alvo. |
 | 12/10/2026 | Estação montada por código (`StationBuilder`), não em `.tscn` à mão | Rápido de iterar em texto; na Fase 3 entram o kit modular e as texturas CC0. |
+| 12/10/2026 | Fase 4 começa sem o Portão C formal | Pedido do Allan ("depois que terminar começa a fase 4"). |
+| 12/10/2026 | Cap. 2: registrador na Sala de Rádio e religador no B | Assim o experimento a dois (Mara + jogador) é necessário: sozinho, o B religa antes de o jogador voltar às câmeras. |
+| 12/10/2026 | Cap. 2: CAM-03 ligada em K (só na apresentação) | A prova mais forte de K8 é ver a CAM-03 viva com o B aberto. A simulação continua com o `cam03` no B para o quadro. |
 
 ## Problemas abertos
 
@@ -312,6 +341,6 @@ Nada. Esperando o Portão B.
 
 ## Créditos do Meshy
 
-- **Saldo:** confira com `meshy.py balance`, porque o Allan também usa o site. Em 12/10, depois da Fase 3: 222 (abaixo de 300: todo gasto precisa de aprovação). Renova em 11/11/2026.
+- **Saldo:** confira com `meshy.py balance`, porque o Allan também usa o site. Em 12/10, depois do capítulo 2: **322** (22 mensais + 300 permanentes). Renova em 11/11/2026.
 - **Ledger:** 326 no total. Fase 0: 57. Equipamentos: 264 (6 conceitos de 9 + 6 modelos de 30 + 1 nova tentativa de 30). Teste do pipeline: 5.
 - **Diferença de 36:** uso do Allan no site do Meshy (confirmado em 12/10). A conta é compartilhada, então sempre conferir o saldo real antes de um lote.

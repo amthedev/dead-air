@@ -6,6 +6,8 @@ signal saved(slot: String)
 signal loaded(slot: String)
 
 const DIR := "user://saves/"
+## Results of each finished chapter, carried into the next (MISSION_01 §10).
+const CAMPAIGN := "user://campaign.json"
 const QUICK := "quick"
 const AUTO := "auto"
 
@@ -69,3 +71,25 @@ func latest_slot() -> String:
 				best_time = t
 				best = str(slot)
 	return best
+
+
+## Records a finished chapter's results (overwrites a previous run of the same chapter).
+func record_campaign(mission_id: String, results: Dictionary) -> void:
+	var all := _campaign()
+	all[mission_id] = results
+	var f := FileAccess.open(CAMPAIGN, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(all, "\t"))
+		f.close()
+
+
+## The results a chapter ended with, or {} when it was never finished.
+func campaign_results(mission_id: String) -> Dictionary:
+	return _campaign().get(mission_id, {}) if mission_id != "" else {}
+
+
+func _campaign() -> Dictionary:
+	if not FileAccess.file_exists(CAMPAIGN):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CAMPAIGN))
+	return parsed if parsed is Dictionary else {}
