@@ -90,7 +90,7 @@ git status
     - decisões tomadas e o porquê;
     - problemas abertos.
   - Uma sessão nova precisa conseguir continuar só lendo esse arquivo.
-  - Faça **commit a cada etapa concluída e verificada**. Você está autorizado a fazer esses commits.
+  - Faça **commit e `git push` a cada etapa concluída e verificada**. Você está autorizado a fazer esses commits e pushes. O backup é o repositório privado https://github.com/amthedev/dead-air, branch `main`, com LFS para os binários.
 - **Subagentes.** Use para:
   - pesquisa em paralelo (documentação do Godot 4.6, plugins);
   - revisão de código;
@@ -133,7 +133,7 @@ Entregáveis:
    - um objeto pequeno feito com `meshy-t2`;
    - os dois montados numa cena de teste com a iluminação proposta;
    - capturas salvas em `docs/screens/`.
-6. **Primeiro commit** do ambiente, que já está preparado mas ainda sem nenhum commit, e o `docs/STATUS.md` atualizado.
+6. `docs/STATUS.md` atualizado, com commit e push.
 
 **PORTÃO A.** Mostre ao Allan um resumo de uma página com as capturas e peça decisões sobre:
 - **(a) Voz da Mara:** três opções.
@@ -141,7 +141,7 @@ Entregáveis:
   - Voz sintética, que precisa ser declarada à Steam.
   - Atriz contratada.
 - **(b) Nome:** confira se "DEAD AIR" já existe na Steam e sugira alternativas se necessário.
-- **(c) Backup:** um repositório privado no GitHub com LFS (verifique a cota do plano) ou outra cópia de segurança. Hoje o projeto só existe neste Mac.
+- **(c) Cota de LFS:** avise se o uso de LFS do GitHub estiver chegando ao limite do plano.
 
 Espere a aprovação antes de seguir.
 

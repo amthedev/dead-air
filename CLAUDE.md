@@ -137,7 +137,8 @@ python3 tools/meshy/meshy.py library walk injured   # busca nas 678 animações 
 
 - **Testes:** use o framework GUT. Todo sistema de regras tem testes rodando headless.
 - **Commits:**
-  - pequenos, a cada etapa concluída e verificada;
+  - pequenos, a cada etapa concluída e verificada, seguidos de `git push`;
+  - o remoto é o repositório privado `origin` = https://github.com/amthedev/dead-air;
   - binários vão para o LFS automaticamente (`.gitattributes`);
   - nunca faça commit de `.env` ou `.claude/settings.local.json`.
 

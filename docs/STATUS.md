@@ -16,7 +16,9 @@ Ler `PROMPT_MESTRE.md` e executar a Fase 0 até o Portão A.
 
 **Ferramentas**
 - Godot 4.6.2 (já existia em `/Applications/Godot.app`), com `$GODOT` definido em `.claude/settings.json`.
-- git iniciado na branch `main`, com LFS configurado em `.gitattributes`. **Ainda sem nenhum commit.**
+- git na branch `main`, com LFS configurado em `.gitattributes`.
+  - Backup no repositório **privado** https://github.com/amthedev/dead-air.
+  - Primeiro commit `30dd1a6` já enviado.
 - Projeto Godot criado em `project.godot` (Forward+, 1920×1080). Pastas fora do importador marcadas com `.gdignore`.
 
 **Pipeline do Meshy**
@@ -50,7 +52,6 @@ Nada.
 ## Problemas abertos
 
 - Export templates do Godot não instalados (~1 GB). Instalar quando for gerar builds.
-- O projeto não tem backup remoto. O Allan decide no Portão A.
 
 ## Créditos do Meshy
 
