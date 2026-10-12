@@ -86,7 +86,9 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 - **Ruído (pedido do Allan: "conserte qualquer ruído"):** nova ferramenta `dev/noise_audit.tscn` + `tools/noise_report.py`. Ela tira quadros seguidos de 8 vistas paradas ou girando devagar e mede o que muda entre quadros, com mapa de calor.
   - O granulado de filme do pós-processamento era quase todo o ruído: com a imagem parada, 15–41% dos pixels tremiam. Ele foi tirado.
   - TAA ligado e FXAA desligado: o "chiado" de detalhes finos com a câmera girando cai 2,5×. O TAA amolece a imagem, então o pós ganhou um realce adaptativo (CAS) em meia força.
-  - Resultado: com a imagem parada, menos de 0,5% dos pixels mudam (variação média de 0,13 a 0,44 em 255). Opção nova em Vídeo: "Suavizar serrilhado em movimento (TAA)".
+  - Resultado: com a imagem parada, menos de 0,5% dos pixels mudam (variação média de 0,13 a 0,39 em 255; antes, 2,2 a 2,9). Girando a câmera, o "chiado" caiu de 2,6–3,6 para 0,4–1,0. Opção nova em Vídeo: "Suavizar serrilhado em movimento (TAA)".
+  - **Sombras serrilhadas:** `dev/probe_shadow_light.tscn` desliga a sombra de cada luz por vez e diz qual desenha um pedaço da imagem. A culpada era a luminária pendente (cone de 72°), que caía num bloco pequeno do atlas de sombras. Correção: atlas de 8192 na qualidade média e alta e de 4096 na baixa (antes, 4096 e 2048), com a luz mais próxima recebendo um quadrante inteiro (+150 MB de vídeo, sem custo medido). A sombra do corpo do jogador também some no modo foco, porque saía de onde ele estava parado.
+  - **Atenção:** as configurações do Allan estão em qualidade **Baixa**. As capturas desta sessão usam essa qualidade.
 - **Equipamentos variados (não só painéis):**
   - **Quadro de sinais → parede de papéis:** um quadro de cortiça de 2 × 1,15 m na parede da sala do rádio, com luminária de garra.
     - Cada sinal vira uma ficha alfinetada.

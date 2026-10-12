@@ -125,6 +125,6 @@ func test_map_is_paper_on_a_desk() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = Vector2(100, 78 + 30 * 1 + 10) * map._view.scale_to   # second route in the margin
+	click.position = Vector2(100, 82 + 28 * 1 + 10) * map._view.scale_to   # second route on the card
 	map._view._gui_input(click)
 	assert_eq(map._view.selected, MapTable.MapView.ROUTES[1], "the route is gone over in red pencil")

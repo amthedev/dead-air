@@ -402,7 +402,15 @@ func apply_quality(level: String) -> void:
 	RenderingServer.environment_set_volumetric_fog_filter_active(not low)
 	RenderingServer.positional_soft_shadow_filter_set_quality(
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if high else (RenderingServer.SHADOW_QUALITY_SOFT_LOW if not low else RenderingServer.SHADOW_QUALITY_HARD))
-	get_viewport().positional_shadow_atlas_size = 4096 if not low else 2048
+	# 8192 on medium/high: with a dozen shadowed lamps, the wide pendants (72° cones) landed in small
+	# atlas tiles and drew blocky shadows (found with dev/probe_shadow_light; +150 MB, no measurable
+	# frame cost on the M4).
+	get_viewport().positional_shadow_atlas_size = 8192 if not low else 4096
+	var vp := get_viewport()
+	vp.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1   # the nearest lamp: a whole quadrant
+	vp.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+	vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+	vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 	for light in find_children("*", "Light3D", true, false):
 		if light is DirectionalLight3D:
 			continue
@@ -868,6 +876,9 @@ func _process(delta: float) -> void:
 			(_perf["gpu"] as Array).append(gpu)
 			(_perf["cpu"] as Array).append(cpu)
 			_perf["draw_calls"] = maxi(int(_perf["draw_calls"]), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+		if _perf.has("quit_at") and float(_perf["t"]) > float(_perf["quit_at"]):
+			_perf.erase("quit_at")
+			get_tree().quit()   # _exit_tree prints the summary
 	if not Sim.sim:
 		return
 	var sim := Sim.sim
@@ -992,6 +1003,8 @@ func _apply_dev_args() -> void:
 				get_tree().create_timer(0.8).timeout.connect(func() -> void: (consoles["cameras"] as CameraBank)._toggle_zoom(idx))
 			"perf":
 				_perf = {"t": 0.0, "frames": [], "gpu": [], "cpu": [], "draw_calls": 0}
+				if float(parts[1]) > 1.0:   # --perf=<seconds>: measure that long, print and quit
+					_perf["quit_at"] = float(parts[1])
 				RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 				for vp in find_children("*", "SubViewport", true, false):
 					RenderingServer.viewport_set_measure_render_time((vp as SubViewport).get_viewport_rid(), true)
@@ -1099,6 +1112,21 @@ func _apply_dev_args() -> void:
 							get_viewport().use_taa = true
 						"sharpen":
 							_post.set_shader_parameter("sharpen", 1.0)
+						"nobody":
+							player.body.visible = false
+						"atlas8k":
+							get_viewport().positional_shadow_atlas_size = 8192
+						"quads":
+							var vp := get_viewport()
+							vp.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+							vp.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+							vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+							vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
+						"softshadow":
+							RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+							for l in find_children("*", "Light3D", true, false):
+								if l.has_meta("base_size"):
+									(l as Light3D).light_size = maxf(float(l.get_meta("base_size")), 0.06)
 						"sharpen_half":
 							_post.set_shader_parameter("sharpen", 0.5)
 						"fsr2":

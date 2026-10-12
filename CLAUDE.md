@@ -64,6 +64,9 @@ $GODOT --path . res://dev/fit_overlays.tscn
 $GODOT --path . res://dev/noise_audit.tscn -- --tag=x [--pan=0.05] [--probe=...]
 uv run --with numpy --with pillow python3 tools/noise_report.py dev/out/noise x
 
+# Qual luz desenha um pedaço da imagem (sombra serrilhada, mancha): desliga a sombra de cada luz por vez
+$GODOT --path . res://dev/probe_shadow_light.tscn -- --focus=<console> --rect=x,y,w,h [--probe=...]
+
 # "Amassado" de cada modelo (índice em graus) antes e depois de MeshFixes.smooth_crumples
 $GODOT --headless --path . --script res://dev/mesh_quality.gd [-- --only=<nome>]
 

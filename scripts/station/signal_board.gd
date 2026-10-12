@@ -72,7 +72,7 @@ func _build() -> void:
 	var spot := SpotLight3D.new()
 	spot.light_color = Color(1.0, 0.86, 0.66)
 	spot.light_energy = 4.0
-	spot.spot_range = 3.0
+	spot.spot_range = 1.7      # the board only (a longer reach cast a coarse shadow on the floor)
 	spot.spot_angle = 55.0
 	spot.spot_attenuation = 0.6
 	spot.shadow_enabled = true

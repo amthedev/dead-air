@@ -35,8 +35,8 @@ func _build() -> void:
 	var spot := SpotLight3D.new()
 	spot.light_color = Color(1.0, 0.85, 0.62)
 	spot.light_energy = 3.2
-	spot.spot_range = 2.2
-	spot.spot_angle = 50.0
+	spot.spot_range = 1.0      # the desk only: a longer reach put a coarse shadow on the floor
+	spot.spot_angle = 40.0
 	spot.shadow_enabled = true
 	add_child(spot)
 	spot.position = Vector3(-0.42, TOP_Y + 0.5, -0.22)
@@ -53,6 +53,8 @@ func _build() -> void:
 	rim.position = Vector3(0.6, TOP_Y + 0.09, -0.28)
 	rim.set_meta("qa_attach", desk)
 	add_child(rim)
+	var coffee := b.cylinder(self, 0.036, 0.002, Vector3(0.6, TOP_Y + 0.0815, -0.28), Vector3.ZERO, b.paint(Color(0.12, 0.07, 0.04), 0.15))
+	coffee.set_meta("qa_attach", desk)
 	var ruler := b.box(self, Vector3(0.3, 0.003, 0.032), Vector3(0.38, TOP_Y + 0.0045, 0.3), b.paint(Color(0.78, 0.7, 0.45), 0.6))
 	ruler.rotation_degrees.y = 18.0
 	ruler.set_meta("qa_attach", desk)
@@ -106,8 +108,8 @@ class MapView:
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var pos: Vector2 = event.position / scale_to
-			if pos.x < 460 and pos.y > 78 and pos.y < 78 + 30 * ROUTES.size():
-				var i := int((pos.y - 78) / 30.0)
+			if pos.x < 466 and pos.y > 82 and pos.y < 82 + 28 * ROUTES.size():
+				var i := int((pos.y - 82) / 28.0)
 				var r: String = ROUTES[clampi(i, 0, ROUTES.size() - 1)]
 				selected = "" if selected == r else r
 				AudioDirector.play_sfx("button", -12.0)
@@ -161,20 +163,28 @@ class MapView:
 		for cam in [["CAM-01", Vector2(760, 395)], ["CAM-02", Vector2(990, 275)], ["CAM-03", Vector2(330, 425)]]:
 			draw_circle(cam[1], 7.0, C)
 			draw_string(font, cam[1] + Vector2(12, 8), cam[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C)
-		# Route times (Mara on foot, from the route data).
-		var y := 70.0
-		draw_string(font, Vector2(20, y), tr("map.routes"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, DIM)
+		# Route times (Hellem on foot, from the route data), on an index card taped over the map's
+		# west corner; the route being discussed is gone over in red pencil, on top of everything.
+		var lines := 6 if selected != "" else 3
+		var card := Rect2(14, 46, 452, 136 + lines * 24)
+		draw_rect(Rect2(card.position + Vector2(3, 4), card.size), Color(0, 0, 0, 0.18))
+		draw_rect(card, Color(0.97, 0.95, 0.88))
+		draw_line(card.position + Vector2(0, 40), card.position + Vector2(card.size.x, 40), Color(0.8, 0.3, 0.25, 0.6), 2.0)
+		for k in [Vector2(-10, -8), Vector2(card.size.x - 50, -8)]:
+			draw_rect(Rect2(card.position + k, Vector2(60, 20)), Color(0.92, 0.86, 0.62, 0.8))
+		var y := 74.0
+		draw_string(font, Vector2(26, y), tr("map.routes"), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, DIM)
 		for r in ROUTES:
-			y += 30.0
+			y += 28.0
 			var color := AMBER if r == selected else C
-			draw_string(font, Vector2(20, y), "%s %s ~%d min" % ["▶" if r == selected else "·", tr("route.%s" % r), _route_minutes(sim, r)], HORIZONTAL_ALIGNMENT_LEFT, 440, 21, color)
+			draw_string(font, Vector2(26, y), "%s %s ~%d min" % ["▶" if r == selected else "·", tr("route.%s" % r), _route_minutes(sim, r)], HORIZONTAL_ALIGNMENT_LEFT, 430, 20, color)
 		if selected != "":
+			draw_multiline_string(font, Vector2(26, y + 30), tr("map.req.%s" % selected), HORIZONTAL_ALIGNMENT_LEFT, 430, 18, -1, AMBER)
 			var pts: Array = PATHS[selected]
 			for i in pts.size() - 1:
-				draw_line(pts[i], pts[i + 1], AMBER, 5.0)
-			draw_multiline_string(font, Vector2(20, y + 34), tr("map.req.%s" % selected), HORIZONTAL_ALIGNMENT_LEFT, 440, 19, -1, AMBER)
+				draw_line(pts[i], pts[i + 1], Color(AMBER, 0.85), 6.0)
 		else:
-			draw_string(font, Vector2(20, y + 34), tr("map.click_hint"), HORIZONTAL_ALIGNMENT_LEFT, 440, 19, DIM)
+			draw_multiline_string(font, Vector2(26, y + 30), tr("map.click_hint"), HORIZONTAL_ALIGNMENT_LEFT, 430, 18, -1, DIM)
 		# Mara's last reported position.
 		if sim.world.is_flag("mara.contacted"):
 			var p := mara_point(sim)
