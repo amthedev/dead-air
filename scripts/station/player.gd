@@ -115,7 +115,7 @@ func _input(event: InputEvent) -> void:
 	# Pointer events in focus mode go to the screens before any GUI sees them.
 	if console == null or get_tree().paused:
 		return
-	if event is InputEventMouseMotion or event is InputEventMouseButton:
+	if event is InputEventMouseMotion or event is InputEventMouseButton or event is InputEventPanGesture:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 			return
 		_forward_pointer(event)

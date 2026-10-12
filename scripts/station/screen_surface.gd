@@ -81,11 +81,20 @@ func to_viewport_pos(world_pos: Vector3) -> Vector2:
 	return uv * Vector2(resolution)
 
 
-## Forwards a pointer event (motion or button) that hit this screen at `world_pos`.
+## Viewport pixels to the world point on the quad (inverse of to_viewport_pos).
+func to_world_pos(pixel: Vector2) -> Vector3:
+	var uv := pixel / Vector2(resolution)
+	return to_global(Vector3((uv.x - 0.5) * size_m.x, (0.5 - uv.y) * size_m.y, 0.0))
+
+
+## Forwards a pointer event that hit this screen at `world_pos`: motion, buttons, the wheel, and
+## trackpad gestures (two-finger scroll on a MacBook arrives as a pan gesture, not a wheel).
 func push_pointer(event: InputEvent, world_pos: Vector3) -> void:
 	var pos := to_viewport_pos(world_pos)
 	var ev: InputEvent = event.duplicate()
 	if ev is InputEventMouse:
 		(ev as InputEventMouse).position = pos
 		(ev as InputEventMouse).global_position = pos
+	elif ev is InputEventGesture:
+		(ev as InputEventGesture).position = pos
 	viewport.push_input(ev, true)
