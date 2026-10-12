@@ -3,7 +3,7 @@ extends Console
 ## The timeline wall (CHAPTER_03 §2.2): a strip of butcher paper on the radio room's south wall with
 ## two strings across it, TONIGHT and DOES NOT FIT TONIGHT. Every clip of the street is pinned on as
 ## a printout (CAM-04 frames are printed from the camera's own picture; radio and relay entries are
-## typed slips). ◀ ▶ move a clip along its string, ⇅ moves it to the other string; CHECK asks the
+## typed slips). ← → move a clip along its string, ↕ moves it to the other string; CHECK asks the
 ## Simulation whether the montage holds (it costs two minutes). Paper: readable without power.
 
 const THREAD := "aurora"
@@ -215,8 +215,9 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.clip_text = true
 	text.add_theme_font_override("font", UiTheme.mono())
-	for spec in [["◀", -1, false, 12.0], ["⇅", 0, true, 101.0], ["▶", 1, false, 190.0]]:
+	for spec in [["←", -1, false, 12.0], ["↕", 0, true, 101.0], ["→", 1, false, 190.0]]:   # glyphs the mono font has
 		var btn := _stamp(spec[0], 24)
+		btn.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
 		btn.position = Vector2(spec[3], 302)
 		btn.custom_minimum_size = Vector2(60, 38)
 		var step: int = spec[1]

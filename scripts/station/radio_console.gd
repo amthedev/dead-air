@@ -435,7 +435,7 @@ func _group_status() -> String:
 	if g.state == MaraAgent.EN_ROUTE:
 		return tr("radio.teo_moving") % tr("plan.%s" % g.route_id)
 	if g.state == MaraAgent.ARRIVED:
-		return tr("plan.%s" % g.route_id) + " ✓"
+		return tr("plan.%s" % g.route_id) + " — OK"
 	if sim.world.is_flag("group.hold") and plan != "ficar":
 		return tr("radio.teo_holding")
 	return tr("radio.teo_idle") % tr("plan.%s" % plan)

@@ -609,7 +609,6 @@ timeline.check,CHECK (2 min),CONFERIR (2 min)
 timeline.holds,The montage holds.,A montagem fecha.
 timeline.errors,Does not hold: %d piece(s) out of place.,Não fecha: %d peça(s) fora do lugar.
 timeline.deduced,Deduction: %s,Dedução: %s
-timeline.swap,⇅,⇅
 radio.teo_answer,"ANSWER TEO: ""RK-7 here, {operator}""","RESPONDER AO TEO: ""Aqui é a RK-7, {operator}"""
 radio.teo_tune,Teo is calling on 151.10. Tune him in.,"O Teo está chamando em 151,10. Sintonize."
 radio.teo_plan,TEO: CHANGE THE PLAN,TEO: MUDAR O PLANO
@@ -685,8 +684,8 @@ obj.m03.follow,Teo's group is out. Follow them on CAM-04.,O grupo do Teo saiu. A
 obj.m03.done,Nothing more for Teo tonight. The station is yours until 04:12.,Nada mais a fazer pelo Teo esta noite. A estação é sua até as 04:12.
 book.timeline.title,8. The timeline wall,8. A parede da linha do tempo
 book.timeline.body,"When a camera's stamps stop making sense, rebuild the night on the paper by the radio room door.
-Every frame you watch for two seconds is printed and pinned on the TONIGHT string, ordered by its stamp. Move it with ◀ ▶; send a frame that cannot belong to tonight to the bottom string with ⇅.
+Every frame you watch for two seconds is printed and pinned on the TONIGHT string, ordered by its stamp. Move it with ← →; send a frame that cannot belong to tonight to the bottom string with ↕.
 Order by cause and effect: what makes something happen comes before it. CHECK costs two minutes and only says whether the montage holds, and how many pieces are out of place.","Quando os carimbos de uma câmera param de fazer sentido, reconstrua a noite no papel junto à porta da sala de Rádio.
-Todo quadro que você observa por dois segundos é impresso e preso na corda ESTA NOITE, na ordem do carimbo. Mova com ◀ ▶; mande para a corda de baixo, com ⇅, o quadro que não pode ser desta noite.
+Todo quadro que você observa por dois segundos é impresso e preso na corda ESTA NOITE, na ordem do carimbo. Mova com ← →; mande para a corda de baixo, com ↕, o quadro que não pode ser desta noite.
 Ordene pela causa e efeito: o que faz uma coisa acontecer vem antes dela. CONFERIR custa dois minutos e só diz se a montagem fecha, e quantas peças estão fora do lugar."
 note.group_travel,Teo's group is on the move — time runs faster.,O grupo do Teo está a caminho — o tempo corre mais rápido.
