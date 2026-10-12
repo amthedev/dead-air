@@ -13,6 +13,7 @@ var screens: Array[ScreenSurface] = []
 var interactable: Interactable
 var focused: bool = false
 var power_load: String = ""   # screens go dark when this load is unpowered ("" = always on)
+var _reaches: Dictionary = {}  # side → {"pivot", "until"} (see reach())
 
 
 func _ready() -> void:
@@ -161,10 +162,10 @@ func add_fitted_gauge(model: Node3D, part: String, style: Gauge.Style) -> Gauge:
 
 
 ## A screen laid on a model's measured CRT glass: its outline, curvature and rounded corners.
-func add_fitted_screen(model: Node3D, part: String, resolution: Vector2i = Vector2i(640, 480), feed: bool = false) -> ScreenSurface:
+func add_fitted_screen(model: Node3D, part: String, resolution: Vector2i = Vector2i(640, 480), feed: bool = false, shared_world: bool = false) -> ScreenSurface:
 	var fit := fit_data(source_of(model), part)
 	var size := Vector2(float(fit["size"][0]), float(fit["size"][1])) * 1.01
-	var screen := ScreenSurface.new(size, resolution, feed)
+	var screen := ScreenSurface.new(size, resolution, feed, shared_world)
 	screen.relief = fit.get("relief", [])
 	screen.clearance = float(fit.get("clearance", 0.0008))
 	screen.transform = fit_transform(model, part)
@@ -255,6 +256,45 @@ static func drive_joint(pivot: Node3D, amount: float, delta: float, speed: float
 		pivot.transform = Transform3D(rest.basis, rest.origin + rest.basis * axis * value)
 	else:
 		pivot.transform = Transform3D(Basis(axis, deg_to_rad(value)) * rest.basis, rest.origin)
+
+
+## The grip of an articulated part, in world space: the top of a lever, the face of a knob.
+static func grip_point(pivot: Node3D) -> Vector3:
+	if not pivot.has_meta("grip"):
+		var box := AABB()
+		var first := true
+		for c in pivot.get_children():
+			if c is MeshInstance3D:
+				var b := (c as MeshInstance3D).transform * (c as MeshInstance3D).get_aabb()
+				box = b if first else box.merge(b)
+				first = false
+		var g := box.get_center()
+		if str(pivot.get_meta("type", "")).begins_with("hinge"):
+			g.y = box.end.y - minf(0.015, box.size.y * 0.15)
+		pivot.set_meta("grip", g)
+	return pivot.global_transform * (pivot.get_meta("grip") as Vector3)
+
+
+## The operator reaches for a part for a moment (a switch flipping, a knob turning).
+func reach(side: String, pivot: Node3D, seconds: float = 0.6) -> void:
+	if pivot:
+		_reaches[side] = {"pivot": pivot, "until": Time.get_ticks_msec() + int(seconds * 1000.0)}
+
+
+func is_reaching(side: String) -> bool:
+	return _reaches.has(side) and int(_reaches[side]["until"]) > Time.get_ticks_msec()
+
+
+## Where the operator's hands go while focused here (world space): {"left": Vector3, "right": Vector3};
+## a missing side rests on the desk. Consoles with levers held all the time override this.
+func hand_targets(_cam: Transform3D) -> Dictionary:
+	var out := {}
+	var now := Time.get_ticks_msec()
+	for side in _reaches:
+		var r: Dictionary = _reaches[side]
+		if int(r["until"]) > now and is_instance_valid(r["pivot"]):
+			out[side] = grip_point(r["pivot"])
+	return out
 
 
 func instance_model(scene: PackedScene, local_pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0) -> Node3D:

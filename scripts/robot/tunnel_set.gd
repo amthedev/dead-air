@@ -26,6 +26,14 @@ var _k_light: OmniLight3D
 var _k_lamp: Node3D
 
 
+## Built under the station (Station sets these before adding it): the tunnel shares the station's
+## world, its environment goes on the robot's feed camera instead of a WorldEnvironment, the robot is
+## the station's, and the ceiling opens over the dock for the lift shaft.
+var embedded: bool = false
+var environment: Environment
+const SHAFT := 1.3   # lift well opening over the dock (m)
+
+
 func _ready() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -37,15 +45,23 @@ func _ready() -> void:
 	env.fog_density = 0.022
 	env.fog_light_color = Color(0.2, 0.22, 0.22)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
+	environment = env
+	if not embedded:
+		var we := WorldEnvironment.new()
+		we.environment = env
+		add_child(we)
 	var b := StationBuilder
 	var wet := b.surface("floor_oily")
 	var wall := b.surface("concrete_old")
 	# Segment A along −Z (x −1.5..1.5), segment B along +X (z −41.5..−38.5).
 	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, -0.1, -20.0), wet, true)
-	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, 2.6, -20.0), wall, true)
+	# Ceiling, open over the dock for the lift shaft that comes down from the workshop.
+	var h := SHAFT * 0.5
+	b.box(self, Vector3(3.0, 0.2, 41.0 + DOCK.z - h), Vector3(0, 2.6, (-41.0 + DOCK.z - h) * 0.5), wall, true)
+	b.box(self, Vector3(3.0, 0.2, 1.0 - (DOCK.z + h)), Vector3(0, 2.6, (1.0 + DOCK.z + h) * 0.5), wall, true)
+	for side in [-1.0, 1.0]:
+		var w := 1.5 - h
+		b.box(self, Vector3(w, 0.2, SHAFT), Vector3(side * (h + w * 0.5), 2.6, DOCK.z), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 38.5), Vector3(1.6, 1.3, -19.25), wall, true)
 	if _has_sala_k():   # chapter 2: a broken grate in the west wall opens onto the K duct
 		b.box(self, Vector3(0.2, 2.6, 12.45), Vector3(-1.6, 1.3, -5.225), wall, true)
@@ -114,9 +130,11 @@ func _ready() -> void:
 	flicker.position = Vector3(0, 2.3, -22.0)
 	flicker.name = "Flicker"
 	add_child(flicker)
-	robot = RobotBody.new()
-	add_child(robot)
-	robot.position = DOCK
+	if robot == null:   # standalone (dev views, QA): its own robot on the dock
+		robot = RobotBody.new()
+		add_child(robot)
+		robot.position = DOCK
+	robot.tunnel = self
 
 
 func _process(_delta: float) -> void:
@@ -185,7 +203,10 @@ func _build_sala_k() -> void:
 
 
 ## Distance travelled along the tunnel from the hatch, and the number of bends in between.
-func path_info(p: Vector3) -> Array:
+func path_info(global_p: Vector3) -> Array:
+	var p := to_local(global_p)
+	if p.y > 1.5:   # still up in the shaft or the workshop: right by the hatch
+		return [0.0, 0]
 	if p.x < -1.5 and p.z > BEND.z + 1.5:   # in the K duct or Sala K: one turn off the tunnel
 		return [absf(K_DUCT_Z) + (-1.5 - p.x), 1]
 	if p.z > BEND.z + 1.5:
@@ -194,7 +215,9 @@ func path_info(p: Vector3) -> Array:
 
 
 ## The target the robot can act on from here, if any.
-func target_near(p: Vector3, facing: Vector3) -> String:
+func target_near(global_p: Vector3, global_facing: Vector3) -> String:
+	var p := to_local(global_p)
+	var facing := (global_basis.inverse() * global_facing).normalized()
 	var targets := [["valve_v3", VALVE], ["junction_vs_n1", JUNCTION], ["inspection_port", PORT]]
 	if _k_light:
 		targets.append(["sala_k_rack", K_RACK])

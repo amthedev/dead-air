@@ -136,9 +136,11 @@ func test_tape_tracking_recovers_the_recording() -> void:
 
 func test_robot_turns_the_valve() -> void:
 	var robot_console := station.consoles["robot"] as RobotConsole
-	var robot := robot_console.tunnel.robot
-	robot.global_position = TunnelSet.VALVE + Vector3(1.2, -0.9, 0)
-	robot.look_at(TunnelSet.VALVE + Vector3(0, -0.9, 0), Vector3.UP)
+	var tunnel := robot_console.tunnel
+	var robot := tunnel.robot
+	# The tunnel lies under the station now (TunnelSet coordinates are its own).
+	robot.global_position = tunnel.to_global(TunnelSet.VALVE + Vector3(1.2, -0.9, 0))
+	robot.look_at(tunnel.to_global(TunnelSet.VALVE + Vector3(0, -0.9, 0)), Vector3.UP)
 	await wait_physics_frames(2)
 	var e := InputEventAction.new()
 	e.action = "interact"

@@ -16,6 +16,7 @@ const CURSOR_SPEED := 900.0
 
 var head: Node3D
 var body: PlayerBody
+var arms: ConsoleArms
 var camera: Camera3D
 var flashlight: SpotLight3D
 var console: Console = null           # focused console
@@ -42,6 +43,9 @@ func _ready() -> void:
 	add_child(shape)
 	body = PlayerBody.new()
 	add_child(body)
+	arms = ConsoleArms.new()
+	arms.top_level = true
+	add_child(arms)
 	head = Node3D.new()
 	head.position.y = EYE_HEIGHT
 	add_child(head)
@@ -168,6 +172,8 @@ func _forward_pointer(event: InputEvent) -> void:
 	var area := hit["collider"] as Area3D
 	if area and area.has_meta("screen"):
 		(area.get_meta("screen") as ScreenSurface).push_pointer(event, hit["position"])
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			arms.tap(hit["position"])
 
 
 func _virtual_click() -> void:
@@ -205,6 +211,7 @@ func _physics_process(delta: float) -> void:
 		_update_hover()
 	else:
 		_move_virtual_cursor(delta)
+		arms.follow(console, camera.global_transform, delta)
 
 
 ## The eyes ride on the body's head bone (the animation provides the natural bob), a little in
@@ -281,6 +288,7 @@ func enter_focus(target: Console) -> void:
 	var vp_size := get_viewport().get_visible_rect().size
 	get_viewport().warp_mouse(vp_size * 0.5)
 	_glide(target.focus.global_transform)
+	body.show_body(false)
 	target.on_focus_entered()
 	focus_changed.emit(target)
 	AudioDirector.play_sfx("chair", -10.0)
@@ -296,6 +304,8 @@ func exit_focus() -> void:
 	_leave_hint.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_glide(head.global_transform, true)
+	body.show_body(true)
+	arms.release()
 	leaving.on_focus_exited()
 	focus_changed.emit(null)
 

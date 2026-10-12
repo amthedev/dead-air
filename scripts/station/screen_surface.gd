@@ -20,7 +20,9 @@ var relief: Array = []
 var clearance: float = 0.0
 
 
-func _init(p_size_m: Vector2 = Vector2(0.4, 0.3), p_resolution: Vector2i = Vector2i(640, 480), p_feed: bool = false) -> void:
+## A feed with `p_shared_world` renders the world it sits in (its own Camera3D somewhere in it)
+## instead of a world of its own.
+func _init(p_size_m: Vector2 = Vector2(0.4, 0.3), p_resolution: Vector2i = Vector2i(640, 480), p_feed: bool = false, p_shared_world: bool = false) -> void:
 	size_m = p_size_m
 	resolution = p_resolution
 	is_feed = p_feed
@@ -29,7 +31,7 @@ func _init(p_size_m: Vector2 = Vector2(0.4, 0.3), p_resolution: Vector2i = Vecto
 	viewport.transparent_bg = false
 	viewport.handle_input_locally = true
 	viewport.gui_embed_subwindows = true
-	viewport.own_world_3d = p_feed
+	viewport.own_world_3d = p_feed and not p_shared_world
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	if p_feed:
 		viewport.positional_shadow_atlas_size = 1024

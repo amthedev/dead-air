@@ -13,6 +13,11 @@ const ENERGY := Rect2(-11.0, 1.25, 6.5, 6.25)
 const WORKSHOP := Rect2(4.5, 1.25, 6.5, 6.25)
 const CORRIDOR := Rect2(-12.0, -1.25, 24.0, 2.5)
 const PLAYER_START := Vector3(0.0, 0.0, -5.6)
+## The robot's dock in the workshop is a cargo lift down a shaft to the service tunnel, which lies
+## TUNNEL_DEPTH below the station (Allan: "the robot is in one room, and when you drive it it is
+## somewhere else"). One robot, one world.
+const DOCK := Vector3(8.4, 0.0, 6.3)
+const TUNNEL_DEPTH := 4.0
 
 var player: Player
 var consoles: Dictionary = {}       # name -> Console
@@ -27,14 +32,15 @@ var hint: ObjectiveHint
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _tube: OmniLight3D
-var _dock_robot: Node3D
+var robot: RobotBody
+var tunnel: TunnelSet
+var lift: AnimatableBody3D
 var _arrival: MaraArrival
 var _mara: MaraActor
 var _generator: Node3D
 var _sway: float = 0.0          # pendant lamps swinging after a jolt (trip, Eco, blast door)
 var _sway_t: float = 0.0
 var _robot_t: float = 0.0
-var _dock_head: Node3D
 var _k_revealed: bool = false
 var _vent: AudioStreamPlayer3D
 var _drip_timer: float = 2.0
@@ -73,6 +79,8 @@ func _ready() -> void:
 	_subtitles = Subtitles.new()
 	add_child(_subtitles)
 	(consoles["radio"] as RadioConsole).line_received.connect(_subtitles.on_radio_line)
+	if _mara:
+		(consoles["radio"] as RadioConsole).line_received.connect(_mara.on_line)
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_ending = EndingCard.new()
@@ -153,7 +161,8 @@ func _build_rooms() -> void:
 	b.room_shell(self, RADIO_ROOM, b.HEIGHT, false, "floor")
 	b.room_shell(self, ARCHIVE, b.HEIGHT, false, "floor_painted")
 	b.room_shell(self, ENERGY, b.HEIGHT, false, "floor_oily")
-	b.room_shell(self, WORKSHOP, b.HEIGHT, false, "floor_workshop")
+	b.room_shell(self, WORKSHOP, b.HEIGHT, false, "floor_workshop",
+		Rect2(DOCK.x - TunnelSet.SHAFT * 0.5, DOCK.z - TunnelSet.SHAFT * 0.5, TunnelSet.SHAFT, TunnelSet.SHAFT))
 	b.room_shell(self, CORRIDOR, b.HEIGHT, true)
 	# Corridor walls: north (to radio room and archive), south (to energy and workshop), ends.
 	b.wall(self, "x", -1.25, -12.0, 12.0, [{"at": -8.25, "width": 1.1}, {"at": 0.0, "width": 1.3}])
@@ -265,7 +274,10 @@ func _dress() -> void:
 		b.grime(self, Vector3(-10.89, 0.5, z), Vector3(1, 0, 0), Vector2(2.4, 1.0))
 	b.beam(self, "z", -7.6, 1.25, 7.5)
 	# Workshop: diamond plate around the robot dock, pipes on the east wall.
-	b.box(self, Vector3(2.4, 0.01, 2.0), Vector3(8.4, 0.005, 6.3), b.surface("plate"))
+	# Hazard border round the lift opening (the lift itself is the diamond plate).
+	for spec in [[Vector3(1.5, 0.004, 0.08), Vector3(0, 0, -0.69)], [Vector3(1.5, 0.004, 0.08), Vector3(0, 0, 0.69)],
+			[Vector3(0.08, 0.004, 1.3), Vector3(-0.69, 0, 0)], [Vector3(0.08, 0.004, 1.3), Vector3(0.69, 0, 0)]]:
+		b.box(self, spec[0], DOCK + spec[1] + Vector3(0, 0.003, 0), b.surface("hazard"))
 	b.pipe(self, Vector3(10.85, 2.6, 1.25), Vector3(10.85, 2.6, 7.5), 0.06)
 	b.pipe(self, Vector3(10.85, 2.6, 6.8), Vector3(10.85, 0.3, 6.8), 0.06)
 	b.grime(self, Vector3(9.6, 0.5, 7.39), Vector3(0, 0, -1), Vector2(2.4, 1.2))
@@ -524,6 +536,11 @@ func _build_chapter2() -> void:
 	_mara = MaraActor.new()
 	_mara.name = "Hellem"
 	add_child(_mara)
+	# Her chair, behind her spot by the map table (she sits there when there is nothing to do).
+	var face := (MaraActor.SPOTS["home"]["face"] as Vector3).normalized()
+	var seat := (MaraActor.SPOTS["home"]["pos"] as Vector3) - face * MaraActor.SEAT_BACK
+	Kit.place(self, "SchoolChair_01", seat, rad_to_deg(atan2(face.x, face.z)))
+	StationBuilder.box(self, Vector3(0.44, 0.5, 0.44), seat + face * 0.07 + Vector3(0, 0.25, 0), StationBuilder.surface("furniture"), true).visible = false
 	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
 	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),
 		Vector3(-10.85, 2.66, -2.55), Vector3(-10.85, 2.2, -2.55)]
@@ -603,6 +620,71 @@ func _freq_card(pos: Vector3) -> void:
 		var tape := StationBuilder.box(self, Vector3(0.05, 0.018, 0.001), pos + corner, StationBuilder.paint(Color(0.85, 0.8, 0.62, 0.9), 0.6))
 		tape.set_meta("qa_attach", card)
 		tape.set_meta("dynamic", true)
+
+
+## The service tunnel under the workshop, the lift shaft that reaches it and the one robot.
+func _build_robot() -> void:
+	var b := StationBuilder
+	tunnel = TunnelSet.new()
+	tunnel.name = "ServiceTunnel"
+	tunnel.embedded = true
+	robot = RobotBody.new()
+	robot.name = "Robot"
+	tunnel.robot = robot
+	tunnel.position = DOCK - TunnelSet.DOCK + Vector3(0, -TUNNEL_DEPTH, 0)
+	add_child(tunnel)
+	# Shaft walls from the tunnel ceiling up to the workshop floor.
+	var top := -0.2
+	var bottom := -TUNNEL_DEPTH + 2.7
+	var h := TunnelSet.SHAFT * 0.5
+	var wall := b.surface("concrete_old")
+	for spec in [[Vector3(TunnelSet.SHAFT + 0.4, top - bottom, 0.2), Vector3(0, 0, -h - 0.1)], [Vector3(TunnelSet.SHAFT + 0.4, top - bottom, 0.2), Vector3(0, 0, h + 0.1)],
+			[Vector3(0.2, top - bottom, TunnelSet.SHAFT), Vector3(-h - 0.1, 0, 0)], [Vector3(0.2, top - bottom, TunnelSet.SHAFT), Vector3(h + 0.1, 0, 0)]]:
+		var piece := b.box(self, spec[0], DOCK + spec[1] + Vector3(0, (top + bottom) * 0.5, 0), wall, true)
+		piece.set_meta("dynamic", true)
+	# The lift: a diamond-plate deck on two cables, flush with the floor when up.
+	lift = AnimatableBody3D.new()
+	lift.name = "Lift"
+	lift.sync_to_physics = false
+	lift.position = DOCK
+	add_child(lift)
+	var deck := b.box(lift, Vector3(TunnelSet.SHAFT - 0.06, 0.08, TunnelSet.SHAFT - 0.06), Vector3(0, -0.04, 0), b.surface("plate"))
+	deck.set_meta("dynamic", true)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(TunnelSet.SHAFT - 0.06, 0.08, TunnelSet.SHAFT - 0.06)
+	shape.shape = box
+	shape.position.y = -0.04
+	lift.add_child(shape)
+	for x in [-0.5, 0.5]:
+		var cable := b.cylinder(self, 0.012, 1.0, DOCK + Vector3(x, 0, 0), Vector3.ZERO, b.surface("pipe"))
+		cable.name = "LiftCable"
+		cable.set_meta("dynamic", true)
+		cable.set_meta("qa_attach", lift)
+		cable.visible = false
+	# Amber beacon in the shaft, just under the floor: it turns while the lift moves.
+	var beacon := Node3D.new()
+	beacon.name = "LiftBeacon"
+	beacon.position = DOCK + Vector3(0.0, -0.42, -h + 0.025)   # on the wall the robot faces
+	add_child(beacon)
+	var base := b.cylinder(beacon, 0.045, 0.05, Vector3.ZERO, Vector3(90, 0, 0), b.paint(Color(0.12, 0.12, 0.12), 0.6, 0.4))
+	base.set_meta("qa_attach", beacon)
+	var glass_mat := b.emissive(UiTheme.AMBER, 0.0)
+	var glass := b.cylinder(beacon, 0.038, 0.07, Vector3(0, 0, 0.06), Vector3(90, 0, 0), glass_mat)
+	glass.name = "Glass"
+	glass.set_meta("qa_attach", beacon)
+	var flash := OmniLight3D.new()
+	flash.name = "Flash"
+	flash.light_color = UiTheme.AMBER
+	flash.omni_range = 3.2
+	flash.light_energy = 0.0
+	flash.position = Vector3(0, 0, 0.14)
+	beacon.add_child(flash)
+	add_child(robot)
+	robot.global_position = DOCK + Vector3(0, 0.02, 0)
+	var rc := consoles.get("robot") as RobotConsole
+	if rc:
+		rc.attach(tunnel, lift)
 
 
 ## Wall-hung CC0 model: `pos` is where its back touches the wall; yaw turns its face.
@@ -717,9 +799,8 @@ func _animate_machines(sim: Simulation, delta: float) -> void:
 			var pivot := light.get_parent().get_parent() as Node3D
 			if pivot and pivot.has_meta("pendant"):
 				pivot.rotation = Vector3(angle, 0, angle * 0.6)
-	if sim.robot.docked and _dock_head:
-		_robot_t += delta
-		_dock_head.rotation_degrees.y = 180.0 + sin(_robot_t * 0.35) * 28.0 * clampf(sin(_robot_t * 0.11) * 2.0, 0.0, 1.0)
+	if robot:
+		robot.idle_scan = sim.robot.docked and not robot.is_moving()
 
 
 ## Short system note at the top of the screen.
@@ -755,23 +836,7 @@ func _build_props() -> void:
 	door_note.position = Vector3(11.8, 1.0, 0)
 	add_child(door_note)
 	door_note.used.connect(func(_p: Node) -> void: _subtitles.show_note(tr("station.blast_door.locked")))
-	# The robot on its dock while it is home (it leaves for the tunnel through the hatch).
-	_dock_robot = Node3D.new()
-	_dock_robot.position = Vector3(8.4, 0.01, 6.3)
-	_dock_robot.rotation_degrees.y = 180.0
-	add_child(_dock_robot)
-	var chassis := RobotBody.CHASSIS.instantiate() as Node3D
-	chassis.rotation_degrees.y = 90.0
-	_dock_robot.add_child(chassis)
-	var dock_head := RobotBody.HEAD.instantiate() as Node3D
-	dock_head.position = Vector3(0, 0.41, -0.04)
-	dock_head.rotation_degrees.y = 180.0
-	_dock_robot.add_child(dock_head)
-	_dock_head = dock_head
-	var dock_arm := RobotBody.ARM.instantiate() as Node3D
-	dock_arm.position = Vector3(0.14, 0.38, 0.18)
-	dock_arm.rotation_degrees.y = -90.0
-	_dock_robot.add_child(dock_arm)
+	_build_robot()
 	# Service hatch: a manhole in the workshop floor, next to the dock.
 	var hatch := Kit.place(self, "water_manhole_cover", Vector3(9.9, -0.05, 6.75))
 	_arrival = MaraArrival.new()
@@ -816,7 +881,6 @@ func _process(delta: float) -> void:
 		if light.has_meta("tube"):
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
-	_dock_robot.visible = sim.robot.docked
 	_animate_machines(sim, delta)
 	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
 		_reveal_k_door()
@@ -947,10 +1011,20 @@ func _apply_dev_args() -> void:
 				cam.make_current.call_deferred()
 				for mi in player.body.find_children("*", "MeshInstance3D", true, false):
 					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			"cam":   # dev: fixed camera at x,y,z looking at tx,ty,tz (the mouse cannot turn it)
+				var v := parts[1].split_floats(",")
+				var fixed := Camera3D.new()
+				add_child(fixed)
+				fixed.global_position = Vector3(v[0], v[1], v[2])
+				fixed.look_at.call_deferred(Vector3(v[3], v[4], v[5]), Vector3.UP)
+				fixed.make_current.call_deferred()
 			"robot":   # dev: put the robot at x,z,yaw_deg in the tunnel world (check Sala K and targets)
 				var v := parts[1].split_floats(",")
-				var bot := (consoles["robot"] as RobotConsole).tunnel.robot
-				bot.global_position = Vector3(v[0], 0.0, v[1])
+				var bot := robot
+				var rc := consoles["robot"] as RobotConsole
+				rc.lift_state = "down"
+				lift.position.y = -TUNNEL_DEPTH
+				bot.global_position = tunnel.to_global(Vector3(v[0], 0.0, v[1]))
 				bot.rotation_degrees.y = v[2]
 				bot.headlight.visible = v.size() < 4 or v[3] > 0.5
 			"manual":   # dev: open the station manual on page N (0 = controls)
@@ -958,6 +1032,35 @@ func _apply_dev_args() -> void:
 				get_tree().create_timer(0.5).timeout.connect(func() -> void:
 					_pause.open_manual()
 					_pause._book.show_page(clampi(int(parts[1]), 0, StationManual.PAGES.size() - 1)))
+			"press":   # dev: hold input actions (e.g. move_forward,move_left to drive the robot)
+				var actions := parts[1].split(",")
+				get_tree().process_frame.connect(func() -> void:   # re-pressed: an unfocused window drops them
+					for action in actions:
+						Input.action_press(action))
+			"tune":   # dev: keep turning the radio knob by this step (checks the hand on the knob)
+				var step := float(parts[1])
+				var timer := Timer.new()
+				timer.wait_time = 0.4
+				timer.autostart = true
+				timer.timeout.connect(func() -> void: (consoles["radio"] as RadioConsole).tune_by(step))
+				add_child(timer)
+			"click":   # dev: keep clicking at viewport x,y in focus mode (checks the hand tapping screens)
+				var v := parts[1].split_floats(",")
+				var clicker := Timer.new()
+				clicker.wait_time = 0.35
+				clicker.autostart = true
+				clicker.timeout.connect(func() -> void:
+					var e := InputEventMouseButton.new()
+					e.button_index = MOUSE_BUTTON_LEFT
+					e.pressed = true
+					e.position = Vector2(v[0], v[1])
+					get_viewport().warp_mouse(e.position)
+					player._forward_pointer(e))
+				add_child(clicker)
+			"cam03door":   # dev: hold the Linha Norte elevator open (checks the sliding leaf)
+				for f in (consoles["cameras"] as CameraBank)._feeds:
+					if f["set"] is LinhaNorte:
+						(f["set"] as LinhaNorte)._open_until = Time.get_ticks_msec() + int(float(parts[1]) * 1000.0)
 			"jolt":   # dev: swing the pendant lamps
 				jolt(float(parts[1]))
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)

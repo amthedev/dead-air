@@ -85,7 +85,9 @@ func _after_focus() -> void:
 		"robot":
 			var rc := _station.consoles["robot"] as RobotConsole
 			var robot := rc.tunnel.robot
-			robot.global_position = Vector3(0, 0, -26.0)
+			rc.lift_state = "down"   # already down in the tunnel (which lies under the station)
+			_station.lift.position.y = -Station.TUNNEL_DEPTH
+			robot.global_position = rc.tunnel.to_global(Vector3(0, 0, -26.0))
 			robot.headlight.visible = true
 			rc.focused = true
 			# Drive forward towards valve V-3 for the whole shot.

@@ -4,16 +4,16 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 4 — Capítulo 2 "Energia Fantasma": jogável de ponta a ponta (protótipo).**
+**Fase 4 — Capítulo 2 "Energia Fantasma" jogável; história completa definida em `docs/HISTORIA.md`.**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
-- Capítulo 2 feito só com CC0 e modelos do Meshy já pagos (o Allan negou créditos agora).
-- **Saldo do Meshy:** conta 1 = 292, conta 2 = 1130, total 1422 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
+- **Saldo do Meshy:** conta 1 = 158, conta 2 = 1130, total 1288 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
-1. **O Allan jogar o capítulo 2** (menu → "Capítulo 2 — Energia Fantasma") e dizer o que achou. Pontos a observar: se o experimento a dois (Mara segurando o B) fica claro, se o registrador é legível, se a Sala K assusta.
-2. **Capítulo 3** (DEAD_AIR §4): design em `docs/CHAPTER_03.md` → simulação + testes → estação → capturas. Usar o que o cap. 2 carrega: canal do futuro (CAM-03) vivo ou morto, Teo e o hospital.
-3. Depois de 11/11 (créditos novos, com aprovação): corpo próprio do operador (~70) e arte da Sala K/porta lacrada pelo Meshy (~80).
+1. **O Allan testar** o que mudou: mãos do operador nos consoles (alavancas do robô, toque nas telas, sintonia), o robô descendo pelo elevador da oficina até o túnel, a Hellem sentando/cochilando/falando no cap. 2, a porta do elevador da CAM-03.
+2. **Pendências da história** (`docs/HISTORIA.md` §9): etiqueta "CICLO 4/7" no rack K (cap. 2); gaveta do turno 214 (cap. 3).
+3. **Capítulo 3 "A Cidade Impossível"**: design em `docs/CHAPTER_03.md` → simulação + testes → estação → capturas.
 
 ## Como rodar
 
@@ -21,7 +21,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 $GODOT --path .                                   # menu principal → Capítulo 1 ou 2
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
 $GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
-tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 119 testes GUT, headless (~2 min)
+tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 124 testes GUT, headless (~2 min)
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -38,9 +38,17 @@ tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 119 teste
 | `--quality=high\|medium\|low` | Preset gráfico |
 | `--probe=taa+triplanar+decals+lampshadows+fog+ssao` | Desliga recursos, para medir o custo de cada um |
 | `--mission=m02` | Começa direto nesse capítulo |
-| `--robot=x,z,yaw[,luz]` | Põe o robô num ponto do túnel (ex.: Sala K: `-8.6,-12,90,0`) |
+| `--robot=x,z,yaw[,luz]` | Põe o robô num ponto do túnel, em coordenadas do túnel (ex.: Sala K: `-8.6,-12,90,0`); o elevador já fica embaixo |
+| `--cam=x,y,z,tx,ty,tz` | Câmera fixa olhando para um ponto (o mouse do Allan não mexe nela) |
+| `--press=move_forward,move_left` | Segura ações de entrada (dirigir o robô numa captura) |
+| `--click=x,y` | Clica nesse ponto da tela a cada 0,35 s (mão tocando a tela) |
+| `--tune=0.05` | Gira a sintonia do rádio a cada 0,4 s |
+| `--armsdebug` | Pontos vermelhos nas pegadas pedidas pelo console e verdes nos alvos dos pulsos |
+| `--cam03door=<s>` | Segura a porta do elevador da CAM-03 aberta |
 
 Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`, `tapes`, `robot`, `works_log`, `shift_notes`; no capítulo 2 também `recorder` e `plan` (e não há `works_log`).
+
+**Ver um cenário da cidade com câmera livre:** `$GODOT --path . res://dev/capture.tscn -- --scene=res://dev/set_view.tscn --set=metro --cam=x,y,z --at=x,y,z [--open] --out=dev/out/x.png` (`--open` abre o elevador da Linha Norte)
 
 **Ver a Sala K com câmera livre:** `$GODOT --path . res://dev/capture.tscn -- --scene=res://dev/tunnel_view.tscn --cam=x,y,z --at=x,y,z --out=dev/out/x.png`
 
@@ -65,6 +73,29 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Mãos no console, robô por elevador, Hellem viva na estação, história fechada
+
+- **Hellem e o operador** (commit `e0f16b5`):
+  - a Mara virou **Hellem** em textos, legendas, nós e testes;
+  - o jogador escolhe o nome do operador no menu ("Quem está no turno esta noite?"); ele aparece nas falas, na assinatura das anotações de turno, na fita K e na transmissão do Eco;
+  - corpo do operador gerado no Meshy (conceito, modelo, rig e 10 clipes): pés e pernas aparecem ao olhar para baixo, gira no lugar, braços relaxados;
+  - 10 clipes extras da Hellem; alavancas do console do robô, porta do elevador e joystick do banco de câmeras articulados;
+  - **bíblia da história** em `docs/HISTORIA.md` (objetivo "Antes do sétimo Eco", Projeto ENSAIO 49/K, reviravoltas dos capítulos 3–5, quatro finais e ganchos para outro jogo). Substitui `CAMPANHA.md`.
+- **Mãos do operador nos consoles** (`scripts/station/console_arms.gd`):
+  - uma cópia do operador só com os braços (mangas, antebraços e luvas) fica sob a câmera do foco; IK de dois ossos (`TwoBoneIK3D`) leva cada mão ao alvo e um modificador vira a mão (palma para baixo, dedos para o alvo);
+  - **robô:** as duas mãos seguram as alavancas e acompanham o movimento delas ao dirigir; o corpo se inclina para a frente quando o braço não alcança;
+  - **telas:** um clique leva o indicador da mão direita ao ponto clicado;
+  - **rádio:** girar a sintonia leva a mão ao botão; **energia:** a mão esquerda vai ao interruptor que mudou e à alavanca do disjuntor; **câmeras:** a mão esquerda vai ao joystick, que inclina para a frente ao aproximar uma imagem;
+  - o console diz onde as mãos vão (`Console.hand_targets`, `reach`, `grip_point`); sem alvo, as mãos ficam fora de vista.
+- **Um robô só:** ele mora na doca da oficina, sobre um elevador. Ao assumir o controle, o elevador desce 4 m pelo poço até o túnel (o túnel agora fica embaixo da estação, no mesmo mundo); a câmera do robô mostra a descida, e ele sobe sozinho quando volta. Um giroflex âmbar no poço gira enquanto o elevador se move.
+- **Hellem no capítulo 2** (clipes extras do Meshy):
+  - sem tarefa, ela senta na cadeira dela junto à mesa do mapa (levanta antes de sair para uma tarefa); com sono (CO₂ alto), cochila sentada;
+  - no painel, fala pelo rádio da jaqueta quando responde no interfone; perto do jogador, fala gesticulando;
+  - no arquivo, agacha para olhar o cabo K; no Eco, fica em alerta;
+  - cada clipe do Meshy tem um deslocamento próprio do quadril; o modelo desliza junto com a transição para nada pular.
+- **Porta do elevador da CAM-03:** a folha desliza e mostra a cabine escura quando a Hellem espera e a estação liga o elevador. A ferramenta `dev/articulate` ganhou `box(x0,y0,x1,y1)` e `"split_parts": "all"` para recortar uma peça por região quando o corte do Meshy junta a folha com o batente.
+- **Testes:** robô e túnel em coordenadas do túnel; Hellem senta, levanta e gesticula; mãos nos consoles. **124 passando.**
 
 ### 12/10/2026 — Objetos sem rig animados (Meshy Auto Split + dev/articulate) e segunda conta do Meshy
 

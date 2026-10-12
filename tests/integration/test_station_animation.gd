@@ -78,3 +78,31 @@ func test_articulated_parts_follow_the_simulation() -> void:
 	for i in 40:
 		radio._refresh(0.1)
 	assert_lt(float(radio._knob.get_meta("angle")), -1000.0, "the tuning knob turned with the frequency")
+
+
+func test_operator_hands_work_the_consoles() -> void:
+	# Allan: "as I drive the robot, our character should be moving his hands".
+	var player := station.player
+	var rc := station.consoles["robot"] as RobotConsole
+	player.enter_focus(rc)
+	await wait_seconds(0.6)
+	assert_true(player.arms.visible, "the arms show at a console")
+	var grips: Dictionary = rc.hand_targets(player.camera.global_transform)
+	for i in 2:
+		var side: String = ["left", "right"][i]
+		assert_true(grips.has(side), "%s hand on its lever" % side)
+		assert_lt(player.arms._targets[i].global_position.distance_to(grips[side]), 0.12, "%s wrist over the grip" % side)
+	player.exit_focus()
+	assert_false(player.arms.visible, "and go away with the camera")
+	# The radio: turning the dial sends the right hand to the knob for a moment.
+	var radio := station.consoles["radio"] as RadioConsole
+	assert_false(radio.is_reaching("right"))
+	radio.tune_by(0.05)
+	assert_true(radio.is_reaching("right"))
+	assert_true(radio.hand_targets(Transform3D()).has("right"))
+	# Camera bank: leaning in on a feed tips the joystick forward.
+	var bank := station.consoles["cameras"] as CameraBank
+	bank._toggle_zoom(1)
+	for i in 30:
+		bank._refresh(0.1)
+	assert_almost_eq(float(bank._stick.get_meta("angle")), -CameraBank.STICK_LEAN, 1.0)

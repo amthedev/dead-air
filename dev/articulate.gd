@@ -10,7 +10,7 @@ extends Node
 ##   2. labels every textured triangle with the nearest split part (spatial hash on the split's
 ##      vertices and triangle centres);
 ##   3. per moving part: keeps the requested triangles (a lever's narrow handle, one half of a
-##      merged pair), and finds its joint:
+##      merged pair, a door's leaves inside box(x0,y0,x1,y1)), and finds its joint:
 ##        hinge_x       the base where the part meets the body (contact points), axis = model X;
 ##        hinge_y_left  the part's left edge, axis = model Y (a door leaf on its hinges);
 ##        spin          the part's centre, axis = the facing direction of its front faces;
@@ -58,7 +58,11 @@ func _articulate(path: String, spec: Dictionary) -> void:
 	for n in src.find_children("*", "MeshInstance3D", true, false):
 		src_meshes.append(n as MeshInstance3D)
 	var want := {}   # split index -> [part names]
+	var anywhere: Array[String] = []   # parts with "split_parts": "all" (picked by their keep box)
 	for name in spec["parts"]:
+		if spec["parts"][name]["split_parts"] is String:
+			anywhere.append(str(name))
+			continue
 		for k in spec["parts"][name]["split_parts"]:
 			if not want.has(int(k)):
 				want[int(k)] = []
@@ -78,6 +82,8 @@ func _articulate(path: String, spec: Dictionary) -> void:
 			for t in idx.size() / 3:
 				var centre: Vector3 = xf * ((verts[idx[t * 3]] + verts[idx[t * 3 + 1]] + verts[idx[t * 3 + 2]]) / 3.0)
 				var k := _nearest(grid, centre)
+				for name in anywhere:
+					(parts[name] as Array).append([m, s, t, centre])
 				if want.has(k):
 					for name in want[k]:
 						(parts[name] as Array).append([m, s, t, centre])
@@ -173,6 +179,12 @@ func _keep(tris: Array, mode: String) -> Array:
 	var box := AABB(tris[0][3], Vector3.ZERO)
 	for t in tris:
 		box = box.expand(t[3])
+	if mode.begins_with("box("):
+		# box(x0,y0,x1,y1): only triangles centred in that front rectangle (model space), e.g. a
+		# door's leaves when the split merged them with their frame.
+		var r := mode.trim_prefix("box(").trim_suffix(")").split_floats(",")
+		return tris.filter(func(t: Array) -> bool:
+			return t[3].x >= r[0] and t[3].x <= r[2] and t[3].y >= r[1] and t[3].y <= r[3])
 	if mode == "left" or mode == "right":
 		var mid := box.get_center().x
 		return tris.filter(func(t: Array) -> bool: return (t[3].x < mid) == (mode == "left"))

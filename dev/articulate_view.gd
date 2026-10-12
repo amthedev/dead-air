@@ -13,13 +13,19 @@ func _ready() -> void:
 		var name := str(pivot.name).trim_prefix("pivot_")
 		var axis: Vector3 = pivot.get_meta("axis")
 		var ang := float(a["angle"]) * (4.0 if str(joints[name]["type"]) == "spin" else 1.0)
-		(pivot as Node3D).basis = Basis(axis.normalized(), deg_to_rad(ang)) * (pivot as Node3D).basis
+		if str(joints[name]["type"]).begins_with("slide"):   # sliding joints: --angle in centimetres
+			(pivot as Node3D).position += (pivot as Node3D).basis * axis.normalized() * ang * 0.01
+		else:
+			(pivot as Node3D).basis = Basis(axis.normalized(), deg_to_rad(ang)) * (pivot as Node3D).basis
 	var cam := Camera3D.new()
 	add_child(cam)
 	var c := (a["cam"] as String).split_floats(",")
 	var t := (a["at"] as String).split_floats(",")
 	cam.position = Vector3(c[0], c[1], c[2])
 	cam.look_at(Vector3(t[0], t[1], t[2]))
+	if a.has("ortho"):   # --ortho=<height in metres>: a straight front view to measure parts
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = float(a["ortho"])
 	cam.make_current()
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-35, 25, 0)

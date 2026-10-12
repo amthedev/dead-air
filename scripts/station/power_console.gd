@@ -20,6 +20,7 @@ var _lamps: Array[StandardMaterial3D] = []
 var _switches: Array[Node3D] = []
 var _main_lever: Node3D
 var _was_ok: bool = true
+var _was_switched: Array[bool] = []
 ## Chapter 2: the generator's own ammeter, the feeder breakers, the generator switch, the K tie
 ## (S-49, only once its label is known) and the air quality line.
 var _feeders: HBoxContainer
@@ -195,9 +196,15 @@ func _animate_panel(p: PowerGrid) -> void:
 ## breaker trips (with a clack) and goes back up when it is reset.
 func _animate_switches(p: PowerGrid, delta: float) -> void:
 	var ids := p.ids()
+	_was_switched.resize(_switches.size())
 	for i in _switches.size():
 		var on := i < ids.size() and p.is_switched(ids[i])
 		drive_joint(_switches[i], SWITCH_ON if on else 0.0, delta, 18.0)
+		if focused and on != _was_switched[i]:
+			reach("left", _switches[i], 0.6)
+		_was_switched[i] = on
+	if focused and p.breaker_ok and not _was_ok:
+		reach("left", _main_lever, 0.8)
 	drive_joint(_main_lever, 0.0 if p.breaker_ok else LEVER_TRIPPED, delta, 9.0 if p.breaker_ok else 22.0)
 	if _was_ok and not p.breaker_ok:
 		AudioDirector.play_at("thunk", global_position + Vector3(0.38, 1.2, 0.3), self, -2.0, 0.8)

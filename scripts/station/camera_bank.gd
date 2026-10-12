@@ -4,7 +4,8 @@ extends Console
 ## throttled to CCTV frame rates. Clicking a screen leans in on it. Watching a live feed for a
 ## couple of seconds records what it shows as a signal on the board.
 
-const MODEL := preload("res://assets/models/station/camera_bank.glb")
+const MODEL := preload("res://assets/models/articulated/camera_bank.scn")
+const STICK_LEAN := 16.0   # degrees the joystick tips forward while leaning in on a feed
 const FEED_SIZE := Vector2(0.235, 0.188)
 const FEEDS := [
 	{"id": "cam01", "x": -0.325, "set": "bridge", "label": "CAM-01", "place": "cam.place.cam01", "signal": "S02", "quality": 0.82},
@@ -18,10 +19,12 @@ var _meters: Array[Gauge] = []
 var _watch: Array[float] = [0.0, 0.0, 0.0]
 var _notifier: VisibleOnScreenNotifier3D
 var _sync_timer: float = 0.0
+var _stick: Node3D
 
 
 func _build() -> void:
 	var model := instance_model(MODEL)
+	_stick = joint(model, "joystick")
 	add_blocker(Vector3(1.07, 1.4, 0.78), Vector3(0, 0.7, 0))
 	add_interactable("console.cameras", Vector3(1.1, 0.5, 0.4), Vector3(0, 1.1, 0.35))
 	focus.transform = Transform3D(Basis(), Vector3(0, 1.22, 0.95)).looking_at(Vector3(0, 1.08, 0.0), Vector3.UP)
@@ -82,6 +85,7 @@ func _make_overlay(viewport: SubViewport, def: Dictionary, index: int) -> Dictio
 
 func _toggle_zoom(index: int) -> void:
 	_zoom = -1 if _zoom == index else index
+	reach("left", _stick, 0.9)   # the camera joystick, as the view moves
 	var target: Marker3D = focus if _zoom < 0 else _feeds[_zoom]["zoom"]
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p:
@@ -96,6 +100,7 @@ func on_focus_exited() -> void:
 
 func _refresh(delta: float) -> void:
 	var sim := Sim.sim
+	drive_joint(_stick, -STICK_LEAN if _zoom >= 0 else 0.0, delta, 6.0)
 	var visible_now := _notifier.is_on_screen() or focused
 	_sync_timer -= delta
 	var do_sync := _sync_timer <= 0.0

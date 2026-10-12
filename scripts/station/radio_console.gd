@@ -153,6 +153,7 @@ func _build_right() -> void:
 func tune_by(step: float) -> void:
 	frequency = clampf(snappedf(frequency + step, 0.05), BAND_MIN, BAND_MAX)
 	_tuned_time = 0.0
+	reach("right", _knob, 0.9)
 	AudioDirector.play_sfx("button", -14.0)
 
 

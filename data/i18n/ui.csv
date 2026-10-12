@@ -521,3 +521,5 @@ menu.name_hint,"Your name, as the station will log it.","Seu nome, como a estaç
 menu.name_ok,Start the shift,Começar o turno
 menu.operator,Operator: {operator},Operador: {operator}
 menu.change_name,Change name,Trocar nome
+robot.lift_down,LIFT ↓,ELEVADOR ↓
+robot.lift_up,LIFT ↑,ELEVADOR ↑

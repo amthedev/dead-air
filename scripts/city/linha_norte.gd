@@ -6,6 +6,8 @@ extends CitySet
 
 var _lamp: MeshInstance3D
 var _door: Node3D
+var _leaf: Node3D
+var _open_until: int = 0   # ms: the door stays open a little after she has gone in
 
 
 func _build() -> void:
@@ -20,8 +22,12 @@ func _build() -> void:
 	# The elevator shaft: a solid concrete block between the two fronts; two floors of flats sit on it.
 	slab(Vector3(3.0, 3.0, 6.8), Vector3(-1.5, 1.5, -6.6), "concrete_old")
 	building(Vector3(-3.0, 3.0, -3.0), 1, 2, "modular_urban_apartments_facade", windows, windows, 0.0, 6.0)
-	_door = _prop("res://assets/models/city/elevator_door.glb", Vector3(-1.5, 0, -2.96), 0.0)   # flush on the shaft
+	_door = _prop("res://assets/models/articulated/elevator_door.scn", Vector3(-1.5, 0, -2.96), 0.0)   # flush on the shaft
 	_door.set_meta("qa_embed_ok", true)
+	_leaf = Console.joint(_door, "leaf")
+	# The dark car behind the leaf, seen when it slides open.
+	var car := StationBuilder.box(self, Vector3(1.15, 1.8, 0.04), Vector3(-1.65, 1.03, -3.17), StationBuilder.paint(Color(0.03, 0.03, 0.035), 0.9))
+	car.set_meta("qa_attach", _door)
 	# Call lamp on the shaft wall, right of the door frame.
 	_lamp = StationBuilder.box(self, Vector3(0.12, 0.12, 0.05), Vector3(-0.2, 1.25, -3.175), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
 	cc0("metal_trash_can", Vector3(-4.2, 0, 1.5), 15.0)
@@ -46,6 +52,10 @@ func sync(sim: Simulation) -> void:
 	var m := mara_figure()
 	var seg_id := str(sim.mara.current_segment().get("id", ""))
 	var at_elevator := sim.mara.state == MaraAgent.EN_ROUTE and seg_id == "elevator_wait"
+	# The car comes when the station powers it: the leaf slides open for her (sync runs ~5×/s).
+	if at_elevator and sim.power.is_powered("elevator"):
+		_open_until = Time.get_ticks_msec() + 6000
+	Console.drive_joint(_leaf, -0.5 if Time.get_ticks_msec() < _open_until else 0.0, 0.2, 2.5)
 	if sim.world.is_flag("cam03.anomaly") or at_elevator:
 		m.visible = true
 		m.position = Vector3(-1.5, 0, -1.6)

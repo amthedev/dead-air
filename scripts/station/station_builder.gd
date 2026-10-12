@@ -140,10 +140,23 @@ static func cylinder(parent: Node, radius: float, length: float, pos: Vector3, r
 
 
 ## Floor and ceiling slabs for a rectangle (x0, z0, x1, z1).
-static func room_shell(parent: Node, rect: Rect2, height: float = HEIGHT, wet_floor: bool = false, floor_kind: String = "") -> void:
+## `hole` (x/z rect) leaves an opening in the floor (the workshop's lift shaft).
+static func room_shell(parent: Node, rect: Rect2, height: float = HEIGHT, wet_floor: bool = false, floor_kind: String = "", hole: Rect2 = Rect2()) -> void:
 	var center := rect.get_center()
 	var kind := floor_kind if floor_kind != "" else ("floor_wet" if wet_floor else "floor")
-	box(parent, Vector3(rect.size.x, 0.2, rect.size.y), Vector3(center.x, -0.1, center.y), surface(kind), true)
+	if hole.size == Vector2.ZERO:
+		box(parent, Vector3(rect.size.x, 0.2, rect.size.y), Vector3(center.x, -0.1, center.y), surface(kind), true)
+	else:
+		var x0 := rect.position.x
+		var x1 := rect.end.x
+		var z0 := rect.position.y
+		var z1 := rect.end.y
+		for r in [Rect2(x0, z0, x1 - x0, hole.position.y - z0), Rect2(x0, hole.end.y, x1 - x0, z1 - hole.end.y),
+				Rect2(x0, hole.position.y, hole.position.x - x0, hole.size.y), Rect2(hole.end.x, hole.position.y, x1 - hole.end.x, hole.size.y)]:
+			var piece: Rect2 = r
+			if piece.size.x > 0.001 and piece.size.y > 0.001:
+				var c := piece.get_center()
+				box(parent, Vector3(piece.size.x, 0.2, piece.size.y), Vector3(c.x, -0.1, c.y), surface(kind), true)
 	box(parent, Vector3(rect.size.x, 0.2, rect.size.y), Vector3(center.x, height + 0.1, center.y), surface("ceiling"), true)
 
 

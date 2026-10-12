@@ -28,7 +28,7 @@ func test_chapter_two_station_layout() -> void:
 	assert_true(station.consoles.has("recorder"))
 	assert_true(station.consoles.has("plan"))
 	assert_false(station.consoles.has("works_log"), "chapter 1's works log is not on the desk")
-	assert_not_null(station.get_node_or_null("Hellem"), "Mara is inside the station")
+	assert_not_null(station.get_node_or_null("Hellem"), "Hellem is inside the station")
 	assert_not_null(station.get_node_or_null("KDoor"))
 
 
@@ -101,9 +101,10 @@ func test_tag_and_shelf_reveal_the_welded_door() -> void:
 
 func test_robot_finds_sala_k_and_the_loop_tape() -> void:
 	var robot_console := station.consoles["robot"] as RobotConsole
-	var robot := robot_console.tunnel.robot
-	robot.global_position = Vector3(-9.6, 0, TunnelSet.K_DUCT_Z)
-	robot.look_at(Vector3(TunnelSet.K_RACK.x, 0, TunnelSet.K_RACK.z), Vector3.UP)
+	var tunnel := robot_console.tunnel
+	var robot := tunnel.robot
+	robot.global_position = tunnel.to_global(Vector3(-9.6, 0, TunnelSet.K_DUCT_Z))
+	robot.look_at(tunnel.to_global(Vector3(TunnelSet.K_RACK.x, 0, TunnelSet.K_RACK.z)), Vector3.UP)
 	await wait_physics_frames(2)
 	robot_console._refresh(0.1)
 	var e := InputEventAction.new()
@@ -115,3 +116,30 @@ func test_robot_finds_sala_k_and_the_loop_tape() -> void:
 	var tapes := station.consoles["tapes"] as TapeDeckConsole
 	tapes._refresh(0.1)
 	assert_not_null(_button_with(tapes._list, tr("tapes.k_loop")))
+
+
+func test_hellem_sits_when_idle_and_gets_up_for_an_errand() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	for i in 100:
+		hellem._process(0.1)
+	assert_eq(hellem._sitting, "sat", "nothing to do: she sits in her chair")
+	var start := hellem.global_position
+	Sim.intent({"type": "mara.task", "task": "feeder_b_off"})
+	for i in 25:
+		hellem._process(0.1)
+	assert_true(hellem._sitting in ["up", ""], "she gets up first")
+	assert_lt(hellem.global_position.distance_to(start), 0.05, "still at her chair while standing up")
+	for i in 40:
+		hellem._process(0.1)
+	assert_eq(hellem._sitting, "")
+	assert_gt(hellem.global_position.distance_to(start), 1.0, "then on her way")
+
+
+func test_hellem_gestures_on_the_intercom() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	hellem.on_line("m02.mara.panel_ready", true)
+	assert_eq(hellem._once, "x/Talk_with_Hands_Open", "by the player she talks with her hands")
+	hellem._once = ""
+	hellem._at = "panel"
+	hellem.on_line("m02.mara.panel_ready", true)
+	assert_eq(hellem._once, "x/Phone_Call_Gesture", "at the panel she uses her radio")

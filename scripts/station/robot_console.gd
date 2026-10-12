@@ -4,9 +4,17 @@ extends Console
 ## the service tunnel; while focused, WASD/left stick drive it, L toggles the headlight, E acts on
 ## what is in front, R sends it back along its trail. Signal and battery come from RobotModel.
 
-const MODEL := preload("res://assets/models/station/robot_console.glb")
+const MODEL := preload("res://assets/models/articulated/robot_console.scn")   # drive levers move (dev/articulate)
+const LIFT_SECONDS := 6.0
+const LEVER_THROW := 24.0   # degrees each drive lever travels
 
 var tunnel: TunnelSet
+var lift: AnimatableBody3D
+## "up" (robot home in the workshop), "lowering", "down" (at the tunnel dock), "raising".
+var lift_state: String = "up"
+var _feed_cam: Camera3D
+var _levers: Array[Node3D] = []
+var _lift_sound: float = 0.0
 var _feed: ScreenSurface
 var _telemetry: Label
 var _hint: Label
@@ -15,23 +23,24 @@ var _strength: float = 1.0
 var _valve_turn: float = 0.0
 var _notifier: VisibleOnScreenNotifier3D
 var _idle_timer: float = 0.0
+var _beacon_t: float = 0.0
+var _lever_input: Vector2 = Vector2.ZERO   # left/right lever positions, −1..1 (for the hands)
 var _signal_dial: Gauge
 var _battery_dial: Gauge
 
 
 func _build() -> void:
 	var model := instance_model(MODEL)
+	_levers = [joint(model, "left_lever"), joint(model, "right_lever")]
 	add_blocker(Vector3(1.25, 1.2, 0.78), Vector3(0, 0.6, 0))
 	add_interactable("console.robot", Vector3(1.2, 0.6, 0.4), Vector3(0, 1.0, 0.3))
-	_feed = add_fitted_screen(model, "screen", Vector2i(640, 480), true)
+	_feed = add_fitted_screen(model, "screen", Vector2i(640, 480), true, true)
 	_signal_dial = add_fitted_gauge(model, "signal", Gauge.Style.VU)
 	_battery_dial = add_fitted_gauge(model, "battery", Gauge.Style.VU)
 	focus.transform = Transform3D(Basis(), Vector3(-0.06, 1.3, 0.62)).looking_at(Vector3(-0.06, 1.0, 0.0), Vector3.UP)
 	_notifier = VisibleOnScreenNotifier3D.new()
 	_notifier.aabb = AABB(Vector3(-0.65, 0, -0.4), Vector3(1.3, 1.3, 0.8))
 	add_child(_notifier)
-	tunnel = TunnelSet.new()
-	_feed.viewport.add_child(tunnel)
 	var root := Control.new()
 	root.size = Vector2(_feed.viewport.size)
 	root.theme = UiTheme.screen_theme()
@@ -49,6 +58,90 @@ func _build() -> void:
 	root.add_child(_lost)
 
 
+## Called by the station once the tunnel, the lift and the robot exist: the feed (sharing the
+## station's world) renders it from the robot's camera mount.
+func attach(p_tunnel: TunnelSet, p_lift: AnimatableBody3D) -> void:
+	tunnel = p_tunnel
+	lift = p_lift
+	_feed_cam = Camera3D.new()
+	_feed_cam.fov = 70.0
+	_feed_cam.near = 0.05
+	_feed_cam.current = true
+	_feed.viewport.add_child(_feed_cam)
+
+
+## Robot on the lift deck (horizontally), whatever height the deck is at.
+func robot_on_lift() -> bool:
+	var d := tunnel.robot.global_position - lift.global_position
+	return Vector2(d.x, d.z).length() < 0.42
+
+
+func on_focus_entered() -> void:
+	super.on_focus_entered()
+	if lift_state == "up" and robot_on_lift():
+		_move_lift("lowering")
+
+
+func on_focus_exited() -> void:
+	super.on_focus_exited()
+	if lift_state == "down" and robot_on_lift() and not tunnel.robot.returning:
+		_move_lift("raising")
+
+
+func _move_lift(state: String) -> void:
+	lift_state = state
+	var robot := tunnel.robot
+	robot.stop()
+	robot.carried = true
+	var station := get_tree().get_first_node_in_group("station") as Station
+	var depth := Station.TUNNEL_DEPTH if station else 4.0
+	var to_y := -depth if state == "lowering" else 0.0
+	AudioDirector.play_at("relay", lift.global_position, self, -2.0, 0.6)
+	_lift_sound = 0.0
+	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(lift, "position:y", to_y, LIFT_SECONDS)
+	t.tween_callback(func() -> void:
+		lift_state = "down" if state == "lowering" else "up"
+		robot.carried = false
+		AudioDirector.play_at("thunk", lift.global_position, self, -2.0, 0.7))
+
+
+## While the lift moves, the robot rides it and the two cables pay out from the shaft top.
+func _update_lift() -> void:
+	if lift == null:
+		return
+	var robot := tunnel.robot
+	if robot.carried:
+		robot.global_position.y = lift.global_position.y + 0.02
+		_lift_sound -= get_process_delta_time()
+		if _lift_sound <= 0.0:
+			_lift_sound = 0.45
+			AudioDirector.play_at("hum", lift.global_position, self, -14.0, 0.5)
+	var station := get_tree().get_first_node_in_group("station")
+	if station:
+		_turn_beacon(station.get_node_or_null("LiftBeacon") as Node3D)
+		var top := -0.2
+		for cable in station.find_children("LiftCable", "MeshInstance3D", false, false):
+			var c := cable as MeshInstance3D
+			var length := top - (lift.global_position.y - 0.04)
+			c.visible = length > 0.05
+			if c.visible:
+				(c.mesh as CylinderMesh).height = length
+				c.global_position.y = lift.global_position.y - 0.04 + length * 0.5
+
+
+## The amber beacon in the shaft sweeps (a turning reflector) while the lift is moving.
+func _turn_beacon(beacon: Node3D) -> void:
+	if beacon == null:
+		return
+	var moving := lift_state in ["lowering", "raising"]
+	_beacon_t = _beacon_t + get_process_delta_time() if moving else 0.0
+	var sweep := pow(maxf(0.0, sin(_beacon_t * TAU * 1.4)), 3.0) if moving else 0.0
+	(beacon.get_node("Flash") as OmniLight3D).light_energy = 4.0 * sweep
+	var glass := beacon.get_node("Glass") as MeshInstance3D
+	(glass.material_override as StandardMaterial3D).emission_energy_multiplier = 0.4 + 5.0 * sweep if moving else 0.0
+
+
 ## Save/load: where the robot is, its trail home and its headlight.
 func get_state() -> Dictionary:
 	var r := tunnel.robot
@@ -56,7 +149,7 @@ func get_state() -> Dictionary:
 	for p in r._trail:
 		trail.append([p.x, p.y, p.z])
 	return {"pos": [r.global_position.x, r.global_position.y, r.global_position.z], "yaw": r.rotation.y,
-		"light": r.headlight.visible, "trail": trail}
+		"light": r.headlight.visible, "trail": trail, "lift": "down" if lift_state in ["down", "lowering"] else "up"}
 
 
 func set_state(state: Dictionary) -> void:
@@ -69,10 +162,22 @@ func set_state(state: Dictionary) -> void:
 	r.global_position = Vector3(p[0], p[1], p[2])
 	r.rotation.y = float(state["yaw"])
 	r.headlight.visible = bool(state.get("light", false))
+	lift_state = str(state.get("lift", "up"))
+	r.carried = false
+	if lift:
+		var station := get_tree().get_first_node_in_group("station")
+		lift.position.y = -Station.TUNNEL_DEPTH if lift_state == "down" else 0.0
 	r._trail = PackedVector3Array()
 	for t in state.get("trail", []):
 		r._trail.append(Vector3(t[0], t[1], t[2]))
 	Sim.intent({"type": "robot.state", "light": r.headlight.visible, "moving": false})
+
+
+## Both hands on the drive levers, which move with the sticks (tank steering).
+func hand_targets(_cam: Transform3D) -> Dictionary:
+	if _levers.size() < 2 or _levers[0] == null or _levers[1] == null:
+		return {}
+	return {"left": grip_point(_levers[0]), "right": grip_point(_levers[1])}
 
 
 func wants_movement_input() -> bool:
@@ -108,13 +213,27 @@ func _refresh(delta: float) -> void:
 	var info := tunnel.path_info(robot.global_position)
 	_strength = RobotModel.signal_strength(float(info[0]), int(info[1]), sim.eco_active)
 	var dead := sim.robot.is_dead()
-	var docked := robot.global_position.distance_to(TunnelSet.DOCK) < 1.0
-	if focused and not dead and _strength > 0.05 and not robot.returning:
-		var drive := Input.get_axis("move_back", "move_forward")
-		var turn := Input.get_axis("move_left", "move_right")
+	_update_lift()
+	var docked := lift_state == "up" and robot_on_lift()
+	var drive := 0.0
+	var turn := 0.0
+	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried:
+		drive = Input.get_axis("move_back", "move_forward")
+		turn = Input.get_axis("move_left", "move_right")
 		robot.command(drive, turn, RobotModel.latency(_strength))
 	elif not robot.returning:
 		robot.command(0.0, 0.0, 0.0)
+	# Tank steering on the two levers: left = drive + turn, right = drive − turn.
+	drive_joint(_levers[0], -LEVER_THROW * clampf(drive + turn, -1.0, 1.0), delta, 12.0)
+	drive_joint(_levers[1], -LEVER_THROW * clampf(drive - turn, -1.0, 1.0), delta, 12.0)
+	_lever_input = Vector2(drive + turn, drive - turn).clamp(Vector2(-1, -1), Vector2(1, 1))
+	# Came home on its own (return command): ride the lift up.
+	if lift_state == "down" and robot_on_lift() and not focused and not robot.is_moving():
+		_move_lift("raising")
+	if _feed_cam:
+		_feed_cam.global_transform = robot.camera.global_transform
+		var underground := robot.global_position.y < -1.0
+		_feed_cam.environment = tunnel.environment if underground else null
 	if dead or _strength <= 0.05:
 		robot.stop()
 	var moving := robot.is_moving()
@@ -130,6 +249,8 @@ func _refresh(delta: float) -> void:
 		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), float(info[0])]
 	if docked and sim.power.is_powered("robot_charger"):
 		_telemetry.text += "  " + tr("robot.charging")
+	if lift_state in ["lowering", "raising"]:
+		_telemetry.text += "  " + tr("robot.lift_" + ("down" if lift_state == "lowering" else "up"))
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
 	_hint.text = ("%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]) if target != "" else ""
 	if _valve_turn > 0.0:

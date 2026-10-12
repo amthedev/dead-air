@@ -60,6 +60,12 @@ func _make_body(shadow_mode: int, hide_head: bool) -> Node3D:
 	return body
 
 
+## At a console the camera leaves the head, so the visible body steps aside (ConsoleArms shows the
+## arms there); its shadow stays.
+func show_body(on: bool) -> void:
+	_visible_body.visible = on
+
+
 ## Called by the player every physics frame with its velocity in local space (x right, z back).
 func drive(local_velocity: Vector3, delta: float) -> void:
 	var flat := Vector2(local_velocity.x, local_velocity.z)

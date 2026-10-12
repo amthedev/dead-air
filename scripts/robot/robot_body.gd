@@ -15,6 +15,12 @@ var _drive: float = 0.0
 var _turn: float = 0.0
 var _trail: PackedVector3Array = []
 var returning: bool = false
+var tunnel: Node3D             # the TunnelSet the robot drives in (for the flooded stretch)
+## Riding the lift: the lift sets the height and the robot does not drive.
+var carried: bool = false
+## Docked and idle: the camera head scans slowly round the workshop.
+var idle_scan: bool = false
+var _scan_t: float = 0.0
 
 
 const CHASSIS := preload("res://assets/models/robot/chassis.glb")
@@ -51,7 +57,7 @@ func _ready() -> void:
 	camera.fov = 70.0
 	camera.near = 0.05
 	camera.position = Vector3(0, 0.21, -0.12)
-	camera.current = true
+	camera.current = false   # the robot console's feed renders through its own camera at this mount
 	head.add_child(camera)
 	headlight = SpotLight3D.new()
 	headlight.light_color = Color(0.95, 0.97, 1.0)
@@ -73,8 +79,12 @@ func reach() -> void:
 
 
 func _process(delta: float) -> void:
-	# The camera head pans slightly into turns, like a pan-tilt unit tracking.
-	head.rotation.y = lerpf(head.rotation.y, -_turn * 0.35, 4.0 * delta)
+	# The camera head pans slightly into turns, like a pan-tilt unit tracking; on the dock it scans.
+	var target := -_turn * 0.35
+	if idle_scan:
+		_scan_t += delta
+		target = sin(_scan_t * 0.35) * 0.5 * clampf(sin(_scan_t * 0.11) * 2.0, 0.0, 1.0)
+	head.rotation.y = lerpf(head.rotation.y, target, 4.0 * delta)
 
 
 ## Queues a command; it takes effect after `latency` seconds.
@@ -88,10 +98,14 @@ func _physics_process(delta: float) -> void:
 		var c: Dictionary = _queue.pop_front()
 		_drive = c["drive"]
 		_turn = c["turn"]
+	if carried:
+		velocity = Vector3.ZERO
+		return
 	if returning:
 		_follow_trail(delta)
 		return
-	var in_water := global_position.x > TunnelSet.WATER_X and global_position.z < -38.0
+	var local := tunnel.to_local(global_position) if tunnel else global_position
+	var in_water := local.x > TunnelSet.WATER_X and local.z < -38.0
 	var speed := SPEED * (0.15 if in_water else 1.0)
 	rotate_y(-_turn * TURN * delta)
 	var fwd := -global_transform.basis.z
