@@ -1,0 +1,16 @@
+{
+  "id": "01a12e83-4a25-755c-bc69-fc480f9a5edf",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a cast-iron bulkhead wall lamp for an underground bunker: an oval cast metal base plate with four mounting lugs, a thick clear glass dome, a protective metal cage with three ribs over the glass, a cable gland on the side.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791781719091,
+  "started_at": 1791781719096,
+  "finished_at": 1791781741448,
+  "expires_at": 1792040941448,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e83-4a25-755c-bc69-fc480f9a5edf_0.png?Expires=1792040941&Signature=bkefj-rAB30UDU9SIe5SP2FAMC1TJ9t~e3HXY2H-fxQZGXzQqOL86Rl~dIjQV3BqBKTLDK01B2JBrUeYiw4ZkccI6q5Ru84vb1gln8SSRMktChNVGU7ji42MP8G-K-BaGbnQluY1xushiHrc7xFpx50LKqchXOMvC4bY2bo7EmKkjwdKIM3iBncZyeUJ-Jv36VINSsaeKHNzlzDIuIqbQJEI71FQJ0-yjK-dV4rpIygVSpHzlTsSzHAbX7h7JKLTRelv-4mXwnGa3rIRldoDakuBgYGw8JCRjv1uuAWlfOK5g5I3Q-Q04TAaVGD2CsFISm66cR2nkSKDzvQ-gdfy-g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

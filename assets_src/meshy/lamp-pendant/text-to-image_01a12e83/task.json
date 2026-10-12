@@ -1,0 +1,16 @@
+{
+  "id": "01a12e83-42d5-752c-b24a-a22662c57ade",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: an industrial pendant ceiling lamp: a wide shallow enamel metal shade, dark grey-green outside and off-white inside, a bare incandescent bulb under it protected by a round wire cage, a short metal stem with a small ceiling cup on top. Hanging straight, seen from slightly below.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791781717332,
+  "started_at": 1791781717344,
+  "finished_at": 1791781733298,
+  "expires_at": 1792040933298,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e83-42d5-752c-b24a-a22662c57ade_0.png?Expires=1792040933&Signature=aq2oWpwGKayvolPiuc4jDjv0jEIOwBxNAgkUi2ipOj5ZpYSB5PAx0xP4CngHuHXdPV4qrDDF7sTkkpZU29VvTa7FdilmDPJbwVrr65WHWk~uh8DxsTutPsnLhMziYW46O08RGKYvbvsfd~YdWyYWKtMoxQ0UOV0keq8eNi31lYDIxKRLaUmEQiIFMnbUSl-8CR01IKmO4YNsA3qbVOTGZvRGpns~s3qQgsL8xwG7rIhfYvmHmWpLPixsfTHvpqmuK2hvILIL7eKFQamPUW4Xnpuwc6UG~5Y2mewSiuCcZC~yuhkyacP3SZ4nPjt8L67plF5G-gKNi6ZetKL24Gx9nA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

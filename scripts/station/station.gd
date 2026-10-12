@@ -140,11 +140,6 @@ func _build_rooms() -> void:
 	b.wall(self, "z", 4.5, 1.25, 7.5)
 	b.wall(self, "z", 11.0, 1.25, 7.5)
 	b.wall(self, "x", 7.5, 4.5, 11.0, [{"at": 9.6, "width": 1.0, "height": 1.6}])
-	# Ceiling services along the corridor.
-	var steel := b.paint(Color(0.22, 0.24, 0.24), 0.55, 0.5)
-	b.cylinder(self, 0.07, 24.0, Vector3(0, 2.75, -0.9), Vector3(0, 0, 90), steel)
-	b.cylinder(self, 0.045, 24.0, Vector3(0, 2.6, -0.7), Vector3(0, 0, 90), steel)
-	b.box(self, Vector3(24.0, 0.05, 0.3), Vector3(0, 2.85, 0.8), steel)
 	# Door signs.
 	b.stencil(self, "station.sign.radio", Vector3(0, 2.45, -1.14), Vector3(0, 0, 1))
 	b.stencil(self, "station.sign.archive", Vector3(-8.25, 2.45, -1.14), Vector3(0, 0, 1))
@@ -155,17 +150,18 @@ func _build_rooms() -> void:
 
 func _build_lights() -> void:
 	var b := StationBuilder
-	for pos in [Vector3(0.5, 2.45, -6.9), Vector3(-1.5, 2.45, -3.0), Vector3(-8.3, 2.45, -4.0),
-			Vector3(-7.8, 2.45, 4.4)]:
+	# Pendants hang between the beams.
+	for pos in [Vector3(0.3, 2.4, -7.55), Vector3(1.6, 2.4, -5.35), Vector3(-1.5, 2.4, -3.0),
+			Vector3(-8.3, 2.4, -5.0), Vector3(-8.6, 2.4, 4.4)]:
 		_room_lights.append(b.bulb(self, pos))
 	# Corridor: bulkhead lamps on alternating walls, leaving pools of dark between them.
-	for spec in [[Vector3(-10.0, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(-3.5, 2.2, 1.13), Vector3(0, 0, -1)],
+	for spec in [[Vector3(-10.0, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(-2.7, 2.2, 1.13), Vector3(0, 0, -1)],
 			[Vector3(3.5, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(10.0, 2.2, 1.13), Vector3(0, 0, -1)]]:
 		_room_lights.append(b.wall_lamp(self, spec[0], spec[1]))
 	# Workshop: a cold fluorescent tube over the bench.
-	_tube = b.tube_light(self, Vector3(7.6, 2.7, 4.6))
+	_tube = b.tube_light(self, Vector3(8.6, 2.6, 4.6))
 	_room_lights.append(_tube)
-	b.emergency(self, Vector3(0, 2.35, -1.36), Vector3(0, 0, -1), 0.35)
+	b.emergency(self, Vector3(0, 2.52, -1.36), Vector3(0, 0, -1), 0.35)
 	b.emergency(self, Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4)
 	b.emergency(self, Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45)
 	b.emergency(self, Vector3(-4.62, 2.3, 6.0), Vector3(-1, 0, 0), 0.35)
@@ -185,9 +181,10 @@ func _dress() -> void:
 		b.beam(self, "x", z, -4.0, 4.0)
 	for x in [-2.3, 2.3]:
 		b.column(self, Vector3(x, 0, -8.34))
-	b.pipe(self, Vector3(-4.0, 2.7, -8.22), Vector3(4.0, 2.7, -8.22), 0.07)
-	b.pipe(self, Vector3(3.2, 2.7, -8.22), Vector3(3.2, 0.25, -8.22), 0.05)
-	b.pipe(self, Vector3(-4.0, 2.5, -8.25), Vector3(4.0, 2.5, -8.25), 0.035)
+	# Wall pipes stand clear of the pilasters (their faces are at z = −8.18).
+	b.pipe(self, Vector3(-4.0, 2.7, -8.06), Vector3(4.0, 2.7, -8.06), 0.07)
+	b.pipe(self, Vector3(3.2, 2.7, -8.06), Vector3(3.2, 0.25, -8.06), 0.05)
+	b.pipe(self, Vector3(-4.0, 2.5, -8.1), Vector3(4.0, 2.5, -8.1), 0.035)
 	# Corridor.
 	for x in [-11.0, -4.6, 4.6, 10.4]:
 		b.column(self, Vector3(x, 0, -1.09))
@@ -195,8 +192,12 @@ func _dress() -> void:
 		b.column(self, Vector3(x, 0, 1.09))
 	for x in [-9.6, -4.0, 2.4, 9.0]:
 		b.beam(self, "z", x, -1.25, 1.25)
+	# Ceiling services run under the beams (bottom at 2.65 m).
+	b.pipe(self, Vector3(-12.0, 2.52, -0.82), Vector3(12.0, 2.52, -0.82), 0.07)
+	b.pipe(self, Vector3(-12.0, 2.42, -0.62), Vector3(12.0, 2.42, -0.62), 0.045)
+	b.box(self, Vector3(24.0, 0.04, 0.3), Vector3(0, 2.55, 0.8), b.surface("furniture"))
 	for i in 3:
-		b.pipe(self, Vector3(-12.0, 2.82, 0.72 + i * 0.07), Vector3(12.0, 2.82, 0.72 + i * 0.07), 0.018)
+		b.pipe(self, Vector3(-12.0, 2.59, 0.72 + i * 0.07), Vector3(12.0, 2.59, 0.72 + i * 0.07), 0.016)
 	b.door_frame(self, "x", -1.25, 0.0, 1.3)
 	b.door_frame(self, "x", -1.25, -8.25, 1.1)
 	b.door_frame(self, "x", 1.25, -7.75, 1.2)
@@ -209,7 +210,7 @@ func _dress() -> void:
 		b.puddle(self, p, Vector2(1.6, 1.1))
 	# Energy room: exhaust stack, oil stain, a cable run to the panel.
 	b.pipe(self, Vector3(-9.15, 1.45, 6.75), Vector3(-9.15, 3.0, 6.75), 0.09)
-	b.pipe(self, Vector3(-11.0, 2.6, 7.32), Vector3(-4.5, 2.6, 7.32), 0.07)
+	b.pipe(self, Vector3(-11.0, 2.5, 7.32), Vector3(-4.5, 2.5, 7.32), 0.07)
 	b.pipe(self, Vector3(-10.85, 2.75, 1.25), Vector3(-10.85, 2.75, 7.5), 0.04)
 	b.puddle(self, Vector3(-7.4, 0.0, 5.0), Vector2(1.8, 1.2))
 	for z in [2.5, 5.5]:
@@ -248,6 +249,61 @@ func _add_console(id: String, console: Console, pos: Vector3, yaw_deg: float) ->
 	consoles[id] = console
 
 
+## Dev QA (--qa): fixtures and consoles that clip through structure, by world AABB overlap.
+## Prints one line per offending pair; "qa: 0 overlaps" when clean.
+const QA_RULES := {
+	"lamp": ["beam", "column", "pipe", "frame", "console", "wall"],
+	"pipe": ["column", "beam", "frame", "console"],
+	"console": ["column", "beam", "frame", "wall"],
+	"column": ["frame"],
+}
+
+
+func qa_overlaps() -> Array[String]:
+	var items: Array = []   # [kind, AABB, label]
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("qa") and (mi as MeshInstance3D).is_visible_in_tree() and mi.get_viewport() == get_viewport():
+			items.append([str(mi.get_meta("qa")), _world_aabb(mi), str(mi.get_path()).get_file()])
+	for id in consoles:
+		var box := AABB()
+		var first := true
+		for mi in (consoles[id] as Node).find_children("*", "MeshInstance3D", true, false):
+			if mi.get_parent() is ScreenSurface or mi.has_meta("qa") or mi.get_viewport() != get_viewport():
+				continue   # skip CRT faces and the city/tunnel worlds rendered inside the screens
+			var b := _world_aabb(mi)
+			box = b if first else box.merge(b)
+			first = false
+		if not first:
+			var shrink := minf(0.02, minf(box.size.x, minf(box.size.y, box.size.z)) * 0.25)
+			items.append(["console", box.grow(-shrink).abs(), id])
+	var problems: Array[String] = []
+	for i in items.size():
+		for j in items.size():
+			if i == j:
+				continue
+			var a: Array = items[i]
+			var b: Array = items[j]
+			if not (QA_RULES.get(a[0], []) as Array).has(b[0]):
+				continue
+			var inter := (a[1] as AABB).intersection(b[1])
+			var tolerance := 0.06 if b[0] == "wall" else 0.01
+			if inter.size.x > tolerance and inter.size.y > tolerance and inter.size.z > tolerance:
+				problems.append("%s %s @ %s  ×  %s %s @ %s" % [a[0], a[2], (a[1] as AABB).get_center().snapped(Vector3.ONE * 0.01),
+					b[0], b[2], (b[1] as AABB).get_center().snapped(Vector3.ONE * 0.01)])
+	return problems
+
+
+func print_overlaps() -> void:
+	var problems := qa_overlaps()
+	for p in problems:
+		print("qa: ", p)
+	print("qa: %d overlaps" % problems.size())
+
+
+func _world_aabb(vi: VisualInstance3D) -> AABB:
+	return (vi.global_transform * vi.get_aabb()).abs()
+
+
 ## Graphics presets (TECH_DESIGN §13). Measured on the M4 at 3840×1664 (playtest 1):
 ##   high   — real-time GI (SDFGI), soft contact shadows (PCSS), SSIL
 ##   medium — no SDFGI, soft-filtered shadows, SSIL
@@ -263,8 +319,10 @@ func apply_quality(level: String) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if high else (RenderingServer.SHADOW_QUALITY_SOFT_LOW if not low else RenderingServer.SHADOW_QUALITY_HARD))
 	get_viewport().positional_shadow_atlas_size = 4096 if not low else 2048
-	for light in find_children("*", "OmniLight3D", true, false):
-		var l := light as OmniLight3D
+	for light in find_children("*", "Light3D", true, false):
+		if light is DirectionalLight3D:
+			continue
+		var l := light as Light3D
 		if not l.has_meta("base_size"):
 			l.set_meta("base_size", l.light_size)
 		l.light_size = float(l.get_meta("base_size")) if high else 0.0
@@ -357,6 +415,8 @@ func _process(delta: float) -> void:
 		if light == _tube and on and randf() < 0.012:
 			on = false   # an old tube that catches now and then
 		light.visible = on
+		if light.has_meta("follower"):
+			(light.get_meta("follower") as Light3D).visible = on
 		if light.has_meta("tube"):
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
@@ -452,6 +512,8 @@ func _apply_dev_args() -> void:
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			"quality":
 				apply_quality(parts[1])
+			"qa":
+				print_overlaps.call_deferred()
 			"probe":   # dev: switch one cost off to measure it (taa, triplanar, decals, lampshadows, fog)
 				for what in parts[1].split("+"):
 					match what:

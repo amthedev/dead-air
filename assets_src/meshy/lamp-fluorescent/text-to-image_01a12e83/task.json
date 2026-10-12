@@ -1,0 +1,16 @@
+{
+  "id": "01a12e83-59f9-72dd-bd07-4cfe487e490b",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: an industrial fluorescent ceiling light batten about 1.2 m long: a narrow grey-green metal channel housing, one exposed fluorescent tube underneath held by white end caps, a simple wire guard cage around the tube.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791781723228,
+  "started_at": 1791781723235,
+  "finished_at": 1791781741630,
+  "expires_at": 1792040941630,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e83-59f9-72dd-bd07-4cfe487e490b_0.png?Expires=1792040941&Signature=Nw83olmOndnXpD0V0wajWsAWp4QpAzBbby5pWplWYTpTBEGuVfKO2i6sgEQUw5JxyJNU5RveI~cjgTudc~n~L6AiCKkHAp2oVxJJ6~8snFn6BbtGrYllikYNu9x-AgcuTbNOpz3CyV-z7VigcdLBA98IrX1ywSKxTffjwW2vX-6MftjFnA-Qc7TwDfPM6UL1Jx8jOrTfD6z6rnix4YE7biyl8aOXGTOnfRv9Pk0CqiPKxN184DvmVdhdXp2hzh1YYhAbGgp2~oF3xJLrc3nvhMKn2zVVka0b2Ce~GlSJtYUiVuHdy4kK7Et3dtEih3fCeMkUk9JLbK2w7aUUxVUoMg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

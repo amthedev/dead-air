@@ -11,6 +11,9 @@ const WARM_BULB := Color(1.0, 0.77, 0.55)
 const SODIUM := Color(1.0, 0.42, 0.12)
 
 static var _mats: Dictionary = {}
+## QA tag stamped on every mesh built while it is set ("wall", "beam", "lamp"...), so the station's
+## --qa pass can find fixtures that clip through structure.
+static var tag: String = ""
 
 
 ## Real PBR materials from CC0 sets in assets/textures/cc0/ (ambientCG, see docs/CREDITS.md),
@@ -91,6 +94,8 @@ static func box(parent: Node, size: Vector3, pos: Vector3, mat: Material, collid
 	mi.mesh = mesh
 	mi.material_override = mat
 	mi.position = pos
+	if tag != "":
+		mi.set_meta("qa", tag)
 	parent.add_child(mi)
 	if collide:
 		var body := StaticBody3D.new()
@@ -114,6 +119,8 @@ static func cylinder(parent: Node, radius: float, length: float, pos: Vector3, r
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation_degrees = rot_deg
+	if tag != "":
+		mi.set_meta("qa", tag)
 	parent.add_child(mi)
 	return mi
 
@@ -129,6 +136,7 @@ static func room_shell(parent: Node, rect: Rect2, height: float = HEIGHT, wet_fl
 ## doors: [{"at": center, "width": w, "height": h}]. `band_side` (+1/−1/0) paints the lower band
 ## on that side of the wall (0 = both).
 static func wall(parent: Node, axis: String, fixed: float, from: float, to: float, doors: Array = [], band_side: int = 0) -> void:
+	tag = "wall"
 	var cuts: Array = []
 	for d in doors:
 		cuts.append([float(d["at"]) - float(d["width"]) * 0.5, float(d["at"]) + float(d["width"]) * 0.5, float(d.get("height", 2.15))])
@@ -156,59 +164,93 @@ static func wall(parent: Node, axis: String, fixed: float, from: float, to: floa
 				var bsize := Vector3(length, BAND, 0.01) if axis == "x" else Vector3(0.01, BAND, length)
 				var bpos := Vector3(mid, BAND * 0.5, fixed + off) if axis == "x" else Vector3(fixed + off, BAND * 0.5, mid)
 				box(parent, bsize, bpos, surface("band"))
+	tag = ""
 
 
-## Caged incandescent bulb hanging from the ceiling. Returns the light so the station can switch it.
+## Light fixtures are Meshy models (playtest 1: "generic lamps"): an enamel pendant, a cast bunker
+## bulkhead, an emergency box and a fluorescent batten. Each gets an emissive part where the bulb or
+## glass is (the AI textures are unlit) and a real light. Positions are in the parent's space.
+const PENDANT := preload("res://assets/models/props/lamp_pendant.glb")
+const BULKHEAD := preload("res://assets/models/props/lamp_bulkhead.glb")
+const EMERGENCY_BOX := preload("res://assets/models/props/lamp_emergency.glb")
+const FLUORESCENT := preload("res://assets/models/props/lamp_fluorescent.glb")
+const PENDANT_TOP := 0.315        # bulb to the top of the ceiling cup, metres (model scaled ×0.45)
+
+
+static func _glow(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, energy: float, scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = emissive(color, energy)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	mi.scale = scale
+	mi.set_meta("glow", true)
+	parent.add_child(mi)
+	return mi
+
+
+static func _sphere(radius: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	return m
+
+
+## Enamel pendant hanging from the ceiling; `pos` is the bulb. The shade throws a wide cone down
+## (SpotLight, shadowed); a weak unshadowed omni lifts the ceiling. Returns the omni, which the
+## station switches and flickers; the cone follows it.
 static func bulb(parent: Node, pos: Vector3, energy: float = 1.4, light_range: float = 6.5) -> OmniLight3D:
+	tag = "lamp"
+	var holder := Node3D.new()
+	holder.position = pos
+	parent.add_child(holder)
+	var model := PENDANT.instantiate() as Node3D
+	model.position = Vector3(0, 0.09, 0)   # model origin sits 9 cm above its bulb
+	holder.add_child(model)
+	_tag_meshes(model)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # cage wires around the bulb
+	var chain := cylinder(holder, 0.006, HEIGHT - (pos.y + PENDANT_TOP), Vector3(0, PENDANT_TOP + (HEIGHT - pos.y - PENDANT_TOP) * 0.5, 0), Vector3.ZERO, paint(Color(0.12, 0.12, 0.11), 0.6, 0.7))
+	chain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow(holder, _sphere(0.035), Vector3.ZERO, WARM_BULB, 9.0, Vector3(1, 1.3, 1))
+	var cone := SpotLight3D.new()
+	cone.light_color = WARM_BULB
+	cone.light_energy = energy * 2.8
+	cone.spot_range = light_range
+	cone.spot_angle = 72.0
+	cone.spot_angle_attenuation = 0.8
+	cone.spot_attenuation = 1.3
+	cone.shadow_enabled = true
+	cone.light_size = 0.12          # PCSS: softer contact shadows from a real bulb size
+	cone.shadow_blur = 1.5
+	cone.light_volumetric_fog_energy = 1.4
+	cone.position = Vector3(0, -0.06, 0)
+	cone.rotation_degrees.x = -90.0
+	holder.add_child(cone)
 	var light := OmniLight3D.new()
 	light.light_color = WARM_BULB
-	light.light_energy = energy
-	light.omni_range = light_range
-	light.omni_attenuation = 1.4
-	light.shadow_enabled = true
-	light.light_size = 0.12          # PCSS: softer contact shadows from a real bulb size
-	light.shadow_blur = 1.5
-	light.light_volumetric_fog_energy = 1.2
-	light.position = pos
-	parent.add_child(light)
-	var glass := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.055
-	sphere.height = 0.11
-	glass.mesh = sphere
-	glass.material_override = emissive(WARM_BULB, 9.0)
-	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glass.name = "Glass"
-	light.add_child(glass)
-	var cage := paint(Color(0.12, 0.12, 0.11), 0.6, 0.7)
-	var cord := cylinder(light, 0.008, HEIGHT - pos.y, Vector3(0, (HEIGHT - pos.y) * 0.5, 0), Vector3.ZERO, cage)
-	cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 4:
-		var a := TAU * i / 4.0
-		cylinder(light, 0.004, 0.16, Vector3(cos(a), 0, sin(a)) * 0.075, Vector3.ZERO, cage)
+	light.light_energy = energy * 0.3
+	light.omni_range = light_range * 0.8
+	light.omni_attenuation = 1.6
+	light.shadow_enabled = false
+	light.light_volumetric_fog_energy = 0.3
+	light.position = Vector3(0, -0.02, 0)
+	light.set_meta("follower", cone)
+	holder.add_child(light)
+	tag = ""
 	return light
 
 
-## Caged bulkhead lamp on a wall (corridors); `normal` points into the room.
+## Cast bunker bulkhead lamp on a wall (corridors); `normal` points into the room.
 static func wall_lamp(parent: Node, pos: Vector3, normal: Vector3, energy: float = 1.6) -> OmniLight3D:
-	var holder := Node3D.new()
-	parent.add_child(holder)
-	holder.position = pos
-	var n := (parent as Node3D).global_transform.basis * normal if parent is Node3D else normal
-	holder.look_at(holder.global_position + n, Vector3.UP)
-	var metal := paint(Color(0.14, 0.15, 0.14), 0.55, 0.6)
-	box(holder, Vector3(0.22, 0.22, 0.06), Vector3(0, 0, -0.03), metal)
-	var glass := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.07
-	sphere.height = 0.1
-	glass.mesh = sphere
-	glass.material_override = emissive(WARM_BULB, 7.0)
-	glass.position = Vector3(0, 0, -0.1)
-	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(glass)
-	for i in 3:
-		box(holder, Vector3(0.012, 0.18, 0.012), Vector3((i - 1) * 0.06, 0, -0.15), metal)
+	tag = "lamp"
+	var holder := _wall_holder(parent, pos, normal)
+	var model := BULKHEAD.instantiate() as Node3D
+	model.rotation_degrees.y = 180.0          # model front is +Z; the holder looks along −Z
+	model.position = Vector3(0, -0.15, -0.065)
+	holder.add_child(model)
+	_tag_meshes(model)
+	_glow(holder, _sphere(0.07), Vector3(0, 0.0, -0.075), WARM_BULB, 5.0, Vector3(0.95, 1.35, 0.55))
 	var light := OmniLight3D.new()
 	light.light_color = WARM_BULB
 	light.light_energy = energy
@@ -219,36 +261,58 @@ static func wall_lamp(parent: Node, pos: Vector3, normal: Vector3, energy: float
 	light.light_volumetric_fog_energy = 1.0
 	light.position = Vector3(0, 0, -0.25)
 	holder.add_child(light)
+	tag = ""
 	return light
 
 
-## Fluorescent tube (workshop): cold light, flickers when the station is starved.
+## Fluorescent batten under the ceiling on two rods; `pos` is the tube. Flickers when old.
 static func tube_light(parent: Node, pos: Vector3, length: float = 1.2) -> OmniLight3D:
-	var metal := paint(Color(0.2, 0.21, 0.2), 0.5, 0.5)
-	box(parent, Vector3(length + 0.1, 0.06, 0.16), pos + Vector3(0, 0.04, 0), metal)
-	var tube := box(parent, Vector3(length, 0.04, 0.05), pos, emissive(Color(0.82, 0.92, 1.0), 5.0))
-	tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tag = "lamp"
+	var holder := Node3D.new()
+	holder.position = pos
+	parent.add_child(holder)
+	var model := FLUORESCENT.instantiate() as Node3D
+	model.position = Vector3(0, -0.06, 0)
+	holder.add_child(model)
+	_tag_meshes(model)
+	var rod_len := HEIGHT - pos.y - 0.1
+	for x in [-0.45, 0.45]:
+		cylinder(holder, 0.006, rod_len, Vector3(x, 0.1 + rod_len * 0.5, 0), Vector3.ZERO, paint(Color(0.2, 0.2, 0.2), 0.5, 0.6))
+	var tube_mesh := CylinderMesh.new()
+	tube_mesh.top_radius = 0.016
+	tube_mesh.bottom_radius = 0.016
+	tube_mesh.height = length * 0.92
+	var tube := _glow(holder, tube_mesh, Vector3(0, 0.0, 0.0), Color(0.82, 0.92, 1.0), 5.0)
+	tube.rotation_degrees.z = 90.0
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.8, 0.9, 1.0)
 	light.light_energy = 1.3
 	light.omni_range = 6.0
 	light.shadow_enabled = true
 	light.light_size = 0.3
-	light.position = pos + Vector3(0, -0.15, 0)
+	light.position = Vector3(0, -0.15, 0)
 	light.set_meta("tube", tube)
-	parent.add_child(light)
+	holder.add_child(light)
+	tag = ""
 	return light
 
 
-## Sodium emergency lamp on a wall; `normal` points into the room.
+## Emergency box on a wall with an amber lens; `normal` points into the room.
 static func emergency(parent: Node, pos: Vector3, normal: Vector3, energy: float = 0.5) -> OmniLight3D:
-	var holder := Node3D.new()
-	parent.add_child(holder)
-	holder.position = pos
-	var n := (parent as Node3D).global_transform.basis * normal if parent is Node3D else normal
-	holder.look_at(holder.global_position + n, Vector3.UP)
-	box(holder, Vector3(0.3, 0.12, 0.1), Vector3(0, 0, -0.05), paint(Color(0.15, 0.15, 0.14), 0.6, 0.4))
-	box(holder, Vector3(0.24, 0.07, 0.02), Vector3(0, 0, -0.105), emissive(SODIUM, 5.0))
+	tag = "lamp"
+	var holder := _wall_holder(parent, pos, normal)
+	var model := EMERGENCY_BOX.instantiate() as Node3D
+	model.rotation_degrees.y = 180.0
+	model.position = Vector3(0, -0.11, -0.07)
+	holder.add_child(model)
+	_tag_meshes(model)
+	var lens := QuadMesh.new()
+	lens.size = Vector2(0.27, 0.15)
+	var glow := _glow(holder, lens, Vector3(0, 0.0, -0.142), SODIUM, 3.0)
+	glow.rotation_degrees.y = 180.0
+	var mat := glow.material_override as StandardMaterial3D
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(SODIUM, 0.45)
 	var light := OmniLight3D.new()
 	light.light_color = SODIUM
 	light.light_energy = energy
@@ -256,7 +320,22 @@ static func emergency(parent: Node, pos: Vector3, normal: Vector3, energy: float
 	light.shadow_enabled = false
 	light.position = Vector3(0, -0.05, -0.3)
 	holder.add_child(light)
+	tag = ""
 	return light
+
+
+static func _wall_holder(parent: Node, pos: Vector3, normal: Vector3) -> Node3D:
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	holder.position = pos
+	var n := (parent as Node3D).global_transform.basis * normal if parent is Node3D else normal
+	holder.look_at(holder.global_position + n, Vector3.UP)
+	return holder
+
+
+static func _tag_meshes(root: Node) -> void:
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("qa", tag)
 
 
 ## Stenciled sign (Label3D) — text is a translation key resolved now and on language change.
@@ -281,17 +360,21 @@ static func stencil(parent: Node, key: String, pos: Vector3, normal: Vector3, si
 
 ## Square concrete pilaster against a wall (breaks up long flat walls).
 static func column(parent: Node, pos: Vector3, size: float = 0.32) -> void:
+	tag = "column"
 	box(parent, Vector3(size, HEIGHT, size), Vector3(pos.x, HEIGHT * 0.5, pos.z), surface("wall"), true)
 	box(parent, Vector3(size + 0.02, BAND, size + 0.02), Vector3(pos.x, BAND * 0.5, pos.z), surface("band"))
+	tag = ""
 
 
 ## Ceiling beam spanning `from`..`to` along an axis, hanging 0.35 m below the slab.
 static func beam(parent: Node, axis: String, fixed: float, from: float, to: float) -> void:
+	tag = "beam"
 	var length := to - from
 	var mid := (from + to) * 0.5
 	var size := Vector3(length, 0.35, 0.3) if axis == "x" else Vector3(0.3, 0.35, length)
 	var pos := Vector3(mid, HEIGHT - 0.175, fixed) if axis == "x" else Vector3(fixed, HEIGHT - 0.175, mid)
 	box(parent, size, pos, surface("ceiling"))
+	tag = ""
 
 
 ## A straight pipe between two points with wall brackets every ~1.5 m.
@@ -304,6 +387,7 @@ static func pipe(parent: Node, a: Vector3, b: Vector3, radius: float = 0.06) -> 
 	mesh.radial_segments = 12
 	mi.mesh = mesh
 	mi.material_override = surface("pipe")
+	mi.set_meta("qa", "pipe")
 	parent.add_child(mi)
 	mi.position = (a + b) * 0.5
 	var dir := (b - a).normalized()
@@ -312,12 +396,13 @@ static func pipe(parent: Node, a: Vector3, b: Vector3, radius: float = 0.06) -> 
 	var count := int(a.distance_to(b) / 1.5)
 	for i in range(1, count + 1):
 		var p := a.lerp(b, float(i) / (count + 1))
-		box(parent, Vector3(radius * 2.6, radius * 0.8, radius * 2.6), p, surface("pipe"))
+		box(parent, Vector3(radius * 2.6, radius * 0.8, radius * 2.6), p, surface("pipe")).set_meta("qa", "pipe")
 
 
 ## Steel door frame with hazard-striped jambs around an opening in a wall.
 ## `axis`/`fixed`/`at`/`width` match the wall() door spec.
 static func door_frame(parent: Node, axis: String, fixed: float, at: float, width: float, height: float = 2.15) -> void:
+	tag = "frame"
 	var t := WALL_T + 0.08
 	var jamb := 0.1
 	for side in [-1, 1]:
@@ -328,6 +413,7 @@ static func door_frame(parent: Node, axis: String, fixed: float, at: float, widt
 	var lintel := Vector3(width + jamb * 2.0, 0.12, t) if axis == "x" else Vector3(t, 0.12, width + jamb * 2.0)
 	var lpos := Vector3(at, height + 0.06, fixed) if axis == "x" else Vector3(fixed, height + 0.06, at)
 	box(parent, lintel, lpos, paint(Color(0.2, 0.22, 0.21), 0.5, 0.6))
+	tag = ""
 
 
 static var _grime_tex: Texture2D

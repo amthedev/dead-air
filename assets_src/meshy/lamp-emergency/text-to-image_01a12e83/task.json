@@ -1,0 +1,16 @@
+{
+  "id": "01a12e83-5215-77ac-bdd6-fda893bf7f3a",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a wall-mounted emergency light box: a rectangular grey-green metal housing with rounded edges about 35 cm wide, a wide amber-orange glass lens on the front, a small round test switch on the side.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791781721193,
+  "started_at": 1791781721199,
+  "finished_at": 1791781742800,
+  "expires_at": 1792040942800,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e83-5215-77ac-bdd6-fda893bf7f3a_0.png?Expires=1792040942&Signature=HsohATDFK9b~5DO4C~LaQ8ChPPg~BGOgNBZ7uv33C0j4pp~qYjkDwNJKK~0n8HXkEv3cqnB2XqiWv~Je2tTcOgP7wMADUlaBJ2Z2JnE1BHwmMmH0kUtNX3qYo7i8ZQn8DrxhnXoDiQUiyimGszmdPqYL5RKgOxWY9rWJvgRKxPuenx05OER5d9rolVMTdJR1ZsViN8CfRHojZ2X1mGweNUixFIoEzKLetEtxLoUqxVh04uYuM1NOrWZo0CX7l0BiZKBZYFw6MEI5~wrX8ol7HowMZea3DOyxYFPfdCzEt12sBquRowhbGdeKK0MPhbQVSvboBc~9Q2JR8twkoYS2mw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

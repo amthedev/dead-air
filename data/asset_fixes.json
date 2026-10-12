@@ -30,5 +30,21 @@
 	"res://assets/models/station/tape_deck.glb": {
 		"metallic": 0.3,
 		"normal_scale": 0.45
+	},
+	"res://assets/models/props/lamp_pendant.glb": {
+		"metallic": 0.35,
+		"scale": 0.45
+	},
+	"res://assets/models/props/lamp_bulkhead.glb": {
+		"metallic": 0.4,
+		"scale": 1.2
+	},
+	"res://assets/models/props/lamp_emergency.glb": {
+		"metallic": 0.3,
+		"scale": 3.2
+	},
+	"res://assets/models/props/lamp_fluorescent.glb": {
+		"metallic": 0.3,
+		"scale": 1.92
 	}
 }
