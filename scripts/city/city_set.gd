@@ -14,8 +14,19 @@ var _mara: Node3D
 
 func _ready() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.02, 0.022, 0.025)
+	# A night sky, not a void: near-black overhead, the city's faint glow at the horizon.
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.006, 0.007, 0.009)
+	sky_mat.sky_horizon_color = Color(0.045, 0.045, 0.048)
+	sky_mat.sky_curve = 0.12
+	sky_mat.ground_bottom_color = Color(0.01, 0.01, 0.012)
+	sky_mat.ground_horizon_color = Color(0.045, 0.045, 0.048)
+	sky_mat.sun_angle_max = 0.0
+	sky_mat.energy_multiplier = 1.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.5, 0.55, 0.6)
 	env.ambient_light_energy = 0.12
@@ -191,6 +202,15 @@ func _lit_room(root: Node3D, pos: Vector3, rng: RandomNumberGenerator) -> void:
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	quad.position = pos
 	root.add_child(quad)
+
+
+## A slab whose top surface runs from `a` to `b` (ramps, footbridge decks).
+func span_slab(a: Vector3, b: Vector3, width: float, thickness: float, kind: String) -> MeshInstance3D:
+	var length := a.distance_to(b)
+	var mi := slab(Vector3(width, thickness, length), (a + b) * 0.5, kind)
+	mi.look_at_from_position((a + b) * 0.5, b, Vector3.UP)
+	mi.position -= mi.transform.basis.y.normalized() * thickness * 0.5
+	return mi
 
 
 ## Places a CC0 model from Poly Haven standing on the ground.

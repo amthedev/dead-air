@@ -14,58 +14,73 @@ var _wet: StandardMaterial3D
 func _build() -> void:
 	camera.position = Vector3(7.5, 6.0, 9.0)
 	camera.look_at(Vector3(-1.5, 0.5, -28.0), Vector3.UP)
-	# Bridgehead ground, toll booth and gates.
+	# Terrain (playtest: "each bank is a square mountain with void around it"): both banks run far
+	# to the sides and back, the canal runs between two quay walls, water from wall to wall.
+	const W := 320.0
+	slab(Vector3(W, 1.0, 69.0), Vector3(0, -0.52, 30.5), "ground")            # near bank, z −4..65
+	slab(Vector3(W, 1.0, 100.0), Vector3(0, -0.52, -104.0), "ground")         # far bank, z −54..−154
+	slab(Vector3(W, 9.4, 1.2), Vector3(0, -4.72, -4.6), "concrete_old")       # near quay wall (top just under the road)
+	slab(Vector3(W, 9.4, 1.2), Vector3(0, -4.72, -53.4), "concrete_old")      # far quay wall
+	var water := mat(Color(0.02, 0.028, 0.032), 0.08, 0.1)
+	StationBuilder.box(self, Vector3(W, 0.2, 48.0), Vector3(0, -9.0, -29.0), water)
+	# Quayside streets on both banks: kerb, pavement and asphalt.
 	_wet = StationBuilder.surface("asphalt")
-	StationBuilder.box(self, Vector3(30, 0.4, 16), Vector3(0, -0.2, 4), _wet)
-	slab(Vector3(4.0, 0.25, 16), Vector3(8.5, 0.0, 4), "sidewalk")
+	StationBuilder.box(self, Vector3(W, 0.4, 9.0), Vector3(0, -0.19, 1.5), _wet)         # near street
+	StationBuilder.box(self, Vector3(30, 0.4, 6.0), Vector3(0, -0.19, 9.0), _wet)        # bridgehead plaza, behind the street
+	slab(Vector3(W, 0.14, 2.2), Vector3(0, 0.07, -2.9), "sidewalk")
+	slab(Vector3(4.0, 0.25, 13.8), Vector3(8.5, 0.0, 5.1), "sidewalk")
+	slab(Vector3(W, 0.14, 2.1), Vector3(0, 0.07, -54.95), "sidewalk")   # up to the fronts, not under them
+	StationBuilder.box(self, Vector3(W, 0.4, 8.0), Vector3(0, -0.19, -60.5), _wet)       # far street
 	_prop("res://assets/models/city/toll_booth.glb", Vector3(5.2, 0, -1.5), -90.0)
 	_prop("res://assets/models/city/deck_gate.glb", Vector3(1.6, 0, -4.0), 0.0)
 	_prop("res://assets/models/city/walkway_gate.glb", Vector3(-6.0, 0, -4.0), 0.0)
-	# Canal far below.
-	var water := mat(Color(0.03, 0.04, 0.05), 0.15, 0.2)
-	StationBuilder.box(self, Vector3(80, 0.1, 80), Vector3(0, -9.0, -40), water)
-	# Road deck in two spans: bridgehead → P1 (fixed), P1 → P2 (the one that fails).
+	# Road deck in two spans: bridgehead → P1 (fixed), P1 → far quay (the one that fails).
 	slab(Vector3(7.0, 0.6, 22.0), Vector3(-0.8, -0.3, -15.0), "asphalt")
 	_span = Node3D.new()
 	_span.position = Vector3(-0.8, 0.0, -26.0)   # hinge at P1
 	add_child(_span)
-	StationBuilder.box(_span, Vector3(7.0, 0.6, 24.0), Vector3(0, -0.3, -12.0), StationBuilder.surface("asphalt"))
+	StationBuilder.box(_span, Vector3(7.0, 0.6, 28.0), Vector3(0, -0.3, -14.0), StationBuilder.surface("asphalt"))
 	for side in [-3.6, 3.6]:
 		slab(Vector3(0.12, 1.0, 22.0), Vector3(-0.8 + side, 0.5, -15.0), "rust")
-		StationBuilder.box(_span, Vector3(0.12, 1.0, 24.0), Vector3(side, 0.5, -12.0), StationBuilder.surface("rust"))
-	for z in [-26.0, -50.0]:
+		StationBuilder.box(_span, Vector3(0.12, 1.0, 28.0), Vector3(side, 0.5, -14.0), StationBuilder.surface("rust"))
+	for z in [-26.0, -40.0]:
 		slab(Vector3(2.0, 9.0, 2.0), Vector3(-0.8, -4.8, z), "concrete_old")
-	# Pedestrian walkway on its own piers (W1, W2), to the left.
-	slab(Vector3(2.2, 0.3, 48.0), Vector3(-6.0, -0.15, -27.0), "sidewalk")
-	slab(Vector3(0.08, 1.1, 48.0), Vector3(-7.1, 0.55, -27.0), "rust")
+	# Pedestrian walkway on its own piers (W1, W2), to the left, quay to quay.
+	slab(Vector3(2.2, 0.3, 50.0), Vector3(-6.0, -0.15, -29.0), "sidewalk")
+	slab(Vector3(0.08, 1.1, 50.0), Vector3(-7.1, 0.55, -29.0), "rust")
 	for z in [-20.0, -38.0]:
 		slab(Vector3(0.9, 9.0, 0.9), Vector3(-6.0, -4.6, z), "concrete_old")
 	# Lamps along the deck.
+	# On the deck, just inside the railings (QA: they stood half over the water, through the rail).
 	for z in [-6.0, -18.0, -30.0, -42.0]:
-		_lamps.append(lamp_post(Vector3(3.2, 0, z), 6.0, 90.0))
-		_lamps.append(lamp_post(Vector3(-4.4, 0, z - 6.0), 6.0, -90.0))
+		_lamps.append(lamp_post(Vector3(2.15, 0, z), 6.0, 90.0))
+		_lamps.append(lamp_post(Vector3(-3.75, 0, z - 6.0), 6.0, -90.0))
 	# The far bank and its buildings, barely visible.
-	slab(Vector3(80, 0.4, 30), Vector3(0, -0.2, -68), "ground")   # west bank
 	# The west bank: old factory blocks (CC0 modular facades), dark windows.
 	var factory_ground := ["wall_door_recessed_large_01", "wall_standard_standard_01", "wall_window_centered_large_01"]
 	var factory_upper := ["wall_window_tall_large_01", "wall_window_tall_large_03", "wall_window_centered_large_02", "wall_window_tall_small_01"]
 	for i in 5:
 		building(Vector3(-24.0 + i * 10.0, 0.0, -56.0), 3, 3 + i % 3, "modular_factory_facade", factory_ground, factory_upper)
-	# Behind them, taller apartment blocks: the city goes on into the dark.
+	# Behind them, taller apartment blocks, and a third row further back: the city goes on into the
+	# dark on every side the camera can see (playtest: "void around it").
 	var flats := ["wall_window_centered_large_01", "wall_window_centered_double_01", "wall_window_offset_small_02", "wall_window_centered_small_02"]
-	for i in 4:
-		building(Vector3(-30.0 + i * 15.0 + (i % 2) * 2.0, 0.0, -74.0), 4, 6 + (i * 2) % 3, "modular_urban_apartments_facade",
-			["wall_door_centered_large_01", "wall_window_centered_large_02"], flats, 0.0, 10.0, 0.22)
-	# Quay walls down to the canal on both banks, and the far-bank street with its own lamps.
-	slab(Vector3(80, 9.4, 1.2), Vector3(0, -4.6, -53.4), "concrete_old")
-	slab(Vector3(30, 9.4, 1.2), Vector3(0, -4.6, -4.6), "concrete_old")
-	slab(Vector3(80, 0.12, 3.0), Vector3(0, 0.06, -54.6), "sidewalk")
+	var flat_ground := ["wall_door_centered_large_01", "wall_window_centered_large_02"]
+	for i in 12:
+		var x := -105.0 + i * 15.0 + (i % 2) * 2.0
+		building(Vector3(x, 0.0, -74.0), 4, 4 + (i * 2) % 4, "modular_urban_apartments_facade", flat_ground, flats, 0.0, 10.0, 0.22)
+	for i in 10:
+		building(Vector3(-118.0 + i * 24.0, 0.0, -96.0), 5, 7 + i % 3, "modular_urban_apartments_facade", flat_ground, flats, 0.0, 10.0, 0.18)
+	# The far-bank street keeps its own lamps; more blocks continue along the bank on both sides.
 	for x in [-26.0, -12.0, 9.0, 23.0]:
-		var far := lamp_post(Vector3(x, 0, -53.6), 6.0, 0.0)
+		var far := lamp_post(Vector3(x, 0.14, -54.7), 6.0, 180.0)   # arm over the pavement, clear of the fronts
 		far.shadow_enabled = false   # far away and many: light only
 		_lamps.append(far)
 	for x in [-18.0, 14.0]:
-		Kit.piece(self, "modular_electricity_poles", "preset_01_pole", Vector3(x, 0, -54.2), 0.0, "city")
+		Kit.piece(self, "modular_electricity_poles", "preset_01_pole", Vector3(x, 0.14, -55.6), 0.0, "city")
+	for i in 8:
+		building(Vector3(-106.0 + i * 10.0, 0.0, -57.0), 3, 2 + (i * 2) % 3, "modular_factory_facade", factory_ground, factory_upper)
+		building(Vector3(30.0 + i * 11.0, 0.0, -57.0), 3, 3 + i % 2, "modular_urban_apartments_facade",
+			["wall_door_centered_large_01", "wall_window_centered_large_02"], flats, 0.0, 8.0, 0.2)
 	# Bridgehead clutter.
 	for k in 3:
 		cc0("concrete_road_barrier", Vector3(-3.6 + k * 1.6, 0, -5.4), 0.0)
@@ -82,6 +97,7 @@ func _build() -> void:
 	_bag.material_override = bag_mat
 	_bag.position = Vector3(1.4, 2.1, -3.0)
 	_bag.rotation_degrees = Vector3(20, 35, 10)
+	_bag.set_meta("qa_float_ok", true)
 	add_child(_bag)
 	_flash = OmniLight3D.new()
 	_flash.light_color = Color(0.85, 0.9, 1.0)

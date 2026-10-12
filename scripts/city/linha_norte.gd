@@ -11,16 +11,19 @@ var _door: Node3D
 func _build() -> void:
 	camera.position = Vector3(4.5, 4.2, 6.5)
 	camera.look_at(Vector3(-0.5, 1.2, -2.0), Vector3.UP)
-	slab(Vector3(30, 0.2, 30), Vector3(0, -0.1, 0), "sidewalk")
+	slab(Vector3(120, 0.2, 120), Vector3(0, -0.1, 0), "sidewalk")
 	# Station building: CC0 apartment facade around the maintenance elevator.
 	var plain := ["wall_standard_standard_01"]
 	var windows := ["wall_window_centered_large_01", "wall_window_offset_small_01", "wall_window_centered_double_01"]
-	building(Vector3(-9.6, 0, -3.0), 2, 3, "modular_urban_apartments_facade", plain, windows, 0.0, 6.0)
+	building(Vector3(-9.0, 0, -3.0), 2, 3, "modular_urban_apartments_facade", plain, windows, 0.0, 6.0)
 	building(Vector3(0.0, 0, -3.0), 3, 3, "modular_urban_apartments_facade", ["wall_door_window_small_01", "wall_standard_standard_01"], windows, 0.0, 6.0)
-	slab(Vector3(3.6, 3.0, 0.6), Vector3(-1.8, 1.5, -3.5), "concrete_old")       # elevator wall
-	building(Vector3(-3.6, 3.0, -3.0), 1, 2, "modular_urban_apartments_facade", windows, windows, 0.0, 6.0)
-	_door = _prop("res://assets/models/city/elevator_door.glb", Vector3(-1.5, 0, -3.0), 0.0)
-	_lamp = StationBuilder.box(self, Vector3(0.12, 0.12, 0.05), Vector3(-0.85, 0.72, -2.73), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
+	# The elevator shaft: a solid concrete block between the two fronts; two floors of flats sit on it.
+	slab(Vector3(3.0, 3.0, 6.8), Vector3(-1.5, 1.5, -6.6), "concrete_old")
+	building(Vector3(-3.0, 3.0, -3.0), 1, 2, "modular_urban_apartments_facade", windows, windows, 0.0, 6.0)
+	_door = _prop("res://assets/models/city/elevator_door.glb", Vector3(-1.5, 0, -2.96), 0.0)   # flush on the shaft
+	_door.set_meta("qa_embed_ok", true)
+	# Call lamp on the shaft wall, right of the door frame.
+	_lamp = StationBuilder.box(self, Vector3(0.12, 0.12, 0.05), Vector3(-0.2, 1.25, -3.175), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
 	cc0("metal_trash_can", Vector3(-4.2, 0, 1.5), 15.0)
 	cc0("concrete_road_barrier", Vector3(3.2, 0, 1.2), -20.0)
 	cc0("utility_box_01", Vector3(1.4, 0, -2.6), 0.0)
@@ -30,9 +33,9 @@ func _build() -> void:
 	over.light_color = Color(1.0, 0.5, 0.2)
 	over.light_energy = 1.6
 	over.omni_range = 5.0
-	over.position = Vector3(-1.5, 3.0, -2.2)
+	over.position = Vector3(-1.5, 2.75, -2.6)
 	add_child(over)
-	StationBuilder.box(self, Vector3(0.3, 0.1, 0.1), Vector3(-1.5, 3.1, -2.95), StationBuilder.emissive(Color(1.0, 0.5, 0.2), 5.0))
+	StationBuilder.box(self, Vector3(0.3, 0.1, 0.1), Vector3(-1.5, 2.85, -3.15), StationBuilder.emissive(Color(1.0, 0.5, 0.2), 5.0))
 	add_rain(Vector3(10, 10, 8), Vector3(-1, 8, -1))
 
 

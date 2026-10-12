@@ -34,6 +34,8 @@ var _vent: AudioStreamPlayer3D
 var _drip_timer: float = 2.0
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
+## Tests that inspect individual objects (WorldQa) turn the static-geometry merge off.
+static var merge_geometry: bool = true
 
 
 func _ready() -> void:
@@ -53,7 +55,7 @@ func _ready() -> void:
 	_build_reflections()
 	_build_consoles()
 	_build_props()
-	if not OS.get_cmdline_user_args().has("--nomerge"):   # dev A/B switch
+	if merge_geometry and not OS.get_cmdline_user_args().has("--nomerge"):   # dev A/B switch
 		StationBuilder.merge_static(self)
 		_build_occluders()
 	player = Player.new()
@@ -232,7 +234,8 @@ func _dress() -> void:
 	# Ventilation duct along the south side (CC0 modular duct, Poly Haven).
 	var duct_x := -11.2
 	while duct_x < 9.6:
-		Kit.piece(self, "modular_airduct_rectangular_01", "modular_airduct_rectangular_01_tripple_01", Vector3(duct_x, 2.36, 0.45), 90.0, "pipe")
+		var duct := Kit.piece(self, "modular_airduct_rectangular_01", "modular_airduct_rectangular_01_tripple_01", Vector3(duct_x, 2.36, 0.45), 90.0, "pipe")
+		_duct_hanger(duct, Vector3(duct_x + 0.9, 0, 0.45))
 		duct_x += 1.8
 	b.door_frame(self, "x", -1.25, 0.0, 1.3)
 	b.door_frame(self, "x", -1.25, -8.25, 1.1)
@@ -269,8 +272,9 @@ func _build_consoles() -> void:
 	_add_console("board", SignalBoard.new(), Vector3(3.45, 0, -5.4), -90.0)
 	_add_console("sensors", SensorPanel.new(), Vector3(3.78, 0, -2.6), -90.0)
 	_add_console("map", MapTable.new(), Vector3(-0.2, 0, -3.6), 0.0)
-	_add_console("field", FieldControl.new(), Vector3(-3.6, 0, -2.6), 90.0)
-	_add_console("power", PowerConsole.new(), Vector3(-10.6, 0, 3.6), 90.0)
+	# Consoles with a CRT on a cabinet stand clear of their wall: the tube's back bulges 35 cm (QA).
+	_add_console("field", FieldControl.new(), Vector3(-3.54, 0, -2.6), 90.0)
+	_add_console("power", PowerConsole.new(), Vector3(-10.54, 0, 3.6), 90.0)
 	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
 	var sim := Sim.sim
 	if sim.signals.is_defined("S11"):
@@ -278,8 +282,8 @@ func _build_consoles() -> void:
 	if sim.signals.is_defined("K0"):   # chapter 2: the 1971 electrical plan lies on the archive desk
 		_add_console("plan", DocumentProp.new("K0", "doc.plan.title", "doc.plan.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
 	if sim.power.ids().has("recorder"):
-		_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.15), 0.0)
-	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", "doc.shift_notes.body"), Vector3(-0.55, 0.72, -7.75), 0.0)
+		_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.04), 0.0)
+	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", "doc.shift_notes.body"), Vector3(-0.38, 0.72, -7.74), 8.0)
 	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
 
 
@@ -427,6 +431,18 @@ func _build_reflections() -> void:
 		add_child(probe)
 
 
+## Trapeze hanger under a duct piece (0.66 × 0.51 m section, top at 2.62 m): two threaded rods to
+## the ceiling and an angle bar under the duct (QA: the duct hung in the air).
+func _duct_hanger(duct: Node, at: Vector3) -> void:
+	var steel := StationBuilder.surface("pipe")
+	var top := 2.36 + 0.256
+	for dz in [-0.37, 0.37]:
+		var rod := StationBuilder.box(self, Vector3(0.016, StationBuilder.HEIGHT - top + 0.27, 0.016), Vector3(at.x, (StationBuilder.HEIGHT + top - 0.27) * 0.5, at.z + dz), steel)
+		rod.set_meta("qa_attach", duct)
+	var bar := StationBuilder.box(self, Vector3(0.05, 0.03, 0.8), Vector3(at.x, 2.36 - 0.256 - 0.015, at.z), steel)
+	bar.set_meta("qa_attach", duct)
+
+
 ## Furniture and clutter from Poly Haven (CC0), room by room. Every piece is a real model; the
 ## positions were set by eye in captures. Collision boxes only where the player could walk into it.
 func _dress_cc0() -> void:
@@ -436,18 +452,18 @@ func _dress_cc0() -> void:
 	Kit.place(self, "korean_fire_extinguisher_01", Vector3(3.62, 0, -7.95), -30.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.55, 0, -1.65), 8.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.5, 0.34, -1.7), -14.0)
-	Kit.place(self, "security_camera_01", Vector3(3.6, 2.45, -1.55), -135.0).position.y = 2.45
+	Kit.place(self, "security_camera_01", Vector3(3.6, 2.45, -1.585), -135.0).position.y = 2.45   # mount flush on the wall
 	# --- Corridor
 	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-1.75, 0, 1.0), 180.0)
 	_place_on_wall("wall_clock", Vector3(-6.1, 2.05, -1.12), 0.0)
-	Kit.place(self, "old_military_crate", Vector3(10.4, 0, 0.75), 90.0)
+	Kit.place(self, "old_military_crate", Vector3(5.6, 0, 0.82), 0.0)   # against the wall, out of Mara's way to the door
 	Kit.place(self, "cardboard_box_01", Vector3(10.9, 0, -0.85), 20.0)
-	Kit.place(self, "metal_trash_can", Vector3(-11.4, 0, 0.82), 0.0)
+	Kit.place(self, "metal_trash_can", Vector3(-11.6, 0, -0.3), 90.0)   # can + lid, 1.8 m long: along the end wall
 	# --- Archive
 	for i in 3:
 		var shelf := Node3D.new()   # one node per shelf and its stock: chapter 2 slides the last one out
 		shelf.name = "Shelf%d" % i
-		shelf.position = Vector3(-10.62, 0, -5.9 + i * 1.3)
+		shelf.position = Vector3(-10.62 if i < 2 else -10.55, 0, -5.9 + i * 1.3)   # the last one clears the K door frame
 		add_child(shelf)
 		Kit.place(shelf, "steel_frame_shelves_01", Vector3.ZERO, 90.0, 0.1, "shelf")
 		_stock_shelf(shelf, 31 + i)
@@ -470,7 +486,7 @@ func _dress_cc0() -> void:
 	# --- Energy room
 	Kit.place(self, "utility_box_02", Vector3(-4.85, 0, 3.2), -90.0)
 	Kit.place(self, "utility_box_01", Vector3(-4.85, 0, 4.4), -90.0)
-	Kit.place(self, "old_military_compressor", Vector3(-5.35, 0, 6.3), 180.0)
+	Kit.place(self, "old_military_compressor", Vector3(-5.35, 0, 6.3), 180.0, 1.0, "prop", true)   # its origin is 4 m off the mesh
 	Kit.place(self, "Barrel_01", Vector3(-10.45, 0, 6.95), 0.0)
 	Kit.place(self, "Barrel_01", Vector3(-10.4, 0, 6.3), 40.0)
 	Kit.place(self, "metal_jerrycan_green", Vector3(-6.9, 0, 7.15), 12.0)
@@ -479,10 +495,10 @@ func _dress_cc0() -> void:
 		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
 	# --- Workshop
 	Kit.place(self, "industrial_storage_cart", Vector3(6.4, 0, 6.85), 180.0)
-	Kit.place(self, "metal_tool_chest", Vector3(6.0, 1.36, 6.95), 180.0)
-	Kit.place(self, "bench_vice_01", Vector3(6.9, 1.36, 6.7), 180.0)
+	Kit.place(self, "metal_tool_chest", Vector3(6.0, 1.292, 6.95), 180.0)   # on the cart's deck, not its rails
+	Kit.place(self, "bench_vice_01", Vector3(6.9, 1.292, 6.7), 180.0)
 	Kit.place(self, "tool_cart", Vector3(4.95, 0, 4.2), 90.0)
-	Kit.place(self, "metal_jerrycan_green", Vector3(5.0, 0, 2.0), 80.0)
+	Kit.place(self, "metal_jerrycan_green", Vector3(5.0, 0, 2.6), 80.0)
 	Kit.place(self, "Barrel_01", Vector3(4.95, 0, 1.75), 0.0)
 	Kit.place(self, "old_tyre", Vector3(10.6, 0, 1.75), 0.0)
 	for spec in [[Vector3(6.4, 0.7, 6.85), Vector3(1.6, 1.4, 1.1)], [Vector3(4.95, 0.5, 4.2), Vector3(0.75, 1.0, 1.3)]]:
@@ -693,6 +709,7 @@ func _build_props() -> void:
 	# Service hatch: a manhole in the workshop floor, next to the dock.
 	var hatch := Kit.place(self, "water_manhole_cover", Vector3(9.9, -0.05, 6.75))
 	_arrival = MaraArrival.new()
+	_arrival.set_meta("qa", "wall")   # the vestibule behind the blast door is structure
 	add_child(_arrival)
 	_arrival.setup(door, hatch)
 	# Sector map in the energy room: the clue that sector N2 has no power.

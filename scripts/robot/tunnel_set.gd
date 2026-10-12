@@ -65,10 +65,14 @@ func _ready() -> void:
 	b.cylinder(self, 0.08, 40.0, Vector3(1.35, 2.2, -20.0), Vector3(90, 0, 0), steel)
 	b.cylinder(self, 0.08, 32.0, Vector3(16.0, 2.2, -38.65), Vector3(0, 0, 90), steel)
 	# Dock plate at the hatch.
-	b.box(self, Vector3(1.2, 0.04, 1.2), Vector3(DOCK.x, 0.02, DOCK.z), b.paint(Color(0.6, 0.5, 0.15), 0.6))
+	b.box(self, Vector3(1.2, 0.012, 1.2), Vector3(DOCK.x, 0.006, DOCK.z), b.paint(Color(0.6, 0.5, 0.15), 0.6))
 	# Valve V-3 (Meshy model) on the drain line along the west wall; the whole valve shudders when
 	# the robot works the wheel.
-	b.pipe(self, Vector3(-1.25, 0.25, -30.0), Vector3(-1.25, 0.25, -38.0), 0.11)
+	# The drain line runs into the valve from both sides, on concrete saddles.
+	b.pipe(self, Vector3(-1.25, 0.25, -30.0), Vector3(-1.25, 0.25, -33.6), 0.11)
+	b.pipe(self, Vector3(-1.25, 0.25, -34.4), Vector3(-1.25, 0.25, -38.0), 0.11)
+	for z in [-30.4, -32.9, -35.1, -37.6]:
+		b.box(self, Vector3(0.32, 0.14, 0.22), Vector3(-1.25, 0.07, z), b.surface("concrete_old"))
 	valve_wheel = VALVE_MODEL.instantiate() as Node3D
 	valve_wheel.position = Vector3(-1.25, 0.0, -34.0)
 	valve_wheel.rotation_degrees.y = 90.0
@@ -89,8 +93,13 @@ func _ready() -> void:
 	add_child(murk)
 	var pier := b.cylinder(self, 0.9, 4.0, PORT + Vector3(-0.3, 0.6, -2.4), Vector3.ZERO, b.paint(Color(0.32, 0.32, 0.3), 0.9))
 	pier.name = "PierP2"
-	b.box(self, Vector3(0.06, 2.4, 0.06), PORT + Vector3(0.0, 0.8, -1.52), b.paint(Color(0.02, 0.02, 0.02), 1.0)).rotation_degrees = Vector3(0, 0, 18)
-	b.box(self, Vector3(0.05, 1.2, 0.05), PORT + Vector3(-0.35, 0.3, -1.55), b.paint(Color(0.02, 0.02, 0.02), 1.0)).rotation_degrees = Vector3(0, 0, -30)
+	for spec in [[Vector3(0.06, 2.4, 0.06), Vector3(0.0, 0.8, -1.52), 18.0], [Vector3(0.05, 1.2, 0.05), Vector3(-0.35, 0.3, -1.55), -30.0]]:
+		var crack := b.box(self, spec[0], PORT + spec[1], b.paint(Color(0.02, 0.02, 0.02), 1.0))   # cracks drawn on the pier
+		crack.rotation_degrees = Vector3(0, 0, spec[2])
+		crack.set_meta("qa_embed_ok", true)
+		crack.set_meta("qa_float_ok", true)
+	# The canal bed the piers stand in, seen through the murky window.
+	b.box(self, Vector3(14.0, 0.2, 13.0), PORT + Vector3(-1.5, -1.5, -7.0), b.paint(Color(0.05, 0.06, 0.05), 1.0))
 	b.cylinder(self, 0.4, 4.0, PORT + Vector3(-2.6, 0.6, -2.6), Vector3.ZERO, b.paint(Color(0.34, 0.34, 0.32), 0.9)).name = "PierW1"
 	b.stencil(self, "tunnel.port", PORT + Vector3(0, 0.6, 0.04), Vector3(0, 0, 1), 36)
 	# Flooded end.
@@ -129,12 +138,12 @@ func _build_sala_k() -> void:
 	# The duct: 6 m long, 1.1 m wide, 1.3 m high.
 	b.box(self, Vector3(6.0, 0.2, 1.1), Vector3(-4.6, -0.1, K_DUCT_Z), floor_mat, true)
 	b.box(self, Vector3(6.0, 0.2, 1.1), Vector3(-4.6, 1.4, K_DUCT_Z), wall, true)
-	for dz in [-0.65, 0.65]:
-		b.box(self, Vector3(6.0, 1.3, 0.2), Vector3(-4.6, 0.65, K_DUCT_Z + dz), wall, true)
-	var grate := b.box(self, Vector3(0.04, 1.0, 1.0), Vector3(-1.2, 0.05, K_DUCT_Z + 0.1), b.surface("rust"))
+	for dz in [-0.65, 0.65]:   # side walls end at the tunnel wall and at Sala K's wall
+		b.box(self, Vector3(5.7, 1.3, 0.2), Vector3(-4.55, 0.65, K_DUCT_Z + dz), wall, true)
+	var grate := b.box(self, Vector3(0.04, 1.0, 1.0), Vector3(-0.85, 0.03, K_DUCT_Z + 0.1), b.surface("rust"))
 	grate.rotation_degrees = Vector3(0, 12, 84)   # kicked in, lying on the tunnel floor
 	# The room: 4.4 × 6 m, 2.4 m high.
-	b.box(self, Vector3(4.4, 0.2, 6.0), Vector3(-9.8, -0.1, -12.0), floor_mat, true)
+	b.box(self, Vector3(4.8, 0.2, 6.4), Vector3(-9.8, -0.1, -12.0), floor_mat, true)   # under the walls too
 	b.box(self, Vector3(4.4, 0.2, 6.0), Vector3(-9.8, 2.5, -12.0), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 6.0), Vector3(-12.1, 1.2, -12.0), wall, true)
 	b.box(self, Vector3(4.6, 2.6, 0.2), Vector3(-9.8, 1.2, -15.1), wall, true)
@@ -149,22 +158,23 @@ func _build_sala_k() -> void:
 	Kit.place(self, "cassette_player", Vector3(-11.6, 1.4, K_DUCT_Z + 0.25), 90.0)
 	b.stencil(self, "tunnel.k_rack", Vector3(-11.98, 2.2, K_DUCT_Z), Vector3(1, 0, 0), 40)
 	# Battery cells and the cables to the rack and up to the station.
-	for i in 2:
-		Kit.place(self, "old_military_crate", Vector3(-11.45, 0, -14.4 + i * 0.8), 90.0)
-	Kit.place(self, "old_military_crate", Vector3(-11.45, 0.42, -14.0), 84.0).position.y = 0.42
-	b.pipe(self, Vector3(-11.2, 0.35, -13.4), Vector3(-11.25, 0.75, -12.5), 0.025)
+	# Battery cells: military crates (1.8 × 1.0 × 0.3 m) on the floor by the west wall.
+	Kit.place(self, "old_military_crate", Vector3(-11.32, 0, -14.0), 90.0)
+	Kit.place(self, "old_military_crate", Vector3(-10.25, 0, -14.0), 90.0)
+	Kit.place(self, "old_military_crate", Vector3(-11.32, 0, -10.15), 90.0)
+	b.pipe(self, Vector3(-11.3, 0.026, -13.05), Vector3(-11.4, 0.026, -12.52), 0.025)   # on the floor, cells to rack
 	b.pipe(self, Vector3(-11.9, 1.9, -12.6), Vector3(-11.9, 2.4, -12.6), 0.03)
 	b.pipe(self, Vector3(-11.9, 2.35, -12.6), Vector3(-7.6, 2.35, -12.6), 0.03)
 	# Someone sat here, facing the rack, listening.
 	Kit.place(self, "SchoolChair_01", Vector3(-10.3, 0, -11.3), -100.0)
-	Kit.place(self, "office_notepads", Vector3(-11.45, 0.84, -14.0), 70.0).position.y = 0.84
+	Kit.place(self, "office_notepads", Vector3(-11.3, 0.301, -14.2), 70.0).position.y = 0.301
 	# Fuse box on the north wall: pulling K's fuse is the "cut" ending.
 	var fuse := Kit.place(self, "power_box_01", Vector3(K_FUSE.x, 0.8, -14.95), 0.0)
 	fuse.position.y = 0.8
 	b.stencil(self, "tunnel.k_fuse", K_FUSE + Vector3(0, 0.75, -0.4), Vector3(0, 0, 1), 32)
 	# K has its own power: a caged lamp still burns, red.
 	_k_lamp = Kit.place(self, "caged_hanging_light", Vector3(-9.4, 1.6, -12.9), 0.0)   # along the room: clear of the robot's view
-	_k_lamp.position.y = 1.65
+	_k_lamp.position.y = 2.4   # its origin is the top of the chains: hung from the ceiling
 	_k_light = OmniLight3D.new()
 	_k_light.light_color = Color(1.0, 0.25, 0.18)
 	_k_light.light_energy = 0.9

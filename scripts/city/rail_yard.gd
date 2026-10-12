@@ -6,36 +6,59 @@ extends CitySet
 # Both lines skirt the tipped freight car (centre (0, −4), lying across the track at 28°) on the
 # camera side, so the CCTV sees her pass.
 const PATH := [Vector3(9, 0, 4.5), Vector3(3, 0, 4.6), Vector3(-2, 0, 4.2), Vector3(-6, 0, 1.0), Vector3(-7.5, 0, -3.5), Vector3(-8.6, 0, -8.5)]
-const OVERPASS_PATH := [Vector3(9, 0, 4), Vector3(3, 0, 2.6), Vector3(5.5, 0, -1.5), Vector3(4, 3.5, -10), Vector3(-6, 3.5, -12), Vector3(-12, 0, -14)]
+const OVERPASS_PATH := [Vector3(9, 0, 4), Vector3(9.0, 0, 2.0), Vector3(9.0, 0, 0.5), Vector3(7.0, 3.5, -8.0), Vector3(-10.5, 3.5, -12.6), Vector3(-15.0, 0, -13.6)]
 
 
 func _build() -> void:
 	camera.position = Vector3(6.5, 4.4, 7.0)
 	camera.fov = 54.0
 	camera.look_at(Vector3(-3.0, 0.4, -0.5), Vector3.UP)
-	slab(Vector3(40, 0.2, 40), Vector3(0, -0.1, -6), "ground")
+	slab(Vector3(160, 0.2, 160), Vector3(0, -0.1, -6), "ground")
+	# Two tracks: rails seated on the sleepers (QA: they were sunk 7 cm into them).
+	var track := Node3D.new()
+	track.name = "Tracks"
+	add_child(track)
 	for x in [-3.0, 3.0]:
 		for rail in [-0.7, 0.7]:
-			slab(Vector3(0.1, 0.12, 40), Vector3(x + rail, 0.06, -6), "rust")
+			StationBuilder.box(track, Vector3(0.1, 0.12, 40), Vector3(x + rail, 0.13, -6), StationBuilder.surface("rust"))
 	for z in range(-24, 14, 1):
 		for x in [-3.0, 3.0]:
-			slab(Vector3(2.0, 0.08, 0.22), Vector3(x, 0.03, z), "concrete_old")
+			StationBuilder.box(track, Vector3(2.0, 0.08, 0.22), Vector3(x, 0.03, z), StationBuilder.surface("concrete_old"))
 	# Freight car tipped on its side across the main track.
 	var car := _prop("res://assets/models/city/freight_car.glb", Vector3(0.0, 1.45, -4.0), 28.0)
 	car.rotation_degrees.x = 82.0   # tipped onto its side
 	# West gate: fence and a chained gate.
 	# West fence: CC0 chain-link panels along x = −9 (the chained gate is the Meshy model).
-	var fz := -19.0
-	while fz < -5.0:
-		if absf(fz + 8.5) > 1.6:
-			Kit.piece(self, "modular_chainlink_fence", "modular_chainlink_fence_double", Vector3(-9.0, 0, fz), 90.0, "city")
-			Kit.piece(self, "modular_chainlink_fence", "modular_chainlink_fence_post", Vector3(-9.0, 0, fz), 0.0, "city")
+	var fence := Node3D.new()
+	fence.name = "WestFence"
+	add_child(fence)
+	var fz := -21.0
+	while fz < -3.0:
+		var clear := fz + 1.95 < -9.9 or fz > -7.1   # panels stop at the gate (2.7 m wide at z −8.5)
+		if clear:
+			Kit.piece(fence, "modular_chainlink_fence", "modular_chainlink_fence_double", Vector3(-9.0, 0, fz), 90.0, "city")
+		if fz < -9.95 or fz > -7.05:   # the gate has its own posts
+			Kit.piece(fence, "modular_chainlink_fence", "modular_chainlink_fence_post", Vector3(-9.0, 0, fz), 0.0, "city")
 		fz += 1.95
 	_prop("res://assets/models/city/yard_gate.glb", Vector3(-9.0, 0, -8.5), 90.0)
-	# Overpass (the way around).
-	slab(Vector3(3.0, 0.4, 18.0), Vector3(2.0, 3.6, -11.0), "concrete_old", Vector3(0, 70, 0))
-	for p in [Vector3(6.0, 1.8, -8.0), Vector3(-2.0, 1.8, -13.5)]:
-		slab(Vector3(0.6, 3.6, 0.6), p, "concrete_old")
+	# Footbridge over the tracks (the way around): a ramp up beside the east track, a deck over both
+	# tracks and the fence on four piers, a ramp down outside the yard. Mara walks its top.
+	var p: Array = OVERPASS_PATH
+	var bridge := Node3D.new()
+	bridge.name = "Footbridge"
+	add_child(bridge)
+	for k in [2, 3, 4]:
+		var part := span_slab(p[k], p[k + 1], 1.8 if k != 3 else 2.0, 0.3, "concrete_old")
+		part.reparent(bridge)
+		for side in [-1.0, 1.0]:
+			var rail := span_slab(p[k] + Vector3(0, 1.0, 0), p[k + 1] + Vector3(0, 1.0, 0), 0.05, 0.06, "rust")
+			rail.position += rail.transform.basis.x.normalized() * side * (0.85 if k != 3 else 0.95)
+			rail.reparent(bridge)
+	var deck_a: Vector3 = p[3]
+	var deck_b: Vector3 = p[4]
+	for t in [0.0, 0.4, 0.76, 1.0]:   # piers clear of the rails (x ±2.3..3.7) and of the fence
+		var at := deck_a.lerp(deck_b, t)
+		StationBuilder.box(bridge, Vector3(0.6, at.y - 0.3, 0.6), Vector3(at.x, (at.y - 0.3) * 0.5, at.z), StationBuilder.surface("concrete_old"))
 	# Yard clutter and the catenary poles.
 	cc0("covered_car", Vector3(8.5, 0, -11.5), 75.0)
 	cc0("Barrel_01", Vector3(-6.5, 0, 5.5), 0.0)
@@ -43,10 +66,10 @@ func _build() -> void:
 	cc0("old_tyre", Vector3(4.2, 0, 6.2), 0.0)
 	cc0("metal_trash_can", Vector3(-7.6, 0, -1.0), 70.0)
 	cc0("concrete_road_barrier_02", Vector3(1.5, 0, 8.6), 10.0)
-	for z in [-16.0, -4.0]:
+	for z in [-16.0, 1.0]:   # catenary poles clear of the tipped car
 		Kit.piece(self, "modular_electricity_poles", "preset_01_pole", Vector3(5.2, 0, z), 0.0, "city")
 	# One sodium yard light still working.
-	var light := lamp_post(Vector3(8.5, 0, -4.0), 8.0, 180.0)
+	var light := lamp_post(Vector3(11.0, 0, -4.5), 8.0, 180.0)
 	light.light_color = Color(1.0, 0.55, 0.25)
 	light.light_energy = 3.0
 	var near := lamp_post(Vector3(-0.5, 0, 7.6), 6.0, -40.0)

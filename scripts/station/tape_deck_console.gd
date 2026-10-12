@@ -267,3 +267,11 @@ func _refresh(delta: float) -> void:
 			if _play_t * 14.0 >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape):
 				Sim.intent({"type": "tape.play", "tape": _tx_tape})
 			_status.text = tr(prefix + "_meta")
+
+
+## The playback set not on screen lives outside the tree: free it with the deck.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for set_node in [_rec_set, _yard_set]:
+			if is_instance_valid(set_node) and not (set_node as Node).is_inside_tree():
+				(set_node as Node).free()

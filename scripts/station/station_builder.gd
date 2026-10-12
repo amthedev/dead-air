@@ -408,10 +408,14 @@ static func pipe(parent: Node, a: Vector3, b: Vector3, radius: float = 0.06) -> 
 	var dir := (b - a).normalized()
 	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
 	mi.basis = Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, deg_to_rad(90.0))
+	# Collars every 1.5 m, thin along the run (they used to be flat plates whatever the direction).
 	var count := int(a.distance_to(b) / 1.5)
 	for i in range(1, count + 1):
 		var p := a.lerp(b, float(i) / (count + 1))
-		box(parent, Vector3(radius * 2.6, radius * 0.8, radius * 2.6), p, surface("pipe")).set_meta("qa", "pipe")
+		var collar := box(parent, Vector3(radius * 2.6, radius * 2.6, radius * 0.8), p, surface("pipe"))
+		collar.basis = Basis.looking_at(dir, up)
+		collar.set_meta("qa", "pipe")
+		collar.set_meta("qa_attach", mi)
 
 
 ## Steel door frame with hazard-striped jambs around an opening in a wall.

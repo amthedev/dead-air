@@ -21,7 +21,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 $GODOT --path .                                   # menu principal → Capítulo 1 ou 2
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
 $GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
-tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 108 testes GUT, headless
+tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 109 testes GUT, headless (~2 min)
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -65,6 +65,31 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Revisão objeto por objeto (pedido do Allan: "ver se nada flutua ou entra em outro")
+
+- **Inspeção automática** (`dev/world_qa.gd`, `WorldQa`): monta cada mundo (as três câmeras, o túnel do robô nos dois capítulos e a estação nos dois capítulos), dá colisão exata a cada malha e verifica, objeto por objeto:
+  - **flutuando:** nada embaixo (até 4 cm) e nada ao lado ou em cima que o segure;
+  - **apoiado só de um lado;**
+  - **atravessando outro objeto.**
+  - Rodar à mão: `$GODOT --headless --path . res://dev/qa_world.tscn -- --target=bridge|yard|metro|tunnel|station [--mission=m02] --nomerge`.
+  - Virou teste (`tests/integration/test_world_qa.gd`): **0 problemas em 7 mundos**.
+- **CAM-01 (ponte):** as margens e o canal agora vão de ponta a ponta (antes eram dois blocos soltos no vazio), com céu noturno em vez de preto. O vão da ponte chega até o cais. Os postes estavam metade fora da pista e atravessando o guarda-corpo. O muro do cais fazia um degrau na entrada da ponte. A cidade continua pelos lados e ao fundo, em três fileiras.
+- **CAM-02 (pátio):** chão amplo, trilhos assentados sobre os dormentes (estavam enterrados 7 cm), passarela com rampas, pilares e guarda-corpo (antes era uma laje solta no ar), cerca que não atravessa o portão e poste fora do vagão tombado.
+- **CAM-03 (metrô):** o poço do elevador virou um bloco inteiro sob o prédio, a porta ficou rente à parede e a luz de chamada saiu do ar.
+- **Túnel e Sala K:**
+  - cano com apoios de concreto, passando pela válvula;
+  - fundo do canal sob os pilares vistos pela janela de inspeção;
+  - luminária presa ao teto (estava 75 cm abaixo);
+  - baterias que não atravessam a parede e cabo pelo chão.
+- **Estação:**
+  - compressor dentro da sala de energia (o modelo tem a origem a 4 m da peça; `Kit.place(..., centered)`);
+  - caixa de ferramentas e morsa sobre o carrinho (flutuavam 7 cm);
+  - monitores CRT afastados das paredes (o fundo do tubo atravessava a parede);
+  - caixote do corredor fora do caminho da Mara;
+  - lixeira, galão, câmera de segurança e prancheta ajustados;
+  - duto com tirantes e apoio até o teto;
+  - abraçadeiras dos canos agora em anel.
 
 ### 12/10/2026 — Fase 4: Capítulo 2 "Energia Fantasma"
 

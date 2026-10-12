@@ -20,7 +20,8 @@ static func scene(id: String) -> PackedScene:
 
 
 ## Instances the whole model with its base at `pos` (y = floor) and turned by `yaw_deg`.
-static func place(parent: Node, id: String, pos: Vector3, yaw_deg: float = 0.0, scale: float = 1.0, tag: String = "prop") -> Node3D:
+## `centered` puts the middle of the model's footprint on `pos` (for models whose origin is off the mesh).
+static func place(parent: Node, id: String, pos: Vector3, yaw_deg: float = 0.0, scale: float = 1.0, tag: String = "prop", centered: bool = false) -> Node3D:
 	var node := scene(id).instantiate() as Node3D
 	node.rotation_degrees.y = yaw_deg
 	node.scale = Vector3.ONE * scale
@@ -28,6 +29,9 @@ static func place(parent: Node, id: String, pos: Vector3, yaw_deg: float = 0.0, 
 	node.position = pos
 	var box := _local_aabb(node)
 	node.position.y += -box.position.y * scale   # stand on the floor
+	if centered:
+		var mid := node.basis * (box.get_center() * Vector3(1, 0, 1))
+		node.position -= mid
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		mi.set_meta("qa", tag)
 	return node
