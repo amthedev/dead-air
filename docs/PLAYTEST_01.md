@@ -74,3 +74,16 @@ Um jogador que não sabe a resposta leva mais tempo. Ele precisa descobrir por q
   - consequências de energia mais apertadas.
 - **Desempenho da passada visual:** em medição. O jogo do Allan estava aberto ao mesmo tempo e distorceu os números. Os presets de qualidade (alto, médio, baixo) existem, com o médio como padrão.
 - Os sets da cidade e a Mara continuam em greybox.
+
+## Iteração 3 (mesmo dia): luminárias, recortes e aprofundamento
+
+**Retorno do Allan:** numa captura, uma lâmpada atravessava uma viga do teto, e as luminárias pareciam genéricas.
+
+- **Revisão automática de peças se atravessando** (`Station.qa_overlaps()` e o teste `test_station_qa.gd`). Ela achou 24 casos: lâmpadas em vigas e colunas, canos e cabos atravessando vigas e colunas, a caixa de emergência na moldura da porta. **Todos corrigidos.** O teste falha se algum voltar.
+- **Luminárias reais do Meshy** (`meshy-t2`, 72 créditos): pendente esmaltado, arandela de bunker em ferro fundido, caixa de emergência e fluorescente em calha.
+  - O pendente joga um cone de luz para baixo, com sombra, mais um preenchimento fraco. Assim a gaiola não projeta sombras gigantes.
+  - A fluorescente fica pendurada por hastes, abaixo da viga.
+- **Desempenho:** o SSAO e a neblina eram os custos maiores; os presets médio e baixo usam versões mais baratas. Números no `STATUS.md`.
+- **Passarela:** o livro de obras deixou de ser a resposta. É preciso provar que a passarela aguenta hoje (extensômetro, robô ou fita TX).
+- **Fita da CAM-02** no Arquivo: Mara no pátio às 02:10 e uma segunda figura com o mesmo andar.
+- **Ritmo, para quem já sabe a resposta:** 9,0 min (antes, 6,6). O aquecimento do extensômetro dá uma janela natural para investigar outra coisa.

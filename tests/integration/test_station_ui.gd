@@ -62,7 +62,9 @@ func test_radio_propose_route_with_evidence() -> void:
 	Sim.intent({"type": "signal.observe", "id": "S01"})
 	Sim.intent({"type": "signal.inspect", "id": "S01"})
 	Sim.intent({"type": "radio.contest", "evidence": "S03"})
-	Sim.intent({"type": "signal.observe", "id": "S11"})
+	Sim.intent({"type": "power.switch", "load": "sg_n2", "on": true})
+	Sim.sim.advance(241.0)
+	Sim.intent({"type": "signal.observe", "id": "S04"})
 	radio._refresh(0.1)
 	await wait_frames(1)
 	_press(radio._menu, tr("radio.propose"))
@@ -71,7 +73,7 @@ func test_radio_propose_route_with_evidence() -> void:
 	_press(radio._menu, tr("route.walkway"))
 	radio._refresh(0.1)
 	await wait_frames(1)
-	_press(radio._menu, "S11")
+	_press(radio._menu, "S04")
 	assert_eq(Sim.sim.mara.route_id, "walkway")
 
 
@@ -212,3 +214,13 @@ func test_relay_log_reveals_a_missed_anomaly() -> void:
 	assert_true(board._relay_log.visible)
 	board._relay_log.pressed.emit()
 	assert_true(Sim.sim.signals.is_discovered("S13"))
+
+
+func test_cam02_tape_plays_and_records_s15() -> void:
+	var tapes := station.consoles["tapes"] as TapeDeckConsole
+	Sim.intent({"type": "power.switch", "load": "tape_deck", "on": true})
+	tapes._show_set(tapes._yard_set)
+	tapes._set_mode("yard")
+	for i in 160:
+		tapes._refresh(0.1)
+	assert_true(Sim.sim.signals.is_discovered("S15"))

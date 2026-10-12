@@ -519,6 +519,11 @@ func _apply_dev_args() -> void:
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			"quality":
 				apply_quality(parts[1])
+			"tape":   # dev: start a tape on the archive deck (cam01_d1 | cam02_d3 | tx_d4)
+				var deck := consoles["tapes"] as TapeDeckConsole
+				if parts[1] == "cam02_d3":
+					deck._show_set(deck._yard_set)
+					deck._set_mode.call_deferred("yard")
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
 				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":

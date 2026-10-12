@@ -52,8 +52,8 @@ _Plano de assets do protótipo (Fase 1) e do vertical slice (Fase 3, Missão 1 c
 | 17 | Portão do pátio com corrente | Cidade | P | 4k | 18 | 5 |
 | 18 | Válvula V-3 (volante) | Túnel | P | 3k | 18 | 5 |
 | 19 | Caixa de junção do VS-N1 | Túnel | P | 2k | 18 | 6 |
-| 20 | Luminária de emergência de sódio | Estação | P | 2k | 18 | 6 |
-| 21 | Lâmpada com gaiola | Estação | P | 2k | 18 | 6 |
+| 20 | Luminária de emergência de sódio | Estação | P | 2k | 18 | ✅ feito (12/10) |
+| 21 | Lâmpada com gaiola (pendente) + arandela + fluorescente | Estação | P ×3 | 2–5k | 54 | ✅ feito (12/10) |
 | 22 | Fone de ouvido do operador | Objeto | P | 3k | 18 | 6 |
 | 23 | Rolo de fita magnética | Objeto | P | 2k | 18 | 6 |
 | 24 | Lanterna | Objeto | P | 2k | 18 | 6 |

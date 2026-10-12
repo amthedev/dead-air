@@ -291,3 +291,8 @@ console.field,Field controls,Comandos de campo
 field.title,FIELD CONTROLS · REMOTE RELAYS,COMANDOS DE CAMPO · RELÉS REMOTOS
 field.free,FREE: %d U of %d,LIVRE: %d U de %d
 field.hint,To shed loads: POWER room.,Para cortar cargas: sala de ENERGIA.
+sig.S15.short,"Tape CAM-02, yard, D3 02:10","Fita CAM-02, pátio, D3 02:10"
+meta.same_gait,"40 s after Mara, a second figure crosses the frame. Gait analysis: 94% match with Mara.","40 s depois de Mara, uma segunda figura cruza o quadro. Análise de passada: 94% igual à de Mara."
+fact.patio.segunda_figura,Second figure in the yard,Segunda figura no pátio
+val.presente,present,presente
+tapes.cam02_d3,CAM-02 · RAIL YARD · D3 02:05–02:15,CAM-02 · PÁTIO FERROVIÁRIO · D3 02:05–02:15

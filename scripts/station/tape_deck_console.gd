@@ -14,6 +14,8 @@ var _list: VBoxContainer
 var _player_view: Control
 var _rec_viewport: SubViewport
 var _rec_set: BridgeEast
+var _yard_set: RailYard
+var _tracking_buttons: Array[Button] = []
 var _tracking_label: Label
 var _tracking_bar: ProgressBar
 var _status: Label
@@ -74,6 +76,9 @@ func _build_ui() -> void:
 	container.add_child(_rec_viewport)
 	_rec_set = BridgeEast.new()
 	_rec_viewport.add_child(_rec_set)
+	_yard_set = RailYard.new()
+	_yard_set.visible = false
+	_yard_set.process_mode = Node.PROCESS_MODE_DISABLED
 	_noise = ColorRect.new()
 	_noise.position = Vector2(0, 40)
 	_noise.size = Vector2(640, 360)
@@ -102,6 +107,7 @@ func _build_ui() -> void:
 		var step: float = spec[1]
 		btn.pressed.connect(func() -> void: _tracking = clampf(_tracking + step, 0.0, 1.0))
 		_player_view.add_child(btn)
+		_tracking_buttons.append(btn)
 	_status = _at(UiTheme.label("", 22, UiTheme.PHOSPHOR_DIM), Vector2(14, 444))
 	_player_view.add_child(_status)
 	var stop := Button.new()
@@ -138,7 +144,9 @@ func _set_mode(mode: String) -> void:
 	_transcript.visible = mode == "tx"
 	_tracking_label.visible = mode == "tracking"
 	_tracking_bar.visible = mode == "tracking"
-	_rec_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if mode in ["tracking", "playing"] else SubViewport.UPDATE_DISABLED
+	for b in _tracking_buttons:
+		b.visible = mode == "tracking"
+	_rec_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if mode in ["tracking", "playing", "yard"] else SubViewport.UPDATE_DISABLED
 	_play_t = 0.0
 	_hold = 0.0
 	_signature = ""
@@ -152,7 +160,7 @@ func _rebuild_list() -> void:
 	_signature = sig
 	for c in _list.get_children():
 		c.queue_free()
-	for tape in ["cam01_d1", "tx_d4"]:
+	for tape in ["cam01_d1", "cam02_d3", "tx_d4"]:
 		var id: String = tape
 		var done := sim.world.is_flag("tape.%s" % id)
 		var b := Button.new()
@@ -164,11 +172,25 @@ func _rebuild_list() -> void:
 		b.pressed.connect(func() -> void:
 			AudioDirector.play_sfx("thunk", -8.0)
 			if id == "cam01_d1":
+				_show_set(_rec_set)
 				_set_mode("playing" if done else "tracking")
+			elif id == "cam02_d3":
+				_show_set(_yard_set)
+				_set_mode("yard")
 			else:
 				_set_mode("tx"))
 		_list.add_child(b)
 	_list.add_child(UiTheme.label(tr("tapes.hint"), 20, UiTheme.PHOSPHOR_DIM))
+
+
+## Only one set lives in the playback world at a time (both own a camera and an environment).
+func _show_set(set_node: CitySet) -> void:
+	for child in _rec_viewport.get_children():
+		_rec_viewport.remove_child(child)
+	_rec_viewport.add_child(set_node)
+	set_node.visible = true
+	set_node.process_mode = Node.PROCESS_MODE_INHERIT
+	set_node.camera.make_current()
 
 
 func focus_input(event: InputEvent) -> bool:
@@ -218,6 +240,14 @@ func _refresh(delta: float) -> void:
 			_rec_set.pose_recording("cam01_d1", _play_t)
 			var t := MissionClock.parse("23:46:00") + _play_t * 9.0
 			_status.text = "%s  D1 %s" % [tr("tapes.playing"), MissionClock.format(t, true)]
+		"yard":
+			_play_t = minf(_play_t + delta, PLAYBACK_SECONDS)
+			(_noise.material as ShaderMaterial).set_shader_parameter("amount", 0.1)
+			_yard_set.pose_recording("cam02_d3", _play_t)
+			var t := MissionClock.parse("02:09:30") + _play_t * 6.0
+			_status.text = "%s  D3 %s" % [tr("tapes.playing"), MissionClock.format(t, true)]
+			if _play_t >= 14.0 and not sim.world.is_flag("tape.cam02_d3"):
+				Sim.intent({"type": "tape.play", "tape": "cam02_d3"})
 		"tx":
 			_play_t += delta
 			var full := tr("tapes.tx_transcript")

@@ -34,6 +34,31 @@ func _build() -> void:
 	add_rain(Vector3(22, 12, 20), Vector3(-2, 10, -10))
 
 
+var _follower: Node3D
+
+
+## Recording "cam02_d3" (D3 02:09:30 onwards, 6 s per second): Mara crosses the yard looking back
+## twice; forty seconds later a second figure with her exact gait follows the same line.
+func pose_recording(_recording: String, t: float) -> void:
+	set_rain(true)
+	place_on_path(PackedVector3Array(PATH), clampf((t - 1.0) / 7.0, 0.0, 1.0))
+	var m := mara_figure()
+	m.visible = t > 1.0 and t < 8.2
+	if fmod(t, 3.0) < 0.5 and m.visible:
+		m.rotate_y(PI * 0.8)   # glancing back
+	if _follower == null:
+		_follower = mara_figure().duplicate() as Node3D
+		add_child(_follower)
+	var f := clampf((t - 7.6) / 7.0, 0.0, 1.0)
+	_follower.visible = t > 7.6 and t < 14.8
+	var path := PackedVector3Array(PATH)
+	var idx := mini(int(f * (path.size() - 1)), path.size() - 2)
+	var local := f * (path.size() - 1) - idx
+	_follower.position = path[idx].lerp(path[idx + 1], local)
+	var dir := path[idx + 1] - path[idx]
+	_follower.look_at(_follower.position + Vector3(dir.x, 0, dir.z), Vector3.UP)
+
+
 func sync(sim: Simulation) -> void:
 	set_rain(true)
 	var m := mara_figure()

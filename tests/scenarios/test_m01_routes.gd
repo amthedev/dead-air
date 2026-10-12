@@ -35,6 +35,15 @@ func _doubt_deck() -> void:
 	assert_true(_do({"type": "radio.contest", "evidence": "S03"})["accepted"], "Mara doubts the road")
 
 
+## The walkway holds today: the strain gauge (2 U, 4 min warm-up), read and switched off again
+## so the gate pulse fits in the budget.
+func _prove_walkway() -> void:
+	_do({"type": "power.switch", "load": "sg_n2", "on": true})
+	sim.advance(241.0)
+	_do({"type": "signal.observe", "id": "S04"})
+	_do({"type": "power.switch", "load": "sg_n2", "on": false})
+
+
 func _run_to_end() -> void:
 	sim.advance(3 * 3600.0)
 	assert_true(sim.ended, "mission ended")
@@ -56,11 +65,11 @@ func _ride_elevator(shed: Array[String]) -> void:
 
 # ---------------------------------------------------------------- viable routes
 
-func test_walkway_with_works_log() -> void:
+func test_walkway_with_strain_gauge() -> void:
 	_contact()
 	_doubt_deck()
-	_do({"type": "signal.observe", "id": "S11"})
-	assert_true(_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})["accepted"])
+	_prove_walkway()
+	assert_true(_do({"type": "radio.propose", "route": "walkway", "evidence": "S04"})["accepted"])
 	sim.advance(5.0)
 	assert_true(lines.has("m01.mara.walkway_gate"), "she says she is waiting at the locked gate")
 	_do({"type": "power.switch", "load": "gate_walkway", "on": true})
@@ -194,6 +203,10 @@ func test_walkway_needs_evidence_or_high_trust() -> void:
 	var no_arg := _do({"type": "radio.propose", "route": "walkway"})
 	assert_false(no_arg["accepted"])
 	assert_eq(no_arg["line"], "m01.mara.map_says")
+	_do({"type": "signal.observe", "id": "S11"})
+	var paper := _do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})
+	assert_false(paper["accepted"], "a 2048 paper does not beat the sign in front of her")
+	assert_eq(paper["line"], "m01.mara.paper_vs_sign")
 	assert_eq(sim.apply({"type": "radio.propose", "route": "walkway", "evidence": "S04"})["reason"],
 		"evidence_unknown", "evidence must be discovered first")
 
@@ -221,9 +234,9 @@ func test_mara_can_be_rerouted_while_blocked_at_a_gate() -> void:
 	assert_true(sim.mara.is_at_start(), "blocked at the locked road gate")
 	_doubt_deck()
 	assert_eq(sim.mara.state, MaraAgent.IDLE, "talked out of the road, she steps back")
-	_do({"type": "signal.observe", "id": "S11"})
-	assert_true(_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})["accepted"])
-	assert_eq(sim.mara.route_id, "walkway")
+	_do({"type": "signal.observe", "id": "S07"})
+	assert_true(_do({"type": "radio.propose", "route": "long", "evidence": "S07"})["accepted"])
+	assert_eq(sim.mara.route_id, "long")
 
 
 func test_patience_still_runs_while_she_waits_at_a_gate() -> void:
@@ -344,11 +357,27 @@ func test_trap_no_longer_springs_once_she_doubts_the_road() -> void:
 func test_mara_talks_while_she_walks() -> void:
 	_contact()
 	_doubt_deck()
-	_do({"type": "signal.observe", "id": "S11"})
-	_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})
+	_prove_walkway()
+	_do({"type": "radio.propose", "route": "walkway", "evidence": "S04"})
 	_do({"type": "power.switch", "load": "gate_walkway", "on": true})
 	sim.advance(61.0 + 4.0 * 60.0 + 5.0)
 	assert_true(lines.has("m01.mara.walkway_mid"))
+
+
+func test_robot_inspection_also_proves_the_walkway() -> void:
+	_contact()
+	_do({"type": "robot.interact", "target": "inspection_port"})
+	assert_true(_do({"type": "radio.contest", "evidence": "S10"})["accepted"], "she saw the cracked pier")
+	assert_true(_do({"type": "radio.propose", "route": "walkway", "evidence": "S10"})["accepted"])
+
+
+func test_cam02_tape_shows_a_second_figure() -> void:
+	_do({"type": "power.switch", "load": "tape_deck", "on": true})
+	var before := sim.clock.time_s
+	_do({"type": "tape.play", "tape": "cam02_d3"})
+	assert_almost_eq(sim.clock.time_s - before, 180.0, 0.01)
+	assert_true(sim.signals.is_discovered("S15"))
+	assert_eq(sim.signals.claims_for("patio.segunda_figura").keys(), ["presente"])
 
 
 # ---------------------------------------------------------------- save, load and replay
@@ -356,8 +385,8 @@ func test_mara_talks_while_she_walks() -> void:
 func test_save_load_mid_route_reaches_same_outcome() -> void:
 	_contact()
 	_doubt_deck()
-	_do({"type": "signal.observe", "id": "S11"})
-	_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})
+	_prove_walkway()
+	_do({"type": "radio.propose", "route": "walkway", "evidence": "S04"})
 	_do({"type": "power.switch", "load": "gate_walkway", "on": true})
 	sim.advance(400.0)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.to_dict()))

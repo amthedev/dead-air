@@ -270,6 +270,8 @@ func _propose(route: String, evidence: String) -> Dictionary:
 			line = "m01.mara.trust_me_ok"
 		else:
 			line = "m01.mara.trust_me_no"
+	elif evidence != "" and (rule.get("counters", {}) as Dictionary).has(evidence):
+		line = str(rule["counters"][evidence])   # true but not enough: she says why
 	elif evidence != "" and (rule.get("evidence", []) as Array).has(evidence):
 		accepted = true
 		world.add_trust(int(_trust_rules.get("evidence_accepted", 5)))

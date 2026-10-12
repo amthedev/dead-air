@@ -153,6 +153,19 @@ Depois que ela duvida: as rotas da seção 6 funcionam como antes, a pista é re
 
 Analisar o conflito da própria pista (intacta × comprometida) não conclui nada: as fontes discordam e é preciso descobrir qual está errada.
 
+**Provar a passarela (iteração 3):**
+- O livro de obras (S11) e o mapa (S05) **não bastam**. A resposta de Mara é "Um papel do ano passado contra a placa que está na minha frente?".
+- O que vale é uma prova de hoje:
+  - **S04:** o extensômetro SG-N2 (2 U, 4 min de aquecimento, e depois precisa ser desligado para caber o pulso do portão);
+  - **S10:** o robô na janela de inspeção;
+  - **S12:** a fita TX.
+- Isso põe a gestão de energia e o robô no caminho da rota mais rápida.
+
+**Fita CAM-02 · D3 02:05–02:15** (Arquivo, 3 min, precisa do deck): sinal **S15**.
+- Mara atravessa o pátio olhando para trás.
+- 40 s depois, uma segunda figura cruza o mesmo trajeto, com 94% de correspondência na análise de passada.
+- Vale como argumento para a rota longa e é a semente do "alguém que anda igual a ela" (desfecho da rota longa).
+
 **Ritmo e controles:**
 - **Paciência:** Mara reclama às 03:25, decide às 03:35 (confiança ≥ 50 dá mais dez minutos) e sai sozinha às 03:45.
 - **Durante a caminhada:** o tempo corre 4×. Mara fala no meio de cada trecho, avisa quando para num requisito (portão, elevador, água) e, depois que chega, o tempo acelera até o Eco.

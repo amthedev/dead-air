@@ -10,7 +10,9 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 1. ~~Medir o desempenho da passada visual~~ (feito em 12/10; veja "Feito"). O próximo dado real vem do build Windows (RTX 2050).
 2. Recomendar ao Allan (ou ao amigo da RTX 2050) 10 minutos de jogo antes da Fase 3. Um build Windows exige os export templates.
-3. Aprofundar a missão (25–40 min é a meta; o caminho mais curto hoje leva ~7 min): arquivo da CAM-02, um conflito que exija o robô.
+3. Aprofundar a missão: a meta é 25–40 min e o caminho mais curto leva ~9 min.
+   - O arquivo da CAM-02 já foi feito.
+   - Faltam conflitos que usem melhor o robô e talvez um segundo incidente de energia.
 4. Pendências conhecidas (veja "Problemas abertos"):
    - arquivo da CAM-02;
    - otimizar draw calls;
@@ -21,7 +23,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 ```bash
 $GODOT --path .                                   # menu principal → Novo jogo
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação
-tools/run_tests.sh                                 # 75 testes GUT, headless
+tools/run_tests.sh                                 # 79 testes GUT, headless
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -53,6 +55,15 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Iteração 3: luminárias, recortes, passarela, fita da CAM-02
+
+- **Luminárias do Meshy:** pendente, arandela, emergência e fluorescente (72 créditos, `assets/models/props/lamp_*.glb`). Ficam em `StationBuilder.bulb/wall_lamp/emergency/tube_light`.
+- **Revisão de recortes:** `Station.qa_overlaps()` e `tests/integration/test_station_qa.gd`. Os 24 recortes encontrados foram corrigidos.
+- **Presets ajustados** pela medição. Números na seção de desempenho.
+- **Design:** a passarela exige uma prova de hoje (S04, S10 ou S12). Fita CAM-02 com S15 (a segunda figura). Detalhes em `MISSION_01.md` §6.1.
+- **Dev:** `--tape=cam02_d3`, `--scale=<f>`, `--quality=<preset>`.
+- **Testes:** 79 passando.
 
 ### 12/10/2026 — Playtest 01 (autoteste) e iteração 2
 
@@ -213,6 +224,6 @@ Nada. Esperando o Portão B.
 
 ## Créditos do Meshy
 
-- **Saldo:** 738 (expira em 11/11/2026).
+- **Saldo:** confira com `meshy.py balance`, porque o Allan também usa o site. Em 12/10, depois das luminárias: 721. Expira em 11/11/2026.
 - **Ledger:** 326 no total. Fase 0: 57. Equipamentos: 264 (6 conceitos de 9 + 6 modelos de 30 + 1 nova tentativa de 30). Teste do pipeline: 5.
 - **Diferença de 36:** uso do Allan no site do Meshy (confirmado em 12/10). A conta é compartilhada, então sempre conferir o saldo real antes de um lote.

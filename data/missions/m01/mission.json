@@ -21,7 +21,8 @@
 		"patio.vagao": "tombado",
 		"linha_norte.elevador": "sem_energia",
 		"clima": "chuva",
-		"ponte.postes": "apagados"
+		"ponte.postes": "apagados",
+		"patio.segunda_figura": "presente"
 	},
 	"accumulators": [
 		{
@@ -35,7 +36,8 @@
 	],
 	"tapes": {
 		"cam01_d1": {"minutes": 6, "requires": {"power_on": "tape_deck"}, "do": [{"set_flag": {"tape.cam01_d1": true}}, {"discover": "S08"}]},
-		"tx_d4": {"minutes": 4, "requires": {"power_on": "tape_deck"}, "do": [{"set_flag": {"tape.tx_d4": true}}, {"discover": "S12"}]}
+		"tx_d4": {"minutes": 4, "requires": {"power_on": "tape_deck"}, "do": [{"set_flag": {"tape.tx_d4": true}}, {"discover": "S12"}]},
+		"cam02_d3": {"minutes": 3, "requires": {"power_on": "tape_deck"}, "do": [{"set_flag": {"tape.cam02_d3": true}}, {"discover": "S15"}]}
 	},
 	"robot_targets": {
 		"valve_v3": {"do": [{"set_fact": {"tunel.valvula_v3": "aberta"}}, {"emit": "valve_opened"}]},
