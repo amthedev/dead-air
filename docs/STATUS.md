@@ -13,7 +13,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 1. **O Allan testar** o que mudou: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
 3. **O Allan jogar o capítulo 3** (menu → Capítulo 3, ou `--mission=m03`) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
-4. **Capturas dos capítulos 3, 4 e 5** (pendentes: a janela de teste do Allan estava aberta) e correções do que aparecer nelas.
+4. **Capturas que ainda faltam:** porta K-49 abrindo com faíscas, a cicatriz da Hellem de perto, a transmissão "No Ar" e o laboratório com os modelos novos do Meshy vistos de perto. As principais já foram feitas e olhadas (12/10, `dev/out/m03`, `m04`, `m05`).
 5. **O Allan jogar a campanha inteira em ordem** (1 → 5), porque o capítulo 5 cita as escolhas reais das noites anteriores e o final oculto exige as cinco peças guardadas.
 6. **Fase 5 (lançamento):** builds Windows/Linux, GodotSteam, teste no PC do amigo (RTX 2050).
 
@@ -99,6 +99,20 @@ Design em `docs/CHAPTER_05.md`. Pedido do Allan: "faça o 5, ele tem que ser o m
   - o quadro da CAM-01 voltando a andar no final oculto;
   - a cartela final com epílogo.
 - **Testes:** 220 passando (20 de cenário e 9 de integração do capítulo 5).
+- **Capturas olhadas** (`dev/out/m03`, `m04`, `m05`), e o que elas mostraram foi corrigido:
+  - **o robô atravessava o chão de todos os corredores da galeria K** quando ela fica embaixo da estação (os túneis eram posicionados em coordenadas globais; só as junções estavam certas). O teste agora mede o piso no meio de cada túnel;
+  - dentro do laboratório o robô "saía" da Linha K (a sala não fazia parte do grafo) e o sinal voltava à fórmula do túnel de serviço;
+  - fogo e fumaça do bonde eram quadrados duros (agora sprites redondos e macios);
+  - fotos da linha do tempo cobriam o texto das fichas; legendas não quebravam linha;
+  - o mapa do robô cobria um terço da imagem (agora fica num canto).
+  - **Funcionando, visto nas capturas:**
+    - CAM-04 com as duas versões e o carimbo embaralhado;
+    - a parede da linha do tempo com os quadros impressos;
+    - a galeria pela câmera do robô;
+    - o laboratório transmitindo o vídeo pela corrente de repetidores;
+    - o ENSAIO falando com o nome do jogador;
+    - a CAM-03 vendo a Sala de Rádio;
+    - a cartela de "Antes do Silêncio" depois de uma campanha completa simulada.
 
 ### 12/10/2026 — Arte do capítulo 4 no Meshy (realista, com peças móveis; aprovado pelo Allan)
 
