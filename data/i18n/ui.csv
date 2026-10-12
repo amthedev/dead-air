@@ -262,3 +262,5 @@ map.req.long,Needs: ~30 min on foot + elevator (3 U). Map says yard gate OPEN.,E
 note.breaker,MAIN BREAKER TRIPPED — reset it in the POWER room.,DISJUNTOR GERAL DESARMOU — rearme na sala de ENERGIA.
 note.load_shed,Ventilation restarted on its own and cut: %s,A ventilação religou sozinha e cortou: %s
 sector.n2_note,"Sector N2 — North Bridge, east bank: no power since D1 23:48.","Setor N2 — Ponte Norte, margem leste: sem energia desde D1 23:48."
+board.relay_log,R5 LOG: 1 ALERT,LOG R5: 1 ALERTA
+power.lockout,(relays cooling: %ds),(relés esfriando: %ds)

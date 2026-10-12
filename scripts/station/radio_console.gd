@@ -1,5 +1,9 @@
 class_name RadioConsole
 extends Console
+
+## A Mara line reached the receiver; `audible` is false when it arrived as noise (not tuned / no
+## power / Eco). Subtitles follow this so they never show more than the radio could.
+signal line_received(key: String, audible: bool)
 ## The main radio (MISSION_01 §9/§11). Left CRT: frequency, signal meter and the radio log.
 ## Right CRT: what the operator can say. Tuning is local presentation state; everything that
 ## changes the world goes through Sim intents.
@@ -18,6 +22,7 @@ var _left: ScreenSurface
 var _right: ScreenSurface
 var _freq_label: Label
 var _meter: Label
+var _head: Label
 var _log: RichTextLabel
 var _menu: VBoxContainer
 var _menu_state: String = "root"
@@ -72,8 +77,8 @@ func _build_left() -> void:
 	box.size = Vector2(372, 284)
 	box.add_theme_constant_override("separation", 2)
 	root.add_child(box)
-	var head := UiTheme.label(tr("radio.title"), 22, UiTheme.PHOSPHOR_DIM)
-	box.add_child(head)
+	_head = UiTheme.label(tr("radio.title"), 22, UiTheme.PHOSPHOR_DIM)
+	box.add_child(_head)
 	_freq_label = UiTheme.label("", 46)
 	box.add_child(_freq_label)
 	_meter = UiTheme.label("", 22)
@@ -166,6 +171,7 @@ func _refresh(delta: float) -> void:
 	var sim := Sim.sim
 	var on := sim.can_talk()
 	_freq_label.text = "%06.2f MHz" % frequency
+	_head.text = "%s · %s%s" % [tr("radio.title"), MissionClock.format(sim.clock.time_s), "  ▶▶" if Sim.fast_forward else ""]
 	var strength := _strength()
 	var bars := int(round(strength * 8.0))
 	_meter.text = tr("radio.signal") + " " + "|".repeat(bars) + ".".repeat(8 - bars)
@@ -206,8 +212,10 @@ func _strength() -> float:
 func _on_line(key: String, heard: bool) -> void:
 	if not heard or not hears_mara():
 		_append("[color=#2f6b40]%s[/color]" % tr("radio.lost"))
+		line_received.emit(key, false)
 		return
 	_append("[color=#73ff9e]MARA:[/color] %s" % tr(key))
+	line_received.emit(key, true)
 	_voice_left = clampf(tr(key).length() / 15.0, 1.5, 7.0)
 
 
@@ -218,6 +226,17 @@ func _append(line: String) -> void:
 	_log.text = "\n".join(_log_lines)
 
 
+## Save/load: the tuning and the log are part of what the player remembers.
+func get_state() -> Dictionary:
+	return {"frequency": frequency, "log": _log_lines.duplicate()}
+
+
+func set_state(state: Dictionary) -> void:
+	frequency = float(state.get("frequency", frequency))
+	_log_lines.assign(state.get("log", []))
+	_log.text = "\n".join(_log_lines)
+
+
 # ---------------------------------------------------------------- reply menu
 
 var _menu_signature: String = ""
@@ -225,8 +244,8 @@ var _menu_signature: String = ""
 
 func _rebuild_menu_if_needed() -> void:
 	var sim := Sim.sim
-	var sig := "%s|%s|%s|%s|%s|%s|%s|%d" % [_menu_state, _menu_route, sim.world.is_flag("mara.calling"),
-		sim.world.is_flag("mara.contacted"), sim.mara.state, sim.world.is_flag("mara.knows_overpass"),
+	var sig := "%s|%s|%s|%s|%s%s|%s|%s|%d" % [_menu_state, _menu_route, sim.world.is_flag("mara.calling"),
+		sim.world.is_flag("mara.contacted"), sim.mara.state, sim.mara.is_at_start(), sim.world.is_flag("mara.knows_overpass"),
 		tuned_to(MARA_FREQ), sim.signals.discovered_ids().size()]
 	if sig == _menu_signature:
 		return
@@ -258,16 +277,17 @@ func _root_menu() -> void:
 		answer.disabled = not tuned_to(MARA_FREQ)
 		if answer.disabled:
 			_menu.add_child(_wrapped(tr("radio.tune_hint")))
-	if sim.world.is_flag("mara.contacted") and sim.mara.state == MaraAgent.IDLE:
+	if sim.world.is_flag("mara.contacted") and sim.mara.is_at_start():
 		_button(tr("radio.propose"), func() -> void: _menu_state = "route")
-	var long_ok := sim.mara.state == MaraAgent.IDLE or sim.mara.route_id == "long"
+	var long_ok := sim.mara.is_at_start() or sim.mara.route_id == "long"
 	if sim.signals.is_discovered("S07") and not sim.world.is_flag("mara.knows_overpass") and long_ok \
 			and sim.world.is_flag("mara.contacted"):
 		_button(tr("radio.overpass"), func() -> void: Sim.intent({"type": "radio.tell_overpass"}))
-	if sim.mara.state == MaraAgent.EN_ROUTE:
+	if sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_at_start():
 		_menu.add_child(_wrapped(tr("radio.mara_moving") % tr("route.%s" % sim.mara.route_id)))
 	var wait := _button(tr("radio.wait"), func() -> void: pass)
 	wait.toggle_mode = true
+	wait.button_pressed = Sim.fast_forward   # the menu is rebuilt often; keep the button truthful
 	wait.toggled.connect(func(on: bool) -> void: Sim.fast_forward = on)
 
 

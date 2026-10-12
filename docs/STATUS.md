@@ -20,7 +20,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 ```bash
 $GODOT --path .                                   # menu principal → Novo jogo
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação
-tools/run_tests.sh                                 # 56 testes GUT, headless
+tools/run_tests.sh                                 # 68 testes GUT, headless
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -92,7 +92,22 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 - GUT 9.6.1 e Dialogue Manager 3.10.4 (instalado; o spike foi adiado, ver "Decisões").
 - Fontes OFL: VT323, IBM Plex Mono/Sans e Barlow Condensed.
 
-**Testes:** 56 GUT, todos passando.
+**Revisão de código independente** (subagente). Achados corrigidos, todos com teste:
+- Mara aceita outra rota enquanto ainda espera no início de uma (portão trancado, escada alagada), e a paciência das 03:40/03:50 continua valendo nesse caso. Antes, um clique errado deixava só a armadilha ou o silêncio.
+- O botão "Aguardar" do rádio fica sincronizado. O rádio mostra o relógio e o indicador ▶▶.
+- Avisar sobre o viaduto no meio do pátio não dá mais tempo grátis (conta do passo).
+- A fala "abre o portão" tocava duas vezes.
+- **Disjuntor:** 30 s de apagão antes de poder rearmar, como manda o design.
+- **Painel de energia:** os botões não são mais reconstruídos (antes, cliques se perdiam).
+- **Save:** inclui o robô (posição, trilha e farol) e o rádio (frequência e log).
+- **Ritmo:** a aceleração até o Eco é calculada a partir do estado, então também funciona depois de carregar.
+- **Anomalia da CAM-03:** o relé R5 registra o evento e ela pode ser vista depois pelo "LOG R5" no Quadro.
+- **Legendas:** só mostram o que o rádio captou.
+- **Campanha:** a energia gasta entra nos resultados.
+- **Menu:** a simulação para de rodar ao voltar para ele.
+- **Bug visual achado na checagem:** o topo da tela de energia ficava dentro da caixa.
+
+**Testes:** 68 GUT, todos passando.
 - **Unidade:** relógio, condições, energia, sinais, robô.
 - **Dados:** referências, chaves de tradução, operadores.
 - **Cenários:** todas as rotas, armadilha, falta de tempo, persuasão, save/load, replay.

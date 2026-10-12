@@ -69,5 +69,7 @@ func test_cam03_anomaly_window() -> void:
 	sim.advance(sim.time_until("03:24:05"))
 	assert_true(sim.apply({"type": "signal.observe", "id": "S13"})["ok"])
 	var late := Simulation.create("m01")
+	late.apply({"type": "power.switch", "load": "cam03", "on": false})
 	late.advance(late.time_until("03:25"))
-	assert_false(late.apply({"type": "signal.observe", "id": "S13"})["ok"], "the window closed")
+	late.apply({"type": "power.switch", "load": "cam03", "on": true})
+	assert_false(late.apply({"type": "signal.observe", "id": "S13"})["ok"], "CAM-03 was off: nothing logged")

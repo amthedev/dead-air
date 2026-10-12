@@ -57,6 +57,7 @@
 		{"id": "S13", "source": "cam03", "observed_at": "D3 03:58", "received_at": "D3 03:24",
 			"claims": [],
 			"meta": ["stamp_ahead"],
-			"available_when": {"all": [{"power_on": "cam03"}, {"flag": "cam03.anomaly"}]}}
+			"available_when": {"any": [{"all": [{"power_on": "cam03"}, {"flag": "cam03.anomaly"}]},
+				{"all": [{"power_on": "board"}, {"flag": "cam03.anomaly_logged"}]}]}}
 	]
 }

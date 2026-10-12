@@ -197,6 +197,75 @@ func test_cannot_talk_without_radio_power() -> void:
 	assert_eq(sim.apply({"type": "radio.answer"})["reason"], "radio_off")
 
 
+# ---------------------------------------------------------------- review fixes (re-routing, timing)
+
+func test_mara_can_be_rerouted_while_blocked_at_a_gate() -> void:
+	_contact()
+	assert_true(_do({"type": "radio.propose", "route": "deck"})["accepted"], "she always takes her own idea")
+	sim.advance(5.0)
+	assert_true(sim.mara.is_at_start(), "blocked at the locked road gate")
+	_do({"type": "signal.observe", "id": "S11"})
+	assert_true(_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})["accepted"])
+	assert_eq(sim.mara.route_id, "walkway")
+
+
+func test_patience_still_runs_while_she_waits_at_a_gate() -> void:
+	_contact()
+	_do({"type": "radio.propose", "route": "deck"})
+	_until("03:41")
+	assert_true(lines.has("m01.mara.extend"))
+	_until("03:51")
+	assert_eq(sim.mara.route_id, "long", "after 03:50 she leaves on her own")
+
+
+func test_tunnel_without_valve_does_not_trap_her() -> void:
+	_contact()
+	_do({"type": "power.switch", "load": "cam03", "on": false})
+	_do({"type": "power.switch", "load": "pump", "on": true})
+	assert_true(_do({"type": "radio.propose", "route": "tunnel"})["accepted"])
+	_until("03:51")
+	assert_eq(sim.mara.route_id, "long", "stuck at the flooded stairs she eventually leaves")
+
+
+func test_overpass_warning_mid_yard_gives_no_free_time() -> void:
+	_contact()
+	_do({"type": "signal.observe", "id": "S07"})
+	_do({"type": "radio.propose", "route": "long", "evidence": "S07"})
+	sim.advance(12 * 60.0 + 15 * 60.0)   # yard street, then 15 min into the 18-min yard crossing
+	assert_eq(sim.mara.current_segment()["id"], "yard_cross")
+	_do({"type": "radio.tell_overpass"})
+	sim.advance(1.0)
+	assert_almost_eq(sim.mara.minutes_left(sim), 13.0, 0.1, "6 rail bridge + 4 to metro + 3 elevator")
+
+
+func test_ask_gate_is_said_once() -> void:
+	_contact()
+	_until("03:10")
+	assert_eq(lines.count("m01.mara.ask_gate"), 1)
+
+
+func test_breaker_stays_dark_for_30_seconds() -> void:
+	_do({"type": "power.switch", "load": "pump", "on": true})
+	assert_false(sim.power.breaker_ok)
+	_do({"type": "power.switch", "load": "pump", "on": false})
+	assert_false(sim.apply({"type": "power.reset_breaker"})["ok"], "relays still locked out")
+	sim.advance(30.0)
+	assert_true(sim.apply({"type": "power.reset_breaker"})["ok"])
+
+
+func test_cam03_anomaly_can_be_reviewed_later_on_the_board() -> void:
+	_do({"type": "power.switch", "load": "tape_deck", "on": true})
+	_until("03:20")
+	_do({"type": "tape.play", "tape": "cam01_d1"})   # 6-minute skip right across 03:24
+	assert_false(sim.world.is_flag("cam03.anomaly"), "the live window is gone")
+	assert_true(sim.is_available("S13"), "but relay R5 logged it")
+
+
+func test_energy_is_reported_for_the_campaign() -> void:
+	sim.advance(600.0)
+	assert_almost_eq(float(sim.campaign_results()["energy_unit_minutes"]), 100.0, 1.0, "10 U for 10 min")
+
+
 # ---------------------------------------------------------------- save, load and replay
 
 func test_save_load_mid_route_reaches_same_outcome() -> void:

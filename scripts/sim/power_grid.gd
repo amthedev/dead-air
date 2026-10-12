@@ -12,6 +12,9 @@ signal pulse_finished(id: String)
 
 var capacity: int = 0
 var breaker_ok: bool = true
+var lockout_seconds: float = 0.0   # after a trip the breaker cannot be reset for this long
+var lockout_left: float = 0.0
+var energy_used: float = 0.0       # unit·seconds drawn this mission (campaign result)
 var _defs: Dictionary = {}    # id -> load definition from power.json
 var _state: Dictionary = {}   # id -> {switched, warm, pulse_left, off_time, order}
 var _order_counter: int = 0
@@ -19,6 +22,7 @@ var _order_counter: int = 0
 
 func setup(data: Dictionary) -> void:
 	capacity = int(data["capacity"])
+	lockout_seconds = float(data.get("trip_lockout_seconds", 0.0))
 	for d in data["loads"]:
 		var def := d as Dictionary
 		_defs[def["id"]] = def
@@ -99,10 +103,13 @@ func set_switch(id: String, on: bool) -> String:
 	return "ok"
 
 
-## Resets the main breaker. Returns false if demand still exceeds capacity (it trips again).
+## Resets the main breaker. Returns false while the lockout runs or if demand still exceeds
+## capacity (it trips again).
 func reset_breaker() -> bool:
 	if breaker_ok:
 		return true
+	if lockout_left > 0.0:
+		return false
 	if demand() > capacity:
 		breaker_tripped.emit()
 		return false
@@ -115,6 +122,9 @@ func reset_breaker() -> bool:
 
 
 func update(dt: float) -> void:
+	lockout_left = maxf(0.0, lockout_left - dt)
+	if breaker_ok:
+		energy_used += demand() * dt
 	for id in _state:
 		var s: Dictionary = _state[id]
 		var def: Dictionary = _defs[id]
@@ -169,16 +179,20 @@ func _auto_restart(id: String) -> void:
 
 func _trip() -> void:
 	breaker_ok = false
+	lockout_left = lockout_seconds
 	breaker_tripped.emit()
 
 
 func to_dict() -> Dictionary:
-	return {"breaker_ok": breaker_ok, "order": _order_counter, "state": _state.duplicate(true)}
+	return {"breaker_ok": breaker_ok, "order": _order_counter, "state": _state.duplicate(true),
+		"lockout_left": lockout_left, "energy_used": energy_used}
 
 
 func from_dict(d: Dictionary) -> void:
 	breaker_ok = bool(d["breaker_ok"])
 	_order_counter = int(d["order"])
+	lockout_left = float(d.get("lockout_left", 0.0))
+	energy_used = float(d.get("energy_used", 0.0))
 	for id in d["state"]:
 		if _state.has(id):
 			var src: Dictionary = d["state"][id]

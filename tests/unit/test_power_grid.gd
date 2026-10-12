@@ -20,6 +20,7 @@ func test_overload_trips_breaker_and_reset_needs_room() -> void:
 	assert_signal_emitted(grid, "breaker_tripped")
 	assert_false(grid.is_powered("radio"), "everything is dark while tripped")
 	assert_true(grid.is_switched("radio"), "levers keep their position")
+	grid.update(30.0)
 	assert_false(grid.reset_breaker(), "still over capacity")
 	grid.set_switch("cam01", false)
 	assert_true(grid.reset_breaker())

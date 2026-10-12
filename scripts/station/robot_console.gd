@@ -41,6 +41,32 @@ func _build() -> void:
 	root.add_child(_lost)
 
 
+## Save/load: where the robot is, its trail home and its headlight.
+func get_state() -> Dictionary:
+	var r := tunnel.robot
+	var trail: Array = []
+	for p in r._trail:
+		trail.append([p.x, p.y, p.z])
+	return {"pos": [r.global_position.x, r.global_position.y, r.global_position.z], "yaw": r.rotation.y,
+		"light": r.headlight.visible, "trail": trail}
+
+
+func set_state(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+	var r := tunnel.robot
+	var p: Array = state["pos"]
+	r.stop()
+	r.returning = false
+	r.global_position = Vector3(p[0], p[1], p[2])
+	r.rotation.y = float(state["yaw"])
+	r.headlight.visible = bool(state.get("light", false))
+	r._trail = PackedVector3Array()
+	for t in state.get("trail", []):
+		r._trail.append(Vector3(t[0], t[1], t[2]))
+	Sim.intent({"type": "robot.state", "light": r.headlight.visible, "moving": false})
+
+
 func wants_movement_input() -> bool:
 	return true
 

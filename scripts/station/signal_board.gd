@@ -9,6 +9,7 @@ var _detail: RichTextLabel
 var _conflicts: RichTextLabel
 var _header: Label
 var _inspect: Button
+var _relay_log: Button
 var _selected: String = ""
 var _signature: String = ""
 
@@ -61,11 +62,22 @@ func _build_ui() -> void:
 		AudioDirector.play_sfx("blip", -10.0)
 		_signature = "")
 	root.add_child(_inspect)
+	_relay_log = Button.new()
+	_relay_log.text = tr("board.relay_log")
+	_relay_log.position = Vector2(560, 6)
+	_relay_log.add_theme_font_size_override("font_size", 20)
+	_relay_log.add_theme_color_override("font_color", UiTheme.AMBER)
+	_relay_log.pressed.connect(func() -> void:
+		Sim.intent({"type": "signal.observe", "id": "S13"})
+		_selected = "S13"
+		AudioDirector.play_sfx("blip", -10.0))
+	root.add_child(_relay_log)
 
 
 func _refresh(_delta: float) -> void:
 	var sim := Sim.sim
 	_header.text = "%s   %s 3 · %s" % [tr("board.title"), tr("cam.day"), MissionClock.format(sim.clock.time_s)]
+	_relay_log.visible = sim.world.is_flag("cam03.anomaly_logged") and not sim.signals.is_discovered("S13")
 	var ids := sim.signals.discovered_ids()
 	var sig := "%s|%s|%d" % [",".join(ids), _selected, sim.signals.to_dict()["inspected"].size()]
 	if sig == _signature:

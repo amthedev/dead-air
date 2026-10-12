@@ -58,6 +58,12 @@ func is_outdoor() -> bool:
 	return bool(current_segment().get("outdoor", true))
 
 
+## Still at the east bridgehead: no route yet, or blocked at the first segment of one (a locked
+## gate, the flooded stairs). She can still be talked into another route, and her patience runs.
+func is_at_start() -> bool:
+	return state == IDLE or (state == EN_ROUTE and segment_index == 0 and is_waiting())
+
+
 func is_waiting() -> bool:
 	return state == EN_ROUTE and segment_elapsed <= 0.0 and not _segment_started
 
@@ -93,7 +99,7 @@ func update(dt: float, sim: Simulation) -> Array[Dictionary]:
 		if seg.has("progress_when") and not Condition.evaluate(seg["progress_when"], sim):
 			break
 		var length := _segment_minutes(seg, sim) * 60.0
-		var step := minf(budget, length - segment_elapsed)
+		var step := clampf(length - segment_elapsed, 0.0, budget)
 		segment_elapsed += step
 		budget -= step
 		if seg.has("hazard") and not _hazard_done and segment_elapsed >= length * float(seg["hazard"].get("at", 0.5)):

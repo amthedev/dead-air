@@ -1,5 +1,6 @@
 {
 	"capacity": 12,
+	"trip_lockout_seconds": 30,
 	"loads": [
 		{"id": "radio", "units": 3, "default_on": true, "priority": 5, "label_key": "power.radio"},
 		{"id": "ventilation", "units": 2, "default_on": true, "priority": 10, "max_off_seconds": 600, "label_key": "power.ventilation"},

@@ -9,6 +9,7 @@ extends RefCounted
 ##   {"clock_after": "03:24"}  {"clock_before": "04:12"}
 ##   {"power_on": load}  {"power_ready": load}  {"discovered": signal}
 ##   {"trust_gte": n}  {"trust_lt": n}  {"mara_state": state}  {"mara_route": route}
+##   {"mara_at_start": true}  (idle, or blocked at the first segment of a route)
 
 const OPERATORS := ["eq", "neq", "gte", "lte"]
 
@@ -54,6 +55,8 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 		return sim.world.trust < int(c["trust_lt"])
 	if c.has("mara_state"):
 		return sim.mara.state == str(c["mara_state"])
+	if c.has("mara_at_start"):
+		return sim.mara.is_at_start() == bool(c["mara_at_start"])
 	if c.has("mara_route"):
 		return sim.mara.route_id == str(c["mara_route"])
 	push_error("Condition: unknown operator in %s" % [c])
@@ -64,7 +67,7 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 static func known_keys() -> Array[String]:
 	return ["all", "any", "not", "fact", "flag", "eq", "neq", "gte", "lte", "clock_after",
 		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
-		"mara_state", "mara_route"]
+		"mara_state", "mara_route", "mara_at_start"]
 
 
 static func _compare(value: Variant, c: Dictionary) -> bool:

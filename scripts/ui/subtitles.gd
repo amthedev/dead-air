@@ -43,7 +43,6 @@ func _ready() -> void:
 	_note.add_theme_constant_override("outline_size", 6)
 	add_child(_note)
 	_panel.visible = false
-	Sim.line.connect(_on_line)
 	Settings.changed.connect(func(_k: String) -> void: _apply_style())
 	_apply_style()
 
@@ -58,7 +57,8 @@ func _apply_style() -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 
 
-func _on_line(key: String, heard: bool) -> void:
+## Fed by the radio console, so subtitles only show what the receiver actually picked up.
+func on_radio_line(key: String, heard: bool) -> void:
 	if not Settings.get_value("game/subtitles"):
 		return
 	var text := tr(key) if heard else tr("radio.lost")

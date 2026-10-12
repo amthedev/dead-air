@@ -40,10 +40,11 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	player.global_position = PLAYER_START
-	SaveSystem.player_state_provider = player.get_state
-	SaveSystem.player_state_consumer = player.set_state
+	SaveSystem.player_state_provider = get_state
+	SaveSystem.player_state_consumer = set_state
 	_subtitles = Subtitles.new()
 	add_child(_subtitles)
+	(consoles["radio"] as RadioConsole).line_received.connect(_subtitles.on_radio_line)
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_ending = EndingCard.new()
@@ -171,6 +172,18 @@ func _add_console(id: String, console: Console, pos: Vector3, yaw_deg: float) ->
 	consoles[id] = console
 
 
+## Save/load: everything the station's nodes hold that the Simulation does not.
+func get_state() -> Dictionary:
+	return {"player": player.get_state(), "robot": (consoles["robot"] as RobotConsole).get_state(),
+		"radio": (consoles["radio"] as RadioConsole).get_state()}
+
+
+func set_state(state: Dictionary) -> void:
+	player.set_state(state.get("player", {}))
+	(consoles["robot"] as RobotConsole).set_state(state.get("robot", {}))
+	(consoles["radio"] as RadioConsole).set_state(state.get("radio", {}))
+
+
 ## Power events become on-screen notes; reconnected whenever a new Simulation starts (load).
 func _connect_sim(sim: Simulation) -> void:
 	sim.power.breaker_tripped.connect(func() -> void: note(tr("note.breaker")))
@@ -282,12 +295,8 @@ func _on_sim_event(event_name: String) -> void:
 		"eco_start":
 			_flicker = 3.0
 			AudioDirector.play_sfx("thunk", 0.0, 0.5)
-		"mara_arrived":
-			# Nothing left to decide: let the line land, then hurry the clock to the Eco.
-			get_tree().create_timer(10.0).timeout.connect(func() -> void:
-				if Sim.is_running() and not Sim.sim.eco_active:
-					note(tr("m01.mara.safe"), 6.0)
-					Sim.skip_to_eco = true)
+		"skip_to_eco":
+			note(tr("m01.mara.safe"), 6.0)
 		"dead_air":
 			AudioDirector.set_loop("drone", -40.0)
 			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))

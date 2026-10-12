@@ -11,7 +11,7 @@ var _demand: Label
 var _bar: ProgressBar
 var _breaker: Label
 var _reset: Button
-var _signature: String = ""
+var _row_buttons: Dictionary = {}   # load id -> Button
 var _lever: Interactable
 
 
@@ -23,10 +23,10 @@ func _build() -> void:
 	b.box(self, Vector3(0.7, 1.0, 0.5), Vector3(1.05, 0.5, 0.1), steel)
 	b.box(self, Vector3(0.66, 0.5, 0.14), Vector3(1.05, 1.25, -0.02), steel)
 	add_blocker(Vector3(0.7, 1.5, 0.5), Vector3(1.05, 0.75, 0.1))
-	var t := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), Vector3(1.05, 1.25, 0.056))
+	var t := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), Vector3(1.05, 1.25, 0.11))
 	add_screen(Vector2(0.56, 0.42), t, Vector2i(640, 480))
 	add_interactable("console.power", Vector3(0.7, 0.6, 0.4), Vector3(1.05, 1.2, 0.25))
-	focus.transform = Transform3D(Basis(), Vector3(0.85, 1.5, 0.85)).looking_at(Vector3(0.95, 1.22, 0.0), Vector3.UP)
+	focus.transform = Transform3D(Basis(), Vector3(1.02, 1.4, 0.66)).looking_at(Vector3(1.05, 1.25, 0.11), Vector3.UP)
 	_lever = Interactable.new("console.breaker", Vector3(0.35, 0.5, 0.3))
 	_lever.position = Vector3(0.38, 1.2, 0.35)
 	add_child(_lever)
@@ -54,13 +54,13 @@ func _build_ui() -> void:
 	root.add_child(_breaker)
 	_reset = Button.new()
 	_reset.text = tr("power.reset")
-	_reset.position = Vector2(330, 70)
+	_reset.position = Vector2(14, 104)
 	_reset.add_theme_font_size_override("font_size", 22)
 	_reset.pressed.connect(_reset_breaker)
 	root.add_child(_reset)
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(10, 108)
-	scroll.size = Vector2(620, 366)
+	scroll.position = Vector2(10, 146)
+	scroll.size = Vector2(620, 328)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
 	_rows = VBoxContainer.new()
@@ -85,32 +85,34 @@ func _refresh(_delta: float) -> void:
 	_bar.max_value = p.capacity
 	_bar.value = p.demand()
 	_breaker.text = tr("power.breaker_ok") if p.breaker_ok else tr("power.breaker_tripped")
+	if not p.breaker_ok and p.lockout_left > 0.0:
+		_breaker.text += "  " + tr("power.lockout") % int(ceil(p.lockout_left))
 	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
 	_reset.visible = not p.breaker_ok
-	var sig := ""
+	if _row_buttons.is_empty():
+		_build_rows()
+	# Update in place: rebuilding while the player clicks would drop the click.
 	for id in p.ids():
-		sig += "%s%s%d%d|" % [id, p.is_switched(id), int(p.warmup_left(id)), int(p.pulse_left(id))]
-	sig += str(p.breaker_ok)
-	if sig == _signature:
-		return
-	_signature = sig
-	for c in _rows.get_children():
-		c.queue_free()
+		var row: Button = _row_buttons[id]
+		var def := p.definition(id)
+		row.set_pressed_no_signal(p.is_switched(id))
+		var note := ""
+		if def.has("pulse_seconds"):
+			note = tr("power.pulse") % int(def["pulse_seconds"]) if p.pulse_left(id) <= 0.0 else tr("power.pulsing") % int(p.pulse_left(id))
+		elif def.has("warmup_seconds") and p.is_switched(id) and p.warmup_left(id) > 0.0:
+			note = tr("power.warming") % int(p.warmup_left(id))
+		row.text = "%s %-22s %dU  %s" % ["[■]" if p.is_switched(id) else "[ ]", tr(str(def.get("label_key", id))), int(def["units"]), note]
+
+
+func _build_rows() -> void:
+	var p := Sim.sim.power
 	for id in p.ids():
 		var load_id: String = id
-		var def := p.definition(load_id)
 		var row := Button.new()
 		row.toggle_mode = true
-		row.button_pressed = p.is_switched(load_id)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.add_theme_font_size_override("font_size", 24)
 		row.custom_minimum_size = Vector2(600, 0)
-		var note := ""
-		if def.has("pulse_seconds"):
-			note = tr("power.pulse") % int(def["pulse_seconds"]) if p.pulse_left(load_id) <= 0.0 else tr("power.pulsing") % int(p.pulse_left(load_id))
-		elif def.has("warmup_seconds") and p.is_switched(load_id) and p.warmup_left(load_id) > 0.0:
-			note = tr("power.warming") % int(p.warmup_left(load_id))
-		row.text = "%s %-22s %dU  %s" % ["[■]" if p.is_switched(load_id) else "[ ]", tr(str(def.get("label_key", load_id))), int(def["units"]), note]
 		row.toggled.connect(func(on: bool) -> void:
 			var result := Sim.intent({"type": "power.switch", "load": load_id, "on": on})
 			if result.get("result", "") == "tripped":
@@ -118,3 +120,4 @@ func _refresh(_delta: float) -> void:
 			else:
 				AudioDirector.play_sfx("relay", -6.0))
 		_rows.add_child(row)
+		_row_buttons[load_id] = row

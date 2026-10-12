@@ -88,12 +88,12 @@ func test_power_rows_switch_loads_and_trip() -> void:
 	assert_not_null(row)
 	row.toggled.emit(true)
 	assert_true(Sim.sim.power.is_switched("sg_n2"))
-	power._signature = ""
 	power._refresh(0.1)
 	await wait_frames(1)
 	_button_with(power._rows, tr("power.pump")).toggled.emit(true)
 	assert_false(Sim.sim.power.breaker_ok, "12 U exceeded")
 	_button_with(power._rows, tr("power.pump")).toggled.emit(false)
+	Sim.sim.advance(30.0)
 	power._reset_breaker()
 	assert_true(Sim.sim.power.breaker_ok)
 
@@ -161,3 +161,50 @@ func test_quick_save_and_load_round_trip() -> void:
 	assert_true(Sim.sim.signals.is_discovered("S11"))
 	assert_almost_eq(Sim.sim.clock.time_s, t, 0.01)
 	DirAccess.remove_absolute(SaveSystem.DIR + "test_slot.json")
+
+
+func test_wait_button_stays_in_sync_after_menu_rebuilds() -> void:
+	var radio := station.consoles["radio"] as RadioConsole
+	radio._refresh(0.1)
+	await wait_frames(1)
+	_button_with(radio._menu, tr("radio.wait")).toggled.emit(true)
+	assert_true(Sim.fast_forward)
+	Sim.sim.advance(Sim.sim.time_until("03:02:30"))   # Mara calls: the menu is rebuilt
+	radio._refresh(0.1)
+	await wait_frames(1)
+	assert_true(_button_with(radio._menu, tr("radio.wait")).button_pressed, "button shows the real state")
+
+
+func test_reroute_from_the_radio_menu_while_she_waits_at_a_gate() -> void:
+	var radio := station.consoles["radio"] as RadioConsole
+	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
+	Sim.intent({"type": "radio.answer"})
+	Sim.intent({"type": "radio.propose", "route": "deck"})
+	Sim.sim.advance(5.0)
+	radio._refresh(0.1)
+	await wait_frames(1)
+	assert_not_null(_button_with(radio._menu, tr("radio.propose")), "can still propose another route")
+
+
+func test_station_state_survives_save_and_load() -> void:
+	var radio := station.consoles["radio"] as RadioConsole
+	var robot_console := station.consoles["robot"] as RobotConsole
+	radio.frequency = 147.30
+	robot_console.tunnel.robot.global_position = Vector3(0, 0, -20)
+	assert_true(SaveSystem.save("test_station"))
+	radio.frequency = 160.0
+	robot_console.tunnel.robot.global_position = TunnelSet.DOCK
+	assert_true(SaveSystem.load_slot("test_station"))
+	assert_almost_eq(radio.frequency, 147.30, 0.001)
+	assert_almost_eq(robot_console.tunnel.robot.global_position.z, -20.0, 0.01)
+	DirAccess.remove_absolute(SaveSystem.DIR + "test_station.json")
+
+
+func test_relay_log_reveals_a_missed_anomaly() -> void:
+	var board := station.consoles["board"] as SignalBoard
+	Sim.sim.advance(Sim.sim.time_until("03:26"))
+	assert_false(Sim.sim.signals.is_discovered("S13"))
+	board._refresh(0.1)
+	assert_true(board._relay_log.visible)
+	board._relay_log.pressed.emit()
+	assert_true(Sim.sim.signals.is_discovered("S13"))

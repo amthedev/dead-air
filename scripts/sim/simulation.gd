@@ -84,7 +84,6 @@ func advance(game_dt: float) -> void:
 		for ev in mara.update(dt, self):
 			_on_mara_event(ev)
 		for ev in scheduler.collect(from_t, clock.time_s, self):
-			world.set_flag("event.%s" % ev["id"], true)
 			run_effects(ev.get("do", []))
 		if _end_at >= 0.0 and clock.time_s >= _end_at:
 			_finish()
@@ -164,7 +163,7 @@ func _answer() -> Dictionary:
 ## Mara weighs a route proposal against the evidence offered (MISSION_01 §6).
 ## evidence: a discovered signal id, "trust" ("trust me"), or "" (no argument).
 func _propose(route: String, evidence: String) -> Dictionary:
-	if not world.is_flag("mara.contacted") or mara.state != MaraAgent.IDLE:
+	if not world.is_flag("mara.contacted") or not mara.is_at_start():
 		return {"ok": false, "reason": "not_listening"}
 	if not can_talk():
 		return {"ok": false, "reason": "radio_off"}
@@ -371,6 +370,7 @@ func campaign_results() -> Dictionary:
 		"recorder": world.is_flag("mara.recorder"),
 		"heard_tx": world.is_flag("tape.tx_d4"),
 		"saw_cam03_anomaly": signals.is_discovered("S13"),
+		"energy_unit_minutes": int(round(power.energy_used / 60.0)),
 	}
 
 

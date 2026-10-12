@@ -15,6 +15,7 @@ const SKIP_SPEEDUP := 45.0
 var sim: Simulation
 var fast_forward: bool = false
 var skip_to_eco: bool = false
+var _since_arrival: float = 0.0
 
 
 func _ready() -> void:
@@ -43,16 +44,36 @@ func intent(data: Dictionary) -> Dictionary:
 
 func _process(delta: float) -> void:
 	if is_running():
-		if skip_to_eco and sim.eco_active:
-			skip_to_eco = false
+		_update_skip(delta)
 		var speed := SKIP_SPEEDUP if skip_to_eco else (WAIT_SPEEDUP if fast_forward else 1.0)
 		sim.step(delta * speed)
+
+
+## Once Mara is safe there is nothing left to decide: after her line lands (10 s), hurry the
+## clock to the Eco. Derived from the Simulation, so it also works after loading a save.
+func _update_skip(delta: float) -> void:
+	if sim.eco_active or sim.mara.state != MaraAgent.ARRIVED:
+		_since_arrival = 0.0
+		skip_to_eco = false
+		return
+	_since_arrival += delta
+	if not skip_to_eco and _since_arrival >= 10.0:
+		skip_to_eco = true
+		event_emitted.emit("skip_to_eco")
+
+
+## Drops the running mission (back to the main menu).
+func stop() -> void:
+	sim = null
+	fast_forward = false
+	skip_to_eco = false
 
 
 func _attach(s: Simulation) -> void:
 	sim = s
 	skip_to_eco = false
 	fast_forward = false
+	_since_arrival = 0.0
 	sim.line_requested.connect(func(key: String, heard: bool) -> void: line.emit(key, heard))
 	sim.emitted.connect(func(event_name: String) -> void: event_emitted.emit(event_name))
 	sim.mission_ended.connect(func(outcome: String) -> void: ended.emit(outcome))
