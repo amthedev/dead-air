@@ -367,8 +367,8 @@ func _lab(door: Vector2) -> void:
 	screen_text.outline_size = 0
 	# On the console's left screen (its measured glass: dev/fit_overlays), tilted with it.
 	screen_text.pixel_size = 0.0007
-	screen_text.position = console.position + Vector3(-0.44, 1.037, -0.064) + Vector3(0.0, 0.383, 0.924) * 0.004
-	screen_text.rotation_degrees.x = -22.5
+	screen_text.position = console.position + Vector3(-0.433, 1.065, -0.082) + Vector3(0.0, 0.283, 0.959) * 0.004
+	screen_text.rotation_degrees.x = -16.4
 	add_child(screen_text)
 	Kit.place(self, "SchoolChair_01", Vector3(console_at.x + 0.15, level, c.y - hz + 1.6), 160.0)
 	var tape_at: Vector3 = _target(targets, "lab_tape", console_at + Vector3(1.2, 0, 0.5))

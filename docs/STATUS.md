@@ -7,7 +7,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 32, conta 2 = 605, total 637 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 32, conta 2 = 365, total 397 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
@@ -78,6 +78,19 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Os 6 objetos do T2 refeitos no modo realista (aprovado pelo Allan)
+
+- Painel de energia, consoles do robô e do rádio, porta blindada, banco de câmeras e porta do elevador (CAM-03) foram gerados de novo no **modo realista** (`latest`), a partir dos mesmos conceitos. Usei **malha em quadrados** (`topology: quad`, 12–30 mil faces), que não "amassa" como a de triângulos: índice de 1,4–3,0°.
+- As peças móveis saíram do Auto Split:
+  - as 10 chaves e a alavanca do disjuntor (recortadas da peça do painel por região + `proud`);
+  - as alavancas do robô;
+  - a sintonia do rádio;
+  - o volante da porta;
+  - o joystick;
+  - a folha do elevador, com um vão aberto atrás (`holes`) para a cabine escura aparecer.
+- Todos os mostradores, lâmpadas e telas foram reencaixados (`dev/fit_overlays`, folga p95 ≤ 2,3 mm). Os modelos foram deslocados para o fundo continuar na parede, e microfone, fone e prancheta subiram para a nova bancada do rádio (0,735 m). O texto da tela do 2º RK-7 do laboratório acompanha o vidro novo.
+- **220 testes passando.** Créditos: 240 (6 modelos e 6 cortes).
 
 ### 12/10/2026 — Fase 4: Capítulo 5 "Dead Air", o final (só código, sem créditos)
 

@@ -33,7 +33,7 @@ var _stick: Node3D
 
 
 func _build() -> void:
-	var model := instance_model(MODEL, Vector3(0, 0, 0.03))   # T2 model, back kept on the wall
+	var model := instance_model(MODEL, Vector3(0, 0, 0.011))   # back kept on the wall
 	_stick = joint(model, "joystick")
 	add_blocker(Vector3(1.07, 1.4, 0.78), Vector3(0, 0.7, 0))
 	add_interactable("console.cameras", Vector3(1.1, 0.5, 0.4), Vector3(0, 1.1, 0.35))

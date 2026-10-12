@@ -26,7 +26,7 @@ func _build() -> void:
 	_door.set_meta("qa_embed_ok", true)
 	_leaf = Console.joint(_door, "leaf")
 	# The dark car behind the leaf, seen when it slides open.
-	var car := StationBuilder.box(self, Vector3(0.8, 1.85, 0.04), Vector3(-1.33, 1.03, -3.2), StationBuilder.paint(Color(0.03, 0.03, 0.035), 0.9))
+	var car := StationBuilder.box(self, Vector3(0.62, 1.85, 0.04), Vector3(-1.31, 1.03, -3.26), StationBuilder.paint(Color(0.03, 0.03, 0.035), 0.9))
 	car.set_meta("qa_attach", _door)
 	# Call lamp on the shaft wall, right of the door frame.
 	_lamp = StationBuilder.box(self, Vector3(0.12, 0.12, 0.05), Vector3(-0.2, 1.25, -3.175), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
@@ -55,7 +55,7 @@ func sync(sim: Simulation) -> void:
 	# The car comes when the station powers it: the leaf slides open for her (sync runs ~5×/s).
 	if at_elevator and sim.power.is_powered("elevator"):
 		_open_until = Time.get_ticks_msec() + 6000
-	# The right leaf slides behind the left one (T2 model: the two leaves are separate pieces).
+	# The right leaf slides behind the left one.
 	Console.drive_joint(_leaf, -0.6 if Time.get_ticks_msec() < _open_until else 0.0, 0.2, 2.5)
 	if sim.world.is_flag("cam03.anomaly") or at_elevator:
 		m.visible = true

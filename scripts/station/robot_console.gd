@@ -37,12 +37,12 @@ const MAP_SIZE := Vector2(132, 170)   # a corner of the feed: the picture is wha
 
 
 func _build() -> void:
-	var model := instance_model(MODEL, Vector3(0, 0, 0.028))   # T2 model, back kept on the wall
+	var model := instance_model(MODEL, Vector3(0, 0, 0.032))   # back kept on the wall
 	_levers = [joint(model, "left_lever"), joint(model, "right_lever")]
 	add_blocker(Vector3(1.25, 1.2, 0.78), Vector3(0, 0.6, 0))
 	add_interactable("console.robot", Vector3(1.2, 0.6, 0.4), Vector3(0, 1.0, 0.3))
 	_feed = add_fitted_screen(model, "screen", Vector2i(640, 480), true, true)
-	_feed.scale = Vector3(1.03, 1.07, 1.0)   # the T2 glass is printed green right up to its edge
+	_feed.scale = Vector3(1.02, 1.06, 1.0)   # the glass is printed green right up to its rim
 	_signal_dial = add_fitted_gauge(model, "signal", Gauge.Style.VU)
 	_battery_dial = add_fitted_gauge(model, "battery", Gauge.Style.VU)
 	focus.transform = Transform3D(Basis(), Vector3(-0.06, 1.3, 0.62)).looking_at(Vector3(-0.06, 1.0, 0.0), Vector3.UP)

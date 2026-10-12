@@ -6,8 +6,7 @@
 			4,
 			30
 		],
-		"scale": 0.923,
-		"meshy_t2": true
+		"scale": 0.923
 	},
 	"res://assets/models/props/desk_microphone.glb": {
 		"metallic": 0.45,
@@ -23,17 +22,16 @@
 			4,
 			30
 		],
-		"meshy_t2": true
+		"scale": 0.933
 	},
 	"res://assets/models/station/power_panel.glb": {
 		"metallic": 0.3,
 		"normal_scale": 0.45,
-		"scale": 1.2,
+		"scale": 0.9,
 		"smooth": [
 			4,
 			30
-		],
-		"meshy_t2": true
+		]
 	},
 	"res://assets/models/station/generator.glb": {
 		"metallic": 0.35,
@@ -49,8 +47,7 @@
 		"smooth": [
 			4,
 			30
-		],
-		"meshy_t2": true
+		]
 	},
 	"res://assets/models/station/blast_door.glb": {
 		"metallic": 0.4,
@@ -58,8 +55,7 @@
 		"smooth": [
 			4,
 			30
-		],
-		"meshy_t2": true
+		]
 	},
 	"res://assets/models/station/tape_deck.glb": {
 		"metallic": 0.3,
@@ -191,7 +187,7 @@
 			4,
 			30
 		],
-		"meshy_t2": true
+		"scale": 0.917
 	},
 	"res://assets/models/city/lamp_post.glb": {
 		"metallic": 0.3,

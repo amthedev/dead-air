@@ -319,7 +319,7 @@ func _build_consoles() -> void:
 		_add_console("plan", DocumentProp.new("K0", "doc.plan.title", "doc.plan.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
 	if sim.power.ids().has("recorder"):
 		_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.04), 0.0)
-	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", str(sim.mission_data().get("shift_notes_key", "doc.shift_notes.body"))), Vector3(-0.38, 0.724, -7.70), 8.0)   # on the T2 radio's worktop, clear of its panel
+	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", str(sim.mission_data().get("shift_notes_key", "doc.shift_notes.body"))), Vector3(-0.38, 0.735, -7.70), 8.0)   # on the radio's worktop, clear of its panel
 	if sim.timeline.has_thread("aurora"):   # chapter 3: the timeline wall and the archive's filing cabinet
 		_add_console("timeline", TimelineWall.new(), Vector3(1.95, 0, -1.802), 180.0)
 	if sim.timeline.has_thread("aurora") or sim.mission_data().has("cabinet_signal"):

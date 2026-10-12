@@ -46,13 +46,13 @@ var _tuned_station: String = "-"   # what the Simulation was last told the recei
 
 func _build() -> void:
 	power_load = "radio"
-	var model := instance_model(MODEL, Vector3(0, 0, 0.026))   # T2 model, back kept on the wall
+	var model := instance_model(MODEL, Vector3(0, 0, 0.008))   # back kept on the wall
 	var mic := MIC.instantiate() as Node3D
 	add_child(mic)
-	mic.position = Vector3(0.33, 0.722, 0.22)
+	mic.position = Vector3(0.33, 0.735, 0.22)
 	mic.rotation_degrees.y = -24.0
 	var headset := preload("res://assets/models/props/headset.glb").instantiate() as Node3D
-	headset.position = Vector3(-0.2, 0.722, 0.3)
+	headset.position = Vector3(-0.2, 0.735, 0.3)
 	headset.rotation_degrees.y = 35.0
 	add_child(headset)
 	add_blocker(Vector3(1.29, 1.2, 0.84), Vector3(0, 0.6, 0))
