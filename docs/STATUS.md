@@ -140,18 +140,20 @@ Nada. Esperando o Portão B.
 | 12/10/2026 | Voz da Mara: legendas + rádio processado (procedural) | Decisão do Allan no Portão A. |
 | 12/10/2026 | Diálogos da M1 gerados pela simulação, sem o Dialogue Manager | As falas são disparadas por eventos e as respostas montadas a partir das evidências; o DM não acrescentava nada aqui. Ele fica instalado para conversas autorais nos capítulos seguintes. |
 | 12/10/2026 | Depois de Mara chegar, o tempo acelera até o Eco | Evita até ~20 min reais de espera sem decisão. |
+| 12/10/2026 | Teste de PC com o amigo do Allan (RTX 2050) via build Windows; sem Steam Deck por enquanto | Hardware disponível. A 2050 fica abaixo do alvo (GTX 1660), então se rodar bem lá, roda no alvo. |
 | 12/10/2026 | Estação montada por código (`StationBuilder`), não em `.tscn` à mão | Rápido de iterar em texto; na Fase 3 entram o kit modular e as texturas CC0. |
 
 ## Problemas abertos
 
-- **Créditos sem explicação:** a soma do ledger é 326, mas o saldo real caiu 357 (1095 → 738), uma diferença de 36. Nenhuma tarefa da API fora do ledger.
-  - Pode ser uso pelo site do Meshy ou uma taxa não informada.
-  - O `meshy.py` agora grava o saldo antes e depois de cada tarefa.
-  - **Perguntar ao Allan se usou o site.**
 - **Deck de fita provisório:** textura borrada. Refazer na Fase 3 (conceito frontal 1:1, ~39 créditos).
 - **Arquivo da CAM-02** (Mara às 02:10) ainda não está implementado. Não é necessário para resolver a missão.
 - **Draw calls:** até ~800. Mesclar a geometria estática (`StationBuilder`) antes da Fase 3.
-- **Desempenho no PC e no Steam Deck:** não medido (falta hardware). Perguntar ao Allan.
+- **Desempenho no PC e no Steam Deck:** não medido.
+  - O Allan não tem Steam Deck; só o MacBook M4.
+  - Um amigo dele com **RTX 2050** (notebook, 4 GB de VRAM) pode testar um build Windows. Para isso é preciso instalar os export templates (~1 GB) e gerar o build.
+  - A VRAM medida (1,2–1,3 GB) cabe nos 4 GB.
+  - A RTX 2050 é mais fraca que a GTX 1660 do alvo, então serve como teste de "PC fraco".
+  - O Steam Deck fica sem medição real por enquanto.
 - **Export templates do Godot** não instalados (~1 GB). Por enquanto se joga pelo comando; o `.app` vem na fase de build.
 - **Painel do console de rádio:** leve aspecto amassado de perto (normal map do Meshy).
 - **Concreto:** procedural (provisório); CC0 na Fase 3.
@@ -160,4 +162,4 @@ Nada. Esperando o Portão B.
 
 - **Saldo:** 738 (expira em 11/11/2026).
 - **Ledger:** 326 no total. Fase 0: 57. Equipamentos: 264 (6 conceitos de 9 + 6 modelos de 30 + 1 nova tentativa de 30). Teste do pipeline: 5.
-- **Diferença sem explicação:** 36 (ver "Problemas abertos").
+- **Diferença de 36:** uso do Allan no site do Meshy (confirmado em 12/10). A conta é compartilhada, então sempre conferir o saldo real antes de um lote.
