@@ -18,17 +18,17 @@ func _build() -> void:
 		for x in [-3.0, 3.0]:
 			block(Vector3(2.0, 0.08, 0.22), Vector3(x, 0.03, z), Color(0.2, 0.17, 0.14))
 	# Freight car tipped on its side across the main track.
-	block(Vector3(12.0, 2.6, 3.0), Vector3(0.0, 1.3, -4.0), Color(0.3, 0.18, 0.12), Vector3(0, 28, 82))
+	var car := _prop("res://assets/models/city/freight_car.glb", Vector3(0.0, 1.45, -4.0), 28.0)
+	car.rotation_degrees.x = 82.0   # tipped onto its side
 	# West gate: fence and a chained gate.
 	block(Vector3(0.1, 2.2, 14.0), Vector3(-9.0, 1.1, -12.0), Color(0.3, 0.32, 0.3))
-	block(Vector3(0.15, 2.0, 3.0), Vector3(-9.0, 1.0, -8.5), Color(0.38, 0.4, 0.38))
-	block(Vector3(0.25, 0.08, 0.6), Vector3(-9.0, 1.1, -8.5), Color(0.6, 0.6, 0.55))
+	_prop("res://assets/models/city/yard_gate.glb", Vector3(-9.0, 0, -8.5), 90.0)
 	# Overpass (the way around).
 	block(Vector3(3.0, 0.4, 18.0), Vector3(2.0, 3.6, -11.0), Color(0.25, 0.25, 0.24), Vector3(0, 70, 0))
 	for p in [Vector3(6.0, 1.8, -8.0), Vector3(-2.0, 1.8, -13.5)]:
 		block(Vector3(0.6, 3.6, 0.6), p, Color(0.25, 0.25, 0.24))
 	# One sodium yard light still working.
-	var light := lamp_post(Vector3(6.0, 0, -1.0), 8.0)
+	var light := lamp_post(Vector3(6.0, 0, -1.0), 8.0, 180.0)
 	light.light_color = Color(1.0, 0.55, 0.25)
 	light.light_energy = 3.0
 	add_rain(Vector3(22, 12, 20), Vector3(-2, 10, -10))
@@ -44,11 +44,9 @@ func pose_recording(_recording: String, t: float) -> void:
 	place_on_path(PackedVector3Array(PATH), clampf((t - 1.0) / 7.0, 0.0, 1.0))
 	var m := mara_figure()
 	m.visible = t > 1.0 and t < 8.2
-	if fmod(t, 3.0) < 0.5 and m.visible:
-		m.rotate_y(PI * 0.8)   # glancing back
+	play_mara("Walk_Slowly_and_Look_Around" if fmod(t, 3.0) < 1.0 else "Walking_Woman")
 	if _follower == null:
-		_follower = mara_figure().duplicate() as Node3D
-		add_child(_follower)
+		_follower = mara_double()
 	var f := clampf((t - 7.6) / 7.0, 0.0, 1.0)
 	_follower.visible = t > 7.6 and t < 14.8
 	var path := PackedVector3Array(PATH)

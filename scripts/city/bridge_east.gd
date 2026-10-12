@@ -12,15 +12,14 @@ var _wet: StandardMaterial3D
 
 
 func _build() -> void:
-	camera.position = Vector3(5.5, 5.0, 7.0)
-	camera.look_at(Vector3(-1.5, 1.5, -30.0), Vector3.UP)
+	camera.position = Vector3(7.5, 6.0, 9.0)
+	camera.look_at(Vector3(-1.5, 0.5, -28.0), Vector3.UP)
 	# Bridgehead ground, toll booth and gates.
 	_wet = mat(Color(0.12, 0.12, 0.13), 0.9)
 	StationBuilder.box(self, Vector3(30, 0.4, 16), Vector3(0, -0.2, 4), _wet)
-	block(Vector3(2.2, 2.6, 2.6), Vector3(5.2, 1.3, 2.0), Color(0.35, 0.36, 0.33))
-	block(Vector3(2.3, 0.15, 2.8), Vector3(5.2, 2.7, 2.0), Color(0.2, 0.2, 0.2))
-	block(Vector3(7.0, 1.1, 0.25), Vector3(-0.8, 0.55, -4.0), Color(0.75, 0.65, 0.2))   # deck gate
-	block(Vector3(2.0, 1.4, 0.15), Vector3(-6.0, 0.7, -4.0), Color(0.3, 0.32, 0.3))     # walkway gate
+	_prop("res://assets/models/city/toll_booth.glb", Vector3(5.2, 0, -1.5), -90.0)
+	_prop("res://assets/models/city/deck_gate.glb", Vector3(1.6, 0, -4.0), 0.0)
+	_prop("res://assets/models/city/walkway_gate.glb", Vector3(-6.0, 0, -4.0), 0.0)
 	# Canal far below.
 	var water := mat(Color(0.03, 0.04, 0.05), 0.15, 0.2)
 	StationBuilder.box(self, Vector3(80, 0.1, 80), Vector3(0, -9.0, -40), water)
@@ -42,13 +41,13 @@ func _build() -> void:
 		block(Vector3(0.9, 9.0, 0.9), Vector3(-6.0, -4.6, z), Color(0.28, 0.28, 0.27))
 	# Lamps along the deck.
 	for z in [-6.0, -18.0, -30.0, -42.0]:
-		_lamps.append(lamp_post(Vector3(3.2, 0, z)))
-		var left := lamp_post(Vector3(-4.4, 0, z - 6.0))
-		left.rotation_degrees.y = 180.0
-		_lamps.append(left)
+		_lamps.append(lamp_post(Vector3(3.2, 0, z), 6.0, 90.0))
+		_lamps.append(lamp_post(Vector3(-4.4, 0, z - 6.0), 6.0, -90.0))
 	# The far bank and its buildings, barely visible.
+	block(Vector3(80, 0.4, 30), Vector3(0, -0.2, -66), Color(0.1, 0.1, 0.1))   # west bank
 	for i in 6:
-		block(Vector3(6, 8 + i % 3 * 4, 6), Vector3(-18 + i * 7, 3, -64), Color(0.1, 0.1, 0.11))
+		var h := 8.0 + i % 3 * 4.0
+		block(Vector3(6, h, 6), Vector3(-18 + i * 7, h * 0.5, -66), Color(0.1, 0.1, 0.11))
 	# A plastic bag caught mid-air in the frozen frame.
 	_bag = MeshInstance3D.new()
 	var quad := QuadMesh.new()

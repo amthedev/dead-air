@@ -417,7 +417,8 @@ func _build_props() -> void:
 	# Archive shelves (greybox) and the radio-room chair.
 	var shelf := b.surface("furniture")
 	for i in 3:
-		b.box(self, Vector3(0.45, 2.0, 1.6), Vector3(-10.7, 1.0, -5.4 + i * 1.75), shelf, true)
+		b.shelf_unit(self, Vector3(-10.68, 0, -5.6 + i * 1.6), 90.0, 11 + i)
+		b.box(self, Vector3(0.45, 2.0, 1.0), Vector3(-10.68, 1.0, -5.6 + i * 1.6), shelf, true).visible = false
 	b.box(self, Vector3(1.2, 0.75, 0.6), Vector3(-6.1, 0.375, -2.6), shelf, true)
 	b.box(self, Vector3(1.6, 0.9, 0.7), Vector3(6.6, 0.45, 6.9), shelf, true)
 

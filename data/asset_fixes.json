@@ -83,5 +83,38 @@
 	"res://assets/models/tunnel/junction_box.glb": {
 		"metallic": 0.3,
 		"scale": 1.15
+	},
+	"res://assets/models/city/toll_booth.glb": {
+		"metallic": 0.3
+	},
+	"res://assets/models/city/freight_car.glb": {
+		"metallic": 0.35,
+		"scale": 1.15
+	},
+	"res://assets/models/city/elevator_door.glb": {
+		"metallic": 0.3
+	},
+	"res://assets/models/city/lamp_post.glb": {
+		"metallic": 0.3,
+		"scale": 1.5
+	},
+	"res://assets/models/city/deck_gate.glb": {
+		"metallic": 0.3,
+		"scale": 1.3
+	},
+	"res://assets/models/city/walkway_gate.glb": {
+		"metallic": 0.3,
+		"scale": 0.7
+	},
+	"res://assets/models/city/yard_gate.glb": {
+		"metallic": 0.0,
+		"roughness": 1.0,
+		"scale": 1.1
+	},
+	"res://assets/models/characters/mara.glb": {
+		"metallic": 0.0
+	},
+	"res://assets/models/props/headset.glb": {
+		"metallic": 0.3
 	}
 }

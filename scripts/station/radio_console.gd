@@ -44,6 +44,10 @@ func _build() -> void:
 	add_child(mic)
 	mic.position = Vector3(0.33, 0.722, 0.22)
 	mic.rotation_degrees.y = -24.0
+	var headset := preload("res://assets/models/props/headset.glb").instantiate() as Node3D
+	headset.position = Vector3(-0.2, 0.722, 0.3)
+	headset.rotation_degrees.y = 35.0
+	add_child(headset)
 	add_blocker(Vector3(1.29, 1.2, 0.84), Vector3(0, 0.6, 0))
 	add_interactable("console.radio", Vector3(1.3, 0.6, 0.5), Vector3(0, 1.0, 0.3))
 	_left = fit_screen(model, Vector2(-0.432, 1.061), Vector2(0.205, 0.152), Vector2i(400, 300))

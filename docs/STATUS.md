@@ -4,19 +4,22 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 1, iteração 2 (após o Playtest 01).** O Allan delegou o Portão B ao Claude ("jogue, responda e melhore"). O relatório e as mudanças estão em `docs/PLAYTEST_01.md`.
+**Fase 3 — Vertical slice: em andamento.**
+- O Portão B foi aprovado pelo Allan sem playtest humano.
+- Os lotes A–D do Meshy estão gerados e integrados.
+- **Saldo abaixo de 300:** qualquer novo gasto precisa da aprovação do Allan.
 
 ## Próxima tarefa
 
-1. ~~Medir o desempenho da passada visual~~ (feito em 12/10; veja "Feito"). O próximo dado real vem do build Windows (RTX 2050).
-2. Recomendar ao Allan (ou ao amigo da RTX 2050) 10 minutos de jogo antes da Fase 3. Um build Windows exige os export templates.
-3. Aprofundar a missão: a meta é 25–40 min e o caminho mais curto leva ~9 min.
-   - O arquivo da CAM-02 já foi feito.
-   - Faltam conflitos que usem melhor o robô e talvez um segundo incidente de energia.
-4. Pendências conhecidas (veja "Problemas abertos"):
-   - arquivo da CAM-02;
-   - otimizar draw calls;
-   - medir desempenho em PC e no Steam Deck.
+**O que falta na Fase 3:**
+1. **Clipes para o trailer** com o Movie Maker (`--write-movie`).
+2. **Desempenho:** LODs e oclusão. Draw calls ainda chegam a ~800.
+3. **Recontar o ritmo** da missão com a arte nova e revisar as legendas da Mara.
+4. **Portão C:** mostrar o vertical slice ao Allan e sugerir abrir a página "Em breve" na Steam.
+
+**Pendências de arte** (exigem créditos e aprovação):
+- Mara ferida no desfecho "Ferida" (usa a mesma malha com a animação `Injured_Walk`, que já existe).
+- Carros abandonados (P2).
 
 ## Como rodar
 
@@ -55,6 +58,36 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Fase 3: lotes A–D (arte final)
+
+- **Créditos:** 569 nos lotes, mais 30 na nova tentativa da estante. Saldo: 222.
+- **Estação:**
+  - terminal do Quadro de Sinais, mesa de mapa e painel de sensores (modelos do Meshy com as telas encaixadas nas CRTs);
+  - deck de fita v2 (o anterior estava borrado);
+  - fone de ouvido na mesa do rádio.
+  - A estante do Arquivo falhou duas vezes no Meshy: o remesh destrói as prateleiras ocas. Ela agora é montada no Godot (`StationBuilder.shelf_unit`).
+- **Robô:** montado de três peças (chassi com esteiras, cabeça-câmera, braço).
+  - A cabeça acompanha as curvas e o braço se mexe ao trabalhar.
+  - O robô aparece na doca da oficina quando está em casa.
+  - Válvula V-3 e caixa de junção do VS-N1 no túnel.
+- **Mara:** modelo com rig e 6 animações (parada, andando, andando e olhando em volta, ferida, respirando assustada, abrindo porta).
+  - Aparece nas câmeras e na fita da CAM-02, que também mostra a "segunda figura", uma cópia dela.
+- **Cidade:** cabine de pedágio, cancela da pista, portão da passarela, postes (a luz vem da cabeça do poste), vagão tombado, portão do pátio e porta do elevador.
+- **Interface e áudio:**
+  - menu principal com fundo 3D (o console no escuro, câmera à deriva);
+  - configurações em abas, com qualidade gráfica, escala de render e remapeamento de teclas;
+  - sons procedurais novos: gotas, ventilação (some quando a ventilação é desligada) e o som do Eco.
+- **Ferramentas:**
+  - `tools/reimport_fixes.sh` (reimporta depois de editar `asset_fixes.json`);
+  - `dev/city_view.tscn` (vê um set da cidade sem o filtro de câmera);
+  - a captura de modelos agora enquadra personagens pelo esqueleto.
+- **Bugs achados nas capturas e corrigidos:**
+  - a cabeça do poste fazia sombra na própria lâmpada e apagava a pista;
+  - a cabine de pedágio tapava a CAM-01;
+  - os prédios do outro lado do canal flutuavam;
+  - a tela do painel de sensores ficava afundada.
+- **Testes:** 80 passando.
 
 ### 12/10/2026 — Iteração 3: luminárias, recortes, passarela, fita da CAM-02
 
@@ -226,6 +259,6 @@ Nada. Esperando o Portão B.
 
 ## Créditos do Meshy
 
-- **Saldo:** confira com `meshy.py balance`, porque o Allan também usa o site. Em 12/10, depois das luminárias: 721. Expira em 11/11/2026.
+- **Saldo:** confira com `meshy.py balance`, porque o Allan também usa o site. Em 12/10, depois da Fase 3: 222 (abaixo de 300: todo gasto precisa de aprovação). Renova em 11/11/2026.
 - **Ledger:** 326 no total. Fase 0: 57. Equipamentos: 264 (6 conceitos de 9 + 6 modelos de 30 + 1 nova tentativa de 30). Teste do pipeline: 5.
 - **Diferença de 36:** uso do Allan no site do Meshy (confirmado em 12/10). A conta é compartilhada, então sempre conferir o saldo real antes de um lote.

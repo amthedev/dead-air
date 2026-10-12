@@ -149,6 +149,15 @@ func _build_stage() -> void:
 
 
 func _world_aabb(root: Node) -> AABB:
+	# Skinned characters: the mesh AABB is in bind space (often centimetres under a 0.01 armature);
+	# the bones say where the body really is.
+	var skeletons := root.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		var sk := skeletons[0] as Skeleton3D
+		var box := AABB(sk.global_transform * sk.get_bone_global_pose(0).origin, Vector3.ZERO)
+		for i in sk.get_bone_count():
+			box = box.expand(sk.global_transform * sk.get_bone_global_pose(i).origin)
+		return box.grow(0.12)
 	var result := AABB()
 	var first := true
 	for node in root.find_children("*", "VisualInstance3D", true, false):

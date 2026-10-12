@@ -5,7 +5,7 @@ extends CitySet
 ## source stamp of 03:58 — thirty-four minutes ahead of the station clock.
 
 var _lamp: MeshInstance3D
-var _door: MeshInstance3D
+var _door: Node3D
 
 
 func _build() -> void:
@@ -13,13 +13,13 @@ func _build() -> void:
 	camera.look_at(Vector3(-0.5, 1.2, -2.0), Vector3.UP)
 	block(Vector3(30, 0.2, 30), Vector3(0, -0.1, 0), Color(0.12, 0.12, 0.12))
 	block(Vector3(10, 5.0, 0.4), Vector3(0, 2.5, -3.2), Color(0.3, 0.3, 0.28))            # facade
-	_door = block(Vector3(1.6, 2.3, 0.1), Vector3(-1.5, 1.15, -2.95), Color(0.4, 0.42, 0.4))   # elevator door
-	_lamp = StationBuilder.box(self, Vector3(0.18, 0.1, 0.05), Vector3(-1.5, 2.55, -2.95), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
+	_door = _prop("res://assets/models/city/elevator_door.glb", Vector3(-1.5, 0, -3.0), 0.0)
+	_lamp = StationBuilder.box(self, Vector3(0.12, 0.12, 0.05), Vector3(-0.85, 0.72, -2.73), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
 	block(Vector3(3.0, 0.2, 2.0), Vector3(2.6, 3.4, -2.2), Color(0.25, 0.25, 0.24))         # stair canopy
 	for i in 6:
 		block(Vector3(2.6, 0.2, 0.5), Vector3(2.6, -0.1 - i * 0.2, -1.6 - i * 0.5), Color(0.18, 0.18, 0.18))
 	block(Vector3(0.6, 0.9, 0.6), Vector3(-4.2, 0.45, 1.5), Color(0.2, 0.25, 0.22))         # bin
-	var light := lamp_post(Vector3(-4.5, 0, 0.5), 5.0)
+	var light := lamp_post(Vector3(-4.5, 0, 0.5), 5.0, 90.0)
 	light.light_energy = 1.2
 	var over := OmniLight3D.new()
 	over.light_color = Color(1.0, 0.5, 0.2)
@@ -41,7 +41,8 @@ func sync(sim: Simulation) -> void:
 	if sim.world.is_flag("cam03.anomaly") or at_elevator:
 		m.visible = true
 		m.position = Vector3(-1.5, 0, -1.6)
-		m.rotation_degrees.y = 180.0
+		m.rotation_degrees.y = 0.0   # facing the elevator door, back to the camera
+		play_mara("Short_Breathe_and_Look_Around")
 	elif sim.mara.state == MaraAgent.EN_ROUTE and seg_id in ["west_to_metro", "rail_to_metro"]:
 		var minutes := float(sim.mara.current_segment().get("minutes", 1.0))
 		var progress := sim.mara.segment_elapsed / (minutes * 60.0)

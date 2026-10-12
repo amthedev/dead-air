@@ -61,20 +61,75 @@ func block(size: Vector3, pos: Vector3, color: Color, rot_deg: Vector3 = Vector3
 	return mi
 
 
-func lamp_post(pos: Vector3, height: float = 6.0) -> OmniLight3D:
-	block(Vector3(0.15, height, 0.15), pos + Vector3(0, height * 0.5, 0), Color(0.2, 0.2, 0.2))
-	block(Vector3(0.9, 0.1, 0.15), pos + Vector3(-0.4, height, 0), Color(0.2, 0.2, 0.2))
-	var head := StationBuilder.box(self, Vector3(0.5, 0.16, 0.3), pos + Vector3(-0.8, height - 0.05, 0), StationBuilder.emissive(Color(1.0, 0.75, 0.45), 9.0))
-	head.name = "LampHead"
+const LAMP_POST := preload("res://assets/models/city/lamp_post.glb")
+static var _lamp_head_local: Vector3 = Vector3.INF
+
+
+## Street lamp (Meshy model, ~6 m); the light and a glowing bulb sit in its caged head, found
+## once from the mesh (the highest vertices). `yaw_deg` turns the arm.
+func lamp_post(pos: Vector3, height: float = 6.0, yaw_deg: float = 0.0) -> OmniLight3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees.y = yaw_deg
+	holder.scale = Vector3.ONE * (height / 6.0)
+	add_child(holder)
+	var model := LAMP_POST.instantiate() as Node3D
+	holder.add_child(model)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		# The head would otherwise shadow its own bulb and the post would light nothing.
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _lamp_head_local == Vector3.INF:
+		_lamp_head_local = _find_head(model)
+	var bulb := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.09
+	sphere.height = 0.18
+	bulb.mesh = sphere
+	bulb.material_override = StationBuilder.emissive(Color(1.0, 0.75, 0.45), 9.0)
+	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bulb.position = _lamp_head_local
+	holder.add_child(bulb)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.75, 0.45)
 	light.light_energy = 3.5
 	light.omni_range = 14.0
-	light.position = pos + Vector3(-0.8, height - 0.4, 0)
+	light.position = _lamp_head_local + Vector3(0, -0.3, 0)
 	light.shadow_enabled = true
-	add_child(light)
-	light.set_meta("head", head)
+	holder.add_child(light)
+	light.set_meta("head", bulb)
 	return light
+
+
+static func _find_head(model: Node3D) -> Vector3:
+	var top := -INF
+	var verts := PackedVector3Array()
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var xf := (mi as MeshInstance3D).transform
+		var parent := mi.get_parent()
+		while parent != model and parent is Node3D:
+			xf = (parent as Node3D).transform * xf
+			parent = parent.get_parent()
+		xf = model.transform * xf
+		for v in (mi as MeshInstance3D).mesh.get_faces():
+			var p: Vector3 = xf * v
+			verts.append(p)
+			top = maxf(top, p.y)
+	var sum := Vector3.ZERO
+	var n := 0
+	for p in verts:
+		if p.y > top - 0.35:
+			sum += p
+			n += 1
+	return sum / maxf(n, 1)
+
+
+## Places a Meshy prop (city scale) standing on the ground.
+func _prop(path: String, pos: Vector3, yaw_deg: float) -> Node3D:
+	var node := (load(path) as PackedScene).instantiate() as Node3D
+	node.position = pos
+	node.rotation_degrees.y = yaw_deg
+	add_child(node)
+	return node
 
 
 func set_lamp(light: OmniLight3D, on: bool) -> void:
@@ -117,32 +172,54 @@ func set_rain(on: bool) -> void:
 		_rain.visible = on
 
 
-## Greybox Mara: dark coat, backpack, pale face. Hidden until a set shows her.
+const MARA := preload("res://assets/models/characters/mara.glb")
+
+var _mara_anim: AnimationPlayer
+var _mara_clip: String = ""
+
+
+## Mara (Meshy model, rigged, six clips: Idle, Walking_Woman, Walk_Slowly_and_Look_Around,
+## Injured_Walk, Short_Breathe_and_Look_Around, open_door). Hidden until a set shows her.
+## The model faces +Z; the holder turns it to face −Z so look_at() points her where she walks.
 func mara_figure() -> Node3D:
 	if _mara:
 		return _mara
 	_mara = Node3D.new()
 	add_child(_mara)
-	var coat := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.22
-	capsule.height = 1.5
-	coat.mesh = capsule
-	coat.material_override = mat(Color(0.12, 0.13, 0.13))
-	coat.position.y = 0.8
-	_mara.add_child(coat)
-	var head := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.12
-	sphere.height = 0.24
-	head.mesh = sphere
-	head.material_override = mat(Color(0.55, 0.48, 0.42))
-	head.position.y = 1.68
-	_mara.add_child(head)
-	var pack := StationBuilder.box(_mara, Vector3(0.34, 0.45, 0.2), Vector3(0, 1.15, 0.2), mat(Color(0.18, 0.16, 0.12)))
-	pack.name = "Backpack"
+	var model := MARA.instantiate() as Node3D
+	model.rotation_degrees.y = 180.0
+	_mara.add_child(model)
+	var players := model.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		_mara_anim = players[0]
+		for clip in _mara_anim.get_animation_list():
+			_mara_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_mara.visible = false
+	play_mara("Idle")
 	return _mara
+
+
+## Plays a clip on Mara if it is not already playing (Idle, Walking_Woman, Injured_Walk...).
+func play_mara(clip: String) -> void:
+	if _mara_anim == null or clip == _mara_clip or not _mara_anim.has_animation(clip):
+		return
+	_mara_clip = clip
+	_mara_anim.play(clip, 0.3)
+
+
+## A second, independent copy of Mara's model (the rail-yard tape's "second figure").
+func mara_double() -> Node3D:
+	var holder := Node3D.new()
+	add_child(holder)
+	var model := MARA.instantiate() as Node3D
+	model.rotation_degrees.y = 180.0
+	holder.add_child(model)
+	var players := model.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		var anim := players[0] as AnimationPlayer
+		anim.get_animation("Walking_Woman").loop_mode = Animation.LOOP_LINEAR
+		anim.play("Walking_Woman")
+	return holder
 
 
 ## Moves Mara along a polyline by progress 0..1 and makes her face the way she walks.
@@ -157,7 +234,8 @@ func place_on_path(points: PackedVector3Array, progress: float) -> void:
 		var seg := points[i].distance_to(points[i + 1])
 		if target <= seg or i == points.size() - 2:
 			var p := points[i].lerp(points[i + 1], clampf(target / maxf(seg, 0.001), 0.0, 1.0))
-			m.position = p + Vector3(0, absf(sin(Time.get_ticks_msec() / 260.0)) * 0.03, 0)
+			m.position = p
+			play_mara("Injured_Walk" if Sim.sim and Sim.sim.mara.injured else "Walking_Woman")
 			var dir := points[i + 1] - points[i]
 			if dir.length() > 0.01:
 				m.look_at(m.position + Vector3(dir.x, 0, dir.z), Vector3.UP)

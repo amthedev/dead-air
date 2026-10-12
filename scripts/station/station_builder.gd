@@ -473,3 +473,56 @@ static func _mask_texture(seed_value: int, freq: float, color: Color, strength: 
 			img.set_pixel(x, y, Color(color.r, color.g, color.b, a))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+## Archive shelving (built here: the Meshy attempts collapsed the open shelves when remeshed).
+## Steel uprights and shelves, cardboard boxes, tape reels in sleeves and loose folders, seeded so
+## each unit is different but stable between runs. `pos` is the base centre; faces +Z (local).
+static func shelf_unit(parent: Node, pos: Vector3, yaw_deg: float, seed_value: int) -> void:
+	tag = "shelf"
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation_degrees.y = yaw_deg
+	parent.add_child(root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var steel := surface("furniture")
+	var w := 1.0
+	var d := 0.42
+	var h := 2.0
+	for x in [-w * 0.5 + 0.02, w * 0.5 - 0.02]:
+		for z in [-d * 0.5 + 0.02, d * 0.5 - 0.02]:
+			box(root, Vector3(0.035, h, 0.035), Vector3(x, h * 0.5, z), steel)
+	box(root, Vector3(w, h - 0.1, 0.01), Vector3(0, h * 0.5, -d * 0.5 + 0.005), steel)
+	var cardboard := paint(Color(0.48, 0.38, 0.25), 0.95)
+	var cardboard_dark := paint(Color(0.36, 0.28, 0.18), 0.95)
+	var reel := paint(Color(0.12, 0.12, 0.12), 0.5, 0.3)
+	var folder := paint(Color(0.62, 0.58, 0.45), 0.9)
+	var levels := [0.08, 0.55, 1.02, 1.49, 1.94]
+	for i in levels.size():
+		box(root, Vector3(w - 0.02, 0.025, d - 0.02), Vector3(0, levels[i], 0), steel)
+		if i == levels.size() - 1:
+			continue
+		var x := -w * 0.5 + 0.06
+		while x < w * 0.5 - 0.12:
+			var kind := rng.randi() % 4
+			if kind <= 1:
+				var bw := rng.randf_range(0.22, 0.34)
+				var bh := rng.randf_range(0.22, 0.36)
+				var b := box(root, Vector3(bw, bh, rng.randf_range(0.28, 0.36)), Vector3(x + bw * 0.5, levels[i] + 0.013 + bh * 0.5, rng.randf_range(-0.03, 0.03)), cardboard if kind == 0 else cardboard_dark)
+				b.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
+				x += bw + 0.02
+			elif kind == 2:
+				for k in rng.randi_range(3, 6):
+					var r := cylinder(root, 0.13, 0.02, Vector3(x + 0.015, levels[i] + 0.15, 0), Vector3(0, 0, 90), reel)
+					r.rotation_degrees = Vector3(0, 0, 90 + rng.randf_range(-6.0, 6.0))
+					x += 0.03
+				x += 0.04
+			else:
+				var lean := rng.randf_range(8.0, 22.0)
+				for k in rng.randi_range(4, 8):
+					var f := box(root, Vector3(0.015, 0.3, 0.24), Vector3(x, levels[i] + 0.16, 0), folder)
+					f.rotation_degrees.z = lean
+					x += 0.02
+				x += 0.08
+	tag = ""
