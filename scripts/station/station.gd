@@ -312,10 +312,17 @@ func apply_quality(level: String) -> void:
 	var high := level == "high"
 	var low := level == "low"
 	_env.sdfgi_enabled = high
-	_env.ssil_enabled = not low
+	_env.ssil_enabled = high
 	_env.ssao_enabled = true
 	_env.volumetric_fog_enabled = true
-	RenderingServer.environment_set_volumetric_fog_volume_size(64 if not low else 48, 64 if not low else 32)
+	# Measured (playtest 1, 1080p-equivalent on the M4): SSAO ~5 ms and volumetric fog ~3.5 ms were
+	# the biggest costs; medium/low use half-resolution, cheaper versions of both.
+	RenderingServer.environment_set_ssao_quality(
+		RenderingServer.ENV_SSAO_QUALITY_HIGH if high else (RenderingServer.ENV_SSAO_QUALITY_LOW if not low else RenderingServer.ENV_SSAO_QUALITY_VERY_LOW),
+		not high, 0.5, 2, 50.0, 300.0)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 4, 50.0, 300.0)
+	RenderingServer.environment_set_volumetric_fog_volume_size(64 if high else (48 if not low else 32), 64 if high else (48 if not low else 32))
+	RenderingServer.environment_set_volumetric_fog_filter_active(not low)
 	RenderingServer.positional_soft_shadow_filter_set_quality(
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if high else (RenderingServer.SHADOW_QUALITY_SOFT_LOW if not low else RenderingServer.SHADOW_QUALITY_HARD))
 	get_viewport().positional_shadow_atlas_size = 4096 if not low else 2048
@@ -512,6 +519,8 @@ func _apply_dev_args() -> void:
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			"quality":
 				apply_quality(parts[1])
+			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
+				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":
 				print_overlaps.call_deferred()
 			"probe":   # dev: switch one cost off to measure it (taa, triplanar, decals, lampshadows, fog)

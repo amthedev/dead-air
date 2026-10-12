@@ -8,7 +8,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Próxima tarefa
 
-1. **Medir o desempenho da passada visual com o jogo do Allan fechado** (ele estava aberto e distorceu as medidas). Ajustar os presets (alto/médio/baixo) até o médio dar ≥60 fps em 1080p no M4.
+1. ~~Medir o desempenho da passada visual~~ (feito em 12/10; veja "Feito"). O próximo dado real vem do build Windows (RTX 2050).
 2. Recomendar ao Allan (ou ao amigo da RTX 2050) 10 minutos de jogo antes da Fase 3. Um build Windows exige os export templates.
 3. Aprofundar a missão (25–40 min é a meta; o caminho mais curto hoje leva ~7 min): arquivo da CAM-02, um conflito que exija o robô.
 4. Pendências conhecidas (veja "Problemas abertos"):
@@ -135,7 +135,23 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 - **Cenários:** todas as rotas, armadilha, falta de tempo, persuasão, save/load, replay.
 - **Integração:** botões reais da estação.
 
-**Desempenho medido** (Mac M4, GPU de 8 núcleos)
+**Desempenho depois da passada visual** (12/10, MacBook Air M4, com o jogo do Allan fechado)
+
+| Preset | Recursos |
+|---|---|
+| Alto | SDFGI, SSIL, SSAO alto, PCSS, neblina 64³ |
+| Médio (padrão) | SSAO baixo em meia resolução, neblina 48³ |
+| Baixo | SSAO muito baixo, neblina 32³ sem filtro, sem sombras nas luzes fracas |
+
+- **Escala de render equivalente a 1080p**, dentro de uma janela de 3840×1664:
+  - alto: 36–42 fps;
+  - médio: 45–60 fps (o teto de 60 é a trava do macOS);
+  - baixo: 47–60 fps.
+- **Corredor:** é o ponto mais caro. A investigação apontou o SSAO (~5 ms) e a neblina (~3,5 ms).
+- **A medição oscila entre execuções** porque o MacBook Air não tem ventoinha e reduz o desempenho quando esquenta. Não dá para fazer ajuste fino aqui.
+- **Medição real:** o build Windows para o amigo do Allan (RTX 2050).
+
+**Desempenho medido antes** (Mac M4, GPU de 8 núcleos)
 - **Em 1080p:** 60 fps travados pelo V-Sync do macOS (não dá para desligar em janela).
 - **Em 3840×1664** (6,4 MP, 3× o 1080p): 24–27 fps, ou seja, ~38–42 ms por quadro.
 - **Extrapolando para 1080p:** ~12 ms por quadro (~80 fps) com neblina volumétrica e SSIL ligados.
