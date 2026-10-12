@@ -143,11 +143,11 @@ func _build_sala_k() -> void:
 	var grate := b.box(self, Vector3(0.04, 1.0, 1.0), Vector3(-0.85, 0.03, K_DUCT_Z + 0.1), b.surface("rust"))
 	grate.rotation_degrees = Vector3(0, 12, 84)   # kicked in, lying on the tunnel floor
 	# The room: 4.4 × 6 m, 2.4 m high.
-	b.box(self, Vector3(4.8, 0.2, 6.4), Vector3(-9.8, -0.1, -12.0), floor_mat, true)   # under the walls too
+	b.box(self, Vector3(4.7, 0.2, 6.3), Vector3(-9.8, -0.1, -12.0), floor_mat, true)   # under the walls, not flush with their faces
 	b.box(self, Vector3(4.4, 0.2, 6.0), Vector3(-9.8, 2.5, -12.0), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 6.0), Vector3(-12.1, 1.2, -12.0), wall, true)
-	b.box(self, Vector3(4.6, 2.6, 0.2), Vector3(-9.8, 1.2, -15.1), wall, true)
-	b.box(self, Vector3(4.6, 2.6, 0.2), Vector3(-9.8, 1.2, -8.9), wall, true)
+	b.box(self, Vector3(4.8, 2.6, 0.2), Vector3(-9.8, 1.2, -15.1), wall, true)   # corners overlap the side walls
+	b.box(self, Vector3(4.8, 2.6, 0.2), Vector3(-9.8, 1.2, -8.9), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -13.775), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -10.225), wall, true)
 	b.box(self, Vector3(0.2, 1.2, 1.1), Vector3(-7.5, 1.9, K_DUCT_Z), wall, true)

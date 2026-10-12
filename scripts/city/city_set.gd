@@ -185,7 +185,7 @@ func building(origin: Vector3, cols: int, floors: int, kit: String, ground: Arra
 				Kit.piece(root, kit, top, Vector3(3.0 * (c + 1), height, 0.0), 0.0, "city")
 				break
 	# Interior: a black back wall behind the openings, side returns, then the mass of the building.
-	StationBuilder.box(root, Vector3(width, height, 0.05), Vector3(width * 0.5, height * 0.5, -0.72), mat(Color(0.012, 0.012, 0.014), 1.0))
+	StationBuilder.box(root, Vector3(width - 0.04, height - 0.04, 0.05), Vector3(width * 0.5, height * 0.5, -0.70), mat(Color(0.012, 0.012, 0.014), 1.0))
 	for x in [0.05, width - 0.05]:
 		StationBuilder.box(root, Vector3(0.1, height, 0.75), Vector3(x, height * 0.5, -0.37), StationBuilder.surface("concrete_old"))
 	StationBuilder.box(root, Vector3(width - 0.1, height, depth), Vector3(width * 0.5, height * 0.5, -depth * 0.5 - 0.75), StationBuilder.surface("concrete_old"))

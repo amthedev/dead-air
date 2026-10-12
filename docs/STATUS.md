@@ -66,6 +66,18 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 12/10/2026 — Texturas piscando nas faixas listradas (z-fighting)
+
+- **Relato do Allan, com print da janela:** as faixas amarelas dos batentes "bugam como um bloco dentro do outro".
+- **Causa:** a face do batente listrado ficava no mesmo plano do fim da parede e da faixa pintada. A verga também coincidia com a parede de cima. As duas texturas disputavam o pixel.
+- **Correção:**
+  - batentes 12 mm para dentro do vão;
+  - verga 12 mm abaixo e 4 mm mais grossa;
+  - fundo dos prédios das câmeras afastado das laterais;
+  - cantos da Sala K sobrepostos.
+- **A inspeção (`WorldQa`) ganhou a checagem ZFIGHT:** caixas de materiais diferentes com faces no mesmo plano, voltadas para o mesmo lado e visíveis. Ignora faces escondidas (no chão, contra outra peça, viradas para fora do mundo). **0 casos em todos os mundos**, e isso faz parte do teste `test_world_qa.gd`.
+- Captura de uma janela específica do jogo (para ver o que o Allan vê): `screencapture -x -o -l <id> arquivo.png`; o id sai de um script Swift com `CGWindowListCopyWindowInfo` (dono "Godot", título "DEAD AIR (DEBUG)").
+
 ### 12/10/2026 — O jogo se explica sozinho, e há um manual em forma de livro
 
 **Pedido do Allan:** primeiro, "eu mesmo não sei jogar". Depois ele refinou: "não quero instruções aparecendo na tela o tempo todo; quero que seja autoexplicativo e, se quiser, um manual, um livro na tela inicial, sem vazar todas as informações".

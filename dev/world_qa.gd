@@ -235,7 +235,86 @@ func problems() -> Array[String]:
 	for i in _objects.size():
 		_support(i)
 	_clashes()
+	_zfighting()
 	return lines
+
+
+## ZFIGHT: two visible, axis-aligned boxes with different materials whose faces lie in the same
+## plane, facing the same way and overlapping: the two textures flicker as the camera moves
+## (Allan: "the yellow stripes glitch, like one block inside another").
+func _zfighting() -> int:
+	var boxes: Array = []   # [AABB, material, label]
+	for o in _objects:
+		for mi in o["meshes"]:
+			var m := mi as MeshInstance3D
+			if not m.mesh is BoxMesh or not m.is_visible_in_tree():
+				continue
+			var b := m.global_transform.basis.orthonormalized()
+			var aligned := true
+			for axis in [b.x, b.y, b.z]:
+				var v: Vector3 = axis.abs()
+				aligned = aligned and maxf(v.x, maxf(v.y, v.z)) > 0.999
+			if aligned:
+				boxes.append([(m.global_transform * m.get_aabb()).abs(), m.material_override, m])
+	var count := 0
+	for i in boxes.size():
+		for j in range(i + 1, boxes.size()):
+			if boxes[i][1] == boxes[j][1]:
+				continue   # same material and world-space texture: no visible flicker
+			var face := _shared_face(boxes[i][0], boxes[j][0])
+			if face != "" and not _face_hidden(boxes[i][0], boxes[j][0], face, boxes):
+				lines.append("ZFIGHT %s  ×  %s  (%s)" % [_label(boxes[i][2]), _label(boxes[j][2]), face])
+				count += 1
+	return count
+
+
+## A shared face nobody can see: the space just in front of it is filled by another box (a wall's
+## foot on the floor, its head against the ceiling).
+func _face_hidden(a: AABB, b: AABB, face: String, boxes: Array) -> bool:
+	var k := "xyz".find(face[0])
+	var sign := 1.0 if face[1] == "+" else -1.0
+	if face == "y-" and a.position.y < 0.002:
+		return true   # facing down at or below ground level: nobody is ever under it
+	var shared := a.intersection(b)
+	var probe := shared.get_center()
+	probe[k] = (a.end[k] if sign > 0.0 else a.position[k]) + sign * 0.003
+	if not _world_bounds(boxes).has_point(probe):
+		return true   # it faces out of the world, where no camera ever goes
+	for other in boxes:
+		var box: AABB = other[0]
+		if box.has_point(probe):
+			return true
+	return false
+
+
+var _bounds_cache: AABB
+var _bounds_ready: bool = false
+
+
+func _world_bounds(boxes: Array) -> AABB:
+	if not _bounds_ready:
+		for k in boxes.size():
+			_bounds_cache = boxes[k][0] if k == 0 else _bounds_cache.merge(boxes[k][0])
+		_bounds_cache = _bounds_cache.grow(-0.002)
+		_bounds_ready = true
+	return _bounds_cache
+
+
+## "x+" etc. when the two boxes have a face in the same plane, pointing the same way, overlapping
+## by more than 1 cm² ("" otherwise).
+func _shared_face(a: AABB, b: AABB) -> String:
+	for k in 3:
+		var u := (k + 1) % 3
+		var v := (k + 2) % 3
+		var overlap_u := minf(a.end[u], b.end[u]) - maxf(a.position[u], b.position[u])
+		var overlap_v := minf(a.end[v], b.end[v]) - maxf(a.position[v], b.position[v])
+		if overlap_u * overlap_v < 0.0004 or overlap_u <= 0.0 or overlap_v <= 0.0:
+			continue   # slivers under 4 cm² (two thin bands crossing at a corner) cannot be seen
+		if absf(a.end[k] - b.end[k]) < 0.0015:
+			return "xyz"[k] + "+"
+		if absf(a.position[k] - b.position[k]) < 0.0015:
+			return "xyz"[k] + "-"
+	return ""
 
 
 func object_count() -> int:

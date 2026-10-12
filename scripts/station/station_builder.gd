@@ -424,13 +424,17 @@ static func door_frame(parent: Node, axis: String, fixed: float, at: float, widt
 	tag = "frame"
 	var t := WALL_T + 0.08
 	var jamb := 0.1
+	# The jambs stand 12 mm proud into the opening and the head 12 mm below the wall's lintel: any
+	# face shared with the wall's cut would flicker between the two textures (z-fighting).
+	const PROUD := 0.012
 	for side in [-1, 1]:
-		var c: float = at + side * (width * 0.5 + jamb * 0.5)
+		var c: float = at + side * (width * 0.5 + jamb * 0.5 - PROUD)
 		var size := Vector3(jamb, height, t) if axis == "x" else Vector3(t, height, jamb)
 		var pos := Vector3(c, height * 0.5, fixed) if axis == "x" else Vector3(fixed, height * 0.5, c)
 		box(parent, size, pos, surface("hazard"))
-	var lintel := Vector3(width + jamb * 2.0, 0.12, t) if axis == "x" else Vector3(t, 0.12, width + jamb * 2.0)
-	var lpos := Vector3(at, height + 0.06, fixed) if axis == "x" else Vector3(fixed, height + 0.06, at)
+	var lt := t + 0.008   # the head stands 4 mm proud of the jambs' faces too
+	var lintel := Vector3(width + jamb * 2.0, 0.12, lt) if axis == "x" else Vector3(lt, 0.12, width + jamb * 2.0)
+	var lpos := Vector3(at, height + 0.06 - PROUD, fixed) if axis == "x" else Vector3(fixed, height + 0.06 - PROUD, at)
 	box(parent, lintel, lpos, paint(Color(0.2, 0.22, 0.21), 0.5, 0.6))
 	tag = ""
 
