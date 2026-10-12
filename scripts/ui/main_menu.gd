@@ -12,8 +12,10 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	Sim.stop()
+	add_child(MenuBackdrop.new())
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	var s := Shader.new()
 	s.code = """shader_type canvas_item;
@@ -22,16 +24,20 @@ void fragment() {
 	float n = hash(floor(UV * vec2(480.0, 270.0)) + floor(TIME * 18.0));
 	float scan = 0.85 + 0.15 * sin(UV.y * 900.0);
 	float band = smoothstep(0.0, 0.1, abs(fract(UV.y * 0.7 - TIME * 0.05) - 0.5) - 0.38);
-	COLOR = vec4(vec3(0.02 + n * 0.05 * scan + band * 0.015), 1.0);
+	float shade = smoothstep(0.2, 0.6, UV.x);   // darker on the left, behind the menu
+	COLOR = vec4(vec3(n * 0.05 * scan + band * 0.015), 0.85 - 0.75 * shade);
 }"""
 	mat.shader = s
 	bg.material = mat
 	add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 140)
+	add_child(margin)
 	var stack := VBoxContainer.new()
-	center.add_child(stack)
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	margin.add_child(stack)
 	_main = VBoxContainer.new()
 	_main.add_theme_constant_override("separation", 14)
 	stack.add_child(_main)

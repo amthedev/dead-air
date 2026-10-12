@@ -26,6 +26,9 @@ func _ready() -> void:
 	_streams["drone"] = _wav(_drone(4.0), true)
 	_streams["motor"] = _wav(_motor(1.0), true)
 	_streams["babble"] = _wav(_babble(3.0), true)
+	_streams["drip"] = _wav(_drip(0.35))
+	_streams["vent"] = _wav(_vent(3.0), true)
+	_streams["eco"] = _wav(_eco(5.0))
 
 
 func stream(name: String) -> AudioStream:
@@ -252,6 +255,53 @@ class _Resonator:
 		y2 = y1
 		y1 = y
 		return y
+
+
+## A water drop on a puddle: a short falling sine "plink" with a soft splash.
+func _drip(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var f := lerpf(1900.0, 900.0, minf(t / 0.05, 1.0))
+		phase += TAU * f / RATE
+		out[i] = sin(phase) * exp(-t / 0.035) * 0.6 + randf_range(-1.0, 1.0) * exp(-t / 0.01) * 0.15
+	return out
+
+
+## Ventilation: low-passed noise with a slow fan beat; loops seamlessly via crossfade.
+func _vent(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		lp += (randf_range(-1.0, 1.0) - lp) * 0.08
+		lp2 += (lp - lp2) * 0.1
+		out[i] = lp2 * 1.6 * (0.85 + 0.15 * sin(TAU * 2.0 * t)) + sin(TAU * 60.0 * t) * 0.03
+	var fade := int(0.3 * RATE)
+	for i in fade:
+		var w := float(i) / fade
+		out[i] = out[i] * w + out[n - fade + i] * (1.0 - w)
+	return out
+
+
+## The Eco: a downward sub sweep under a swelling wall of static that cuts to nothing.
+func _eco(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / length / RATE
+		phase += TAU * lerpf(90.0, 28.0, t) / RATE
+		var swell := smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(0.82, 0.86, t))
+		out[i] = (sin(phase) * 0.7 + randf_range(-1.0, 1.0) * 0.45 * swell) * swell
+	return out
 
 
 func _silence(length: float) -> PackedFloat32Array:

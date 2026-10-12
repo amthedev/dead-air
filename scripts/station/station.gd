@@ -27,6 +27,9 @@ var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _tube: OmniLight3D
 var _dock_robot: Node3D
+var _vent: AudioStreamPlayer3D
+var _drip_timer: float = 2.0
+const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 
 
@@ -61,6 +64,11 @@ func _ready() -> void:
 	_connect_sim(Sim.sim)
 	Sim.event_emitted.connect(_on_sim_event)
 	AudioDirector.set_loop("drone", -14.0)
+	var vent_box := Node3D.new()
+	vent_box.position = Vector3(0, 2.6, 0)
+	add_child(vent_box)
+	_vent = AudioDirector.loop_3d("vent", vent_box, "Ambience", -10.0)
+	_vent.max_distance = 30.0
 	apply_quality(str(Settings.get_value("video/quality")))
 	_apply_dev_args()
 
@@ -446,6 +454,13 @@ func _process(delta: float) -> void:
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
 	_dock_robot.visible = sim.robot.docked
+	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
+	var vent_on := sim.power.is_powered("ventilation")
+	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
+	_drip_timer -= delta
+	if _drip_timer <= 0.0:
+		_drip_timer = randf_range(1.5, 5.0)
+		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
 	_hum.pitch_scale = 0.9 + 0.2 * load if sim.power.breaker_ok else 0.6
 	_hum.volume_db = -8.0 + 6.0 * load if sim.power.breaker_ok else -30.0
@@ -490,6 +505,7 @@ func _on_sim_event(event_name: String) -> void:
 		"eco_start":
 			_flicker = 3.0
 			AudioDirector.play_sfx("thunk", 0.0, 0.5)
+			AudioDirector.play_sfx("eco", -2.0, 1.0, "Ambience")
 		"skip_to_eco":
 			note(tr("m01.mara.safe"), 6.0)
 		"travel_started":
