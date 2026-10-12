@@ -4,7 +4,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 4 — Capítulos 1 a 3 jogáveis (o 3, "A Cidade Impossível", com regras, estação e testes; a arte dele está sendo trocada por modelos do Meshy); história completa em `docs/HISTORIA.md`.**
+**Fase 4 — Capítulos 1 a 4 jogáveis em código (o 3 com arte do Meshy; o 4, "Fora de Alcance", com regras, galeria, laboratório e testes, arte do Meshy a fazer); história completa em `docs/HISTORIA.md`.**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
 - **Saldo do Meshy:** conta 1 = 32, conta 2 = 951, total 983 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
@@ -13,7 +13,8 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 1. **O Allan testar** o que mudou: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
 3. **O Allan jogar o capítulo 3** (menu → Capítulo 3, ou `--mission=m03`) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
-4. **Capítulo 4 "Fora de Alcance"**: design em `docs/CHAPTER_04.md` (robô pela Linha K até o laboratório 49/K) → simulação + testes → estação/túnel → capturas.
+4. **Capturas dos capítulos 3 e 4** (pendentes: a janela de teste do Allan estava aberta) e correções do que aparecer nelas.
+5. **Capítulo 5 "Dead Air"**: design em `docs/CHAPTER_05.md` (o sétimo Eco, a negociação com o ENSAIO, os finais de `HISTORIA.md` §5) → simulação + testes → estação → capturas.
 
 ## Como rodar
 
@@ -76,6 +77,18 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Fase 4: Capítulo 4 "Fora de Alcance" (só código, sem créditos)
+
+Design em `docs/CHAPTER_04.md`. Pedido do Allan: "faça o próximo capítulo dessa forma". A arte do Meshy (console do laboratório, repetidor, células K, projetor, fita, grade, entulho) fica com a outra sessão; a lista de objetos, nomes e posições foi enviada a ela.
+- **Simulação:**
+  - `KNetwork` (nova): a galeria K como grafo (árvore) de túneis retos; sinal pela distância ao longo dos túneis (alcance 90 m) e −0,12 por curva; corrente de repetidores (cada um repassa no máximo o que recebe; liga com ≥ 0,25);
+  - posição do robô na simulação (`robot.at`, enviada pelo console a cada 0,5 m), zona K com gasto 1,6×, 3 repetidores (`robot.drop_repeater` / `robot.pick_repeater`), eventos por nó (desabamento, galeria oeste, grade do metrô, laboratório);
+  - células K (recarga que antecipa o Eco para 04:06), vídeo do laboratório (precisa de sinal ≥ 0,38 por 90 s; com o deck ligado, grava), fita-mestra (o robô traz e toca no deck);
+  - Hellem: cortar a porta K-49 (ganha a cicatriz), descer a antena (base passa a 0,95 no pé da rampa), ouvir a verdade (+10, uma vez); ao ouvir o vídeo, confiança ≥ 60 → fica e confessa (H1), abaixo → vai embora;
+  - calibração medida: sem a antena o melhor arranjo dá 0,36 no laboratório (dirige, não transmite); com a antena e repetidores nas curvas (N3, N6, N7) dá 0,50; uma ida e volta cuidadosa chega com < 20% de bateria.
+- **Estação:** galeria construída a partir do mesmo grafo (`LineKSet`): rampa na parede sul da Sala K, células de junção, cabo K com etiquetas, trecho alagado (o robô fica lento), células K, desabamento, grade do metrô (com o grupo do Teo se ele chegou lá no cap. 3) e o laboratório (segundo console RK-7, slides do projetor, fita-mestra). Console do robô: mapa da galeria no canto da tela (planta tracejada, explorado em linha cheia, repetidores e alcance), tecla G para repetidor, recuo automático sem sinal. Porta K-49 com faíscas e folha abrindo; cicatriz no rosto da Hellem; ela sai pela porta blindada se for embora.
+- **Testes:** 191 passando (22 de cenário e 6 de integração do capítulo 4).
 
 ### 12/10/2026 — Arte do capítulo 3 no Meshy (realista, com peças móveis)
 
@@ -567,6 +580,8 @@ Nada. Esperando o Allan jogar o capítulo 2.
 | 12/10/2026 | Cap. 2: registrador na Sala de Rádio e religador no B | Assim o experimento a dois (Mara + jogador) é necessário: sozinho, o B religa antes de o jogador voltar às câmeras. |
 | 12/10/2026 | Cap. 3: dedução por linha do tempo com duas cordas e conferência que só diz "fecha / N fora do lugar" | Ordem por causa e efeito sem dar a resposta; o custo de 2 min por conferência desestimula tentativa e erro. |
 | 12/10/2026 | Cap. 3: o Teo só sai depois das 03:20 e espera no máximo até 03:50 | Antes das 03:20 daria para passar pelo bonde antes de a linha voltar (02:44) e pular o capítulo; o limite de 03:50 é o que torna "Perdidos" possível. |
+| 12/10/2026 | Cap. 4: a galeria é construída a partir do mesmo grafo em que a simulação calcula o sinal | O túnel que o robô dirige é exatamente o que os testes medem; mudar a galeria é mudar um JSON. |
+| 12/10/2026 | Cap. 4: vídeo do laboratório exige sinal 0,38 | Medido: sem a antena o melhor arranjo dá 0,36; com ela e os repetidores nas curvas, 0,50. A antena (que custa a cicatriz) vira a escolha que decide. |
 | 12/10/2026 | Cap. 2: CAM-03 ligada em K (só na apresentação) | A prova mais forte de K8 é ver a CAM-03 viva com o B aberto. A simulação continua com o `cam03` no B para o quadro. |
 
 ## Problemas abertos
