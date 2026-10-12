@@ -1,0 +1,68 @@
+{
+	"routes": {},
+	"persuasion": {},
+	"trust": {},
+	"group_routes": {
+		"aurora": {
+			"outcome": "aurora",
+			"segments": [
+				{"id": "hospital_door", "minutes": 1.5, "outdoor": true},
+				{"id": "tram_force", "minutes": 3, "outdoor": true, "start_line": "m03.teo.at_tram",
+					"hazard": {"when": {"fact": "tracao.aurora", "eq": "ligada"}, "at": 0.5, "do": [
+						{"set_fact": {"aurora.bonde": "em_chamas", "aurora.grade": "fechada"}},
+						{"set_flag": {"aurora.merged": true}},
+						{"group_injure": true},
+						{"emit": "tram_fire"},
+						{"teo_say": "m03.teo.fire"},
+						{"group_route": "after_fire"}
+					]}},
+				{"id": "aurora_walk", "minutes": 3, "outdoor": true, "start_line": "m03.teo.through",
+					"on_start": [{"set_flag": {"aurora.diverged": true}}]},
+				{"id": "aurora_stairs", "minutes": 1, "outdoor": false,
+					"requires": {"fact": "aurora.grade", "eq": "aberta"}, "wait_line": "m03.teo.gate_down"}
+			],
+			"on_arrive": [{"set_flag": {"group.safe": true}}, {"teo_say": "m03.teo.aurora_safe"}]
+		},
+		"after_fire": {
+			"outcome": "incendio",
+			"segments": [
+				{"id": "scatter", "minutes": 1, "outdoor": true},
+				{"id": "back_to_hospital", "minutes": 5, "outdoor": true, "mid_line": "m03.teo.gate_closed"}
+			],
+			"on_arrive": [{"teo_say": "m03.teo.fire_back"}]
+		},
+		"viaduto": {
+			"outcome": "viaduto",
+			"segments": [
+				{"id": "yard_gate", "minutes": 1, "outdoor": true, "extra_minutes": 8,
+					"extra_unless": {"fact": "hospital.portao_patio", "eq": "aberto"},
+					"on_start": [{"if": {"fact": "hospital.portao_patio", "eq": "aberto"},
+						"then": [{"teo_say": "m03.teo.yard_open"}], "else": [{"teo_say": "m03.teo.yard_shut"}]}]},
+				{"id": "viaduct_walk", "minutes": 16, "outdoor": true, "mid_line": "m03.teo.viaduct_mid",
+					"on_start": [{"set_flag": {"aurora.diverged": true}}]},
+				{"id": "viaduct_stairs", "minutes": 2, "outdoor": false}
+			],
+			"on_arrive": [{"set_flag": {"group.safe": true}}, {"teo_say": "m03.teo.viaduct_safe"}]
+		}
+	},
+	"group_persuasion": {
+		"aurora": {"always": true, "accept_line": "m03.teo.plan_aurora",
+			"on_accept": [{"set_flag": {"group.plan": "aurora"}}]},
+		"viaduto": {"evidence": ["T1", "T2", "T3"], "accept_line": "m03.teo.plan_viaduto",
+			"counters": {"R2": "m03.teo.one_frame", "R3": "m03.teo.one_frame", "R4": "m03.teo.one_frame", "R5": "m03.teo.one_frame",
+				"A0": "m03.teo.dont_touch", "A1": "m03.teo.dont_touch", "A2": "m03.teo.dont_touch"},
+			"trust_line": "m03.teo.trust_no", "refuse_line": "m03.teo.why_yard",
+			"on_accept": [{"set_flag": {"group.plan": "viaduto"}}]},
+		"ficar": {"evidence": ["T1", "T2", "T3"], "accept_line": "m03.teo.plan_ficar",
+			"counters": {"R2": "m03.teo.one_frame", "R3": "m03.teo.one_frame", "R4": "m03.teo.one_frame", "R5": "m03.teo.one_frame",
+				"A0": "m03.teo.dont_touch", "A1": "m03.teo.dont_touch", "A2": "m03.teo.dont_touch"},
+			"trust_line": "m03.teo.trust_no", "refuse_line": "m03.teo.why_stay",
+			"on_accept": [{"set_flag": {"group.plan": "ficar", "group.hold": false}}]},
+		"esperar": {"always": true, "accept_line": "m03.teo.hold_ok",
+			"on_accept": [{"set_flag": {"group.hold": true}}]},
+		"agora": {"always": true, "requires": {"all": [{"clock_after": "03:20"}, {"not": {"flag": "group.plan", "eq": "ficar"}}]},
+			"not_ready_line": "m03.teo.not_yet", "accept_line": "m03.teo.going_now",
+			"on_accept": [{"set_flag": {"group.hold": false}},
+				{"if": {"flag": "group.plan", "eq": "viaduto"}, "then": [{"group_route": "viaduto"}], "else": [{"group_route": "aurora"}]}]}
+	}
+}

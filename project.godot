@@ -48,5 +48,5 @@ enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://add
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://data/i18n/m01.en.translation", "res://data/i18n/m01.pt_BR.translation", "res://data/i18n/ui.en.translation", "res://data/i18n/ui.pt_BR.translation", "res://data/i18n/m02.en.translation", "res://data/i18n/m02.pt_BR.translation")
+locale/translations=PackedStringArray("res://data/i18n/m01.en.translation", "res://data/i18n/m01.pt_BR.translation", "res://data/i18n/ui.en.translation", "res://data/i18n/ui.pt_BR.translation", "res://data/i18n/m02.en.translation", "res://data/i18n/m02.pt_BR.translation", "res://data/i18n/m03.en.translation", "res://data/i18n/m03.pt_BR.translation")
 locale/fallback="en"

@@ -1,0 +1,71 @@
+{
+	"sources": {
+		"cam04": {"kind": "camera", "label_key": "src.cam04", "chain": ["CAM-04", "R6"]},
+		"teo": {"kind": "person", "label_key": "src.teo", "chain": ["151,10"]},
+		"relay_log": {"kind": "sensor", "label_key": "src.relay_log", "chain": ["SE-07", "R6"]},
+		"traction_plan": {"kind": "document", "label_key": "src.traction_plan", "chain": ["ARQUIVO"]},
+		"montage": {"kind": "inference", "label_key": "src.montage", "chain": ["LINHA DO TEMPO"]},
+		"drawer": {"kind": "document", "label_key": "src.drawer", "chain": ["ARQUIVO"]}
+	},
+	"signals": [
+		{"id": "A3", "source": "teo", "observed_at": "live",
+			"claims": [{"fact": "aurora.grupo", "value": "no_porao"}, {"fact": "aurora.bonde", "value": "intacto"}],
+			"available_when": {"flag": "teo.contacted"}},
+		{"id": "R1", "source": "cam04", "observed_at": "live",
+			"claims": [{"fact": "aurora.bonde", "value": "intacto"}, {"fact": "aurora.grade", "value": "aberta"}],
+			"available_when": {"all": [{"power_on": "cam04"}, {"flag": "teo.located"}]}},
+		{"id": "R2", "source": "cam04", "observed_at": "D5 03:33:12", "stamp": "03:33:12",
+			"claims": [{"fact": "aurora.grupo", "value": "no_bonde"}],
+			"meta": ["stamps_scrambled"],
+			"available_when": {"all": [{"power_on": "cam04"}, {"flag": "teo.located"}]}},
+		{"id": "R3", "source": "cam04", "observed_at": "D5 02:58:40", "stamp": "02:58:40",
+			"claims": [{"fact": "aurora.bonde", "value": "arco"}],
+			"meta": ["stamps_scrambled"],
+			"available_when": {"all": [{"power_on": "cam04"}, {"flag": "teo.located"}]}},
+		{"id": "R4", "source": "cam04", "observed_at": "D5 03:12:05", "stamp": "03:12:05",
+			"claims": [{"fact": "aurora.bonde", "value": "em_chamas"}, {"fact": "aurora.grade", "value": "fechada"}],
+			"meta": ["stamps_scrambled"],
+			"available_when": {"all": [{"power_on": "cam04"}, {"flag": "teo.located"}]}},
+		{"id": "R5", "source": "cam04", "observed_at": "D5 02:41:27", "stamp": "02:41:27",
+			"claims": [{"fact": "aurora.bonde", "value": "queimado"}],
+			"meta": ["stamps_scrambled", "same_gait_cam04"],
+			"available_when": {"all": [{"power_on": "cam04"}, {"flag": "teo.located"}]}},
+		{"id": "A1", "source": "relay_log", "observed_at": "D5 02:44:00", "stamp": "02:44:00",
+			"claims": [{"fact": "tracao.aurora", "value": "ligada"}],
+			"available_when": {}},
+		{"id": "A2", "source": "teo", "observed_at": "D5 02:52:00", "stamp": "02:52:00",
+			"claims": [{"fact": "tracao.aurora", "value": "ligada"}],
+			"available_when": {}},
+		{"id": "A0", "source": "traction_plan", "observed_at": "1998",
+			"claims": [{"fact": "se07.alimenta", "value": "linha_12"}],
+			"available_when": {}},
+		{"id": "T1", "source": "montage", "observed_at": "live",
+			"claims": [{"fact": "aurora.forcar_porta", "value": "incendio"}],
+			"available_when": {}},
+		{"id": "T2", "source": "montage", "observed_at": "live",
+			"claims": [{"fact": "aurora.mulher", "value": "hellem"}],
+			"meta": ["scar_not_yet"],
+			"available_when": {}},
+		{"id": "T3", "source": "montage", "observed_at": "live",
+			"claims": [{"fact": "cam04.feed", "value": "duas_versoes"}],
+			"available_when": {}},
+		{"id": "G214", "source": "drawer", "observed_at": "001–213",
+			"claims": [],
+			"meta": ["signature_operator", "count_213"],
+			"available_when": {}}
+	],
+	"inferences": [],
+	"timeline": {
+		"aurora": {
+			"tonight": ["R1", "A1", "A2", "A3"],
+			"other": ["R2", "R3", "R4", "R5"],
+			"links": [["A1", "A2"], ["R2", "R3"], ["R3", "R4"], ["R4", "R5"]],
+			"check_seconds": 120,
+			"deductions": [
+				{"needs": ["R2", "R3", "R4"], "produces": "T1"},
+				{"needs": ["R2", "R3", "R4", "R5"], "produces": "T2"},
+				{"needs": ["R1", "A1", "A2", "R2", "R3", "R4", "R5"], "produces": "T3"}
+			]
+		}
+	}
+}

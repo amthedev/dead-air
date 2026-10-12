@@ -10,6 +10,7 @@ extends RefCounted
 ##   {"power_on": load}  {"power_ready": load}  {"discovered": signal}  {"inspected": signal}
 ##   {"trust_gte": n}  {"trust_lt": n}  {"mara_state": state}  {"mara_route": route}
 ##   {"mara_at_start": true}  (idle, or blocked at the first segment of a route)
+##   {"group_state": state}  {"group_route": route}  {"group_at_start": true}  (Teo's group, chapter 3)
 
 const OPERATORS := ["eq", "neq", "gte", "lte"]
 
@@ -73,6 +74,12 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 		return sim.mara_condition() == str(c["mara_condition"])
 	if c.has("mara_route"):
 		return sim.mara.route_id == str(c["mara_route"])
+	if c.has("group_state"):
+		return sim.group.state == str(c["group_state"])
+	if c.has("group_route"):
+		return sim.group.route_id == str(c["group_route"])
+	if c.has("group_at_start"):
+		return sim.group.is_at_start() == bool(c["group_at_start"])
 	push_error("Condition: unknown operator in %s" % [c])
 	return false
 
@@ -82,7 +89,7 @@ static func known_keys() -> Array[String]:
 	return ["all", "any", "not", "fact", "flag", "eq", "neq", "gte", "lte", "clock_after",
 		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
 		"mara_state", "mara_route", "mara_at_start", "inspected", "meter", "phantom_gte", "feeder_on",
-		"k_on_bus", "generator_on", "mara_condition"]
+		"k_on_bus", "generator_on", "mara_condition", "group_state", "group_route", "group_at_start"]
 
 
 static func _compare(value: Variant, c: Dictionary) -> bool:

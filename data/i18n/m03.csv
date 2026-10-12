@@ -1,0 +1,48 @@
+keys,en,pt_BR
+m03.title,The Impossible City,A Cidade Impossível
+m03.intro,"Day five. Hellem slept two hours in the chair. Somewhere north, a hospital is still lit. On 151.10, someone will call.","Dia cinco. Hellem dormiu duas horas na cadeira. Em algum lugar ao norte, um hospital ainda tem luz. Em 151,10, alguém vai chamar."
+m03.mara.start,"I kept hearing the tape in my sleep. Your voice, saying tomorrow. ...What day is it, {operator}?","Fiquei ouvindo a fita no sono. A sua voz, dizendo amanhã. ...Que dia é hoje, {operator}?"
+m03.mara.teo_calling,Someone's calling on one-fifty-one. The frequency from last night. Tune it in.,Tem alguém chamando em cento e cinquenta e um. A frequência de ontem. Sintoniza.
+m03.mara.se07,Six hundred volts on a tram line nobody has used in years. Who switches a city back on at three in the morning?,Seiscentos volts numa linha de bonde que ninguém usa há anos. Quem religa uma cidade às três da manhã?
+m03.mara.saw_r5,"Wait. Go back. That camera. Who was that, walking past the tram?","Espera. Volta. Aquela câmera. Quem era aquela, passando pelo bonde?"
+m03.mara.t1,So if they force that door with the wire live... it burns. And the metro gate shuts behind the smoke. They'd be locked out at four-twelve.,"Então, se forçarem aquela porta com o fio vivo... pega fogo. E a grade do metrô fecha com a fumaça. Eles ficam trancados do lado de fora às quatro e doze."
+m03.mara.archive_go,The archive cabinet? I'll look for the traction plans.,O arquivo de aço? Vou procurar as plantas da tração.
+m03.mara.drawer,"Found it. SE-07 feeds line twelve, Rua Aurora. ...And the bottom drawer, it was jammed. {operator}, it's full of shift notes. All the same handwriting. All signed by you. Numbered. The last one says two hundred and thirteen.","Achei. A SE-07 alimenta a linha doze, Rua Aurora. ...E a gaveta de baixo, estava emperrada. {operator}, está cheia de anotações de turno. Tudo com a mesma letra. Tudo assinado por você. Numeradas. A última diz duzentos e treze."
+m03.mara.look_go,Let me see that camera.,Deixa eu ver essa câmera.
+m03.mara.double,"That's my coat. That's how I walk, I know how I walk. ...I don't have a scar, {operator}. I don't have a scar.","Esse casaco é meu. Esse é o meu jeito de andar, eu sei como eu ando. ...Eu não tenho cicatriz, {operator}. Eu não tenho cicatriz."
+m03.mara.fire,"No. No, no, no. It's exactly the picture.","Não. Não, não, não. É exatamente a imagem."
+m03.mara.safe,"They made it. Eleven people. ...Do you think anyone did that for us, the first time?","Eles conseguiram. Onze pessoas. ...Você acha que alguém fez isso por nós, da primeira vez?"
+m03.teo.call,"...RK-7? Anyone at RK-7? This is Teo, Hospital Central. I know someone listens on this band.","...RK-7? Alguém na RK-7? Aqui é o Teo, Hospital Central. Eu sei que alguém escuta essa faixa."
+m03.teo.call_2,"RK-7, answer if you can hear me. Eleven of us. We're leaving tonight.","RK-7, responde se estiver me ouvindo. Somos onze. A gente sai hoje."
+m03.teo.where,"You're real. God. We moved everyone to the basement after last night — upstairs, people stop answering at four-twelve. Hospital Central, Rua Aurora. There's a traffic camera on our front. Can you see it?","Você existe. Meu Deus. Descemos todo mundo pro subsolo depois de ontem — lá em cima, as pessoas param de responder às quatro e doze. Hospital Central, Rua Aurora. Tem uma câmera de trânsito na nossa fachada. Você consegue ver?"
+m03.teo.plan,"At half past three we go out the front. The barricade has one gap and tram twelve is sitting in it. We force the doors, walk through the car, and it's two hundred meters to the Aurora metro stairs. Underground before four-twelve.","Às três e meia a gente sai pela frente. A barricada tem um vão só, e o bonde doze está parado nele. A gente força as portas, atravessa o vagão, e são duzentos metros até a escada do metrô Aurora. Debaixo da terra antes das quatro e doze."
+m03.teo.tram_lights,Hey — the tram's lights just came on. By themselves. That line's been dead for years.,Ei — as luzes do bonde acenderam. Sozinhas. Essa linha está morta há anos.
+m03.teo.ask_quiet,"Quiet out there. The tram's in the gap, doors shut, dark.","Tudo quieto lá fora. O bonde está no vão, portas fechadas, apagado."
+m03.teo.ask_lights,The tram's lit up inside. Humming. That line's supposed to be dead.,O bonde está aceso por dentro. Zumbindo. Essa linha devia estar morta.
+m03.teo.ask_fire,Smoke everywhere. The tram's still burning.,Fumaça pra todo lado. O bonde ainda está queimando.
+m03.teo.t15,Fifteen minutes. Everyone's got their shoes on.,Quinze minutos. Todo mundo de sapato no pé.
+m03.teo.leaving,We're going. Watch us on that camera.,Estamos indo. Olha a gente nessa câmera.
+m03.teo.leaving_late,We can't wait any longer. We're going through the tram.,Não dá pra esperar mais. Vamos pelo bonde.
+m03.teo.at_tram,At the tram. Caio's got the bar in the door.,No bonde. O Caio já enfiou a barra na porta.
+m03.teo.fire,"—a LIGHT, blue, it's— it's burning, the tram's on fire— back, BACK—","—uma LUZ, azul, tá— tá pegando fogo, o bonde— pra trás, PRA TRÁS—"
+m03.teo.gate_closed,The metro gate came down by itself. We can't get through. Going back inside.,A grade do metrô desceu sozinha. Não dá pra passar. Voltando pra dentro.
+m03.teo.fire_back,We're back in the basement. Rosa and Caio aren't. I don't know where they are.,Voltamos pro subsolo. A Rosa e o Caio não. Não sei onde eles estão.
+m03.teo.through,"Nothing. No spark, nothing. We're through the car.",Nada. Nem faísca. Atravessamos o vagão.
+m03.teo.gate_down,The metro gate is down. We're stuck in the street.,A grade do metrô está fechada. Estamos presos na rua.
+m03.teo.aurora_safe,"We're down the stairs. Underground. All eleven. ...Thank you, RK-7.","Descemos a escada. Debaixo da terra. Os onze. ...Obrigado, RK-7."
+m03.teo.yard_open,Ambulance gate's open. Going round by the viaduct.,Portão das ambulâncias aberto. Vamos dar a volta pelo viaduto.
+m03.teo.yard_shut,"The ambulance gate is shut. Can you open it from there? If not, we break the lock — that takes time.","O portão das ambulâncias está fechado. Dá pra abrir daí? Se não der, a gente arrebenta o cadeado — vai demorar."
+m03.teo.viaduct_mid,Under the viaduct. Nobody out here. Not a sound.,Embaixo do viaduto. Ninguém aqui fora. Nem um som.
+m03.teo.viaduct_safe,Down at the viaduct entrance. All of us. We're under.,Descemos pela entrada do viaduto. Todos nós. Estamos embaixo.
+m03.teo.plan_aurora,That's the plan anyway. Through the tram.,Esse já é o plano. Pelo bonde.
+m03.teo.plan_viaduto,"...That's us. In that picture. That's Caio's jacket. Okay. Okay. The yard way, round by the viaduct.","...Somos nós. Naquela imagem. Aquela é a jaqueta do Caio. Tá. Tá bom. Pelo pátio, dando a volta pelo viaduto."
+m03.teo.plan_ficar,...Alright. We ride it out down here. God help us when the generator goes.,...Tá. A gente aguenta aqui embaixo. Deus nos ajude quando o gerador acabar.
+m03.teo.hold_ok,Okay. We wait for your word. But not past ten to four.,Tá. A gente espera a sua palavra. Mas não passa das quatro menos dez.
+m03.teo.not_yet,Not before three-twenty. Ana's still on the drip. We need the time.,Antes das três e vinte não. A Ana ainda está no soro. A gente precisa desse tempo.
+m03.teo.going_now,Going now.,Indo agora.
+m03.teo.one_frame,"Your camera also shows that tram in one piece, right now. Which one do I believe?","A sua câmera também mostra esse bonde inteiro, agora mesmo. Em qual eu acredito?"
+m03.teo.dont_touch,So the line's live. Then we don't touch the wire.,Então a linha está viva. A gente não encosta no fio.
+m03.teo.trust_no,Eleven people. I need more than your word.,Onze pessoas. Eu preciso de mais que a sua palavra.
+m03.teo.why_yard,"The yard way is twice the distance, out in the open. Give me a reason.","Pelo pátio é o dobro do caminho, a céu aberto. Me dá um motivo."
+m03.teo.why_stay,Stay? Upstairs people disappear at four-twelve. Down here the air's going. Give me a reason.,Ficar? Lá em cima as pessoas somem às quatro e doze. Aqui embaixo o ar está acabando. Me dá um motivo.
+m03.hint.timeline,"The same street can't be intact and burnt at once. Put CAM-04's frames in order on the timeline wall — by what causes what, not by the stamp.","A mesma rua não pode estar inteira e queimada ao mesmo tempo. Ponha os quadros da CAM-04 em ordem na parede da linha do tempo — pelo que causa o quê, não pelo carimbo."

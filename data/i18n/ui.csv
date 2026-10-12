@@ -525,3 +525,149 @@ menu.operator,Operator: {operator},Operador: {operator}
 menu.change_name,Change name,Trocar nome
 robot.lift_down,LIFT ↓,ELEVADOR ↓
 robot.lift_up,LIFT ↑,ELEVADOR ↑
+src.cam04,"Camera CAM-04, Hospital Central (Rua Aurora)","Câmera CAM-04, Hospital Central (Rua Aurora)"
+src.teo,"Teo, by radio (151.10)","Teo, pelo rádio (151,10)"
+src.relay_log,"Remote relay log, substation SE-07","Registro de relés remotos, subestação SE-07"
+src.traction_plan,"City traction plan (1998), archive","Planta da tração da cidade (1998), arquivo"
+src.montage,Your montage on the timeline wall,Sua montagem na parede da linha do tempo
+src.drawer,"Archive cabinet, bottom drawer","Arquivo de aço, gaveta de baixo"
+fact.aurora.bonde,Tram 12 (Rua Aurora),Bonde 12 (Rua Aurora)
+fact.aurora.grade,Aurora metro gate,Grade do metrô Aurora
+fact.aurora.grupo,Teo's group,Grupo do Teo
+fact.aurora.forcar_porta,Forcing the tram door,Forçar a porta do bonde
+fact.aurora.mulher,The woman on CAM-04,A mulher da CAM-04
+fact.tracao.aurora,Rua Aurora traction line,Linha de tração da Rua Aurora
+fact.se07.alimenta,Substation SE-07 feeds,A subestação SE-07 alimenta
+fact.cam04.feed,CAM-04 feed,Feed da CAM-04
+val.intacto,intact,intacto
+val.arco,arcing,em arco
+val.em_chamas,on fire,em chamas
+val.queimado,burnt out,queimado
+val.aberta,open,aberta
+val.fechada,closed,fechada
+val.no_porao,in the basement,no subsolo
+val.no_bonde,at the tram,no bonde
+val.incendio,"arc, fire, gate shut","arco, incêndio, grade fechada"
+val.hellem,Hellem,Hellem
+val.ligada,live (600 V),viva (600 V)
+val.desligada,dead,morta
+val.linha_12,"line 12, Rua Aurora","linha 12, Rua Aurora"
+val.duas_versoes,two versions of the same night,duas versões da mesma noite
+meta.stamps_scrambled,Stamp inserted by relay R6 when the frame arrived. Frames from this feed arrive out of order.,Carimbo inserido pelo relé R6 quando o quadro chegou. Os quadros deste feed chegam fora de ordem.
+meta.same_gait_cam04,"Gait analysis: 96% match with Hellem (CAM-02, D3). Coat: same model and the same tear on the left sleeve.","Análise de marcha: 96% de correspondência com a Hellem (CAM-02, D3). Casaco: mesmo modelo e o mesmo rasgo na manga esquerda."
+meta.scar_not_yet,Enlarged frame: a fresh scar on the left cheek. Hellem has no scar.,Quadro ampliado: uma cicatriz recente na face esquerda. A Hellem não tem cicatriz.
+meta.signature_operator,Every note is signed {operator}. Same handwriting as the notes on the radio desk.,Toda anotação está assinada {operator}. Mesma letra das anotações da mesa do rádio.
+meta.count_213,"Shift numbers 001 to 213, in order. The station's counter reads 214.","Turnos de 001 a 213, em ordem. O contador da estação marca 214."
+sig.A0.short,Traction plan: SE-07 feeds line 12,Planta da tração: SE-07 alimenta a linha 12
+sig.A0.note,SE-07 feeds the overhead line of Rua Aurora (tram line 12). The Aurora metro gate drops by itself on a smoke alarm.,A SE-07 alimenta o fio aéreo da Rua Aurora (linha 12 do bonde). A grade do metrô Aurora desce sozinha com alarme de fumaça.
+sig.A1.short,SE-07 switched itself back on (600 V),SE-07 religou sozinha (600 V)
+sig.A2.short,Teo: the tram's lights came on by themselves,Teo: as luzes do bonde acenderam sozinhas
+sig.A3.short,"Teo: 11 in the basement, leaving 03:30 through the tram","Teo: 11 no subsolo, saem 03:30 pelo bonde"
+sig.R1.short,"CAM-04 now: tram intact, metro gate open","CAM-04 agora: bonde inteiro, grade do metrô aberta"
+sig.R2.short,CAM-04: the group forces the tram door,CAM-04: o grupo força a porta do bonde
+sig.R3.short,CAM-04: blue flash on the tram roof,CAM-04: clarão azul no teto do bonde
+sig.R4.short,"CAM-04: tram burning, metro gate down","CAM-04: bonde em chamas, grade do metrô fechada"
+sig.R5.short,CAM-04: burnt tram; a woman walks past,CAM-04: bonde queimado; uma mulher passa
+sig.R5.note,A woman walks alone past the burnt tram towards the hospital. Hellem's coat. Hellem's walk.,"Uma mulher passa sozinha pelo bonde queimado, rumo ao hospital. O casaco da Hellem. O andar da Hellem."
+sig.T1.short,"MONTAGE: forcing a live tram = arc, fire, gate shut","MONTAGEM: forçar o bonde vivo = arco, fogo, grade fechada"
+sig.T1.note,In the other version the group forces the door while the pantograph touches a live wire. The arc sets the tram alight; the smoke drops the Aurora metro gate. Tonight the wire is live too.,"Na outra versão, o grupo força a porta com o pantógrafo encostado num fio vivo. O arco põe fogo no bonde; a fumaça faz descer a grade do metrô Aurora. Hoje o fio também está vivo."
+sig.T2.short,MONTAGE: the woman is Hellem — with a scar,MONTAGEM: a mulher é a Hellem — com cicatriz
+sig.T2.note,"After the fire, the other version's Hellem walks back to the hospital. She has a scar Hellem does not have.","Depois do incêndio, a Hellem da outra versão volta para o hospital. Ela tem uma cicatriz que a Hellem não tem."
+sig.T3.short,MONTAGE: CAM-04 mixes two versions of tonight,MONTAGEM: a CAM-04 mistura duas versões desta noite
+sig.T3.note,"Tonight's street and another version of the same night arrive on the same feed, frame by frame. The other one is not the past.","A rua desta noite e outra versão da mesma noite chegam no mesmo feed, quadro a quadro. A outra não é o passado."
+sig.G214.short,Drawer: 213 shift notes signed by you,Gaveta: 213 anotações de turno assinadas por você
+sig.G214.note,"Hundreds of identical shift notes, numbered 001 to 213, every one signed {operator}. The newest on top is yesterday's.","Centenas de anotações de turno iguais, numeradas de 001 a 213, todas assinadas {operator}. A de cima, a mais nova, é de ontem."
+power.cam04,Camera CAM-04,Câmera CAM-04
+power.relay_se07,Trip substation SE-07,Desarmar subestação SE-07
+power.relay_se03,Trip substation SE-03,Desarmar subestação SE-03
+power.gate_patio,Hospital ambulance gate,Portão de ambulâncias do hospital
+cam.place.cam04,HOSP. CENTRAL,HOSP. CENTRAL
+task.find_plan,Look for the traction plans in the archive cabinet,Procurar as plantas da tração no arquivo de aço
+task.look_cam04,Come and look at CAM-04,Vir olhar a CAM-04
+menu.chapter3,Chapter 3 — The Impossible City,Capítulo 3 — A Cidade Impossível
+end.aurora.title,THROUGH THE TRAM,PELO BONDE
+end.aurora.body,"With the wire dead, the tram was only a door. Eleven people went down the Aurora stairs. On CAM-04, the other version never came back.","Com o fio morto, o bonde era só uma porta. Onze pessoas desceram a escada da Aurora. Na CAM-04, a outra versão não voltou mais."
+end.viaduto.title,THE LONG WAY ROUND,A VOLTA PELO VIADUTO
+end.viaduto.body,"Under the viaduct, in silence, eleven people made it underground before the Eco. Behind them, tram 12 kept its lights on for no one.","Embaixo do viaduto, em silêncio, onze pessoas chegaram debaixo da terra antes do Eco. Atrás delas, o bonde 12 ficou aceso para ninguém."
+end.ficaram.title,THE BASEMENT,O SUBSOLO
+end.ficaram.body,"They stayed. At 04:12 the hospital shook and held. Tomorrow the generator runs dry, and they are still eleven.","Eles ficaram. Às 04:12 o hospital tremeu e aguentou. Amanhã o gerador seca, e eles ainda são onze."
+end.incendio.title,THE REHEARSAL,O ENSAIO
+end.incendio.body,"It happened exactly as the camera had shown: the blue flash, the fire, the gate coming down. Teo brought nine people back. CAM-04 stopped jumping between versions. There was only one now.","Aconteceu exatamente como a câmera tinha mostrado: o clarão azul, o fogo, a grade descendo. O Teo trouxe nove pessoas de volta. A CAM-04 parou de pular entre versões. Agora só havia uma."
+end.perdidos.title,IN THE OPEN,A CÉU ABERTO
+end.perdidos.body,"The Eco caught them in the street. Since then, 151.10 has been static.","O Eco os pegou na rua. Desde então, 151,10 é só estática."
+end.drawer,Drawer of shift 214 opened,Gaveta do turno 214 aberta
+end.montage,Rua Aurora montage holds,Montagem da Rua Aurora fecha
+end.double,Hellem saw the other Hellem,A Hellem viu a outra Hellem
+end.prototype3,End of the Chapter 3 prototype. Thank you for playing.,Fim do protótipo do Capítulo 3. Obrigado por jogar.
+console.timeline,Timeline — Rua Aurora,Linha do tempo — Rua Aurora
+timeline.title,RUA AURORA · TIMELINE,RUA AURORA · LINHA DO TEMPO
+timeline.rule,"Order by what causes what, not by the stamp.","Ordene pelo que causa o quê, não pelo carimbo."
+timeline.tonight,TONIGHT,ESTA NOITE
+timeline.other,DOES NOT FIT TONIGHT,NÃO CABE NESTA NOITE
+timeline.empty,No clips yet. Watch CAM-04 to print its frames here.,Nenhum clipe ainda. Olhe a CAM-04 para imprimir os quadros aqui.
+timeline.check,CHECK (2 min),CONFERIR (2 min)
+timeline.holds,The montage holds.,A montagem fecha.
+timeline.errors,Does not hold: %d piece(s) out of place.,Não fecha: %d peça(s) fora do lugar.
+timeline.deduced,Deduction: %s,Dedução: %s
+timeline.swap,⇅,⇅
+radio.teo_answer,"ANSWER TEO: ""RK-7 here, {operator}""","RESPONDER AO TEO: ""Aqui é a RK-7, {operator}"""
+radio.teo_tune,Teo is calling on 151.10. Tune him in.,"O Teo está chamando em 151,10. Sintonize."
+radio.teo_plan,TEO: CHANGE THE PLAN,TEO: MUDAR O PLANO
+radio.teo_plan_q,Which way should the group go?,Por onde o grupo deve ir?
+radio.teo_argument,Plan: %s — your argument?,Plano: %s — seu argumento?
+radio.teo_hold,TEO: WAIT FOR MY SIGNAL,TEO: ESPEREM MEU SINAL
+radio.teo_go,TEO: GO NOW,TEO: SAIAM AGORA
+radio.teo_ask,TEO: HOW'S THE STREET?,TEO: COMO ESTÁ A RUA?
+radio.teo_status,Teo's group: %s,Grupo do Teo: %s
+radio.teo_idle,"in the basement, plan: %s","no subsolo, plano: %s"
+radio.teo_moving,on the move: %s,a caminho: %s
+radio.teo_holding,waiting for your signal (until 03:50),esperando seu sinal (até 03:50)
+plan.aurora,"Rua Aurora, through the tram","Rua Aurora, pelo bonde"
+plan.viaduto,Ambulance yard and the viaduct,Pátio de ambulâncias e viaduto
+plan.ficar,Stay in the basement through the Eco,Ficar no subsolo durante o Eco
+plan.after_fire,back to the hospital,de volta ao hospital
+speaker.teo,TEO,TEO
+station.freq_card_teo,"FREQUENCIES
+CIVIL DEF. .... 152.40
+RESCUE ....... 147.30
+TEO / HOSP. ... 151.10","FREQUÊNCIAS
+DEF. CIVIL .... 152,40
+RESGATE ....... 147,30
+TEO / HOSP. ... 151,10"
+console.cabinet,Steel filing cabinet,Arquivo de aço
+cabinet.title,ARCHIVE CABINET · RK-7,ARQUIVO DE AÇO · RK-7
+cabinet.locked,Bottom drawer: jammed shut.,Gaveta de baixo: emperrada.
+doc.traction.title,CITY TRACTION PLAN — 1998 (extract),PLANTA DA TRAÇÃO DA CIDADE — 1998 (extrato)
+doc.traction.body,"Substation SE-03 · Linha Norte (metro, 750 V)
+Substation SE-07 · overhead line 12, Rua Aurora (tram, 600 V)
+
+Aurora metro entrance: fire shutter with smoke detector. Drops by itself on alarm; reset only on site.
+
+Note (pencil): line 12 out of service since 2041.","Subestação SE-03 · Linha Norte (metrô, 750 V)
+Subestação SE-07 · fio aéreo da linha 12, Rua Aurora (bonde, 600 V)
+
+Entrada do metrô Aurora: grade corta-fogo com detector de fumaça. Desce sozinha com alarme; rearme só no local.
+
+Nota (a lápis): linha 12 fora de serviço desde 2041."
+doc.drawer214.title,SHIFT NOTES — RK-7 (bottom drawer),ANOTAÇÕES DE TURNO — RK-7 (gaveta de baixo)
+doc.drawer214.body,"Shift 213. Day 3. The city has been silent for two nights.
+
+Shift 212. Day 3. The city has been silent for two nights.
+
+Shift 211. Day 3. The city has been silent for two nights.
+
+[...]
+
+Shift 001. Day 3. The city has been silent for two nights. Don't believe anything just because two screens agree.
+
+Every one signed: {operator}.","Turno 213. Dia 3. A cidade está em silêncio há duas noites.
+
+Turno 212. Dia 3. A cidade está em silêncio há duas noites.
+
+Turno 211. Dia 3. A cidade está em silêncio há duas noites.
+
+[...]
+
+Turno 001. Dia 3. A cidade está em silêncio há duas noites. Não acredite em nada só porque duas telas concordam.
+
+Todas assinadas: {operator}."

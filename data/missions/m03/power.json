@@ -1,0 +1,22 @@
+{
+	"capacity": 12,
+	"trip_lockout_seconds": 30,
+	"loads": [
+		{"id": "radio", "units": 3, "default_on": true, "priority": 5, "feeder": "A", "label_key": "power.radio"},
+		{"id": "ventilation", "units": 2, "default_on": true, "priority": 10, "feeder": "A", "label_key": "power.ventilation"},
+		{"id": "lights", "units": 1, "default_on": true, "priority": 3, "feeder": "A", "label_key": "power.lights"},
+		{"id": "board", "units": 1, "default_on": true, "priority": 4, "feeder": "A", "label_key": "power.board"},
+		{"id": "recorder", "units": 1, "default_on": true, "priority": 4, "feeder": "A", "label_key": "power.recorder"},
+		{"id": "cam04", "units": 1, "default_on": true, "priority": 2, "feeder": "B", "label_key": "power.cam04"},
+		{"id": "cam02", "units": 1, "default_on": true, "priority": 2, "feeder": "B", "label_key": "power.cam02"},
+		{"id": "cam03", "units": 1, "default_on": true, "priority": 2, "feeder": "B", "label_key": "power.cam03"},
+		{"id": "tape_deck", "units": 1, "priority": 1, "feeder": "A", "label_key": "power.tape_deck"},
+		{"id": "robot_charger", "units": 1, "priority": 1, "feeder": "A", "label_key": "power.robot_charger"},
+		{"id": "relay_se07", "units": 2, "pulse_seconds": 60, "priority": 6, "feeder": "B", "label_key": "power.relay_se07",
+			"on_pulse_done": [{"set_fact": {"tracao.aurora": "desligada"}}, {"emit": "se07_tripped"}]},
+		{"id": "relay_se03", "units": 2, "pulse_seconds": 60, "priority": 6, "feeder": "B", "label_key": "power.relay_se03",
+			"on_pulse_done": [{"emit": "se03_tripped"}]},
+		{"id": "gate_patio", "units": 1, "pulse_seconds": 60, "priority": 6, "feeder": "B", "label_key": "power.gate_patio",
+			"on_pulse_done": [{"set_fact": {"hospital.portao_patio": "aberto"}}, {"emit": "gate_patio_open"}]}
+	]
+}

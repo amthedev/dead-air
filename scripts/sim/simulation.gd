@@ -46,6 +46,11 @@ var _meter_defs: Dictionary = {}
 var _tasks: Dictionary = {}
 var task: Dictionary = {}            # {id, left, slow}
 var _outcome_rules: Array = []
+## Chapter 3+: Teo's group as a second walker (routes.json "group_routes"), its persuasion rules,
+## and the timeline montage (signals.json "timeline").
+var group := MaraAgent.new()
+var timeline := Timeline.new()
+var _group_persuasion: Dictionary = {}
 
 
 func setup(data: MissionData) -> void:
@@ -75,6 +80,11 @@ func setup(data: MissionData) -> void:
 		mara.state = MaraAgent.ARRIVED
 		world.set_flag("mara.in_station", true)
 		world.set_flag("mara.contacted", true)
+	group.setup(data.routes.get("group_routes", {}))
+	group.idle_outdoor = false   # waiting indoors (the hospital basement)
+	_group_persuasion = data.routes.get("group_persuasion", {})
+	timeline.setup(data.signals.get("timeline", {}))
+	signals.signal_discovered.connect(func(id: String) -> void: timeline.add_clip(id, clip_stamp(id), clip_stamp))
 	power.pulse_finished.connect(_on_pulse_finished)
 
 
@@ -122,6 +132,8 @@ func advance(game_dt: float) -> void:
 		_update_task(dt)
 		for ev in mara.update(dt, self):
 			_on_mara_event(ev)
+		for ev in group.update(dt, self):
+			_on_group_event(ev)
 		for ev in scheduler.collect(from_t, clock.time_s, self):
 			run_effects(ev.get("do", []))
 		if _end_at >= 0.0 and clock.time_s >= _end_at:
@@ -180,6 +192,21 @@ func apply(intent: Dictionary) -> Dictionary:
 			robot.light = bool(intent.get("light", robot.light))
 			robot.docked = bool(intent.get("docked", robot.docked))
 			return {"ok": true}
+		"radio.tune":   # the receiver locked onto a station ("" = none); Teo is heard only on his
+			world.set_flag("radio.tuned", str(intent.get("station", "")))
+			return {"ok": true}
+		"group.answer":
+			return _answer_group()
+		"group.propose":
+			return _propose_group(str(intent["plan"]), str(intent.get("evidence", "")))
+		"group.ask":
+			return _ask_group()
+		"timeline.arrange":
+			return {"ok": timeline.arrange(str(intent["thread"]), intent.get("tonight", []), intent.get("other", []))}
+		"timeline.move":
+			return {"ok": timeline.move(str(intent["thread"]), str(intent["clip"]), int(intent.get("step", 0)), bool(intent.get("swap", false)))}
+		"timeline.check":
+			return _check_timeline(str(intent["thread"]))
 		"wait":
 			advance(float(intent["seconds"]))
 			return {"ok": true}
@@ -241,7 +268,8 @@ func _analyze(fact: String) -> Dictionary:
 			world.set_flag("inference.%s" % id, true)
 			signals.discover(id, clock.time_s)
 			return {"ok": true, "inference": id}
-	return {"ok": true, "inference": ""}
+	# Some conflicts are not settled on the board (chapter 3: the street is rebuilt on the timeline).
+	return {"ok": true, "inference": "", "hint": str((_mission.get("analysis_hints", {}) as Dictionary).get(fact, ""))}
 
 
 ## Convincing Mara the bridge road is unsafe (MISSION_01 §6). She trusts the bulletin and the
@@ -421,6 +449,12 @@ func run_effects(effects: Array) -> void:
 					power.k_on_bus = bool(value)
 				"outcome":
 					outcome = str(value)
+				"teo_say":
+					teo_say(str(value))
+				"group_route":
+					group.start_route(str(value))
+				"group_injure":
+					group.injured = bool(value)
 				_:
 					push_error("Simulation: unknown effect %s" % key)
 
@@ -429,7 +463,7 @@ func run_effects(effects: Array) -> void:
 static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
-		"add_flag", "k_bus", "outcome"]
+		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure"]
 
 
 func _say(key: String) -> void:
@@ -497,6 +531,9 @@ func _on_arrival(route: String) -> void:
 func _start_eco() -> void:
 	eco_active = true
 	emitted.emit("eco_start")
+	if group.has_routes() and group.state != MaraAgent.ARRIVED and group.is_outdoor():
+		group.state = MaraAgent.LOST   # caught in the street
+		emitted.emit("group_lost")
 	_resolve_outcome_rules()
 	if mara.state != MaraAgent.ARRIVED and mara.is_outdoor():
 		_say("m01.mara.last")   # heard as the signal dies
@@ -564,6 +601,8 @@ func _start_task(id: String) -> Dictionary:
 		_say("m02.mara.busy")
 		return {"ok": false, "reason": "busy"}
 	var def: Dictionary = _tasks[id]
+	if not task_available(id):
+		return {"ok": false, "reason": "unavailable"}
 	if mara_condition() == "asleep":
 		return {"ok": false, "reason": "asleep"}
 	if def.has("refuse_when") and Condition.evaluate(def["refuse_when"], self):
@@ -576,6 +615,16 @@ func _start_task(id: String) -> Dictionary:
 	return {"ok": true, "accepted": true}
 
 
+## A task Hellem can be asked for now: its data condition holds and a one-off task is not done.
+func task_available(id: String) -> bool:
+	if not _tasks.has(id):
+		return false
+	var def: Dictionary = _tasks[id]
+	if bool(def.get("once", false)) and world.is_flag("task.%s.done" % id):
+		return false
+	return Condition.evaluate(def.get("requires", {}), self)
+
+
 func _update_task(dt: float) -> void:
 	if task.is_empty():
 		return
@@ -583,6 +632,7 @@ func _update_task(dt: float) -> void:
 	if float(task["left"]) > 0.0:
 		return
 	var def: Dictionary = _tasks[task["id"]]
+	world.set_flag("task.%s.done" % task["id"], true)
 	task = {}
 	run_effects(def.get("do", []))
 	if def.has("done_line"):
@@ -606,6 +656,143 @@ func _set_generator(on: bool) -> Dictionary:
 	power.generator_on = on
 	emitted.emit("generator_on" if on else "generator_off")
 	return {"ok": true}
+
+
+# ---------------------------------------------------------------- chapter 3 systems
+
+## Teo talks on 151.10: heard only by a radio that is on and locked onto him (the station tells the
+## Simulation what it is tuned to with the "radio.tune" intent).
+func teo_say(key: String) -> void:
+	line_requested.emit(key, hears_teo())
+
+
+func hears_teo() -> bool:
+	return can_talk() and str(world.flag("radio.tuned")) == "teo"
+
+
+func _answer_group() -> Dictionary:
+	if not world.is_flag("teo.calling") or world.is_flag("teo.contacted"):
+		return {"ok": false, "reason": "no_call"}
+	if not hears_teo():
+		return {"ok": false, "reason": "radio_off"}
+	run_effects(_mission.get("teo_answer", []))
+	return {"ok": true}
+
+
+## Teo weighs a plan for his group (CHAPTER_03 §2.3), like Hellem weighed routes: some plans he
+## takes on its face, others only with the right evidence; a true but weak argument gets a reply.
+## evidence: a discovered signal id, "trust", or "".
+func _propose_group(plan: String, evidence: String) -> Dictionary:
+	if not world.is_flag("teo.contacted"):
+		return {"ok": false, "reason": "not_listening"}
+	if not hears_teo():
+		return {"ok": false, "reason": "radio_off"}
+	if not group.is_at_start():
+		return {"ok": false, "reason": "already_moving"}
+	if not _group_persuasion.has(plan):
+		return {"ok": false, "reason": "unknown_plan"}
+	if evidence != "" and evidence != "trust" and not signals.is_discovered(evidence):
+		return {"ok": false, "reason": "evidence_unknown"}
+	var rule: Dictionary = _group_persuasion[plan]
+	if rule.has("requires") and not Condition.evaluate(rule["requires"], self):
+		teo_say(str(rule.get("not_ready_line", "")))
+		return {"ok": true, "accepted": false, "line": str(rule.get("not_ready_line", ""))}
+	var accepted := false
+	var line := ""
+	if bool(rule.get("always", false)):
+		accepted = true
+	elif evidence == "trust":
+		line = str(rule.get("trust_line", ""))
+	elif evidence != "" and (rule.get("evidence", []) as Array).has(evidence):
+		accepted = true
+	elif evidence != "" and (rule.get("counters", {}) as Dictionary).has(evidence):
+		line = str(rule["counters"][evidence])
+	else:
+		line = str(rule.get("refuse_line", ""))
+	if accepted:
+		line = str(rule.get("accept_line", ""))
+	if line != "":
+		teo_say(line)
+	if accepted:
+		run_effects(rule.get("on_accept", []))
+	return {"ok": true, "accepted": accepted, "line": line}
+
+
+## "How's the street?": Teo answers from what he can see; the first matching rule speaks.
+func _ask_group() -> Dictionary:
+	if not world.is_flag("teo.contacted"):
+		return {"ok": false, "reason": "not_listening"}
+	if not hears_teo():
+		return {"ok": false, "reason": "radio_off"}
+	for rule in _mission.get("teo_ask", []):
+		if Condition.evaluate(rule.get("when", {}), self):
+			teo_say(str(rule["line"]))
+			run_effects(rule.get("do", []))
+			return {"ok": true, "line": str(rule["line"])}
+	return {"ok": true, "line": ""}
+
+
+## Checking the montage costs time (rewinding and comparing tapes); a montage that holds proves
+## the deductions whose clips it contains.
+func _check_timeline(thread: String) -> Dictionary:
+	if not timeline.has_thread(thread):
+		return {"ok": false, "reason": "unknown_thread"}
+	advance(timeline.check_seconds(thread))
+	if ended:
+		return {"ok": false, "reason": "ended"}
+	var result := timeline.check(thread)
+	var fresh: Array[String] = []
+	for id in result["deductions"]:
+		if signals.discover(str(id), clock.time_s):
+			fresh.append(str(id))
+	world.set_flag("timeline.%s.ok" % thread, result["ok"])
+	return {"ok": true, "holds": result["ok"], "errors": result["errors"], "deductions": fresh}
+
+
+## The time a clip's stamp shows: its own stamp when the data gives one (a frame that arrived with
+## a stamp of its own), otherwise when it was recorded.
+func clip_stamp(id: String) -> float:
+	var def := signals.definition(id)
+	if def.has("stamp"):
+		return MissionClock.parse(str(def["stamp"]))
+	return signals.discovered_at(id)
+
+
+## Which clip a camera is showing right now ("" = no picture). mission.json "feeds":
+## {cam: {"live": id, "other": [ids], "period": s, "requires": cond, "steady_when": cond}}: the feed
+## jumps between the live street and a frame of the other version, one period each.
+func feed_frame(cam: String) -> String:
+	var def: Dictionary = (_mission.get("feeds", {}) as Dictionary).get(cam, {})
+	if def.is_empty() or not Condition.evaluate(def.get("requires", {}), self):
+		return ""
+	var live := str(def.get("live", ""))
+	var other: Array = def.get("other", [])
+	if other.is_empty() or Condition.evaluate(def.get("steady_when", {"any": []}), self):
+		return live
+	var phase := int(floor(clock.time_s / float(def.get("period", 24.0))))
+	if phase % 2 == 0:
+		return live
+	return str(other[(phase / 2) % other.size()])
+
+
+func _on_group_event(ev: Dictionary) -> void:
+	match str(ev["type"]):
+		"waiting":
+			var seg: Dictionary = ev["segment"]
+			if seg.has("wait_line"):
+				teo_say(str(seg["wait_line"]))
+		"segment_started":
+			var seg: Dictionary = ev["segment"]
+			if seg.has("start_line"):
+				teo_say(str(seg["start_line"]))
+			run_effects(seg.get("on_start", []))
+		"segment_mid":
+			teo_say(str(ev["segment"]["mid_line"]))
+		"hazard":
+			run_effects(ev["do"])
+		"arrived":
+			run_effects(group.route(str(ev["route"])).get("on_arrive", []))
+			emitted.emit("group_arrived")
 
 
 ## Results carried into the rest of the campaign (MISSION_01 §10).
@@ -648,6 +835,8 @@ func to_dict() -> Dictionary:
 		"end_at": _end_at,
 		"meters": meters.duplicate(),
 		"task": task.duplicate(),
+		"group": group.to_dict(),
+		"timeline": timeline.to_dict(),
 		"intent_log": intent_log.duplicate(true),
 	}
 
@@ -673,4 +862,7 @@ func from_dict(d: Dictionary) -> void:
 	for id in d.get("meters", {}):
 		meters[id] = float(d["meters"][id])
 	task = (d.get("task", {}) as Dictionary).duplicate()
+	if d.has("group"):
+		group.from_dict(d["group"])
+	timeline.from_dict(d.get("timeline", {}))
 	intent_log.assign(d["intent_log"])

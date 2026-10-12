@@ -19,6 +19,9 @@ var _segment_started: bool = false
 var _wait_reported: bool = false
 var _mid_done: bool = false
 var _routes: Dictionary = {}
+## Where an idle walker waits: Hellem at the bridgehead is out in the open (chapter 1); Teo's group
+## waits in the hospital basement (chapter 3).
+var idle_outdoor: bool = true
 
 
 func setup(routes: Dictionary) -> void:
@@ -27,6 +30,14 @@ func setup(routes: Dictionary) -> void:
 
 func has_route(id: String) -> bool:
 	return _routes.has(id)
+
+
+func has_routes() -> bool:
+	return not _routes.is_empty()
+
+
+func route(id: String) -> Dictionary:
+	return _routes.get(id, {})
 
 
 func route_outcome(id: String) -> String:
@@ -66,8 +77,10 @@ func current_segment() -> Dictionary:
 func is_outdoor() -> bool:
 	if state == ARRIVED:
 		return false
-	if state == IDLE or state == LOST:
+	if state == LOST:
 		return true
+	if state == IDLE:
+		return idle_outdoor
 	return bool(current_segment().get("outdoor", true))
 
 
