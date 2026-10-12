@@ -4,13 +4,14 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Fase atual
 
-**Fase 1 — Protótipo jogável em greybox: pronta para o Portão B.** O Allan joga e responde às perguntas de `docs/COMO_JOGAR.md`.
+**Fase 1, iteração 2 (após o Playtest 01).** O Allan delegou o Portão B ao Claude ("jogue, responda e melhore"). O relatório e as mudanças estão em `docs/PLAYTEST_01.md`.
 
 ## Próxima tarefa
 
-1. Esperar o retorno do Allan no **Portão B**. As perguntas estão em `COMO_JOGAR.md`.
-2. Iterar no design conforme o retorno. **Não gastar créditos com arte antes da aprovação do Portão B.** A exceção foram os 6 equipamentos da estação, que o Allan aprovou.
-3. Pendências conhecidas para a próxima iteração (veja "Problemas abertos"):
+1. **Medir o desempenho da passada visual com o jogo do Allan fechado** (ele estava aberto e distorceu as medidas). Ajustar os presets (alto/médio/baixo) até o médio dar ≥60 fps em 1080p no M4.
+2. Recomendar ao Allan (ou ao amigo da RTX 2050) 10 minutos de jogo antes da Fase 3. Um build Windows exige os export templates.
+3. Aprofundar a missão (25–40 min é a meta; o caminho mais curto hoje leva ~7 min): arquivo da CAM-02, um conflito que exija o robô.
+4. Pendências conhecidas (veja "Problemas abertos"):
    - arquivo da CAM-02;
    - otimizar draw calls;
    - medir desempenho em PC e no Steam Deck.
@@ -20,7 +21,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 ```bash
 $GODOT --path .                                   # menu principal → Novo jogo
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação
-tools/run_tests.sh                                 # 68 testes GUT, headless
+tools/run_tests.sh                                 # 75 testes GUT, headless
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -34,6 +35,8 @@ tools/run_tests.sh                                 # 68 testes GUT, headless
 | `--intents=<json>;<json>` | Aplica intenções na simulação |
 | `--perf=1` | Mede desempenho |
 | `--lights=off` | Desliga as luzes |
+| `--quality=high\|medium\|low` | Preset gráfico |
+| `--probe=taa+triplanar+decals+lampshadows+fog+ssao` | Desliga recursos, para medir o custo de cada um |
 
 Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`, `tapes`, `robot`, `works_log`, `shift_notes`.
 
@@ -50,6 +53,25 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Playtest 01 (autoteste) e iteração 2
+
+- **Relatório:** `docs/PLAYTEST_01.md`, com as cinco perguntas respondidas, os números de ritmo antes e depois e as mudanças.
+- **Design:**
+  - Mara precisa duvidar da pista antes de aceitar outra rota (`radio.contest`). "Dois contra um" vale até o jogador mostrar a dependência do boletim ou a câmera congelada.
+  - "ANALISAR" nos conflitos do Quadro gera as deduções I1 e I2.
+  - Novo sinal S14 (quadro da rede).
+  - Paciência às 03:25/03:35/03:45.
+  - Mara fala durante a caminhada.
+- **Ritmo:** o tempo corre 4× enquanto Mara caminha (`Sim.TRAVEL_SPEEDUP`), e há comandos de campo na Sala de Rádio (`FieldControl`, com as linhas de carga compartilhadas em `LoadRows`).
+- **Avisos:** novo sinal, conflito e falta de energia (com a sala onde ligar), numa fila.
+- **Visual:**
+  - texturas PBR CC0 do ambientCG em `assets/textures/cc0/` (veja `CREDITS.md`), aplicadas em triplanar no espaço do mundo pelo `StationBuilder.surface()`;
+  - colunas, vigas, molduras com faixa de perigo, tubulação, cabos, decals de umidade e poças;
+  - arandelas no corredor e fluorescente na oficina;
+  - PCSS, SDFGI no preset alto e presets de qualidade (`video/quality`, padrão médio);
+  - tela do robô a 2 fps quando visível.
+- **Testes:** 75 passando.
 
 ### 12/10/2026 — Fase 1 (protótipo em greybox)
 

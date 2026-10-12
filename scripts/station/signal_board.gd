@@ -6,7 +6,8 @@ extends Console
 
 var _list: VBoxContainer
 var _detail: RichTextLabel
-var _conflicts: RichTextLabel
+var _conflicts: VBoxContainer
+var _analysis: Label
 var _header: Label
 var _inspect: Button
 var _relay_log: Button
@@ -17,7 +18,7 @@ var _signature: String = ""
 func _build() -> void:
 	power_load = "board"
 	var b := StationBuilder
-	var steel := b.paint(Color(0.32, 0.37, 0.34), 0.6, 0.3)
+	var steel := b.surface("furniture")
 	b.box(self, Vector3(1.1, 1.0, 0.55), Vector3(0, 0.5, 0), steel)
 	b.box(self, Vector3(1.1, 0.75, 0.25), Vector3(0, 1.38, -0.15), steel)
 	b.box(self, Vector3(0.84, 0.62, 0.02), Vector3(0, 1.38, -0.015), b.paint(Color(0.05, 0.05, 0.05), 0.3))
@@ -33,15 +34,23 @@ func _build_ui() -> void:
 	_header = UiTheme.label("", 26, UiTheme.PHOSPHOR_DIM)
 	_header.position = Vector2(16, 8)
 	root.add_child(_header)
-	_conflicts = RichTextLabel.new()
-	_conflicts.bbcode_enabled = true
-	_conflicts.position = Vector2(16, 42)
-	_conflicts.size = Vector2(768, 96)
-	_conflicts.add_theme_font_size_override("normal_font_size", 22)
-	root.add_child(_conflicts)
+	var conflict_scroll := ScrollContainer.new()
+	conflict_scroll.position = Vector2(12, 40)
+	conflict_scroll.size = Vector2(776, 138)
+	conflict_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(conflict_scroll)
+	_conflicts = VBoxContainer.new()
+	_conflicts.custom_minimum_size = Vector2(760, 0)
+	_conflicts.add_theme_constant_override("separation", 2)
+	conflict_scroll.add_child(_conflicts)
+	_analysis = UiTheme.label("", 20, UiTheme.AMBER)
+	_analysis.position = Vector2(16, 180)
+	_analysis.size = Vector2(768, 24)
+	_analysis.clip_text = true
+	root.add_child(_analysis)
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(12, 146)
-	scroll.size = Vector2(300, 440)
+	scroll.position = Vector2(12, 208)
+	scroll.size = Vector2(300, 380)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
 	_list = VBoxContainer.new()
@@ -49,8 +58,8 @@ func _build_ui() -> void:
 	scroll.add_child(_list)
 	_detail = RichTextLabel.new()
 	_detail.bbcode_enabled = true
-	_detail.position = Vector2(326, 146)
-	_detail.size = Vector2(462, 390)
+	_detail.position = Vector2(326, 208)
+	_detail.size = Vector2(462, 330)
 	_detail.add_theme_font_size_override("normal_font_size", 22)
 	root.add_child(_detail)
 	_inspect = Button.new()
@@ -104,9 +113,47 @@ func _refresh(_delta: float) -> void:
 		_list.add_child(b)
 	if ids.is_empty():
 		_list.add_child(UiTheme.label(tr("board.empty"), 22, UiTheme.PHOSPHOR_DIM))
-	_conflicts.text = _conflict_text(sim)
+	_rebuild_conflicts(sim)
 	_detail.text = _detail_text(sim, _selected) if _selected != "" else ""
 	_inspect.visible = _selected != "" and not sim.signals.is_inspected(_selected)
+
+
+func _rebuild_conflicts(sim: Simulation) -> void:
+	for c in _conflicts.get_children():
+		c.queue_free()
+	var list := sim.signals.conflicts()
+	if list.is_empty():
+		_conflicts.add_child(UiTheme.label(tr("board.no_conflict"), 20, UiTheme.PHOSPHOR_DIM))
+		return
+	for c in list:
+		var fact: String = c["fact"]
+		var parts: Array[String] = []
+		for value in c["values"]:
+			parts.append("%s %s" % [tr("val.%s" % value), "/".join(c["values"][value])])
+		var row := HBoxContainer.new()
+		var text := UiTheme.label("%s %s: %s" % [tr("board.conflict"), tr("fact.%s" % fact), "  ×  ".join(parts)], 20, UiTheme.AMBER)
+		text.custom_minimum_size = Vector2(610, 0)
+		text.clip_text = true
+		row.add_child(text)
+		var analyze := Button.new()
+		analyze.text = tr("board.analyze")
+		analyze.add_theme_font_size_override("font_size", 18)
+		analyze.pressed.connect(func() -> void: _analyze(fact))
+		row.add_child(analyze)
+		_conflicts.add_child(row)
+
+
+func _analyze(fact: String) -> void:
+	var result := Sim.intent({"type": "signal.analyze", "fact": fact})
+	var inference := str(result.get("inference", ""))
+	if inference != "":
+		_selected = inference
+		_analysis.text = tr("board.deduced") % tr("sig.%s.short" % inference)
+		AudioDirector.play_sfx("beep", -6.0, 1.3)
+	else:
+		_analysis.text = tr("board.inconclusive")
+		AudioDirector.play_sfx("button", -10.0, 0.7)
+	_signature = ""
 
 
 func _conflict_text(sim: Simulation) -> String:
@@ -135,7 +182,7 @@ func _detail_text(sim: Simulation, id: String) -> String:
 	for claim in def.get("claims", []):
 		var support := sim.signals.independent_support(claim["fact"], claim["value"])
 		out.append("  • %s: %s  [color=#2f6b40](%s %d)[/color]" % [tr("fact.%s" % claim["fact"]), tr("val.%s" % claim["value"]), tr("board.support"), support])
-	if def.get("claims", []).is_empty():
+	if def.get("claims", []).is_empty() or def["source"] == "analysis":
 		out.append("  • %s" % tr("sig.%s.note" % id))
 	if sim.signals.is_inspected(id):
 		var deps := sim.signals.revealed_dependencies(id)

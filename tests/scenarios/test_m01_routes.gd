@@ -27,6 +27,14 @@ func _contact() -> void:
 	_do({"type": "radio.answer"})
 
 
+## The short honest path to "the road is unsafe": sensor + the bulletin's dependency on CAM-01.
+func _doubt_deck() -> void:
+	_do({"type": "signal.observe", "id": "S03"})
+	_do({"type": "signal.observe", "id": "S01"})
+	_do({"type": "signal.inspect", "id": "S01"})
+	assert_true(_do({"type": "radio.contest", "evidence": "S03"})["accepted"], "Mara doubts the road")
+
+
 func _run_to_end() -> void:
 	sim.advance(3 * 3600.0)
 	assert_true(sim.ended, "mission ended")
@@ -50,6 +58,7 @@ func _ride_elevator(shed: Array[String]) -> void:
 
 func test_walkway_with_works_log() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S11"})
 	assert_true(_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})["accepted"])
 	sim.advance(5.0)
@@ -70,6 +79,7 @@ func test_walkway_with_works_log() -> void:
 
 func test_tunnel_with_robot_and_pump() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "robot.state", "docked": false, "moving": true})
 	_do({"type": "robot.interact", "target": "valve_v3"})
 	_do({"type": "power.switch", "load": "cam03", "on": false})
@@ -104,6 +114,7 @@ func test_drain_progress_decays_when_pump_stops() -> void:
 
 func test_long_route_guided_over_the_overpass() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S07"})
 	assert_true(_do({"type": "radio.propose", "route": "long", "evidence": "S07"})["accepted"])
 	_do({"type": "radio.tell_overpass"})
@@ -141,27 +152,30 @@ func test_trap_without_elevator_ends_in_silence() -> void:
 
 func test_doing_nothing_mara_leaves_and_the_eco_catches_her() -> void:
 	_contact()
-	_until("03:41")
+	_until("03:36")
 	assert_true(lines.has("m01.mara.extend"), "trust 50 buys ten more minutes")
 	assert_eq(sim.mara.state, MaraAgent.IDLE)
-	_until("03:51")
+	_until("03:46")
 	assert_eq(sim.mara.route_id, "long")
 	_run_to_end()
 	assert_eq(sim.outcome, Simulation.OUTCOME_SILENCE)
 
 
-func test_low_trust_mara_leaves_at_0340() -> void:
+func test_low_trust_mara_leaves_at_0335() -> void:
 	_contact()
-	var refused := _do({"type": "radio.propose", "route": "walkway", "evidence": "trust"})
+	_do({"type": "signal.observe", "id": "S02"})
+	var refused := _do({"type": "radio.contest", "evidence": "S02"})
 	assert_false(refused["accepted"])
-	assert_eq(sim.world.trust, 45)
-	_until("03:41")
+	assert_eq(refused["line"], "m01.mara.not_proof")
+	assert_eq(sim.world.trust, 47)
+	_until("03:36")
 	assert_true(lines.has("m01.mara.leaves"))
 	assert_eq(sim.mara.route_id, "long")
 
 
 func test_long_route_unguided_takes_ten_minutes_more() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S07"})
 	_do({"type": "radio.propose", "route": "long", "evidence": "S07"})
 	assert_almost_eq(sim.mara.minutes_left(sim), 43.0, 0.1)
@@ -176,6 +190,7 @@ func test_never_answering_ends_in_silence() -> void:
 
 func test_walkway_needs_evidence_or_high_trust() -> void:
 	_contact()
+	_doubt_deck()
 	var no_arg := _do({"type": "radio.propose", "route": "walkway"})
 	assert_false(no_arg["accepted"])
 	assert_eq(no_arg["line"], "m01.mara.map_says")
@@ -204,6 +219,8 @@ func test_mara_can_be_rerouted_while_blocked_at_a_gate() -> void:
 	assert_true(_do({"type": "radio.propose", "route": "deck"})["accepted"], "she always takes her own idea")
 	sim.advance(5.0)
 	assert_true(sim.mara.is_at_start(), "blocked at the locked road gate")
+	_doubt_deck()
+	assert_eq(sim.mara.state, MaraAgent.IDLE, "talked out of the road, she steps back")
 	_do({"type": "signal.observe", "id": "S11"})
 	assert_true(_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})["accepted"])
 	assert_eq(sim.mara.route_id, "walkway")
@@ -212,23 +229,25 @@ func test_mara_can_be_rerouted_while_blocked_at_a_gate() -> void:
 func test_patience_still_runs_while_she_waits_at_a_gate() -> void:
 	_contact()
 	_do({"type": "radio.propose", "route": "deck"})
-	_until("03:41")
+	_until("03:36")
 	assert_true(lines.has("m01.mara.extend"))
-	_until("03:51")
-	assert_eq(sim.mara.route_id, "long", "after 03:50 she leaves on her own")
+	_until("03:46")
+	assert_eq(sim.mara.route_id, "long", "after 03:45 she leaves on her own")
 
 
 func test_tunnel_without_valve_does_not_trap_her() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "power.switch", "load": "cam03", "on": false})
 	_do({"type": "power.switch", "load": "pump", "on": true})
 	assert_true(_do({"type": "radio.propose", "route": "tunnel"})["accepted"])
-	_until("03:51")
+	_until("03:46")
 	assert_eq(sim.mara.route_id, "long", "stuck at the flooded stairs she eventually leaves")
 
 
 func test_overpass_warning_mid_yard_gives_no_free_time() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S07"})
 	_do({"type": "radio.propose", "route": "long", "evidence": "S07"})
 	sim.advance(12 * 60.0 + 15 * 60.0)   # yard street, then 15 min into the 18-min yard crossing
@@ -266,10 +285,77 @@ func test_energy_is_reported_for_the_campaign() -> void:
 	assert_almost_eq(float(sim.campaign_results()["energy_unit_minutes"]), 100.0, 1.0, "10 U for 10 min")
 
 
+# ---------------------------------------------------------------- the deduction loop (playtest 1)
+
+func test_other_routes_need_her_to_doubt_the_road_first() -> void:
+	_contact()
+	_do({"type": "signal.observe", "id": "S11"})
+	var r := _do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})
+	assert_false(r["accepted"])
+	assert_eq(r["line"], "m01.mara.why_not_deck")
+	assert_eq(sim.world.trust, 50, "not a failure: she just wants a reason first")
+
+
+func test_lone_sensor_loses_two_against_one() -> void:
+	_contact()
+	_do({"type": "signal.observe", "id": "S03"})
+	var r := _do({"type": "radio.contest", "evidence": "S03"})
+	assert_false(r["accepted"])
+	assert_eq(r["line"], "m01.mara.two_vs_one")
+	_do({"type": "signal.observe", "id": "S01"})
+	_do({"type": "signal.inspect", "id": "S01"})
+	assert_true(_do({"type": "radio.contest", "evidence": "S03"})["accepted"], "bulletin only repeats the camera")
+
+
+func test_analyzing_the_lamps_proves_cam01_is_frozen() -> void:
+	_do({"type": "signal.observe", "id": "S02"})
+	_do({"type": "signal.observe", "id": "S14"})
+	assert_eq(_do({"type": "signal.analyze", "fact": "ponte.postes"})["inference"], "I1")
+	assert_true(sim.signals.is_discovered("I1"))
+	_do({"type": "signal.observe", "id": "S03"})
+	assert_eq(_do({"type": "signal.analyze", "fact": "ponte.pista"})["inference"], "", "sources disagree, nothing decides")
+	_contact()
+	assert_true(_do({"type": "radio.contest", "evidence": "I1"})["accepted"], "frozen camera + sensor")
+
+
+func test_rain_versus_dry_asphalt_is_another_way_in() -> void:
+	_contact()
+	_do({"type": "signal.observe", "id": "S02"})
+	assert_eq(_do({"type": "signal.analyze", "fact": "clima"})["inference"], "I2", "Mara says it rains; CAM-01 is dry")
+
+
+func test_frozen_camera_alone_is_not_enough() -> void:
+	_contact()
+	_do({"type": "signal.observe", "id": "S02"})
+	_do({"type": "signal.analyze", "fact": "clima"})
+	var r := _do({"type": "radio.contest", "evidence": "I2"})
+	assert_false(r["accepted"])
+	assert_eq(r["line"], "m01.mara.camera_old_but")
+
+
+func test_trap_no_longer_springs_once_she_doubts_the_road() -> void:
+	_contact()
+	_doubt_deck()
+	_do({"type": "power.switch", "load": "gate_deck", "on": true})
+	sim.advance(120.0)
+	assert_eq(sim.mara.state, MaraAgent.IDLE)
+
+
+func test_mara_talks_while_she_walks() -> void:
+	_contact()
+	_doubt_deck()
+	_do({"type": "signal.observe", "id": "S11"})
+	_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})
+	_do({"type": "power.switch", "load": "gate_walkway", "on": true})
+	sim.advance(61.0 + 4.0 * 60.0 + 5.0)
+	assert_true(lines.has("m01.mara.walkway_mid"))
+
+
 # ---------------------------------------------------------------- save, load and replay
 
 func test_save_load_mid_route_reaches_same_outcome() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S11"})
 	_do({"type": "radio.propose", "route": "walkway", "evidence": "S11"})
 	_do({"type": "power.switch", "load": "gate_walkway", "on": true})
@@ -290,6 +376,7 @@ func test_save_load_mid_route_reaches_same_outcome() -> void:
 
 func test_intent_log_replays_to_same_state() -> void:
 	_contact()
+	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S07"})
 	_do({"type": "radio.propose", "route": "long", "evidence": "S07"})
 	sim.advance(500.0)

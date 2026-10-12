@@ -11,7 +11,9 @@
 		"archive": {"kind": "recording", "label_key": "src.archive", "chain": ["RK-7"]},
 		"robot": {"kind": "robot", "label_key": "src.robot", "chain": ["ROBO", "TUNEL"]},
 		"works_log": {"kind": "document", "label_key": "src.works_log", "chain": ["RK-7"]},
-		"unknown": {"kind": "recording", "label_key": "src.unknown", "chain": ["?"]}
+		"unknown": {"kind": "recording", "label_key": "src.unknown", "chain": ["?"]},
+		"grid_board": {"kind": "document", "label_key": "src.grid_board", "chain": ["REDE", "RK-7"]},
+		"analysis": {"kind": "inference", "label_key": "src.analysis", "chain": ["QUADRO"]}
 	},
 	"signals": [
 		{"id": "S01", "source": "bulletin_dc", "observed_at": "live",
@@ -19,7 +21,7 @@
 			"depends_on": ["S02", "S05"],
 			"available_when": {"power_on": "radio"}},
 		{"id": "S02", "source": "cam01", "observed_at": "live",
-			"claims": [{"fact": "ponte.pista", "value": "intacta"}],
+			"claims": [{"fact": "ponte.pista", "value": "intacta"}, {"fact": "ponte.postes", "value": "acesos"}, {"fact": "clima", "value": "seco"}],
 			"meta": ["frame_counter_frozen", "stamp_from_relay"],
 			"available_when": {"power_on": "cam01"}},
 		{"id": "S03", "source": "vs_n1", "observed_at": "live",
@@ -33,10 +35,10 @@
 			"claims": [{"fact": "ponte.passarela", "value": "interditada"}, {"fact": "patio.portao_oeste", "value": "aberto"}, {"fact": "tunel.servico", "value": "seco"}],
 			"available_when": {"power_on": "board"}},
 		{"id": "S06", "source": "mara", "observed_at": "live",
-			"claims": [{"fact": "ponte.pista", "value": "intacta"}, {"fact": "patio.vagao", "value": "tombado"}, {"fact": "tunel.servico", "value": "alagado"}],
+			"claims": [{"fact": "ponte.pista", "value": "intacta"}, {"fact": "patio.vagao", "value": "tombado"}, {"fact": "tunel.servico", "value": "alagado"}, {"fact": "clima", "value": "chuva"}],
 			"available_when": {"flag": "mara.contacted"}},
 		{"id": "S07", "source": "cam02", "observed_at": "live",
-			"claims": [{"fact": "patio.portao_oeste", "value": "acorrentado"}, {"fact": "patio.vagao", "value": "tombado"}],
+			"claims": [{"fact": "patio.portao_oeste", "value": "acorrentado"}, {"fact": "patio.vagao", "value": "tombado"}, {"fact": "clima", "value": "chuva"}],
 			"available_when": {"power_on": "cam02"}},
 		{"id": "S08", "source": "archive", "observed_at": "D1 23:46",
 			"claims": [{"fact": "ponte.pista", "value": "comprometida"}, {"fact": "cam01.feed", "value": "congelado"}],
@@ -58,6 +60,19 @@
 			"claims": [],
 			"meta": ["stamp_ahead"],
 			"available_when": {"any": [{"all": [{"power_on": "cam03"}, {"flag": "cam03.anomaly"}]},
-				{"all": [{"power_on": "board"}, {"flag": "cam03.anomaly_logged"}]}]}}
+				{"all": [{"power_on": "board"}, {"flag": "cam03.anomaly_logged"}]}]}},
+		{"id": "S14", "source": "grid_board", "observed_at": "D1 23:48",
+			"claims": [{"fact": "setor_n2.energia", "value": "desligado"}, {"fact": "ponte.postes", "value": "apagados"}],
+			"available_when": {}},
+		{"id": "I1", "source": "analysis", "observed_at": "live",
+			"claims": [{"fact": "cam01.feed", "value": "congelado"}],
+			"available_when": {"flag": "inference.I1"}},
+		{"id": "I2", "source": "analysis", "observed_at": "live",
+			"claims": [{"fact": "cam01.feed", "value": "congelado"}],
+			"available_when": {"flag": "inference.I2"}}
+	],
+	"inferences": [
+		{"fact": "ponte.postes", "needs": ["S02", "S14"], "produces": "I1"},
+		{"fact": "clima", "needs": ["S02"], "needs_any": ["S06", "S07"], "produces": "I2"}
 	]
 }

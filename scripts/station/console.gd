@@ -123,6 +123,11 @@ func instance_model(scene: PackedScene, local_pos: Vector3 = Vector3.ZERO, yaw_d
 
 
 func _on_used(player: Node) -> void:
+	if power_load != "" and Sim.sim and not Sim.sim.power.is_powered(power_load):
+		var station := get_tree().get_first_node_in_group("station")
+		if station:
+			var label := tr(str(Sim.sim.power.definition(power_load).get("label_key", power_load)))
+			station.note(tr("note.no_power") % label, 4.0)
 	if player.has_method("enter_focus"):
 		player.enter_focus(self)
 

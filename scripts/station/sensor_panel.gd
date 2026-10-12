@@ -14,7 +14,7 @@ var _read_timer: float = 0.0
 func _build() -> void:
 	power_load = "board"
 	var b := StationBuilder
-	b.box(self, Vector3(0.62, 0.5, 0.12), Vector3(0, 1.45, -0.06), b.paint(Color(0.3, 0.35, 0.32), 0.6, 0.3))
+	b.box(self, Vector3(0.62, 0.5, 0.12), Vector3(0, 1.45, -0.06), b.surface("furniture"))
 	add_interactable("console.sensors", Vector3(0.6, 0.5, 0.3), Vector3(0, 1.45, 0.1))
 	add_screen(Vector2(0.52, 0.39), Transform3D(Basis(), Vector3(0, 1.45, 0.005)), Vector2i(640, 480))
 	focus.transform = Transform3D(Basis(), Vector3(0, 1.5, 0.62)).looking_at(Vector3(0, 1.45, 0.0), Vector3.UP)

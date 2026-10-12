@@ -10,7 +10,7 @@ var _view: MapView
 func _build() -> void:
 	power_load = "board"
 	var b := StationBuilder
-	var steel := b.paint(Color(0.28, 0.32, 0.3), 0.6, 0.3)
+	var steel := b.surface("furniture")
 	b.box(self, Vector3(1.5, 0.85, 1.0), Vector3(0, 0.425, 0), steel)
 	add_blocker(Vector3(1.5, 0.95, 1.0), Vector3(0, 0.475, 0))
 	add_interactable("console.map", Vector3(1.5, 0.4, 1.0), Vector3(0, 1.0, 0))

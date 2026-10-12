@@ -65,13 +65,24 @@ func on_radio_line(key: String, heard: bool) -> void:
 	_queue.append("[b][color=#ffb347]MARA[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [tr("sub.radio"), text])
 
 
+var _notes: Array[Dictionary] = []
+
+
+## Short system notes queue up so a burst (new signal + conflict) is read in order.
 func show_note(text: String, seconds: float = 3.0) -> void:
+	if _note_left > 0.0:
+		_notes.append({"text": text, "seconds": seconds})
+		return
 	_note.text = text
 	_note_left = seconds
 
 
 func _process(delta: float) -> void:
 	_note_left -= delta
+	if _note_left <= 0.0 and not _notes.is_empty():
+		var next: Dictionary = _notes.pop_front()
+		_note.text = next["text"]
+		_note_left = float(next["seconds"])
 	_note.visible = _note_left > 0.0
 	if get_tree().paused:
 		return

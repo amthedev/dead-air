@@ -29,3 +29,18 @@ m01.mara.walkway_gate,I'm at the walkway gate. It's locked. Open it for me.,Esto
 m01.mara.deck_gate,"Okay, I'm at the road gate. Open it and I'll go.","Tá, estou no portão da pista. Abre que eu vou."
 m01.mara.tunnel_wait,I'm at the tunnel stairs. The water is still high. I'll wait.,Estou na escada do túnel. A água ainda está alta. Vou esperar.
 m01.mara.safe,(Mara is safe. Time passes until the Eco...),(Mara está segura. O tempo passa até o Eco...)
+m01.mara.why_not_deck,Why not the road? The bulletin says it's clear. Give me a reason first.,Por que não a pista? O boletim diz que está livre. Primeiro me dá um motivo.
+m01.mara.deck_no,You told me yourself the road isn't safe. I'm not going that way.,Você mesmo disse que a pista não é segura. Não vou por ali.
+m01.mara.not_proof,That doesn't tell me anything about the road.,Isso não me diz nada sobre a pista.
+m01.mara.two_vs_one,One sensor against the camera AND the bulletin? That's two against one.,Um sensor contra a câmera E o boletim? Isso é dois contra um.
+m01.mara.camera_old_but,"Fine, the camera is showing an old picture. That doesn't mean the bridge is broken.","Tá, a câmera mostra uma imagem velha. Isso não quer dizer que a ponte quebrou."
+m01.mara.doubt_ok,"...Okay. If the bulletin only repeats the camera, it's really just your sensor against a picture. I won't risk the road.","...Tá. Se o boletim só repete a câmera, é o seu sensor contra uma foto. Não vou arriscar a pista."
+m01.mara.doubt_camera,The camera is frozen and the sensor says it's shaking? Then I'm not setting foot on that road.,A câmera está congelada e o sensor diz que está tremendo? Então eu não piso nessa pista.
+m01.mara.doubt_tape,You saw it come down on tape? ...Okay. Not the road.,Você viu cair na fita? ...Tá. Pela pista não.
+m01.mara.doubt_robot,A crack in the pier? Then forget the road. What else is there?,Uma trinca no pilar? Então esquece a pista. O que mais tem?
+m01.mara.walkway_mid,"Halfway. Don't look down, Mara. Don't look down.","Metade. Não olha pra baixo, Mara. Não olha pra baixo."
+m01.mara.west_bank,I'm on the west bank. The streets here are... too quiet. Even for this.,Estou na margem oeste. As ruas aqui estão... quietas demais. Até pra isso.
+m01.mara.tunnel_mid,Water to my ankles. It's pitch black. Keep talking.,Água pelo tornozelo. Está um breu. Continua falando.
+m01.mara.yard_street,Back on the yard street. I keep hearing footsteps that stop when I stop.,De volta na rua do pátio. Fico ouvindo passos que param quando eu paro.
+m01.mara.rail_bridge,Rail bridge. The wind up here is strong. Almost across.,Ponte ferroviária. O vento aqui em cima é forte. Quase do outro lado.
+m01.mara.canal_crawl,I can't feel my left arm. I'm getting out of the water. Slowly.,Não sinto o braço esquerdo. Estou saindo da água. Devagar.

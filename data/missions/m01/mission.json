@@ -20,7 +20,8 @@
 		"patio.portao_oeste": "acorrentado",
 		"patio.vagao": "tombado",
 		"linha_norte.elevador": "sem_energia",
-		"clima": "chuva"
+		"clima": "chuva",
+		"ponte.postes": "apagados"
 	},
 	"accumulators": [
 		{

@@ -7,7 +7,7 @@ extends RefCounted
 ##   {"fact": id, "eq"|"neq"|"gte"|"lte": value}   (no operator = truthy)
 ##   {"flag": id}  or  {"flag": id, "eq": value}
 ##   {"clock_after": "03:24"}  {"clock_before": "04:12"}
-##   {"power_on": load}  {"power_ready": load}  {"discovered": signal}
+##   {"power_on": load}  {"power_ready": load}  {"discovered": signal}  {"inspected": signal}
 ##   {"trust_gte": n}  {"trust_lt": n}  {"mara_state": state}  {"mara_route": route}
 ##   {"mara_at_start": true}  (idle, or blocked at the first segment of a route)
 
@@ -49,6 +49,8 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 		return sim.power.is_ready(str(c["power_ready"]))
 	if c.has("discovered"):
 		return sim.signals.is_discovered(str(c["discovered"]))
+	if c.has("inspected"):
+		return sim.signals.is_inspected(str(c["inspected"]))
 	if c.has("trust_gte"):
 		return sim.world.trust >= int(c["trust_gte"])
 	if c.has("trust_lt"):
@@ -67,7 +69,7 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 static func known_keys() -> Array[String]:
 	return ["all", "any", "not", "fact", "flag", "eq", "neq", "gte", "lte", "clock_after",
 		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
-		"mara_state", "mara_route", "mara_at_start"]
+		"mara_state", "mara_route", "mara_at_start", "inspected"]
 
 
 static func _compare(value: Variant, c: Dictionary) -> bool:

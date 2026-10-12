@@ -25,6 +25,7 @@ func _ready() -> void:
 	interact.position = Vector3(0, 1.6, 0.15)
 	add_child(interact)
 	interact.used.connect(func(_p: Node) -> void:
+		Sim.intent({"type": "signal.observe", "id": "S14"})
 		var station := get_parent() as Station
 		if station:
 			station.note(tr("sector.n2_note")))

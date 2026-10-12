@@ -35,6 +35,8 @@ var intent_log: Array[Dictionary] = []
 
 var _mission: Dictionary = {}
 var _persuasion: Dictionary = {}
+var _contest: Dictionary = {}
+var _inferences: Array = []
 var _trust_rules: Dictionary = {}
 var _accumulators: Dictionary = {}   # id -> {def, progress, done}
 var _end_at: float = -1.0
@@ -52,6 +54,8 @@ func setup(data: MissionData) -> void:
 	signals.setup(data.signals)
 	mara.setup(data.routes["routes"])
 	_persuasion = data.routes.get("persuasion", {})
+	_contest = data.routes.get("contest", {})
+	_inferences = data.signals.get("inferences", [])
 	_trust_rules = data.routes.get("trust", {})
 	scheduler.setup(data.events)
 	for acc in _mission.get("accumulators", []):
@@ -110,6 +114,10 @@ func apply(intent: Dictionary) -> Dictionary:
 			return _observe(str(intent["id"]))
 		"signal.inspect":
 			return {"ok": signals.inspect(str(intent["id"]))}
+		"signal.analyze":
+			return _analyze(str(intent["fact"]))
+		"radio.contest":
+			return _contest_deck(str(intent.get("evidence", "")))
 		"radio.answer":
 			return _answer()
 		"radio.propose":
@@ -160,6 +168,78 @@ func _answer() -> Dictionary:
 	return {"ok": true}
 
 
+## Analysing a conflict on the board: if the right signals are in hand, a deduction appears as a
+## new signal (e.g. lamps lit on CAM-01 + sector N2 dead since D1 = CAM-01 is a frozen frame).
+func _analyze(fact: String) -> Dictionary:
+	var has_conflict := false
+	for c in signals.conflicts():
+		if c["fact"] == fact:
+			has_conflict = true
+	if not has_conflict:
+		return {"ok": false, "reason": "no_conflict"}
+	for inf in _inferences:
+		if inf["fact"] != fact:
+			continue
+		var ready := true
+		for id in inf.get("needs", []):
+			ready = ready and signals.is_discovered(str(id))
+		var any_of: Array = inf.get("needs_any", [])
+		if not any_of.is_empty():
+			var found := false
+			for id in any_of:
+				found = found or signals.is_discovered(str(id))
+			ready = ready and found
+		if ready:
+			var id := str(inf["produces"])
+			world.set_flag("inference.%s" % id, true)
+			signals.discover(id, clock.time_s)
+			return {"ok": true, "inference": id}
+	return {"ok": true, "inference": ""}
+
+
+## Convincing Mara the bridge road is unsafe (MISSION_01 §6). She trusts the bulletin and the
+## camera, so a lone sensor loses "two against one" unless the player has shown that one source
+## copies the other, or that the camera is a frozen frame. Until she doubts the road she will not
+## consider any other route.
+func _contest_deck(evidence: String) -> Dictionary:
+	if not world.is_flag("mara.contacted") or not mara.is_at_start():
+		return {"ok": false, "reason": "not_listening"}
+	if not can_talk():
+		return {"ok": false, "reason": "radio_off"}
+	if world.is_flag("mara.doubts_deck"):
+		return {"ok": false, "reason": "already_convinced"}
+	if evidence != "" and evidence != "trust" and not signals.is_discovered(evidence):
+		return {"ok": false, "reason": "evidence_unknown"}
+	var rules: Dictionary = _contest.get("evidence", {})
+	var accepted := false
+	var line := ""
+	if evidence == "trust":
+		if world.trust >= int(_contest.get("trust_me_min", 100)):
+			accepted = true
+			world.add_trust(int(_trust_rules.get("trust_me", -10)))
+			line = "m01.mara.trust_me_ok"
+		else:
+			line = "m01.mara.trust_me_no"
+	elif rules.has(evidence):
+		var rule: Dictionary = rules[evidence]
+		if Condition.evaluate(rule.get("requires", {}), self):
+			accepted = true
+			world.add_trust(int(_trust_rules.get("evidence_accepted", 5)))
+			line = str(rule.get("line", _contest.get("accept_line", "")))
+		else:
+			line = str(rule.get("counter", _contest.get("refuse_line", "")))
+	else:
+		world.add_trust(int(_trust_rules.get("weak_argument", -3)))
+		line = str(_contest.get("refuse_line", "m01.mara.how_know"))
+	if line != "":
+		_say(line)
+	if accepted:
+		world.set_flag("mara.doubts_deck", true)
+		if mara.route_id == "deck":
+			mara.cancel()
+	return {"ok": true, "accepted": accepted, "line": line}
+
+
 ## Mara weighs a route proposal against the evidence offered (MISSION_01 §6).
 ## evidence: a discovered signal id, "trust" ("trust me"), or "" (no argument).
 func _propose(route: String, evidence: String) -> Dictionary:
@@ -174,6 +254,13 @@ func _propose(route: String, evidence: String) -> Dictionary:
 	var rule: Dictionary = _persuasion[route]
 	var accepted := false
 	var line := ""
+	var doubts := world.is_flag("mara.doubts_deck")
+	if route != "deck" and not doubts:
+		_say("m01.mara.why_not_deck")   # first she has to stop believing in the road
+		return {"ok": true, "accepted": false, "line": "m01.mara.why_not_deck"}
+	if route == "deck" and doubts:
+		_say("m01.mara.deck_no")
+		return {"ok": true, "accepted": false, "line": "m01.mara.deck_no"}
 	if bool(rule.get("always", false)):
 		accepted = true
 	elif evidence == "trust":
@@ -315,6 +402,8 @@ func _on_mara_event(ev: Dictionary) -> void:
 			var waiting: Dictionary = ev["segment"]
 			if waiting.has("wait_line"):
 				_say(str(waiting["wait_line"]))
+		"segment_mid":
+			_say(str(ev["segment"]["mid_line"]))
 		"segment_started":
 			var seg: Dictionary = ev["segment"]
 			if seg.has("start_line"):

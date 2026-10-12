@@ -11,11 +11,14 @@ signal ended(outcome: String)
 const WAIT_SPEEDUP := 12.0
 ## Multiplier while skipping to the Eco after Mara is safe (nothing left to decide).
 const SKIP_SPEEDUP := 45.0
+## Multiplier while Mara walks a stretch (playtest 1: minutes of dead waiting otherwise).
+const TRAVEL_SPEEDUP := 4.0
 
 var sim: Simulation
 var fast_forward: bool = false
 var skip_to_eco: bool = false
 var _since_arrival: float = 0.0
+var traveling: bool = false
 
 
 func _ready() -> void:
@@ -45,7 +48,18 @@ func intent(data: Dictionary) -> Dictionary:
 func _process(delta: float) -> void:
 	if is_running():
 		_update_skip(delta)
-		var speed := SKIP_SPEEDUP if skip_to_eco else (WAIT_SPEEDUP if fast_forward else 1.0)
+		var walking := sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_waiting() and not sim.eco_active
+		if walking and not traveling:
+			event_emitted.emit("travel_started")
+		traveling = walking
+		var speed := 1.0
+		if skip_to_eco:
+			speed = SKIP_SPEEDUP
+		else:
+			if traveling:
+				speed = TRAVEL_SPEEDUP
+			if fast_forward:
+				speed = maxf(speed, WAIT_SPEEDUP)
 		sim.step(delta * speed)
 
 

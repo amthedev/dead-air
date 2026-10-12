@@ -126,6 +126,38 @@ Cada informação é um **sinal**: uma afirmação sobre um fato do mundo, com f
 
 Mostrar o boletim (S01) como prova de que a pista é segura **também convence**. A armadilha é convincente porque as provas fracas também funcionam.
 
+### 6.1 Revisão após o Playtest 01 (12/10/2026)
+
+As regras abaixo **substituem** o que estiver em conflito acima. O motivo está em `PLAYTEST_01.md`.
+
+**Primeiro duvidar da pista.** Enquanto Mara confia na pista, ela recusa qualquer outra rota ("Primeiro me dá um motivo"). Convencê-la é a opção "A PISTA NÃO É SEGURA" no rádio, e o argumento precisa de evidência:
+
+| Argumento | Ela aceita se… | Senão, responde… |
+|---|---|---|
+| S03 (VS-N1) | o jogador abriu os metadados do S01 (o boletim depende da CAM-01), **ou** tem I1/I2 (câmera congelada) | "Dois contra um." |
+| I1 / I2 (câmera congelada) | também tem S03 | "A câmera mostra imagem velha; isso não quer dizer que a ponte quebrou." |
+| S08 (fita), S09 (registro local), S10 (robô viu a trinca) | sempre | — |
+| S12 (fita TX) | sempre (ela estranha a voz) | — |
+| "Confie em mim" | confiança ≥ 70 (custa 10) | — |
+| Qualquer outro | — | "Isso não me diz nada sobre a pista." (−3 de confiança) |
+
+Depois que ela duvida: as rotas da seção 6 funcionam como antes, a pista é recusada e abrir o portão da pista não a faz atravessar. A armadilha só pega quem não investigou.
+
+**Deduções no Quadro (ANALISAR um conflito):**
+
+| ID | Conflito | Exige | Conclusão |
+|---|---|---|---|
+| S14 | (novo sinal) quadro da rede da cidade, na sala de Energia | ler o quadro | Setor N2 sem energia desde D1 23:48; postes **apagados** |
+| I1 | postes da ponte: acesos (S02) × apagados (S14) | S02 + S14 | A CAM-01 é um quadro congelado |
+| I2 | clima: seco (S02) × chuva (S06 ou S07) | S02 + (S06 ou S07) | A CAM-01 é um quadro congelado |
+
+Analisar o conflito da própria pista (intacta × comprometida) não conclui nada: as fontes discordam e é preciso descobrir qual está errada.
+
+**Ritmo e controles:**
+- **Paciência:** Mara reclama às 03:25, decide às 03:35 (confiança ≥ 50 dá mais dez minutos) e sai sozinha às 03:45.
+- **Durante a caminhada:** o tempo corre 4×. Mara fala no meio de cada trecho, avisa quando para num requisito (portão, elevador, água) e, depois que chega, o tempo acelera até o Eco.
+- **Comandos de campo na Sala de Rádio:** portões, elevador, bomba e SG-N2, com o mesmo orçamento de 12 U.
+
 ## 7. Energia
 
 **Gerador:** 12 U de capacidade instantânea. Se a demanda passar disso, **o disjuntor geral desarma**: tudo apaga por 30 s, a linha com Mara cai e é preciso rearmar na Sala de Energia, caminhando até lá no escuro.

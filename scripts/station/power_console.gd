@@ -11,7 +11,7 @@ var _demand: Label
 var _bar: ProgressBar
 var _breaker: Label
 var _reset: Button
-var _row_buttons: Dictionary = {}   # load id -> Button
+var _load_rows: LoadRows
 var _lever: Interactable
 
 
@@ -19,7 +19,7 @@ func _build() -> void:
 	instance_model(MODEL)
 	add_blocker(Vector3(1.22, 1.8, 0.54), Vector3(0, 0.9, 0))
 	var b := StationBuilder
-	var steel := b.paint(Color(0.3, 0.34, 0.31), 0.6, 0.3)
+	var steel := b.surface("furniture")
 	b.box(self, Vector3(0.7, 1.0, 0.5), Vector3(1.05, 0.5, 0.1), steel)
 	b.box(self, Vector3(0.66, 0.5, 0.14), Vector3(1.05, 1.25, -0.02), steel)
 	add_blocker(Vector3(0.7, 1.5, 0.5), Vector3(1.05, 0.75, 0.1))
@@ -89,35 +89,6 @@ func _refresh(_delta: float) -> void:
 		_breaker.text += "  " + tr("power.lockout") % int(ceil(p.lockout_left))
 	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
 	_reset.visible = not p.breaker_ok
-	if _row_buttons.is_empty():
-		_build_rows()
-	# Update in place: rebuilding while the player clicks would drop the click.
-	for id in p.ids():
-		var row: Button = _row_buttons[id]
-		var def := p.definition(id)
-		row.set_pressed_no_signal(p.is_switched(id))
-		var note := ""
-		if def.has("pulse_seconds"):
-			note = tr("power.pulse") % int(def["pulse_seconds"]) if p.pulse_left(id) <= 0.0 else tr("power.pulsing") % int(p.pulse_left(id))
-		elif def.has("warmup_seconds") and p.is_switched(id) and p.warmup_left(id) > 0.0:
-			note = tr("power.warming") % int(p.warmup_left(id))
-		row.text = "%s %-22s %dU  %s" % ["[■]" if p.is_switched(id) else "[ ]", tr(str(def.get("label_key", id))), int(def["units"]), note]
-
-
-func _build_rows() -> void:
-	var p := Sim.sim.power
-	for id in p.ids():
-		var load_id: String = id
-		var row := Button.new()
-		row.toggle_mode = true
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.add_theme_font_size_override("font_size", 24)
-		row.custom_minimum_size = Vector2(600, 0)
-		row.toggled.connect(func(on: bool) -> void:
-			var result := Sim.intent({"type": "power.switch", "load": load_id, "on": on})
-			if result.get("result", "") == "tripped":
-				AudioDirector.play_sfx("breaker", 0.0, 0.8)
-			else:
-				AudioDirector.play_sfx("relay", -6.0))
-		_rows.add_child(row)
-		_row_buttons[load_id] = row
+	if _load_rows == null:
+		_load_rows = LoadRows.new(_rows, p.ids())
+	_load_rows.refresh(p)

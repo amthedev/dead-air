@@ -17,6 +17,7 @@ var injured: bool = false
 var _hazard_done: bool = false
 var _segment_started: bool = false
 var _wait_reported: bool = false
+var _mid_done: bool = false
 var _routes: Dictionary = {}
 
 
@@ -39,7 +40,19 @@ func start_route(id: String) -> void:
 	_hazard_done = false
 	_segment_started = false
 	_wait_reported = false
+	_mid_done = false
 	state = EN_ROUTE
+
+
+## Back to standing at the bridgehead with no route (she was talked out of the one she waited on).
+func cancel() -> void:
+	state = IDLE
+	route_id = ""
+	segment_index = 0
+	segment_elapsed = 0.0
+	_segment_started = false
+	_wait_reported = false
+	_mid_done = false
 
 
 func current_segment() -> Dictionary:
@@ -80,7 +93,7 @@ func minutes_left(sim: Simulation) -> float:
 
 
 ## Advances along the route. Returns events:
-## {type: "waiting"|"segment_started"|"hazard"|"arrived", ...}. "waiting" fires once per segment,
+## {type: "waiting"|"segment_started"|"segment_mid"|"hazard"|"arrived", ...}. "waiting" fires once per segment,
 ## the first time its requirement blocks her.
 func update(dt: float, sim: Simulation) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
@@ -102,6 +115,9 @@ func update(dt: float, sim: Simulation) -> Array[Dictionary]:
 		var step := clampf(length - segment_elapsed, 0.0, budget)
 		segment_elapsed += step
 		budget -= step
+		if seg.has("mid_line") and not _mid_done and segment_elapsed >= length * 0.5:
+			_mid_done = true
+			events.append({"type": "segment_mid", "segment": seg})
 		if seg.has("hazard") and not _hazard_done and segment_elapsed >= length * float(seg["hazard"].get("at", 0.5)):
 			_hazard_done = true
 			if Condition.evaluate(seg["hazard"].get("when", {}), sim):
@@ -112,6 +128,7 @@ func update(dt: float, sim: Simulation) -> Array[Dictionary]:
 			segment_elapsed = 0.0
 			_segment_started = false
 			_hazard_done = false
+			_mid_done = false
 			if segment_index >= (_routes[route_id]["segments"] as Array).size():
 				state = ARRIVED
 				events.append({"type": "arrived", "route": route_id})
@@ -128,7 +145,7 @@ func _segment_minutes(seg: Dictionary, sim: Simulation) -> float:
 func to_dict() -> Dictionary:
 	return {"state": state, "route_id": route_id, "segment_index": segment_index,
 		"segment_elapsed": segment_elapsed, "injured": injured, "hazard_done": _hazard_done,
-		"segment_started": _segment_started, "wait_reported": _wait_reported}
+		"segment_started": _segment_started, "wait_reported": _wait_reported, "mid_done": _mid_done}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -140,3 +157,4 @@ func from_dict(d: Dictionary) -> void:
 	_hazard_done = bool(d["hazard_done"])
 	_segment_started = bool(d["segment_started"])
 	_wait_reported = bool(d.get("wait_reported", false))
+	_mid_done = bool(d.get("mid_done", false))

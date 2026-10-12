@@ -25,14 +25,20 @@ var _pause: PauseMenu
 var _ending: EndingCard
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
+var _tube: OmniLight3D
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 
 
 func _ready() -> void:
+	add_to_group("station")
 	if Sim.sim == null:
 		Sim.new_game()
 	_build_environment()
+	Settings.changed.connect(func(key: String) -> void:
+		if key == "video/quality":
+			apply_quality(str(Settings.get_value("video/quality"))))
 	_build_rooms()
+	_dress()
 	_build_lights()
 	_build_consoles()
 	_build_props()
@@ -54,6 +60,7 @@ func _ready() -> void:
 	_connect_sim(Sim.sim)
 	Sim.event_emitted.connect(_on_sim_event)
 	AudioDirector.set_loop("drone", -14.0)
+	apply_quality(str(Settings.get_value("video/quality")))
 	_apply_dev_args()
 
 
@@ -63,25 +70,33 @@ func _build_environment() -> void:
 	_env.background_color = Color.BLACK
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_color = Color(0.42, 0.5, 0.55)
-	_env.ambient_light_energy = 0.03
+	_env.ambient_light_energy = 0.02
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	_env.tonemap_exposure = 1.15
+	_env.tonemap_exposure = 1.25
 	_env.ssao_enabled = true
 	_env.ssao_radius = 0.8
 	_env.ssao_intensity = 2.0
 	_env.ssil_enabled = true
+	# Real-time GI: the bulbs' light bounces off concrete and paint (playtest 1: "lighting looks
+	# generic"). SDFGI needs no bake, which suits a station built by code.
+	_env.sdfgi_enabled = true
+	_env.sdfgi_use_occlusion = true
+	_env.sdfgi_cascades = 3
+	_env.sdfgi_min_cell_size = 0.15
+	_env.sdfgi_energy = 1.1
+	_env.sdfgi_bounce_feedback = 0.6
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.55
 	_env.glow_bloom = 0.04
 	_env.glow_hdr_threshold = 0.9
 	_env.volumetric_fog_enabled = true
-	_env.volumetric_fog_density = 0.03
+	_env.volumetric_fog_density = 0.016
 	_env.volumetric_fog_albedo = Color(0.82, 0.84, 0.86)
 	_env.volumetric_fog_anisotropy = 0.55
 	_env.volumetric_fog_length = 24.0
 	_env.adjustment_enabled = true
 	_env.adjustment_contrast = 1.08
-	_env.adjustment_saturation = 0.82
+	_env.adjustment_saturation = 0.78
 	var world_env := WorldEnvironment.new()
 	world_env.environment = _env
 	add_child(world_env)
@@ -140,9 +155,16 @@ func _build_rooms() -> void:
 
 func _build_lights() -> void:
 	var b := StationBuilder
-	for pos in [Vector3(0.5, 2.5, -6.9), Vector3(-1.5, 2.55, -3.0), Vector3(-8.3, 2.55, -4.0),
-			Vector3(-7.8, 2.55, 4.4), Vector3(7.8, 2.55, 4.4), Vector3(-6.0, 2.3, 0.0), Vector3(6.0, 2.3, 0.0)]:
+	for pos in [Vector3(0.5, 2.45, -6.9), Vector3(-1.5, 2.45, -3.0), Vector3(-8.3, 2.45, -4.0),
+			Vector3(-7.8, 2.45, 4.4)]:
 		_room_lights.append(b.bulb(self, pos))
+	# Corridor: bulkhead lamps on alternating walls, leaving pools of dark between them.
+	for spec in [[Vector3(-10.0, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(-3.5, 2.2, 1.13), Vector3(0, 0, -1)],
+			[Vector3(3.5, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(10.0, 2.2, 1.13), Vector3(0, 0, -1)]]:
+		_room_lights.append(b.wall_lamp(self, spec[0], spec[1]))
+	# Workshop: a cold fluorescent tube over the bench.
+	_tube = b.tube_light(self, Vector3(7.6, 2.7, 4.6))
+	_room_lights.append(_tube)
 	b.emergency(self, Vector3(0, 2.35, -1.36), Vector3(0, 0, -1), 0.35)
 	b.emergency(self, Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4)
 	b.emergency(self, Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45)
@@ -151,12 +173,66 @@ func _build_lights() -> void:
 	b.emergency(self, Vector3(-10.88, 2.3, -3.0), Vector3(1, 0, 0), 0.3)
 
 
+## Set dressing (playtest 1: "generic walls"): pilasters, beams, pipes, cable runs, steel door
+## frames with hazard stripes, damp stains and puddles. Pure decoration; collisions only where a
+## player could walk into it.
+func _dress() -> void:
+	var b := StationBuilder
+	# Radio room.
+	for z in [-6.9, -3.8]:
+		b.column(self, Vector3(-3.84, 0, z))
+		b.column(self, Vector3(3.84, 0, z))
+		b.beam(self, "x", z, -4.0, 4.0)
+	for x in [-2.3, 2.3]:
+		b.column(self, Vector3(x, 0, -8.34))
+	b.pipe(self, Vector3(-4.0, 2.7, -8.22), Vector3(4.0, 2.7, -8.22), 0.07)
+	b.pipe(self, Vector3(3.2, 2.7, -8.22), Vector3(3.2, 0.25, -8.22), 0.05)
+	b.pipe(self, Vector3(-4.0, 2.5, -8.25), Vector3(4.0, 2.5, -8.25), 0.035)
+	# Corridor.
+	for x in [-11.0, -4.6, 4.6, 10.4]:
+		b.column(self, Vector3(x, 0, -1.09))
+	for x in [-10.4, -3.6, 3.6, 11.0]:
+		b.column(self, Vector3(x, 0, 1.09))
+	for x in [-9.6, -4.0, 2.4, 9.0]:
+		b.beam(self, "z", x, -1.25, 1.25)
+	for i in 3:
+		b.pipe(self, Vector3(-12.0, 2.82, 0.72 + i * 0.07), Vector3(12.0, 2.82, 0.72 + i * 0.07), 0.018)
+	b.door_frame(self, "x", -1.25, 0.0, 1.3)
+	b.door_frame(self, "x", -1.25, -8.25, 1.1)
+	b.door_frame(self, "x", 1.25, -7.75, 1.2)
+	b.door_frame(self, "x", 1.25, 7.75, 1.2)
+	b.door_frame(self, "z", 12.0, 0.0, 1.4, 2.25)
+	for x in [-11.5, -6.0, -1.5, 2.0, 6.5, 9.5]:
+		b.grime(self, Vector3(x, 0.5, -1.14), Vector3(0, 0, 1), Vector2(2.2, 1.0))
+		b.grime(self, Vector3(x + 1.5, 0.5, 1.14), Vector3(0, 0, -1), Vector2(2.0, 1.0))
+	for p in [Vector3(-2.8, 0.0, 0.25), Vector3(5.8, 0.0, -0.35), Vector3(-10.2, 0.0, 0.3)]:
+		b.puddle(self, p, Vector2(1.6, 1.1))
+	# Energy room: exhaust stack, oil stain, a cable run to the panel.
+	b.pipe(self, Vector3(-9.15, 1.45, 6.75), Vector3(-9.15, 3.0, 6.75), 0.09)
+	b.pipe(self, Vector3(-11.0, 2.6, 7.32), Vector3(-4.5, 2.6, 7.32), 0.07)
+	b.pipe(self, Vector3(-10.85, 2.75, 1.25), Vector3(-10.85, 2.75, 7.5), 0.04)
+	b.puddle(self, Vector3(-7.4, 0.0, 5.0), Vector2(1.8, 1.2))
+	for z in [2.5, 5.5]:
+		b.grime(self, Vector3(-10.89, 0.5, z), Vector3(1, 0, 0), Vector2(2.4, 1.0))
+	b.beam(self, "z", -7.6, 1.25, 7.5)
+	# Workshop: diamond plate around the robot dock, pipes on the east wall.
+	b.box(self, Vector3(2.4, 0.01, 2.0), Vector3(8.4, 0.005, 6.3), b.surface("plate"))
+	b.pipe(self, Vector3(10.85, 2.6, 1.25), Vector3(10.85, 2.6, 7.5), 0.06)
+	b.pipe(self, Vector3(10.85, 2.6, 6.8), Vector3(10.85, 0.3, 6.8), 0.06)
+	b.grime(self, Vector3(9.6, 0.5, 7.39), Vector3(0, 0, -1), Vector2(2.4, 1.2))
+	b.beam(self, "z", 7.6, 1.25, 7.5)
+	# Archive.
+	b.beam(self, "x", -3.9, -11.0, -5.5)
+	b.grime(self, Vector3(-8.25, 0.5, -6.39), Vector3(0, 0, 1), Vector2(3.0, 1.0))
+
+
 func _build_consoles() -> void:
 	_add_console("radio", RadioConsole.new(), Vector3(0, 0, -7.98), 0.0)
 	_add_console("cameras", CameraBank.new(), Vector3(-3.5, 0, -5.4), 90.0)
 	_add_console("board", SignalBoard.new(), Vector3(3.55, 0, -5.4), -90.0)
 	_add_console("sensors", SensorPanel.new(), Vector3(3.7, 0, -2.7), -90.0)
 	_add_console("map", MapTable.new(), Vector3(-0.2, 0, -3.6), 0.0)
+	_add_console("field", FieldControl.new(), Vector3(-3.6, 0, -2.6), 90.0)
 	_add_console("power", PowerConsole.new(), Vector3(-10.6, 0, 3.6), 90.0)
 	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
 	_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.3, 0, -2.6), -90.0)
@@ -170,6 +246,30 @@ func _add_console(id: String, console: Console, pos: Vector3, yaw_deg: float) ->
 	console.rotation_degrees.y = yaw_deg
 	add_child(console)
 	consoles[id] = console
+
+
+## Graphics presets (TECH_DESIGN §13). Measured on the M4 at 3840×1664 (playtest 1):
+##   high   — real-time GI (SDFGI), soft contact shadows (PCSS), SSIL
+##   medium — no SDFGI, soft-filtered shadows, SSIL
+##   low    — no SDFGI/SSIL, cheaper shadows and fog: the Steam Deck / weak-laptop target
+func apply_quality(level: String) -> void:
+	var high := level == "high"
+	var low := level == "low"
+	_env.sdfgi_enabled = high
+	_env.ssil_enabled = not low
+	_env.ssao_enabled = true
+	_env.volumetric_fog_enabled = true
+	RenderingServer.environment_set_volumetric_fog_volume_size(64 if not low else 48, 64 if not low else 32)
+	RenderingServer.positional_soft_shadow_filter_set_quality(
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if high else (RenderingServer.SHADOW_QUALITY_SOFT_LOW if not low else RenderingServer.SHADOW_QUALITY_HARD))
+	get_viewport().positional_shadow_atlas_size = 4096 if not low else 2048
+	for light in find_children("*", "OmniLight3D", true, false):
+		var l := light as OmniLight3D
+		if not l.has_meta("base_size"):
+			l.set_meta("base_size", l.light_size)
+		l.light_size = float(l.get_meta("base_size")) if high else 0.0
+		if low and l.light_energy < 0.6:
+			l.shadow_enabled = false   # dim emergency lamps and CRT glows: no shadows on low
 
 
 ## Save/load: everything the station's nodes hold that the Simulation does not.
@@ -186,6 +286,11 @@ func set_state(state: Dictionary) -> void:
 
 ## Power events become on-screen notes; reconnected whenever a new Simulation starts (load).
 func _connect_sim(sim: Simulation) -> void:
+	sim.signals.signal_discovered.connect(func(id: String) -> void:
+		note(tr("note.new_signal") % ("%s — %s" % [id, tr("sig.%s.short" % id)]))
+		AudioDirector.play_sfx("blip", -8.0, 1.2))
+	sim.signals.conflict_found.connect(func(fact: String) -> void:
+		note(tr("note.conflict") % tr("fact.%s" % fact)))
 	sim.power.breaker_tripped.connect(func() -> void: note(tr("note.breaker")))
 	sim.power.load_shed.connect(func(id: String) -> void:
 		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
@@ -219,12 +324,11 @@ func _build_props() -> void:
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
 	# Archive shelves (greybox) and the radio-room chair.
-	var shelf := b.paint(Color(0.24, 0.26, 0.24), 0.6, 0.4)
+	var shelf := b.surface("furniture")
 	for i in 3:
 		b.box(self, Vector3(0.45, 2.0, 1.6), Vector3(-10.7, 1.0, -5.4 + i * 1.75), shelf, true)
 	b.box(self, Vector3(1.2, 0.75, 0.6), Vector3(-6.1, 0.375, -2.6), shelf, true)
 	b.box(self, Vector3(1.6, 0.9, 0.7), Vector3(6.6, 0.45, 6.9), shelf, true)
-	b.box(self, Vector3(1.2, 0.18, 0.9), Vector3(8.2, 0.09, 6.4), b.paint(Color(0.2, 0.2, 0.18), 0.6, 0.6))
 
 
 func _process(delta: float) -> void:
@@ -250,7 +354,12 @@ func _process(delta: float) -> void:
 	_flicker = maxf(0.0, _flicker - delta)
 	for light in _room_lights:
 		var on := lit and not (sim.eco_active and randf() < 0.35) and not (_flicker > 0.0 and randf() < 0.5)
+		if light == _tube and on and randf() < 0.012:
+			on = false   # an old tube that catches now and then
 		light.visible = on
+		if light.has_meta("tube"):
+			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
+			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
 	_hum.pitch_scale = 0.9 + 0.2 * load if sim.power.breaker_ok else 0.6
 	_hum.volume_db = -8.0 + 6.0 * load if sim.power.breaker_ok else -30.0
@@ -297,6 +406,8 @@ func _on_sim_event(event_name: String) -> void:
 			AudioDirector.play_sfx("thunk", 0.0, 0.5)
 		"skip_to_eco":
 			note(tr("m01.mara.safe"), 6.0)
+		"travel_started":
+			note(tr("note.travel"), 4.0)
 		"dead_air":
 			AudioDirector.set_loop("drone", -40.0)
 			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))
@@ -339,6 +450,26 @@ func _apply_dev_args() -> void:
 					RenderingServer.viewport_set_measure_render_time((vp as SubViewport).get_viewport_rid(), true)
 				Engine.max_fps = 0
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+			"quality":
+				apply_quality(parts[1])
+			"probe":   # dev: switch one cost off to measure it (taa, triplanar, decals, lampshadows, fog)
+				for what in parts[1].split("+"):
+					match what:
+						"taa":
+							get_viewport().use_taa = false
+						"triplanar":
+							for key in StationBuilder.SURFACES:
+								StationBuilder.surface(key).uv1_triplanar = false
+						"decals":
+							for d in find_children("*", "Decal", true, false):
+								(d as Decal).visible = false
+						"lampshadows":
+							for l in find_children("*", "OmniLight3D", true, false):
+								(l as OmniLight3D).shadow_enabled = false
+						"fog":
+							_env.volumetric_fog_enabled = false
+						"ssao":
+							_env.ssao_enabled = false
 			"lights":
 				Sim.intent({"type": "power.switch", "load": "lights", "on": parts[1] != "off"})
 			"intents":

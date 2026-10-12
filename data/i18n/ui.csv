@@ -264,3 +264,30 @@ note.load_shed,Ventilation restarted on its own and cut: %s,A ventilação relig
 sector.n2_note,"Sector N2 — North Bridge, east bank: no power since D1 23:48.","Setor N2 — Ponte Norte, margem leste: sem energia desde D1 23:48."
 board.relay_log,R5 LOG: 1 ALERT,LOG R5: 1 ALERTA
 power.lockout,(relays cooling: %ds),(relés esfriando: %ds)
+sig.S14.short,City grid board (power room),Quadro da rede (sala de energia)
+sig.I1.short,DEDUCTION: CAM-01 is a frozen frame,DEDUÇÃO: a CAM-01 é um quadro congelado
+sig.I2.short,DEDUCTION: CAM-01 is a frozen frame,DEDUÇÃO: a CAM-01 é um quadro congelado
+sig.I1.note,"CAM-01 shows the bridge lamps lit, but sector N2 has had no power since D1 23:48. The picture is older than the blackout.","A CAM-01 mostra os postes da ponte acesos, mas o setor N2 está sem energia desde D1 23:48. A imagem é mais velha que o apagão."
+sig.I2.note,CAM-01 shows dry asphalt while it has been raining for hours. The picture is not live.,"A CAM-01 mostra o asfalto seco, mas está chovendo há horas. A imagem não é ao vivo."
+src.grid_board,"City grid status board, power room","Quadro de estado da rede, sala de energia"
+src.analysis,Your analysis on the signal board,Sua análise no quadro de sinais
+fact.ponte.postes,Bridge lamps,Postes da ponte
+fact.clima,Weather at the bridge,Clima na ponte
+fact.setor_n2.energia,Sector N2 power,Energia do setor N2
+val.acesos,lit,acesos
+val.apagados,dark,apagados
+val.chuva,rain,chuva
+val.desligado,off,desligado
+board.analyze,ANALYZE,ANALISAR
+board.inconclusive,"No conclusion yet: the sources disagree, but nothing here shows which one is wrong.","Sem conclusão: as fontes discordam, mas nada aqui mostra qual está errada."
+board.deduced,Deduction recorded: %s,Dedução registrada: %s
+radio.contest,THE ROAD IS NOT SAFE,A PISTA NÃO É SEGURA
+radio.contest_q,Why isn't the road safe? Your argument:,Por que a pista não é segura? Seu argumento:
+note.new_signal,NEW SIGNAL: %s,NOVO SINAL: %s
+note.conflict,CONFLICT on the board: %s,CONFLITO no quadro: %s
+note.no_power,NO POWER — switch on '%s' in the POWER room.,SEM ENERGIA — ligue '%s' na sala de ENERGIA.
+note.travel,Mara is on the move — time runs faster.,Mara está a caminho — o tempo corre mais rápido.
+console.field,Field controls,Comandos de campo
+field.title,FIELD CONTROLS · REMOTE RELAYS,COMANDOS DE CAMPO · RELÉS REMOTOS
+field.free,FREE: %d U of %d,LIVRE: %d U de %d
+field.hint,To shed loads: POWER room.,Para cortar cargas: sala de ENERGIA.

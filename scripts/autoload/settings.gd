@@ -16,6 +16,7 @@ const DEFAULTS := {
 	"game/pause_clock_in_dialogue": false,
 	"access/reduce_effects": false,
 	"video/fullscreen": false, "video/vsync": true, "video/fov": 62.0, "video/render_scale": 1.0,
+	"video/quality": "medium",
 }
 
 var _cfg := ConfigFile.new()

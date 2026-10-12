@@ -244,7 +244,7 @@ var _menu_signature: String = ""
 
 func _rebuild_menu_if_needed() -> void:
 	var sim := Sim.sim
-	var sig := "%s|%s|%s|%s|%s%s|%s|%s|%d" % [_menu_state, _menu_route, sim.world.is_flag("mara.calling"),
+	var sig := "%s|%s|%s|%s|%s|%s%s|%s|%s|%d" % [_menu_state, _menu_route, sim.world.is_flag("mara.doubts_deck"), sim.world.is_flag("mara.calling"),
 		sim.world.is_flag("mara.contacted"), sim.mara.state, sim.mara.is_at_start(), sim.world.is_flag("mara.knows_overpass"),
 		tuned_to(MARA_FREQ), sim.signals.discovered_ids().size()]
 	if sig == _menu_signature:
@@ -259,6 +259,13 @@ func _rebuild_menu_if_needed() -> void:
 			for r in ROUTES:
 				var route: String = r
 				_button(tr("route.%s" % route), func() -> void: _menu_route = route; _menu_state = "evidence")
+			_button(tr("ui.back"), func() -> void: _menu_state = "root")
+		"contest":
+			_menu.add_child(_wrapped(tr("radio.contest_q")))
+			for id in sim.signals.discovered_ids():
+				var sid: String = id
+				_button("%s  %s" % [sid, tr("sig.%s.short" % sid)], func() -> void: _contest(sid))
+			_button(tr("radio.trust_me"), func() -> void: _contest("trust"))
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 		"evidence":
 			_menu.add_child(_wrapped(tr("radio.argument") % tr("route.%s" % _menu_route)))
@@ -278,6 +285,8 @@ func _root_menu() -> void:
 		if answer.disabled:
 			_menu.add_child(_wrapped(tr("radio.tune_hint")))
 	if sim.world.is_flag("mara.contacted") and sim.mara.is_at_start():
+		if not sim.world.is_flag("mara.doubts_deck"):
+			_button(tr("radio.contest"), func() -> void: _menu_state = "contest")
 		_button(tr("radio.propose"), func() -> void: _menu_state = "route")
 	var long_ok := sim.mara.is_at_start() or sim.mara.route_id == "long"
 	if sim.signals.is_discovered("S07") and not sim.world.is_flag("mara.knows_overpass") and long_ok \
@@ -296,6 +305,12 @@ func _wrapped(text: String) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(360, 0)
 	return l
+
+
+func _contest(evidence: String) -> void:
+	Sim.intent({"type": "radio.contest", "evidence": evidence})
+	AudioDirector.play_sfx("blip", -10.0)
+	_menu_state = "root"
 
 
 func _propose(evidence: String) -> void:

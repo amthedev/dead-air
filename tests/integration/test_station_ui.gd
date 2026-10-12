@@ -58,6 +58,10 @@ func test_radio_propose_route_with_evidence() -> void:
 	var radio := station.consoles["radio"] as RadioConsole
 	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
 	Sim.intent({"type": "radio.answer"})
+	Sim.intent({"type": "signal.observe", "id": "S03"})
+	Sim.intent({"type": "signal.observe", "id": "S01"})
+	Sim.intent({"type": "signal.inspect", "id": "S01"})
+	Sim.intent({"type": "radio.contest", "evidence": "S03"})
 	Sim.intent({"type": "signal.observe", "id": "S11"})
 	radio._refresh(0.1)
 	await wait_frames(1)

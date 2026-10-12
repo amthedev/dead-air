@@ -13,6 +13,8 @@ var _hint: Label
 var _lost: Label
 var _strength: float = 1.0
 var _valve_turn: float = 0.0
+var _notifier: VisibleOnScreenNotifier3D
+var _idle_timer: float = 0.0
 
 
 func _build() -> void:
@@ -22,6 +24,9 @@ func _build() -> void:
 	_feed = fit_screen(model, Vector2(-0.059, 1.0), Vector2(0.36, 0.25), Vector2i(640, 444), true)
 	focus.transform = Transform3D(Basis(), Vector3(-0.06, 1.3, 0.62)).looking_at(Vector3(-0.06, 1.0, 0.0), Vector3.UP)
 	_feed.set_corner_radius.call_deferred(0.12)
+	_notifier = VisibleOnScreenNotifier3D.new()
+	_notifier.aabb = AABB(Vector3(-0.65, 0, -0.4), Vector3(1.3, 1.3, 0.8))
+	add_child(_notifier)
 	tunnel = TunnelSet.new()
 	_feed.viewport.add_child(tunnel)
 	var root := Control.new()
@@ -123,4 +128,12 @@ func _refresh(delta: float) -> void:
 	if _valve_turn > 0.0:
 		_valve_turn -= delta
 		tunnel.valve_wheel.rotate_x(delta * 3.0)
-	_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if focused else SubViewport.UPDATE_DISABLED
+	if focused:
+		_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	elif _notifier.is_on_screen():
+		_idle_timer -= delta
+		if _idle_timer <= 0.0:
+			_idle_timer = 0.5   # 2 fps standby picture
+			_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	else:
+		_feed.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED

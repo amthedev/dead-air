@@ -1,0 +1,52 @@
+class_name FieldControl
+extends Console
+## Remote relays in the radio room (playtest 1: three walks to the power room just to press a gate
+## or the elevator were dead time). Same loads and budget as the power room; shedding other loads
+## and resetting the breaker still happen there.
+
+const LOADS := ["gate_deck", "gate_walkway", "elevator", "pump", "sg_n2"]
+
+var _rows: VBoxContainer
+var _load_rows: LoadRows
+var _free: Label
+var _breaker: Label
+
+
+func _build() -> void:
+	var b := StationBuilder
+	var steel := b.surface("furniture")
+	b.box(self, Vector3(0.75, 1.05, 0.45), Vector3(0, 0.525, 0), steel)
+	b.box(self, Vector3(0.7, 0.55, 0.16), Vector3(0, 1.32, -0.12), steel)
+	add_blocker(Vector3(0.75, 1.6, 0.45), Vector3(0, 0.8, 0))
+	var t := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-10.0)), Vector3(0, 1.33, -0.02))
+	add_screen(Vector2(0.58, 0.435), t, Vector2i(640, 480))
+	add_interactable("console.field", Vector3(0.75, 0.6, 0.4), Vector3(0, 1.3, 0.15))
+	focus.transform = Transform3D(Basis(), Vector3(0, 1.48, 0.55)).looking_at(Vector3(0, 1.32, 0.0), Vector3.UP)
+	var root := UiTheme.screen_root(screens[0].viewport)
+	var title := UiTheme.label(tr("field.title"), 24, UiTheme.PHOSPHOR_DIM)
+	title.position = Vector2(14, 6)
+	root.add_child(title)
+	_free = UiTheme.label("", 30)
+	_free.position = Vector2(14, 36)
+	root.add_child(_free)
+	_breaker = UiTheme.label("", 22)
+	_breaker.position = Vector2(14, 76)
+	root.add_child(_breaker)
+	_rows = VBoxContainer.new()
+	_rows.position = Vector2(10, 112)
+	_rows.custom_minimum_size = Vector2(620, 0)
+	_rows.add_theme_constant_override("separation", 4)
+	root.add_child(_rows)
+	var hint := UiTheme.label(tr("field.hint"), 20, UiTheme.PHOSPHOR_DIM)
+	hint.position = Vector2(14, 440)
+	root.add_child(hint)
+
+
+func _refresh(_delta: float) -> void:
+	var p := Sim.sim.power
+	_free.text = tr("field.free") % [p.free_units(), p.capacity]
+	_breaker.text = tr("power.breaker_ok") if p.breaker_ok else tr("power.breaker_tripped")
+	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
+	if _load_rows == null:
+		_load_rows = LoadRows.new(_rows, LOADS)
+	_load_rows.refresh(p)
