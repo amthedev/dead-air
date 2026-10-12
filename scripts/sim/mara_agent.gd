@@ -16,6 +16,7 @@ var segment_elapsed: float = 0.0
 var injured: bool = false
 var _hazard_done: bool = false
 var _segment_started: bool = false
+var _wait_reported: bool = false
 var _routes: Dictionary = {}
 
 
@@ -37,6 +38,7 @@ func start_route(id: String) -> void:
 	segment_elapsed = 0.0
 	_hazard_done = false
 	_segment_started = false
+	_wait_reported = false
 	state = EN_ROUTE
 
 
@@ -71,7 +73,9 @@ func minutes_left(sim: Simulation) -> float:
 	return maxf(total, 0.0)
 
 
-## Advances along the route. Returns events: {type: "segment_started"|"hazard"|"arrived", ...}.
+## Advances along the route. Returns events:
+## {type: "waiting"|"segment_started"|"hazard"|"arrived", ...}. "waiting" fires once per segment,
+## the first time its requirement blocks her.
 func update(dt: float, sim: Simulation) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var budget := dt
@@ -79,7 +83,11 @@ func update(dt: float, sim: Simulation) -> Array[Dictionary]:
 		var seg := current_segment()
 		if not _segment_started:
 			if not Condition.evaluate(seg.get("requires", {}), sim):
+				if not _wait_reported:
+					_wait_reported = true
+					events.append({"type": "waiting", "segment": seg})
 				break
+			_wait_reported = false
 			_segment_started = true
 			events.append({"type": "segment_started", "segment": seg})
 		if seg.has("progress_when") and not Condition.evaluate(seg["progress_when"], sim):
@@ -114,7 +122,7 @@ func _segment_minutes(seg: Dictionary, sim: Simulation) -> float:
 func to_dict() -> Dictionary:
 	return {"state": state, "route_id": route_id, "segment_index": segment_index,
 		"segment_elapsed": segment_elapsed, "injured": injured, "hazard_done": _hazard_done,
-		"segment_started": _segment_started}
+		"segment_started": _segment_started, "wait_reported": _wait_reported}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -125,3 +133,4 @@ func from_dict(d: Dictionary) -> void:
 	injured = bool(d["injured"])
 	_hazard_done = bool(d["hazard_done"])
 	_segment_started = bool(d["segment_started"])
+	_wait_reported = bool(d.get("wait_reported", false))

@@ -179,8 +179,8 @@ func _connect_sim(sim: Simulation) -> void:
 
 
 ## Short system note at the top of the screen.
-func note(text: String) -> void:
-	_subtitles.show_note(text)
+func note(text: String, seconds: float = 3.0) -> void:
+	_subtitles.show_note(text, seconds)
 
 
 func _build_props() -> void:
@@ -282,6 +282,12 @@ func _on_sim_event(event_name: String) -> void:
 		"eco_start":
 			_flicker = 3.0
 			AudioDirector.play_sfx("thunk", 0.0, 0.5)
+		"mara_arrived":
+			# Nothing left to decide: let the line land, then hurry the clock to the Eco.
+			get_tree().create_timer(10.0).timeout.connect(func() -> void:
+				if Sim.is_running() and not Sim.sim.eco_active:
+					note(tr("m01.mara.safe"), 6.0)
+					Sim.skip_to_eco = true)
 		"dead_air":
 			AudioDirector.set_loop("drone", -40.0)
 			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))

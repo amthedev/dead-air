@@ -242,7 +242,7 @@ def create_task(endpoint, params, slug, reserve, force):
         die(f"create failed ({status}): {payload}")
     task_id = payload["result"]
     ledger_append({"event": "created", "endpoint": endpoint, "task_id": task_id, "slug": slug,
-                   "est_credits": est, "params": summarize_params(params)})
+                   "est_credits": est, "balance_before": bal, "params": summarize_params(params)})
     log(f"task {task_id} created")
     return task_id
 
@@ -325,6 +325,12 @@ def finish(endpoint, task, slug):
     status = task.get("status")
     entry = {"event": "final", "endpoint": endpoint, "task_id": task["id"], "slug": slug,
              "status": status, "consumed_credits": task.get("consumed_credits")}
+    try:
+        # Recorded so the ledger can be reconciled with the real balance (an unexplained gap of
+        # 36 credits appeared on 12/10/2026 with no matching task).
+        entry["balance_after"] = balance()["balance"]
+    except SystemExit:
+        pass
     if status == "SUCCEEDED":
         dest = download_task(endpoint, task, slug)
         entry["dir"] = str(dest.relative_to(ROOT))
@@ -436,6 +442,12 @@ def cmd_ledger(args):
     for e in finals:
         if e["status"] == "SUCCEEDED":
             by_slug[e["slug"]] = by_slug.get(e["slug"], 0) + (e.get("consumed_credits") or 0)
+    try:
+        current = balance()
+        print(f"balance now: {current['balance']} (monthly {current.get('monthly_credits')}, "
+              f"permanent {current.get('permanent_credits')})")
+    except SystemExit:
+        pass
     print(f"succeeded tasks: {sum(e['status'] == 'SUCCEEDED' for e in finals)}  "
           f"failed: {sum(e['status'] != 'SUCCEEDED' for e in finals)}  "
           f"pending: {len(pending_tasks())}  credits spent: {spent}")

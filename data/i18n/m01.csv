@@ -24,3 +24,8 @@ m01.mara.collapse,Everything's— [crash],Está tudo— [estrondo]
 m01.mara.arrive,I can see a door with 'RK-7' painted on it. Is this it?,Estou vendo uma porta com 'RK-7' pintado. É aqui?
 m01.mara.recorder,I brought something. I've recorded everything since the evacuation. I think you need to hear it.,Eu trouxe uma coisa. Gravei tudo desde a evacuação. Acho que você precisa ouvir.
 m01.mara.last,...I can see the station... but it isn't the...,…estou vendo a estação… mas não é a…
+m01.mara.elevator_wait,I'm at the Linha Norte elevator. It's dead. Can you power it from there?,Estou no elevador da Linha Norte. Está sem energia. Você consegue ligar daí?
+m01.mara.walkway_gate,I'm at the walkway gate. It's locked. Open it for me.,Estou no portão da passarela. Está trancado. Abre pra mim.
+m01.mara.deck_gate,"Okay, I'm at the road gate. Open it and I'll go.","Tá, estou no portão da pista. Abre que eu vou."
+m01.mara.tunnel_wait,I'm at the tunnel stairs. The water is still high. I'll wait.,Estou na escada do túnel. A água ainda está alta. Vou esperar.
+m01.mara.safe,(Mara is safe. Time passes until the Eco...),(Mara está segura. O tempo passa até o Eco...)

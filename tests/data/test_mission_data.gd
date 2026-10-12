@@ -89,7 +89,7 @@ func test_references_resolve() -> void:
 func _collect_line_keys(node: Variant, out: Array[String]) -> void:
 	if node is Dictionary:
 		for k in node:
-			if k in ["mara_say", "start_line", "refuse_line", "title_key"] and node[k] is String:
+			if k in ["mara_say", "start_line", "refuse_line", "wait_line", "title_key"] and node[k] is String:
 				out.append(node[k])
 			else:
 				_collect_line_keys(node[k], out)

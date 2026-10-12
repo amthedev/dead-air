@@ -312,6 +312,10 @@ func _on_pulse_finished(id: String) -> void:
 
 func _on_mara_event(ev: Dictionary) -> void:
 	match str(ev["type"]):
+		"waiting":
+			var waiting: Dictionary = ev["segment"]
+			if waiting.has("wait_line"):
+				_say(str(waiting["wait_line"]))
 		"segment_started":
 			var seg: Dictionary = ev["segment"]
 			if seg.has("start_line"):
