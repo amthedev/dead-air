@@ -19,6 +19,8 @@ var fast_forward: bool = false
 var skip_to_eco: bool = false
 var _since_arrival: float = 0.0
 var traveling: bool = false
+## The shift procedure (tutorial) holds the mission clock until the player has learnt the basics.
+var hold: bool = false
 
 
 func _ready() -> void:
@@ -48,7 +50,7 @@ func intent(data: Dictionary) -> Dictionary:
 
 
 func _process(delta: float) -> void:
-	if is_running():
+	if is_running() and not hold:
 		_update_skip(delta)
 		var walking := sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_waiting() and not sim.eco_active
 		if walking and not traveling:
@@ -81,12 +83,14 @@ func _update_skip(delta: float) -> void:
 ## Drops the running mission (back to the main menu).
 func stop() -> void:
 	sim = null
+	hold = false
 	fast_forward = false
 	skip_to_eco = false
 
 
 func _attach(s: Simulation) -> void:
 	sim = s
+	hold = false
 	skip_to_eco = false
 	fast_forward = false
 	_since_arrival = 0.0

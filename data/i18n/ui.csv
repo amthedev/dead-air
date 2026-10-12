@@ -429,3 +429,97 @@ tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: RK-7 OPER
 end.prototype2,End of the Chapter 2 prototype. Thank you for playing.,Fim do protótipo do Capítulo 2. Obrigado por jogar.
 chapter.number,CHAPTER %d,CAPÍTULO %d
 chapter.day,Day %d · %s,Dia %d · %s
+tut.title,SHIFT PROCEDURE · %d/%d,PROCEDIMENTO DE TURNO · %d/%d
+tut.done_title,SHIFT PROCEDURE · DONE,PROCEDIMENTO DE TURNO · PRONTO
+tut.skip_hint,"{pause} opens the menu, where you can skip this procedure","{pause} abre o menu, onde dá para pular este procedimento"
+tut.look,Welcome to relay station RK-7. Move the mouse to look around.,Bem-vindo à estação RK-7. Mova o mouse para olhar em volta.
+tut.walk,"Walk with W A S D to the radio, on the wall in front of you (the arrow shows where). Hold {sprint} to run.","Ande com W A S D até o rádio, na parede em frente (a seta mostra onde). Segure {sprint} para correr."
+tut.use_radio,Get close to the radio and press {interact} to use it. At a console the mouse becomes a pointer: click the buttons on its screens.,"Chegue perto do rádio e aperte {interact} para usá-lo. Nos consoles, o mouse vira uma seta para clicar nos botões das telas."
+tut.tune,This is the radio. The << < > >> buttons (or the ← → keys) change the frequency. Find 152.40 MHz: the Civil Defence bulletin plays there. The signal meter rises as you get close.,"Este é o rádio. Os botões << < > >> (ou as setas ← →) mudam a frequência. Procure 152,40 MHz: lá toca o boletim da Defesa Civil. O medidor de sinal sobe quando você chega perto."
+tut.leave,"You heard the bulletin: it became a SIGNAL, a piece of information with its source. Everything you find out becomes a signal. Now leave the console with {focus_exit}.","Você ouviu o boletim: ele virou um SINAL, uma informação com a fonte dela. Tudo o que você descobre vira sinal. Agora saia do console com {focus_exit}."
+tut.cameras,"On your left is the bank of city cameras. Use it ({interact}) and watch CAM-01, the bridge, for a few seconds.","À sua esquerda fica o banco de câmeras da cidade. Use-o ({interact}) e observe a CAM-01, a da ponte, por alguns segundos."
+tut.board,On the right wall is the Signal Board. Use it ({interact}).,Na parede da direita fica o Quadro de Sinais. Use-o ({interact}).
+tut.board_read,"The Board gathers everything you have found. When two sources say different things, a CONFLICT appears: click it and then ANALYZE to work out which source is lying. Leave with {focus_exit}.","O Quadro junta tudo o que você descobriu. Quando duas fontes dizem coisas diferentes, aparece um CONFLITO: clique nele e depois em ANALISAR para descobrir qual fonte mente. Saia com {focus_exit}."
+tut.power,"The station's power is limited: the generator gives 12 units (U). The field relay panel, by the door, switches the bridge gates, the lift and the pump. Use it ({interact}).","A energia da estação é limitada: o gerador dá 12 unidades (U). O painel de campo, perto da porta, liga os portões da ponte, o elevador e a bomba. Use-o ({interact})."
+tut.wait,"Everything switched on uses U. Going over 12 trips the breaker and the station goes dark; you then reset it in the power room. To make time pass faster, hold {wait_time} at a console. Try it now.","Tudo o que fica ligado gasta U. Passar de 12 desarma o disjuntor e a estação apaga; aí é preciso rearmar na sala de Energia. Para o tempo passar mais rápido, segure {wait_time} num console. Experimente agora."
+tut.go_m01,That's the basics. Mara will soon call on the radio (147.30 MHz): she must cross the city to the station before 04:12. The corner of the screen shows what to do now; the Operator's Manual is in the pause menu ({pause}).,"Pronto, esse é o básico. Logo a Mara vai chamar no rádio (147,30 MHz): ela precisa atravessar a cidade até a estação antes das 04:12. O canto da tela mostra o que fazer agora, e o Manual do Operador fica no menu de pausa ({pause})."
+tut.m02.intercom,"Mara is inside the station now. To talk to her, go to the radio and use it ({interact}).","A Mara agora está dentro da estação. Para falar com ela, vá até o rádio e use-o ({interact})."
+tut.m02.intercom_menu,"On the radio's right screen, ""Intercom: ask Mara to…"" lists what she can do for you. She walks there and it takes time. Leave with {focus_exit}.","Na tela direita do rádio, ""Interfone: pedir à Mara…"" mostra o que ela pode fazer por você. Ela vai a pé até o lugar e isso leva tempo. Saia com {focus_exit}."
+tut.m02.recorder,Left of the radio is the load recorder. Use it ({interact}).,À esquerda do rádio fica o registrador de carga. Use-o ({interact}).
+tut.m02.recorder_read,It draws each feeder's power over the last 40 minutes. Watching it for a minute records what it shows. Leave with {focus_exit}.,Ele desenha a energia de cada alimentador nos últimos 40 minutos. Ficar olhando por um minuto registra o que ele mostra. Saia com {focus_exit}.
+tut.m02.power,"Last, the power room (down the corridor, on the left). Its panel shows the generator ammeter and the switches for feeders A and B. Use it ({interact}).","Por último, a sala de Energia (no corredor, à esquerda). O painel mostra o amperímetro do gerador e as chaves dos alimentadores A e B. Use-o ({interact})."
+tut.go_m02,That's it. At 01:30 the generator needle will move for no reason. Find out where that power goes. The corner of the screen gives a hint of what to do; the Manual is in the pause menu ({pause}).,"É isso. Às 01:30 o ponteiro do gerador vai se mexer sem motivo. Descubra para onde vai essa energia. O canto da tela dá uma pista do que fazer, e o Manual fica no menu de pausa ({pause})."
+obj.m01.wait_call,Explore the station. Mara should call on the radio around 03:02.,Explore a estação. A Mara deve chamar no rádio por volta das 03:02.
+obj.m01.answer,"Mara is calling: on the radio, tune 147.30 MHz and press ANSWER THE CALL.","A Mara está chamando: no rádio, sintonize 147,30 MHz e aperte RESPONDER AO CHAMADO."
+obj.m01.route,"Help Mara choose a route to the station. Compare the signals on the Board; on the radio, PROPOSE A ROUTE backed by evidence.","Ajude a Mara a escolher uma rota até a estação. Compare os sinais no Quadro e, no rádio, PROPONHA UMA ROTA com uma evidência."
+obj.m01.follow,"Mara is on her way. Follow her on the cameras and keep on what she needs (gates, lift).","A Mara está a caminho. Acompanhe pelas câmeras e mantenha ligado o que ela precisa (portões, elevador)."
+obj.m01.safe,Mara is safe. Wait for the Eco at 04:12.,A Mara está segura. Espere o Eco às 04:12.
+obj.m01.lost,Silence on the radio. Wait.,Silêncio no rádio. Espere.
+obj.m02.wait,Explore the station and keep an eye on the generator.,Explore a estação e fique de olho no gerador.
+obj.m02.ammeter,The generator draws more than the panel adds up. Read the ammeter on the power room panel.,O gerador gasta mais do que o painel soma. Leia o amperímetro no painel da sala de Energia.
+obj.m02.feeders,"Where does the extra power go? Watch the recorder (radio room), read the electrical plan (archive desk), then ANALYZE the conflict on the Board.","Para onde vai a energia a mais? Observe o registrador (sala de Rádio), leia a planta elétrica (mesa do Arquivo) e depois ANALISE o conflito no Quadro."
+obj.m02.experiment,"Two-person test: on the intercom, ask Mara to hold feeder B open, and watch the cameras.","Teste a dois: pelo interfone, peça à Mara para segurar o alimentador B desligado e observe as câmeras."
+obj.m02.follow_k,"Follow line K: the cable tag in the corridor, the archive shelves and, with the robot, the tunnel.","Siga a linha K: a etiqueta do cabo no corredor, as estantes do Arquivo e, com o robô, o túnel."
+obj.m02.decide,"You found Sala K. Decide before 04:12: cut line K (fuse, by robot), isolate it (switch S-49, power panel) or leave it.","Você achou a Sala K. Decida até as 04:12: cortar a linha K (fusível, com o robô), isolar (chave S-49, no painel de Energia) ou deixar como está."
+obj.m02.asleep,Mara fell asleep: the air is bad. Switch the ventilation back on at the panel.,A Mara dormiu: o ar está ruim. Religue a ventilação no painel.
+obj.m02.teo,Someone is transmitting near 151 MHz. Tune the radio.,Tem alguém transmitindo perto de 151 MHz. Sintonize o rádio.
+tip.radio,Radio: ← → (or the buttons) tune. The right screen shows what you can say. Hold {wait_time} to let time run.,Rádio: ← → (ou os botões) sintonizam. A tela da direita mostra o que você pode dizer. Segure {wait_time} para o tempo correr.
+tip.cameras,Cameras: click a picture to zoom in. Watching a camera for a few seconds records what it shows.,Câmeras: clique numa imagem para aproximar. Observar uma câmera por alguns segundos registra o que ela mostra.
+tip.board,Board: each card is a signal. Click one to see its source and what it depends on. Conflicts can be analyzed.,Quadro: cada cartão é um sinal. Clique para ver a fonte e do que ela depende. Conflitos podem ser analisados.
+tip.field,"Field relays: gates, lift and pump. Gates open for a minute and close by themselves. The total cannot go over 12 U.","Painel de campo: portões, elevador e bomba. Os portões abrem por um minuto e fecham sozinhos. O total não pode passar de 12 U."
+tip.power,"Power panel: every load in the station, the main breaker and its reset.","Painel de energia: todas as cargas da estação, o disjuntor geral e o botão de rearmar."
+tip.map,Map: Mara's possible routes and what is known about each stretch.,Mapa: as rotas possíveis da Mara e o que se sabe de cada trecho.
+tip.sensors,Sensors: vibration and strain readings from the city's structures.,Sensores: leituras de vibração e de deformação das estruturas da cidade.
+tip.tapes,Tape deck: pick a tape. Some need tracking (← →) until the picture holds. The deck needs its power load on.,Deck de fitas: escolha uma fita. Algumas pedem ajuste de tracking (← →) até a imagem firmar. O deck precisa estar ligado na energia.
+tip.robot,"Robot: W A S D drives, L the headlight, {interact} acts on what is in front, R sends it home. The signal fades with distance.","Robô: W A S D dirige, L liga o farol, {interact} age no que está à frente e R faz ele voltar sozinho. O sinal cai com a distância."
+tip.recorder,Recorder: one line per feeder. Spikes every 40 s are not normal.,Registrador: uma linha por alimentador. Picos a cada 40 s não são normais.
+settings.tutorial,Shift procedure (tutorial),Procedimento de turno (tutorial)
+settings.objective,"""What to do now"" hint","Dica de ""o que fazer agora"""
+pause.manual,Operator's manual,Manual do operador
+pause.skip_tutorial,Skip the shift procedure,Pular o procedimento de turno
+manual.title,OPERATOR'S MANUAL · RK-7,MANUAL DO OPERADOR · RK-7
+manual.controls.title,Controls,Controles
+manual.controls.body,"Move: W A S D · Run: {sprint} · Look: mouse
+Use a console or object: {interact}
+Leave a console: {focus_exit}
+Flashlight: {flashlight}
+Let time run faster (at a console): hold {wait_time}
+Pause, manual and settings: {pause}","Andar: W A S D · Correr: {sprint} · Olhar: mouse
+Usar um console ou objeto: {interact}
+Sair de um console: {focus_exit}
+Lanterna: {flashlight}
+Fazer o tempo correr (num console): segure {wait_time}
+Pausa, manual e configurações: {pause}"
+manual.signals.title,Signals and the Board,Sinais e o Quadro
+manual.signals.body,"Everything you find out (a radio bulletin, a camera picture, a sensor reading, a document, something Mara says) becomes a SIGNAL: a claim plus its source.
+Sources can be wrong, stale or lying. When two signals disagree, the Board shows a CONFLICT; ANALYZE it to deduce the truth.
+Signals are also your arguments: Mara trusts a plan backed by good evidence.","Tudo o que você descobre (um boletim no rádio, uma imagem de câmera, uma leitura de sensor, um documento, algo que a Mara diz) vira um SINAL: uma afirmação mais a fonte dela.
+Fontes podem estar erradas, velhas ou mentindo. Quando dois sinais discordam, o Quadro mostra um CONFLITO; use ANALISAR para deduzir a verdade.
+Os sinais também são seus argumentos: a Mara confia num plano com boa evidência."
+manual.radio.title,The radio and Mara,O rádio e a Mara
+manual.radio.body,"Mara transmits on 147.30 MHz; the Civil Defence bulletin is on 152.40 MHz. Tune with ← → or the buttons.
+Once in contact you can PROPOSE A ROUTE, pointing to a signal as evidence, or tell her a route is not safe.
+Trust rises when you are right and falls when you guess. Her patience runs out: she leaves on her own if there is no plan.
+The Eco hits at 04:12: she must be underground (lift or tunnel) by then.","A Mara transmite em 147,30 MHz; o boletim da Defesa Civil fica em 152,40 MHz. Sintonize com ← → ou com os botões.
+Depois do contato, você pode PROPOR UMA ROTA apontando um sinal como evidência, ou dizer que uma rota não é segura.
+A confiança sobe quando você acerta e cai quando você chuta. A paciência dela acaba: se não houver plano, ela sai sozinha.
+O Eco chega às 04:12: até lá ela precisa estar no subsolo (elevador ou túnel)."
+manual.power.title,Power,Energia
+manual.power.body,"The generator gives 12 U. Every load uses some: radio 3, ventilation 2, lights 1, each camera 1, lift 3…
+Over 12 U the main breaker trips: the station goes dark until you reset it at the power room panel (wait 30 s).
+Gates open for a minute and close by themselves. Ventilation switches itself back on after 10 minutes.","O gerador dá 12 U. Cada carga gasta um pouco: rádio 3, ventilação 2, luz 1, cada câmera 1, elevador 3…
+Acima de 12 U o disjuntor geral desarma: a estação apaga até você rearmar no painel da sala de Energia (espere 30 s).
+Os portões abrem por um minuto e fecham sozinhos. A ventilação religa sozinha depois de 10 minutos."
+manual.tools.title,"Cameras, robot and tapes","Câmeras, robô e fitas"
+manual.tools.body,"CAMERAS (radio room): three city feeds. Click one to zoom; watch for a few seconds to record a signal. A camera can show an old picture…
+ROBOT (workshop): drives the service tunnel under the canal. W A S D, L headlight, {interact} to act, R to return. Battery and signal are limited; it recharges at its dock.
+TAPE DECK (archive): old recordings. Tracking with ← → until the picture holds.","CÂMERAS (sala de rádio): três imagens da cidade. Clique numa para aproximar; observe alguns segundos para registrar um sinal. Uma câmera pode mostrar uma imagem antiga…
+ROBÔ (oficina): anda pelo túnel de serviço sob o canal. W A S D, L farol, {interact} age, R volta. Bateria e sinal são limitados; ele recarrega na doca.
+DECK DE FITAS (arquivo): gravações antigas. Ajuste o tracking com ← → até a imagem firmar."
+manual.chapter2.title,Chapter 2: feeders and the intercom,Capítulo 2: alimentadores e interfone
+manual.chapter2.body,"The station has feeders: A (station) and B (city link). The generator ammeter shows everything drawn; the panel only adds what it knows.
+The load recorder (radio room) draws each feeder over time. Feeder B closes itself again after 6 s unless someone holds the lever.
+Mara is inside: ask her for errands on the intercom (radio). She walks there. Bad air (ventilation off) makes her drowsy and then puts her to sleep.","A estação tem alimentadores: A (estação) e B (enlace da cidade). O amperímetro do gerador mostra tudo o que é gasto; o painel só soma o que conhece.
+O registrador de carga (sala de rádio) desenha cada alimentador ao longo do tempo. O alimentador B religa sozinho em 6 s, a menos que alguém segure a alavanca.
+A Mara está aqui dentro: peça tarefas pelo interfone (rádio). Ela vai a pé até o lugar. Ar ruim (ventilação desligada) deixa ela sonolenta e depois faz ela dormir."
+manual.close,Back,Voltar

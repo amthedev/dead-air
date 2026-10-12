@@ -132,6 +132,14 @@ func _focus_unhandled(event: InputEvent) -> void:
 		return
 	if console.focus_input(event):
 		get_viewport().set_input_as_handled()
+		return
+	# Holding "wait" at any console lets time run faster (the radio handles it itself).
+	if event.is_action_pressed("wait_time"):
+		Sim.fast_forward = true
+		get_viewport().set_input_as_handled()
+	elif event.is_action_released("wait_time"):
+		Sim.fast_forward = false
+		get_viewport().set_input_as_handled()
 
 
 func _forward_pointer(event: InputEvent) -> void:

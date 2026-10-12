@@ -23,6 +23,7 @@ var _flicker: float = 0.0
 var _subtitles: Subtitles
 var _pause: PauseMenu
 var _ending: EndingCard
+var tutorial: Tutorial
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _tube: OmniLight3D
@@ -71,6 +72,8 @@ func _ready() -> void:
 	add_child(_pause)
 	_ending = EndingCard.new()
 	add_child(_ending)
+	tutorial = Tutorial.new(self)
+	add_child(tutorial)
 	Sim.ended.connect(_on_mission_ended)
 	Sim.started.connect(_connect_sim)
 	_connect_sim(Sim.sim)
@@ -84,8 +87,13 @@ func _ready() -> void:
 	apply_quality(str(Settings.get_value("video/quality")))
 	var fresh := not Engine.get_main_loop().has_meta("load_slot")
 	_apply_dev_args()
-	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty():   # no card in dev captures
+	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty() \
+			and DisplayServer.get_name() != "headless":   # no card or procedure in dev captures and tests
 		_chapter_card()
+		Sim.hold = true   # the clock waits for the card and the shift procedure
+		get_tree().create_timer(4.2).timeout.connect(func() -> void:
+			Sim.hold = false
+			tutorial.start())
 
 
 func _build_environment() -> void:
@@ -884,6 +892,15 @@ func _apply_dev_args() -> void:
 				bot.global_position = Vector3(v[0], 0.0, v[1])
 				bot.rotation_degrees.y = v[2]
 				bot.headlight.visible = v.size() < 4 or v[3] > 0.5
+			"tutorial":   # dev: show the shift procedure from step N (1-based)
+				tutorial.start.call_deferred()
+				tutorial.jump.call_deferred(int(parts[1]) - 1)
+			"manual":   # dev: open the operator's manual on page N (controls, signals, radio...)
+				_pause.open.call_deferred()
+				get_tree().create_timer(0.5).timeout.connect(func() -> void:
+					_pause._main.visible = false
+					_pause._manual.visible = true
+					_pause._manual.show_page(OperatorManual.PAGES[clampi(int(parts[1]), 0, OperatorManual.PAGES.size() - 1)]))
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
 				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":

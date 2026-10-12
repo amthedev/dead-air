@@ -21,7 +21,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 $GODOT --path .                                   # menu principal → Capítulo 1 ou 2
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
 $GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
-tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 109 testes GUT, headless (~2 min)
+tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 114 testes GUT, headless (~2 min)
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -65,6 +65,19 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — O jogo ensina a jogar (pedido do Allan: "eu mesmo não sei jogar")
+
+- **Procedimento de turno** (`scripts/station/tutorial.gd`, dados em `data/tutorial/<missão>.json`): orientação passo a passo no início de cada capítulo novo, com painel no canto, uma seta sobre o console da vez e o relógio da missão parado até o fim (ou até pular pelo menu de pausa).
+  - Capítulo 1, 10 passos: olhar, andar até o rádio, usar, sintonizar o boletim (primeiro sinal), sair, câmeras, Quadro de Sinais e conflitos, energia, acelerar o tempo.
+  - Capítulo 2, 5 passos: interfone com a Mara, registrador de carga e painel de Energia.
+- **"O que fazer agora":** uma linha no canto que acompanha a missão (por exemplo, "A Mara está chamando: sintonize 147,30 MHz…"). As regras ficam nos mesmos JSONs.
+- **Dicas de primeiro uso:** na primeira vez em cada console aparece como ele funciona (rádio, câmeras, quadro, energia, mapa, sensores, fitas, robô, registrador). Cada dica aparece uma vez por jogador.
+- **Manual do Operador** no menu de pausa: controles, sinais e quadro, rádio e Mara, energia, câmeras/robô/fitas e capítulo 2.
+- Em Configurações dá para desligar o procedimento e a dica de "o que fazer agora".
+- Segurar T (esperar) agora funciona em qualquer console, não só no rádio.
+- Testes: `test_tutorial.gd` (o passo a passo inteiro, a dica acompanha a missão, pular libera o relógio) e `test_tutorial_data.gd` (todos os textos existem nas duas línguas). **114 passando.**
+- Dev: `--tutorial=N` mostra o passo N; `--manual=N` abre o manual na página N.
 
 ### 12/10/2026 — Revisão objeto por objeto (pedido do Allan: "ver se nada flutua ou entra em outro")
 

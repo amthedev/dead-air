@@ -6,6 +6,8 @@ extends CanvasLayer
 var _root: Control
 var _main: VBoxContainer
 var _settings: SettingsPanel
+var _manual: OperatorManual
+var _skip: Button
 var _was_captured: bool = false
 
 
@@ -41,6 +43,14 @@ func _ready() -> void:
 			close()
 			Engine.get_main_loop().set_meta("load_slot", SaveSystem.QUICK)
 			get_tree().reload_current_scene())
+	_skip = _button(tr("pause.skip_tutorial"), func() -> void:
+		var station := get_parent() as Station
+		if station and station.tutorial:
+			station.tutorial.skip()
+		close())
+	_button(tr("pause.manual"), func() -> void:
+		_main.visible = false
+		_manual.visible = true)
 	_button(tr("pause.settings"), func() -> void:
 		_main.visible = false
 		_settings.visible = true)
@@ -53,15 +63,22 @@ func _ready() -> void:
 		_settings.visible = false
 		_main.visible = true)
 	stack.add_child(_settings)
+	_manual = OperatorManual.new()
+	_manual.visible = false
+	_manual.closed.connect(func() -> void:
+		_manual.visible = false
+		_main.visible = true)
+	stack.add_child(_manual)
 	_root.visible = false
 
 
-func _button(text: String, action: Callable) -> void:
+func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(380, 52)
 	b.pressed.connect(action)
 	_main.add_child(b)
+	return b
 
 
 func _flash(text: String) -> void:
@@ -86,6 +103,9 @@ func open() -> void:
 	_root.visible = true
 	_main.visible = true
 	_settings.visible = false
+	_manual.visible = false
+	var station := get_parent() as Station
+	_skip.visible = station != null and station.tutorial != null and station.tutorial.active
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	(_main.get_child(1) as Button).grab_focus()

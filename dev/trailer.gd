@@ -36,6 +36,7 @@ func _ready() -> void:
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false   # no crosshair or prompts in the trailer
 	_station._subtitles.visible = false       # nor system notes
+	_station.tutorial.visible = false         # nor the shift procedure / "what to do now"
 	if _shot.has("focus"):
 		_station.player.enter_focus(_station.consoles[_shot["focus"]])
 		_after_focus.call_deferred()

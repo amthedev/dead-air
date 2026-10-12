@@ -125,6 +125,8 @@ func _build_general(page: VBoxContainer) -> void:
 	page.add_child(_toggle("settings.subtitles", "game/subtitles"))
 	page.add_child(_choice("settings.subtitle_size", "game/subtitle_size", [0, 1, 2, 3], [tr("settings.size.s"), tr("settings.size.m"), tr("settings.size.l"), tr("settings.size.xl")]))
 	page.add_child(_toggle("settings.subtitle_bg", "game/subtitle_background"))
+	page.add_child(_toggle("settings.tutorial", "game/tutorial"))
+	page.add_child(_toggle("settings.objective", "game/objective"))
 
 
 func _title(text: String) -> Label:
