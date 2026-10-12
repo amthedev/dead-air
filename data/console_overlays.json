@@ -1,45 +1,481 @@
 {
-	"_doc": "Live parts laid over the console models (meters, lamps, pointers). seed = rough [x, y] on the model as instantiated (front faces +Z); dev/fit_overlays.tscn finds each part exactly and writes data/console_fits.json. kind: face (ivory meter face), lamp (amber bulb), dial (white ring around a knob), surface (no printed target: just sit on the panel). hint = expected [w, h] in metres (search window).",
+	"_doc": "Live parts laid over the console models (meters, lamps, pointers). seed = rough [x, y] on the model as instantiated (front faces +Z); dev/fit_overlays.tscn finds each part exactly and writes data/console_fits.json. kind: face (ivory meter face), lamp (amber bulb), dial (white ring around a knob), screen (CRT glass: whatever colour is at the seed, grown out to the bezel), surface (no printed target: just sit on the panel). hint = expected [w, h] in metres (search window).",
 	"res://assets/models/station/radio_console.glb": {
-		"vu_signal": {"kind": "face", "seed": [0.056, 1.119], "hint": [0.12, 0.085]},
-		"vu_audio": {"kind": "face", "seed": [0.201, 1.119], "hint": [0.12, 0.085]},
-		"vu_tx": {"kind": "face", "seed": [0.346, 1.119], "hint": [0.12, 0.085]},
-		"vu_supply": {"kind": "face", "seed": [0.491, 1.119], "hint": [0.12, 0.085]},
-		"tuning": {"kind": "dial", "seed": [0.107, 0.905], "hint": [0.21, 0.21]},
-		"call_lamp": {"kind": "surface", "seed": [-0.302, 1.15], "hint": [0.016, 0.016]}
+		"vu_signal": {
+			"kind": "face",
+			"seed": [
+				0.056,
+				1.119
+			],
+			"hint": [
+				0.12,
+				0.085
+			]
+		},
+		"vu_audio": {
+			"kind": "face",
+			"seed": [
+				0.201,
+				1.119
+			],
+			"hint": [
+				0.12,
+				0.085
+			]
+		},
+		"vu_tx": {
+			"kind": "face",
+			"seed": [
+				0.346,
+				1.119
+			],
+			"hint": [
+				0.12,
+				0.085
+			]
+		},
+		"vu_supply": {
+			"kind": "face",
+			"seed": [
+				0.491,
+				1.119
+			],
+			"hint": [
+				0.12,
+				0.085
+			]
+		},
+		"tuning": {
+			"kind": "dial",
+			"seed": [
+				0.107,
+				0.905
+			],
+			"hint": [
+				0.21,
+				0.21
+			]
+		},
+		"call_lamp": {
+			"kind": "surface",
+			"seed": [
+				-0.302,
+				1.15
+			],
+			"hint": [
+				0.016,
+				0.016
+			]
+		},
+		"screen_left": {
+			"kind": "screen",
+			"seed": [
+				-0.432,
+				1.061
+			],
+			"hint": [
+				0.24,
+				0.19
+			]
+		},
+		"screen_right": {
+			"kind": "screen",
+			"seed": [
+				-0.171,
+				1.061
+			],
+			"hint": [
+				0.24,
+				0.19
+			]
+		}
 	},
 	"res://assets/models/station/sensor_panel.glb": {
-		"vs_n1": {"kind": "face", "seed": [-0.013, 0.454], "hint": [0.17, 0.17]},
-		"sg_n2": {"kind": "face", "seed": [0.212, 0.454], "hint": [0.17, 0.17]},
-		"supply": {"kind": "face", "seed": [0.356, 0.466], "hint": [0.07, 0.055]}
+		"vs_n1": {
+			"kind": "face",
+			"seed": [
+				-0.013,
+				0.454
+			],
+			"hint": [
+				0.17,
+				0.17
+			]
+		},
+		"sg_n2": {
+			"kind": "face",
+			"seed": [
+				0.212,
+				0.454
+			],
+			"hint": [
+				0.17,
+				0.17
+			]
+		},
+		"supply": {
+			"kind": "face",
+			"seed": [
+				0.356,
+				0.466
+			],
+			"hint": [
+				0.07,
+				0.055
+			]
+		},
+		"screen": {
+			"kind": "screen",
+			"seed": [
+				-0.279,
+				0.448
+			],
+			"hint": [
+				0.17,
+				0.13
+			]
+		}
 	},
 	"res://assets/models/station/power_panel.glb": {
-		"volts": {"kind": "face", "seed": [-0.45, 1.329], "hint": [0.13, 0.13]},
-		"amps": {"kind": "face", "seed": [-0.273, 1.329], "hint": [0.13, 0.13]},
-		"panel": {"kind": "face", "seed": [-0.084, 1.329], "hint": [0.13, 0.13]},
-		"hertz": {"kind": "face", "seed": [0.0885, 1.329], "hint": [0.13, 0.13]},
-		"feeder_a": {"kind": "face", "seed": [0.2745, 1.329], "hint": [0.13, 0.13]},
-		"feeder_b": {"kind": "face", "seed": [0.462, 1.329], "hint": [0.13, 0.13]},
-		"lamp_0": {"kind": "lamp", "seed": [-0.501, 1.032], "hint": [0.03, 0.03]},
-		"lamp_1": {"kind": "lamp", "seed": [-0.36, 1.032], "hint": [0.03, 0.03]},
-		"lamp_2": {"kind": "lamp", "seed": [-0.2205, 1.032], "hint": [0.03, 0.03]},
-		"lamp_3": {"kind": "lamp", "seed": [-0.0795, 1.032], "hint": [0.03, 0.03]},
-		"lamp_4": {"kind": "lamp", "seed": [0.0615, 1.032], "hint": [0.03, 0.03]},
-		"lamp_5": {"kind": "lamp", "seed": [-0.501, 0.6795], "hint": [0.03, 0.03]},
-		"lamp_6": {"kind": "lamp", "seed": [-0.36, 0.6795], "hint": [0.03, 0.03]},
-		"lamp_7": {"kind": "lamp", "seed": [-0.2205, 0.6795], "hint": [0.03, 0.03]},
-		"lamp_8": {"kind": "lamp", "seed": [-0.0795, 0.6795], "hint": [0.03, 0.03]},
-		"lamp_9": {"kind": "lamp", "seed": [0.0615, 0.6795], "hint": [0.03, 0.03]}
+		"volts": {
+			"kind": "face",
+			"seed": [
+				-0.45,
+				1.329
+			],
+			"hint": [
+				0.13,
+				0.13
+			]
+		},
+		"amps": {
+			"kind": "face",
+			"seed": [
+				-0.273,
+				1.329
+			],
+			"hint": [
+				0.13,
+				0.13
+			]
+		},
+		"panel": {
+			"kind": "face",
+			"seed": [
+				-0.084,
+				1.329
+			],
+			"hint": [
+				0.13,
+				0.13
+			]
+		},
+		"hertz": {
+			"kind": "face",
+			"seed": [
+				0.0885,
+				1.329
+			],
+			"hint": [
+				0.13,
+				0.13
+			]
+		},
+		"feeder_a": {
+			"kind": "face",
+			"seed": [
+				0.2745,
+				1.329
+			],
+			"hint": [
+				0.13,
+				0.13
+			]
+		},
+		"feeder_b": {
+			"kind": "face",
+			"seed": [
+				0.462,
+				1.329
+			],
+			"hint": [
+				0.13,
+				0.13
+			]
+		},
+		"lamp_0": {
+			"kind": "lamp",
+			"seed": [
+				-0.501,
+				1.032
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_1": {
+			"kind": "lamp",
+			"seed": [
+				-0.36,
+				1.032
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_2": {
+			"kind": "lamp",
+			"seed": [
+				-0.2205,
+				1.032
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_3": {
+			"kind": "lamp",
+			"seed": [
+				-0.0795,
+				1.032
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_4": {
+			"kind": "lamp",
+			"seed": [
+				0.0615,
+				1.032
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_5": {
+			"kind": "lamp",
+			"seed": [
+				-0.501,
+				0.6795
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_6": {
+			"kind": "lamp",
+			"seed": [
+				-0.36,
+				0.6795
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_7": {
+			"kind": "lamp",
+			"seed": [
+				-0.2205,
+				0.6795
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_8": {
+			"kind": "lamp",
+			"seed": [
+				-0.0795,
+				0.6795
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_9": {
+			"kind": "lamp",
+			"seed": [
+				0.0615,
+				0.6795
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		}
 	},
 	"res://assets/models/station/robot_console.glb": {
-		"signal": {"kind": "face", "seed": [-0.436, 1.084], "hint": [0.13, 0.12]},
-		"battery": {"kind": "face", "seed": [-0.436, 0.918], "hint": [0.13, 0.12]}
+		"signal": {
+			"kind": "face",
+			"seed": [
+				-0.436,
+				1.084
+			],
+			"hint": [
+				0.13,
+				0.12
+			]
+		},
+		"battery": {
+			"kind": "face",
+			"seed": [
+				-0.436,
+				0.918
+			],
+			"hint": [
+				0.13,
+				0.12
+			]
+		},
+		"screen": {
+			"kind": "screen",
+			"seed": [
+				-0.059,
+				1.0
+			],
+			"hint": [
+				0.4,
+				0.29
+			]
+		}
 	},
 	"res://assets/models/station/camera_bank.glb": {
-		"feed_0": {"kind": "face", "seed": [-0.326, 1.307], "hint": [0.095, 0.065]},
-		"feed_1": {"kind": "face", "seed": [0.008, 1.307], "hint": [0.095, 0.065]},
-		"feed_2": {"kind": "face", "seed": [0.324, 1.307], "hint": [0.095, 0.065]},
-		"feeds_up": {"kind": "face", "seed": [-0.331, 0.768], "hint": [0.095, 0.065]},
-		"load": {"kind": "face", "seed": [-0.001, 0.768], "hint": [0.095, 0.065]}
+		"feed_0": {
+			"kind": "face",
+			"seed": [
+				-0.326,
+				1.307
+			],
+			"hint": [
+				0.095,
+				0.065
+			]
+		},
+		"feed_1": {
+			"kind": "face",
+			"seed": [
+				0.008,
+				1.307
+			],
+			"hint": [
+				0.095,
+				0.065
+			]
+		},
+		"feed_2": {
+			"kind": "face",
+			"seed": [
+				0.324,
+				1.307
+			],
+			"hint": [
+				0.095,
+				0.065
+			]
+		},
+		"feeds_up": {
+			"kind": "face",
+			"seed": [
+				-0.331,
+				0.768
+			],
+			"hint": [
+				0.095,
+				0.065
+			]
+		},
+		"load": {
+			"kind": "face",
+			"seed": [
+				-0.001,
+				0.768
+			],
+			"hint": [
+				0.095,
+				0.065
+			]
+		},
+		"screen_0": {
+			"kind": "screen",
+			"seed": [
+				-0.325,
+				1.099
+			],
+			"hint": [
+				0.27,
+				0.22
+			]
+		},
+		"screen_1": {
+			"kind": "screen",
+			"seed": [
+				0.0,
+				1.099
+			],
+			"hint": [
+				0.27,
+				0.22
+			]
+		},
+		"screen_2": {
+			"kind": "screen",
+			"seed": [
+				0.325,
+				1.099
+			],
+			"hint": [
+				0.27,
+				0.22
+			]
+		}
+	},
+	"res://assets/models/station/signal_terminal.glb": {
+		"screen": {
+			"kind": "screen",
+			"seed": [
+				-0.071,
+				1.454
+			],
+			"hint": [
+				0.58,
+				0.44
+			]
+		}
+	},
+	"res://assets/models/station/map_console.glb": {
+		"screen": {
+			"kind": "screen",
+			"seed": [
+				0.0,
+				1.007
+			],
+			"hint": [
+				0.78,
+				0.52
+			]
+		}
+	},
+	"res://assets/models/cc0/television_02/television_02.gltf": {
+		"screen": {
+			"kind": "screen",
+			"seed": [
+				-0.003,
+				0.258
+			],
+			"hint": [
+				0.34,
+				0.26
+			]
+		}
 	}
 }

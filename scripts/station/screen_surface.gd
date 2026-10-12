@@ -14,6 +14,10 @@ var viewport: SubViewport
 var material: ShaderMaterial
 var area: Area3D
 var _mesh: MeshInstance3D
+## Measured glass (dev/fit_overlays): heights over the screen plane, rows × cols, so the picture
+## lies on the curved CRT glass instead of a flat card in front of it.
+var relief: Array = []
+var clearance: float = 0.0
 
 
 func _init(p_size_m: Vector2 = Vector2(0.4, 0.3), p_resolution: Vector2i = Vector2i(640, 480), p_feed: bool = false) -> void:
@@ -34,9 +38,12 @@ func _init(p_size_m: Vector2 = Vector2(0.4, 0.3), p_resolution: Vector2i = Vecto
 
 func _ready() -> void:
 	_mesh = MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = size_m
-	_mesh.mesh = quad
+	if relief.is_empty():
+		var quad := QuadMesh.new()
+		quad.size = size_m
+		_mesh.mesh = quad
+	else:
+		_mesh.mesh = Gauge._face_mesh(size_m, relief, clearance)
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material = ShaderMaterial.new()
 	material.shader = SHADER
@@ -49,9 +56,12 @@ func _ready() -> void:
 	area.collision_mask = 0
 	area.monitoring = false
 	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(size_m.x, size_m.y, 0.01)
-	shape.shape = box
+	if relief.is_empty():
+		var box := BoxShape3D.new()
+		box.size = Vector3(size_m.x, size_m.y, 0.01)
+		shape.shape = box
+	else:
+		shape.shape = _mesh.mesh.create_trimesh_shape()   # the pointer lands where the picture is
 	area.add_child(shape)
 	area.set_meta("screen", self)
 	add_child(area)

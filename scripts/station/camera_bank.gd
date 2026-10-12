@@ -27,7 +27,7 @@ func _build() -> void:
 	focus.transform = Transform3D(Basis(), Vector3(0, 1.22, 0.95)).looking_at(Vector3(0, 1.08, 0.0), Vector3.UP)
 	for i in FEEDS.size():
 		var def: Dictionary = FEEDS[i]
-		var screen := fit_screen(model, Vector2(def["x"], 1.099), FEED_SIZE, Vector2i(640, 480), true)
+		var screen := add_fitted_screen(model, "screen_%d" % i, Vector2i(640, 480), true)
 		var set: CitySet
 		match def["set"]:
 			"bridge":
@@ -37,7 +37,6 @@ func _build() -> void:
 			_:
 				set = LinhaNorte.new()
 		screen.viewport.add_child(set)
-		screen.set_corner_radius.call_deferred(0.16)
 		var overlay := _make_overlay(screen.viewport, def, i)
 		var zoom := Marker3D.new()
 		add_child(zoom)

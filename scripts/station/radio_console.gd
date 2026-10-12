@@ -54,14 +54,12 @@ func _build() -> void:
 	add_child(headset)
 	add_blocker(Vector3(1.29, 1.2, 0.84), Vector3(0, 0.6, 0))
 	add_interactable("console.radio", Vector3(1.3, 0.6, 0.5), Vector3(0, 1.0, 0.3))
-	_left = fit_screen(model, Vector2(-0.432, 1.061), Vector2(0.205, 0.152), Vector2i(400, 300))
-	_right = fit_screen(model, Vector2(-0.171, 1.061), Vector2(0.205, 0.152), Vector2i(400, 300))
+	_left = add_fitted_screen(model, "screen_left", Vector2i(400, 300))
+	_right = add_fitted_screen(model, "screen_right", Vector2i(400, 300))
 	# Lean in close: the two CRTs fill the view.
 	var mid := (_left.position + _right.position) * 0.5
 	var normal := _left.transform.basis.z
 	focus.transform = Transform3D(Basis(), mid + normal * 0.34 + Vector3(0, 0.01, 0)).looking_at(mid, Vector3.UP)
-	_left.set_corner_radius.call_deferred(0.14)
-	_right.set_corner_radius.call_deferred(0.14)
 	_build_left()
 	_build_right()
 	_static = AudioDirector.loop_3d("static", self, "Radio", -18.0)

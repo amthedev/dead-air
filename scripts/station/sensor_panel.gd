@@ -19,12 +19,11 @@ func _build() -> void:
 	var model := instance_model(MODEL)
 	var o := align_model(model, -0.12, 1.15)
 	add_interactable("console.sensors", Vector3(0.9, 0.6, 0.3), Vector3(0, 1.45, 0.15))
-	var screen := fit_screen_flat(model, Vector2(-0.279 + o.x, 1.598), Vector2(0.145, 0.109), Vector2i(640, 480))
+	var screen := add_fitted_screen(model, "screen", Vector2i(640, 480))
 	# The two big dials read VS-N1 and SG-N2; the small one the panel's own supply.
 	for part in ["vs_n1", "sg_n2"]:
 		_dials.append(add_fitted_gauge(model, part, Gauge.Style.ROUND))
 	_dials.append(add_fitted_gauge(model, "supply", Gauge.Style.VU))
-	screen.set_corner_radius(0.1)
 	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.2).looking_at(screen.position, Vector3.UP)
 	var root := UiTheme.screen_root(screens[0].viewport)
 	root.add_child(_at(UiTheme.label(tr("sensors.title"), 24, UiTheme.PHOSPHOR_DIM), Vector2(16, 8)))

@@ -106,10 +106,17 @@ func _fit_model(path: String, parts: Dictionary) -> Array:
 		var hint := Vector2(spec["hint"][0], spec["hint"][1])
 		var half := Vector2i(int(hint.x / m_per_px), int(hint.y / m_per_px))   # search window: twice the hint
 		var pixels: Array[Vector2i] = []
+		var corner_px := 0.0
 		if str(spec["kind"]) == "surface":
 			for dy in range(-int(half.y * 0.5), int(half.y * 0.5) + 1, 2):
 				for dx in range(-int(half.x * 0.5), int(half.x * 0.5) + 1, 2):
 					pixels.append(seed + Vector2i(dx, dy))
+		elif str(spec["kind"]) == "screen":
+			# CRT glass has no fixed colour (grey, green, black, printed text): it is found by
+			# depth instead. The glass is smooth; the bezel around it rises like a wall.
+			var res := _region_depth(space, bodies, seed, Vector2i(int(hint.x * 0.65 / m_per_px), int(hint.y * 0.65 / m_per_px)), m_per_px, to_m, box)
+			pixels = res[0]
+			corner_px = res[1]
 		else:
 			pixels = _region(img, seed, half, str(spec["kind"]))
 		if pixels.size() < 12:
@@ -219,7 +226,7 @@ func _fit_model(path: String, parts: Dictionary) -> Array:
 					var hit := _ray(space, q + Vector3(0, 0, 0.05), q - Vector3(0, 0, 0.05), bodies)
 					if not hit.is_empty():
 						r = ((hit["position"] as Vector3) - q).dot(n)
-						ok = absf(r) < 0.006
+						ok = absf(r) < (0.06 if str(spec["kind"]) == "screen" else 0.006)   # CRT glass bulges by centimetres
 						face_hits += 1
 				row.append(r if ok else 0.0)
 				krow.append(ok)
@@ -323,7 +330,8 @@ func _fit_model(path: String, parts: Dictionary) -> Array:
 		pokes += 1 if poke else 0
 		out[name] = {"kind": spec["kind"], "origin": [origin.x, origin.y, origin.z], "x": [u.x, u.y, u.z],
 			"y": [v.x, v.y, v.z], "z": [n.x, n.y, n.z], "size": [size.x, size.y], "relief": relief,
-			"clearance": snappedf(clearance, 0.0001), "top": snappedf(highest, 0.0001), "points": pts.size()}
+			"clearance": snappedf(clearance, 0.0001), "top": snappedf(highest, 0.0001), "points": pts.size(),
+			"corner": snappedf(corner_px * m_per_px / maxf(0.001, minf(size.x, size.y)), 0.001)}
 		print("fit: %-18s %-10s size %5.1f x %5.1f mm  tilt %4.1f°  clearance %3.1f mm  gap p95 %3.1f / max %3.1f mm  through %2.0f%%  face samples %d  %s%s" % [path.get_file(), name,
 			size.x * 1000.0, size.y * 1000.0, rad_to_deg(acos(clampf(n.z, -1.0, 1.0))), clearance * 1000.0, gap95 * 1000.0, gap * 1000.0, poke_frac * 100.0, face_hits, "CHECK" if poke else "ok", raised])
 		_outline(sheet, pixels, Color(1, 0, 1))
@@ -346,12 +354,36 @@ func _region(img: Image, seed: Vector2i, half: Vector2i, kind: String) -> Array[
 	var y0 := seed.y - half.y
 	var w := half.x * 2 + 1
 	var h := half.y * 2 + 1
+	# A screen's glass has no fixed colour (grey, green, dark): take it from around the seed.
+	var glass := Color.BLACK
+	if kind == "screen":
+		var rs: Array[float] = []
+		var gs: Array[float] = []
+		var bs: Array[float] = []
+		for dy in range(-6, 7):
+			for dx in range(-6, 7):
+				var c := img.get_pixelv(seed + Vector2i(dx, dy))
+				rs.append(c.r)
+				gs.append(c.g)
+				bs.append(c.b)
+		rs.sort()
+		gs.sort()
+		bs.sort()
+		glass = Color(rs[rs.size() / 2], gs[gs.size() / 2], bs[bs.size() / 2])
 	var hits := PackedByteArray()
 	hits.resize(w * h)
 	for y in h:
 		for x in w:
 			var p := Vector2i(x0 + x, y0 + y)
-			if _inside(img, p) and _is_part(img.get_pixelv(p), kind):
+			if not _inside(img, p):
+				continue
+			var col := img.get_pixelv(p)
+			var ok := false
+			if kind == "screen":
+				ok = Vector3(col.r - glass.r, col.g - glass.g, col.b - glass.b).length() < 0.16
+			else:
+				ok = _is_part(col, kind)
+			if ok:
 				hits[y * w + x] = 1
 	# Start from the matching pixel nearest the seed.
 	var start := Vector2i(-1, -1)
@@ -404,6 +436,102 @@ func _is_part(c: Color, kind: String) -> bool:
 	var ivory := c.get_luminance() > 0.42 and c.r - c.b > 0.05
 	var red_mark := c.r > 0.4 and c.r - c.g > 0.22 and c.r - c.b > 0.22
 	return ivory or red_mark
+
+
+## The glass around `seed`: a depth grid (rays straight into the model, one per `cell` pixels)
+## grown from the seed across neighbours whose depth step is gentle (< 45°); the bezel's inner wall
+## stops it. Returns [pixels, corner radius in pixels (measured along the bounding-box diagonals)].
+func _region_depth(space: PhysicsDirectSpaceState3D, bodies: Array[RID], seed: Vector2i, half: Vector2i, m_per_px: float, to_m: Callable, box: AABB) -> Array:
+	var cell := maxi(2, int(ceil(0.0018 / m_per_px)))
+	var cw := half.x * 2 / cell + 1
+	var ch := half.y * 2 / cell + 1
+	var depth := PackedFloat32Array()
+	depth.resize(cw * ch)
+	for j in ch:
+		for i in cw:
+			var p := seed + Vector2i(i * cell - half.x, j * cell - half.y)
+			var m: Vector2 = to_m.call(p)
+			var hit := _ray(space, Vector3(m.x, m.y, box.end.z + 1.0), Vector3(m.x, m.y, box.position.z - 1.0), bodies)
+			depth[j * cw + i] = (hit["position"] as Vector3).z if not hit.is_empty() else -INF
+	# Height over the tangent plane at the centre of the glass: a CRT bulges, so moving outward
+	# the height only falls until the glass ends; the bezel lip rises again (on tilted panels too).
+	var patch: Array[Vector3] = []
+	for j in range(ch / 2 - ch / 8, ch / 2 + ch / 8 + 1):
+		for i in range(cw / 2 - cw / 8, cw / 2 + cw / 8 + 1):
+			if depth[j * cw + i] != -INF:
+				var m: Vector2 = to_m.call(seed + Vector2i(i * cell - half.x, j * cell - half.y))
+				patch.append(Vector3(m.x, m.y, depth[j * cw + i]))
+	var tangent := _fit_plane(patch) if patch.size() >= 6 else [Vector3.BACK, Vector3.ZERO]
+	var height := PackedFloat32Array()
+	height.resize(cw * ch)
+	for j in ch:
+		for i in cw:
+			if depth[j * cw + i] == -INF:
+				height[j * cw + i] = -INF
+				continue
+			var m: Vector2 = to_m.call(seed + Vector2i(i * cell - half.x, j * cell - half.y))
+			height[j * cw + i] = (Vector3(m.x, m.y, depth[j * cw + i]) - (tangent[1] as Vector3)).dot(tangent[0])
+	var rise := 0.0008
+	if OS.get_cmdline_user_args().has("--debug"):
+		var row := ""
+		var col := ""
+		for i in range(0, cw, maxi(1, cw / 40)):
+			row += "%.1f " % (height[(ch / 2) * cw + i] * 1000.0)
+		for j in range(0, ch, maxi(1, ch / 30)):
+			col += "%.1f " % (height[j * cw + cw / 2] * 1000.0)
+		print("debug height row (mm, step %.1f mm): %s" % [cell * m_per_px * maxi(1, cw / 40) * 1000.0, row])
+		print("debug height col (mm, step %.1f mm): %s" % [cell * m_per_px * maxi(1, ch / 30) * 1000.0, col])
+	# Walking outward from the centre, the glass never climbs back above the lowest point the walk
+	# has reached (a little Meshy noise allowed): the bezel, however gently it rises, is a climb.
+	var seen := PackedByteArray()
+	seen.resize(cw * ch)
+	var path_min := PackedFloat32Array()
+	path_min.resize(cw * ch)
+	var start := Vector2i(cw / 2, ch / 2)
+	var queue: Array[Vector2i] = [start]
+	seen[start.y * cw + start.x] = 1
+	path_min[start.y * cw + start.x] = height[start.y * cw + start.x]
+	var cells: Array[Vector2i] = []
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		cells.append(c)
+		var floor_h := path_min[c.y * cw + c.x]
+		var hc := height[c.y * cw + c.x]
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = c + d
+			if nb.x < 0 or nb.y < 0 or nb.x >= cw or nb.y >= ch:
+				continue
+			var k := nb.y * cw + nb.x
+			if seen[k] == 1 or height[k] == -INF:
+				continue
+			if height[k] <= floor_h + rise and height[k] > hc - cell * m_per_px * 2.5:
+				seen[k] = 1
+				path_min[k] = minf(floor_h, height[k])
+				queue.append(nb)
+	var out: Array[Vector2i] = []
+	var lo := Vector2i(1 << 20, 1 << 20)
+	var hi := Vector2i(-1, -1)
+	for c in cells:
+		lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
+		hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+		var base := seed + Vector2i(c.x * cell - half.x, c.y * cell - half.y)
+		for dy in cell:
+			for dx in cell:
+				out.append(base + Vector2i(dx, dy))
+	# Corner radius: along each diagonal from a bounding-box corner to the first glass cell,
+	# d = r (√2 − 1).
+	var radii: Array[float] = []
+	for corner in [Vector2i(lo.x, lo.y), Vector2i(hi.x, lo.y), Vector2i(lo.x, hi.y), Vector2i(hi.x, hi.y)]:
+		var dir := Vector2i(1 if corner.x == lo.x else -1, 1 if corner.y == lo.y else -1)
+		for t in mini(hi.x - lo.x, hi.y - lo.y):
+			var q: Vector2i = corner + dir * t
+			if seen[q.y * cw + q.x] == 1:
+				radii.append(t * sqrt(2.0) / (sqrt(2.0) - 1.0) * cell)
+				break
+	radii.sort()
+	return [out, radii[radii.size() / 2] if not radii.is_empty() else 0.0]
 
 
 func _inside(img: Image, p: Vector2i) -> bool:

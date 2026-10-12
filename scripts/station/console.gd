@@ -102,21 +102,14 @@ func fit_screen_flat(model: Node3D, center: Vector2, size_m: Vector2, resolution
 
 
 ## A CRT monitor (Poly Haven "television_02", CC0) standing at `pos` (console-local, its base),
-## facing +Z, with a screen fitted to its glass (0.31 × 0.233 m).
+## facing +Z, with a screen laid on its measured glass.
 func add_tv(pos: Vector3, resolution: Vector2i = Vector2i(640, 480)) -> ScreenSurface:
 	var tv := Kit.scene("television_02").instantiate() as Node3D
 	tv.position = pos
 	add_child(tv)
 	for mi in tv.find_children("*", "MeshInstance3D", true, false):
 		mi.set_meta("qa", "console_part")
-	var center := Vector2(pos.x - 0.003, pos.y + 0.2575)
-	var front := -INF
-	for v in _local_vertices(tv):
-		if absf(v.x - center.x) <= 0.12 and absf(v.y - center.y) <= 0.09:
-			front = maxf(front, v.z)
-	var screen := add_screen(Vector2(0.31, 0.233), Transform3D(Basis(), Vector3(center.x, center.y, front + 0.004)), resolution)
-	screen.set_corner_radius(0.06)
-	return screen
+	return add_fitted_screen(tv, "screen", resolution)
 
 
 # ---------------------------------------------------------------- fitted overlays
@@ -160,6 +153,20 @@ func add_fitted_gauge(model: Node3D, part: String, style: Gauge.Style) -> Gauge:
 	g.transform = fit_transform(model, part)
 	add_child(g)
 	return g
+
+
+## A screen laid on a model's measured CRT glass: its outline, curvature and rounded corners.
+func add_fitted_screen(model: Node3D, part: String, resolution: Vector2i = Vector2i(640, 480), feed: bool = false) -> ScreenSurface:
+	var fit := fit_data(model.scene_file_path, part)
+	var size := Vector2(float(fit["size"][0]), float(fit["size"][1])) * 1.01
+	var screen := ScreenSurface.new(size, resolution, feed)
+	screen.relief = fit.get("relief", [])
+	screen.clearance = float(fit.get("clearance", 0.0008))
+	screen.transform = fit_transform(model, part)
+	add_child(screen)
+	screens.append(screen)
+	screen.set_corner_radius.call_deferred(clampf(float(fit.get("corner", 0.0)), 0.0, 0.3))
+	return screen
 
 
 ## A lamp cap seated on a printed lamp's dome (base on the panel, top just over the dome's top);

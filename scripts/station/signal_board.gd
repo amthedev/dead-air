@@ -23,8 +23,7 @@ func _build() -> void:
 	var o := align_model(model, -0.4)
 	add_blocker(Vector3(0.85, 1.75, 0.8), Vector3(0, 0.875, 0.0))
 	add_interactable("console.board", Vector3(0.9, 0.8, 0.4), Vector3(0, 1.3, 0.45))
-	var screen := fit_screen(model, Vector2(-0.071 + o.x, 1.454), Vector2(0.51, 0.383), Vector2i(800, 600))
-	screen.set_corner_radius(0.08)
+	var screen := add_fitted_screen(model, "screen", Vector2i(800, 600))
 	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.62).looking_at(screen.position, Vector3.UP)
 	_build_ui()
 

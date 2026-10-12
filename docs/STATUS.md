@@ -66,6 +66,19 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 12/10/2026 — Telas encaixadas no vidro com a mesma ferramenta; ATOP avaliado
+
+- **Telas** (10 ao todo: rádio ×2, câmeras ×3, quadro de sinais, mapa, sensores, robô e o monitor CRT CC0 usado em 4 consoles): a ferramenta acha o vidro pela **profundidade**, não pela cor (cada vidro tem uma cor e alguns têm texto impresso).
+  - Parte de um plano tangente no centro do vidro e cresce enquanto a altura cai; nunca sobe acima do ponto mais baixo já alcançado.
+  - Mede o contorno, a curvatura (malha 33×25 que segue o vidro abaulado, até 4 cm) e o raio dos cantos.
+  - No jogo, `Console.add_fitted_screen` cria a tela curva; o clique cai onde a imagem está.
+  - Todas com folga p95 de 0,8–2,3 mm.
+- **ATOP** (pedido do Allan para animar objetos sem rig; https://github.com/aditya-vora/atop):
+  - exige GPU NVIDIA com CUDA, e este Mac M4 não tem;
+  - a etapa que gera o objeto 3D articulado ainda não foi publicada ("Coming soon"): hoje só saem vídeos;
+  - precisa do modelo já separado em partes, e os modelos do Meshy são uma peça só.
+  - Alternativa proposta: separar a parte móvel no Godot (região + eixo medidos pela ferramenta) e animar por código.
+
 ### 12/10/2026 — Ferramenta de encaixe preciso das peças vivas (pedido do Allan: "tem que ficar bem coladinho")
 
 - **Ferramenta** `dev/fit_overlays.tscn`. Roda em cerca de 1,5 min, com uma janelinha sempre por cima, e mede cada peça de `data/console_overlays.json`. Para cada máquina, ela:
