@@ -241,5 +241,31 @@
                 "joint": "hinge_x"
             }
         }
+    },
+    "res://assets/models/station/operator_chair.glb": {
+        "split": "assets_src/meshy/operator-chair/auto-split_01a1326e/model.glb",
+        "out": "res://assets/models/articulated/operator_chair.scn",
+        "parts": {
+            "seat": {
+                "split_parts": [
+                    0,
+                    2,
+                    11,
+                    12,
+                    13
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "pivot_at": [
+                    0.0,
+                    0.4,
+                    0.0
+                ]
+            }
+        }
     }
 }

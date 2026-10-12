@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxiq36bndhr4f"
-path="res://.godot/imported/power_panel_Image_2.jpg-36704f34539fca73ebdccf6c36646269.ctex"
+uid="uid://iw6w2clmm1lm"
+path="res://.godot/imported/operator_chair_Image_0.jpg-aa8a0c4d794698ae78f1715696777180.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "803750b63683b2c4ae06f3ad37d57d54"
+"md5": "151ae93fa8435958af5d6b44dc3a760e"
 }
 
 [deps]
 
-source_file="res://assets/models/station/power_panel_Image_2.jpg"
-dest_files=["res://.godot/imported/power_panel_Image_2.jpg-36704f34539fca73ebdccf6c36646269.ctex"]
+source_file="res://assets/models/station/operator_chair_Image_0.jpg"
+dest_files=["res://.godot/imported/operator_chair_Image_0.jpg-aa8a0c4d794698ae78f1715696777180.ctex"]
 
 [params]
 

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e84jq68k23af"
-path="res://.godot/imported/camera_bank_Image_2.jpg-a9e4018c0e93cb84b4b000d851b7ab37.ctex"
+uid="uid://cf4dcipbnbgpn"
+path="res://.godot/imported/operator_chair_normal.png-f0bc9553ad7c0e072e8135749af433af.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "f47c731d8fa790f88a5f29cf678fe11f"
+"md5": "140fa131e7f294fb0b2982993695a49d"
 }
 
 [deps]
 
-source_file="res://assets/models/station/camera_bank_Image_2.jpg"
-dest_files=["res://.godot/imported/camera_bank_Image_2.jpg-a9e4018c0e93cb84b4b000d851b7ab37.ctex"]
+source_file="res://assets/models/station/operator_chair_normal.png"
+dest_files=["res://.godot/imported/operator_chair_normal.png-f0bc9553ad7c0e072e8135749af433af.ctex"]
 
 [params]
 

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3f3unceu7p0j"
-path="res://.godot/imported/robot_console_Image_2.jpg-756c674abab5c8a21ba4db893ca44e17.ctex"
+uid="uid://c5h8rsd31iluq"
+path="res://.godot/imported/operator_chair_Image_1.jpg-9755049e07eb848ba6e5a40caf01a610.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c031325efa77636d04220db49ea80f83"
+"md5": "a3196ba07cb6fe3720ae11a7b3bbbcdc"
 }
 
 [deps]
 
-source_file="res://assets/models/station/robot_console_Image_2.jpg"
-dest_files=["res://.godot/imported/robot_console_Image_2.jpg-756c674abab5c8a21ba4db893ca44e17.ctex"]
+source_file="res://assets/models/station/operator_chair_Image_1.jpg"
+dest_files=["res://.godot/imported/operator_chair_Image_1.jpg-9755049e07eb848ba6e5a40caf01a610.ctex"]
 
 [params]
 

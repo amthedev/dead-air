@@ -222,7 +222,7 @@ end.tx_new,"""...if you are hearing this, it has already happened again.""",""".
 end.trust,Trust,Confiança
 end.recorder,Recorder,Gravador
 end.anomaly,CAM-03 anomaly seen,Anomalia da CAM-03 vista
-end.prototype,End of the Mission 1 prototype. Thank you for playing.,Fim do protótipo da Missão 1. Obrigado por jogar.
+end.prototype,End of the first night. Tomorrow the radio comes on again.,Fim da primeira noite. Amanhã o rádio liga de novo.
 end.again,Play again,Jogar de novo
 end.menu,Main menu,Menu principal
 menu.subtitle,Chapters 1 to 5,Capítulos 1 a 5
@@ -432,7 +432,7 @@ robot.target.sala_k_fuse,pull fuse K,puxar o fusível K
 tapes.k_loop,Line K — monitor (loop tape),Linha K — monitoração (fita em loop)
 tapes.k_loop_transcript,"""...RK-7, {operator} speaking, to anyone on this band. Hellem, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7, aqui é {operator}, para quem estiver na faixa. Hellem, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
 tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: {operator},LINHA K · gravação em loop · carimbo D5 04:12 · voz: {operator}
-end.prototype2,End of the Chapter 2 prototype. Thank you for playing.,Fim do protótipo do Capítulo 2. Obrigado por jogar.
+end.prototype2,End of the second night. The station keeps listening.,Fim da segunda noite. A estação continua ouvindo.
 chapter.number,CHAPTER %d,CAPÍTULO %d
 chapter.day,Day %d · %s,Dia %d · %s
 obj.m01.wait_call,Explore the station. Hellem should call on the radio around 03:02.,Explore a estação. A Hellem deve chamar no rádio por volta das 03:02.
@@ -598,7 +598,7 @@ end.perdidos.body,"The Eco caught them in the street. Since then, 151.10 has bee
 end.drawer,Drawer of shift 214 opened,Gaveta do turno 214 aberta
 end.montage,Rua Aurora montage holds,Montagem da Rua Aurora fecha
 end.double,Hellem saw the other Hellem,A Hellem viu a outra Hellem
-end.prototype3,End of the Chapter 3 prototype. Thank you for playing.,Fim do protótipo do Capítulo 3. Obrigado por jogar.
+end.prototype3,End of the third night. The next shift is already on the roster.,Fim da terceira noite. O próximo turno já está na escala.
 console.timeline,Timeline — Rua Aurora,Linha do tempo — Rua Aurora
 timeline.title,RUA AURORA · TIMELINE,RUA AURORA · LINHA DO TEMPO
 timeline.rule,"Order by what causes what, not by the stamp.","Ordene pelo que causa o quê, não pelo carimbo."
@@ -745,7 +745,7 @@ end.hellem_stays,Hellem stayed and told you what happened at 23:47,A Hellem fico
 end.hellem_left,Hellem left the station,A Hellem foi embora da estação
 end.scar,Hellem's scar,A cicatriz da Hellem
 end.robot_lost,Robot lost in Line K,Robô perdido na Linha K
-end.prototype4,End of the Chapter 4 prototype. Thank you for playing.,Fim do protótipo do Capítulo 4. Obrigado por jogar.
+end.prototype4,End of the fourth night. One left.,Fim da quarta noite. Falta uma.
 obj.m04.wait,"Send the robot down: workshop lift, service tunnel, the duct to Sala K, the ramp in its south wall.","Mande o robô para baixo: elevador da oficina, túnel de serviço, o duto até a Sala K, a rampa na parede sul dela."
 obj.m04.chain,In the gallery the link dies fast. Drop repeaters ({robot_repeater}) where the tunnels turn; the map in the corner shows each one's reach.,Na galeria o sinal morre rápido. Deixe repetidores ({robot_repeater}) onde os túneis viram; o mapa no canto mostra o alcance de cada um.
 obj.m04.lab,The plan's south tunnel is blocked. Find the way the plan does not show.,O túnel sul da planta está bloqueado. Ache o caminho que a planta não mostra.
@@ -867,3 +867,26 @@ obj.m05.d1,The D1 23:46 frame is open. The radio can reach it now.,O quadro de D
 cam.place.station,RK-7 RADIO ROOM,RK-7 SALA DE RÁDIO
 robot.gone,NO ROBOT — lost in line K last night,SEM ROBÔ — perdido na Linha K ontem
 station.k49_welded,Door K-49 is welded shut. Someone with a torch could open it.,A porta K-49 está soldada. Alguém com um maçarico conseguiria abrir.
+menu.tagline,Someone is still listening.,Alguém ainda está ouvindo.
+menu.new_shift,New shift,Novo turno
+menu.night,Night %d — %s,Noite %d — %s
+menu.resume_night,"Night %d — %s, where you left it","Noite %d — %s, de onde você parou"
+menu.confirm_title,Start a new shift?,Começar um novo turno?
+menu.confirm_body,This week's shifts and everything the station recorded will be erased.,Os turnos desta semana e tudo o que a estação registrou serão apagados.
+menu.confirm_ok,Start over,Começar de novo
+menu.back,Back,Voltar
+menu.on_shift,On shift: {operator},De turno: {operator}
+menu.readout,RK-7 · 147.30 MHz · NO CARRIER,"RK-7 · 147,30 MHz · SEM PORTADORA"
+menu.crt.0,"147.30 MHz
+NO CARRIER","147,30 MHz
+SEM PORTADORA"
+menu.crt.1,"SHIFT 214
+LOG OPEN","TURNO 214
+REGISTRO ABERTO"
+menu.crt.2,"{operator}?","{operator}?"
+menu.crt.3,"ARE YOU
+STILL THERE","VOCÊ AINDA
+ESTÁ AÍ"
+menu.crt.4,"04:12","04:12"
+end.next_night,Go on to the next night,Seguir para a próxima noite
+end.new_journey,Begin the week again,Começar a semana de novo

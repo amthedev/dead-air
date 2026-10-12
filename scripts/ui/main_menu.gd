@@ -1,9 +1,29 @@
 class_name MainMenu
 extends Control
-## Title screen: new game, continue (latest save), settings, quit. A slow static field behind it.
+## Title screen (Allan: "psychological horror, and no chapter select: the story goes on by
+## itself"). Over the radio room at four in the morning (MenuBackdrop): the title, which tears for
+## an instant whenever someone stands in the doorway; a line of text; and few words to choose from.
+##   • Continue: resumes the night in progress, or starts the next one (SaveSystem.resume()).
+##   • New shift: the first night (asks first when a week is under way).
+##   • Station manual, Settings, Quit.
+## The operator's name sits at the foot of the screen; it can be changed there.
+
+const INK := Color(0.86, 0.84, 0.78)
+const DIM := Color(0.5, 0.5, 0.47)
+const ENTRY_SIZE := 30
 
 var _main: VBoxContainer
+var _foot: HBoxContainer
 var _settings: SettingsPanel
+var _backdrop: MenuBackdrop
+var _title: Label
+var _ghosts: Array[Label] = []   # colour-split copies of the title, shown while it tears
+var _tear: float = 0.0
+var _next_tear: float = 7.0
+var _t: float = 0.0
+var _fade: ColorRect
+var _entries: Array[Button] = []
+var _leaving: bool = false
 
 
 func _ready() -> void:
@@ -12,109 +32,343 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	Sim.stop()
-	add_child(MenuBackdrop.new())
+	_backdrop = MenuBackdrop.new()
+	add_child(_backdrop)
+	_backdrop.presence_changed.connect(func(shown: bool) -> void:
+		if shown:
+			_tear = 0.35)
+	_overlay()
+	_build_menu()
+	# The settings take the menu's place on the left, centred in the height.
+	var side := MarginContainer.new()
+	side.set_anchors_preset(Control.PRESET_FULL_RECT)
+	side.add_theme_constant_override("margin_left", 140)
+	side.add_theme_constant_override("margin_top", 30)
+	side.add_theme_constant_override("margin_bottom", 30)
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(side)
+	_settings = SettingsPanel.new()
+	_settings.visible = false
+	_settings.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_settings.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_settings.closed.connect(func() -> void:
+		_settings.visible = false
+		get_tree().reload_current_scene())
+	side.add_child(_settings)
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
+	create_tween().tween_property(_fade, "color:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
+	AudioDirector.set_loop("drone", -17.0)
+	AudioDirector.set_loop("static", -33.0, 1.0, "Radio")
+	AudioDirector.set_loop("vent", -30.0)
+	if not _entries.is_empty():
+		_entries[0].grab_focus()
+	if OS.get_cmdline_user_args().has("--settings"):   # dev: open straight on the settings
+		_open_settings()
+		var tabs := _settings.find_children("*", "TabContainer", true, false)
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--tab=") and not tabs.is_empty():
+				(tabs[0] as TabContainer).current_tab = int(arg.trim_prefix("--tab="))
+	if OS.get_cmdline_user_args().has("--confirm"):   # dev: the new-shift question
+		_new_shift(true)
+	if OS.get_cmdline_user_args().has("--name"):      # dev: the operator's name
+		_ask_name(func() -> void: pass, true)
+
+
+## Darkness on the left behind the words, a vignette, a faint drift of scanlines.
+func _overlay() -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	var s := Shader.new()
 	s.code = """shader_type canvas_item;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment() {
-	float n = hash(floor(UV * vec2(480.0, 270.0)) + floor(TIME * 18.0));
-	float scan = 0.85 + 0.15 * sin(UV.y * 900.0);
-	float band = smoothstep(0.0, 0.1, abs(fract(UV.y * 0.7 - TIME * 0.05) - 0.5) - 0.38);
-	float shade = smoothstep(0.2, 0.6, UV.x);   // darker on the left, behind the menu
-	COLOR = vec4(vec3(n * 0.05 * scan + band * 0.015), 0.85 - 0.75 * shade);
+	vec2 c = UV - vec2(0.62, 0.5);
+	float vig = smoothstep(0.35, 0.95, length(c * vec2(1.25, 1.0)));
+	float left = 1.0 - smoothstep(0.08, 0.55, UV.x);
+	float band = smoothstep(0.0, 0.08, abs(fract(UV.y * 0.6 - TIME * 0.02) - 0.5) - 0.42);
+	COLOR = vec4(vec3(band * 0.012), clamp(vig * 0.8 + left * 0.82, 0.0, 0.94));
 }"""
 	mat.shader = s
 	bg.material = mat
 	add_child(bg)
+
+
+func _build_menu() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 140)
+	margin.add_theme_constant_override("margin_left", 150)
+	margin.add_theme_constant_override("margin_bottom", 70)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
-	var stack := VBoxContainer.new()
-	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	margin.add_child(stack)
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	margin.add_child(column)
 	_main = VBoxContainer.new()
-	_main.add_theme_constant_override("separation", 14)
-	stack.add_child(_main)
-	var title := Label.new()
-	title.text = "DEAD AIR"
-	title.add_theme_font_override("font", UiTheme.stencil())
-	title.add_theme_font_size_override("font_size", 120)
-	title.add_theme_color_override("font_color", Color(0.85, 0.83, 0.76))
-	_main.add_child(title)
-	var sub := Label.new()
-	sub.text = tr("menu.subtitle")
-	sub.add_theme_color_override("font_color", Color(0.55, 0.56, 0.52))
-	_main.add_child(sub)
-	_main.add_child(Control.new())
-	var latest := SaveSystem.latest_slot()
-	if latest != "":
-		_button(tr("menu.continue"), func() -> void:
-			Engine.get_main_loop().set_meta("load_slot", latest)
-			Sim.new_game()
-			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
-	for spec in [["m01", "menu.chapter1"], ["m02", "menu.chapter2"], ["m03", "menu.chapter3"], ["m04", "menu.chapter4"], ["m05", "menu.chapter5"]]:
-		var mission: String = spec[0]
-		_button(tr(spec[1]), func() -> void:
-			_ask_name(func() -> void:
-				Sim.new_game(mission)
-				get_tree().change_scene_to_file("res://scenes/station/station.tscn")))
-	if SaveSystem.campaign_results("m01").is_empty():
-		var hint := Label.new()
-		hint.text = tr("menu.chapter2_note")
-		hint.add_theme_font_size_override("font_size", 18)
-		hint.add_theme_color_override("font_color", Color(0.45, 0.46, 0.43))
-		_main.add_child(hint)
-	if str(Settings.get_value("player/name")).strip_edges() != "":
-		_button(StoryText.fill(tr("menu.operator")) + "  ·  " + tr("menu.change_name"), func() -> void:
-			_ask_name(func() -> void: get_tree().reload_current_scene(), true))
-	_button(tr("menu.manual"), func() -> void:
+	_main.add_theme_constant_override("separation", 6)
+	column.add_child(_main)
+	# The title, with two colour-split copies under it that show only while it tears.
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(700, 150)
+	_main.add_child(holder)
+	for tint in [Color(0.9, 0.15, 0.1, 0.0), Color(0.2, 0.75, 0.9, 0.0)]:
+		var ghost := _title_label(tint)
+		holder.add_child(ghost)
+		_ghosts.append(ghost)
+	_title = _title_label(INK)
+	holder.add_child(_title)
+	var tagline := Label.new()
+	tagline.text = tr("menu.tagline")
+	tagline.add_theme_font_size_override("font_size", 24)
+	tagline.add_theme_color_override("font_color", DIM)
+	_main.add_child(tagline)
+	var readout := Label.new()
+	readout.text = tr("menu.readout")
+	readout.add_theme_font_override("font", UiTheme.mono())
+	readout.add_theme_font_size_override("font_size", 22)
+	readout.add_theme_color_override("font_color", Color(UiTheme.PHOSPHOR_DIM, 0.8))
+	_main.add_child(readout)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 46)
+	_main.add_child(gap)
+	# What to do.
+	var resume := SaveSystem.resume()
+	if not resume.is_empty():
+		_entry(tr("menu.continue"), _night_line(resume), _continue.bind(resume))
+	_entry(tr("menu.new_shift"), "", _new_shift.bind(not resume.is_empty() or SaveSystem.next_chapter() == "end"))
+	_entry(tr("menu.manual"), "", func() -> void:
 		var book := StationManual.new()
 		add_child(book)
 		book.closed.connect(func() -> void:
 			book.queue_free()
-			(_main.get_child(3) as Button).grab_focus()))
-	_button(tr("menu.settings"), func() -> void:
-		_main.visible = false
-		_settings.visible = true)
-	_button(tr("menu.quit"), func() -> void: get_tree().quit())
-	var note := Label.new()
-	note.text = tr("menu.prototype_note")
-	note.add_theme_font_size_override("font_size", 18)
-	note.add_theme_color_override("font_color", Color(0.45, 0.46, 0.43))
-	_main.add_child(note)
-	_settings = SettingsPanel.new()
-	_settings.visible = false
-	_settings.closed.connect(func() -> void:
-		_settings.visible = false
-		_main.visible = true
-		get_tree().reload_current_scene())
-	stack.add_child(_settings)
-	AudioDirector.set_loop("drone", -18.0)
-	AudioDirector.set_loop("static", -30.0, 1.0, "Radio")
-	(_main.get_child(3) as Button).grab_focus()
-	if OS.get_cmdline_user_args().has("--settings"):   # dev: open straight on the settings
-		_main.visible = false
-		_settings.visible = true
-		var tabs := _settings.find_children("*", "TabContainer", true, false)
-		for arg in OS.get_cmdline_user_args():
-			if arg.begins_with("--tab=") and not tabs.is_empty():
-				(tabs[0] as TabContainer).current_tab = int(arg.trim_prefix("--tab="))
+			_entries[0].grab_focus()))
+	_entry(tr("menu.settings"), "", _open_settings)
+	_entry(tr("menu.quit"), "", func() -> void: get_tree().quit())
+	# The foot of the screen: who is on shift.
+	var foot := HBoxContainer.new()
+	_foot = foot
+	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	foot.position = Vector2(150, -64)
+	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	foot.add_theme_constant_override("separation", 14)
+	add_child(foot)
+	var who := str(Settings.get_value("player/name")).strip_edges()
+	if who != "":
+		var shift := Label.new()
+		shift.text = StoryText.fill(tr("menu.on_shift"))
+		shift.add_theme_font_size_override("font_size", 19)
+		shift.add_theme_color_override("font_color", DIM)
+		foot.add_child(shift)
+		var change := _link(tr("menu.change_name"), func() -> void:
+			_ask_name(func() -> void: get_tree().reload_current_scene(), true))
+		foot.add_child(change)
 
 
-func _button(text: String, action: Callable) -> void:
+func _title_label(color: Color) -> Label:
+	var l := Label.new()
+	l.text = "DEAD AIR"
+	l.add_theme_font_override("font", UiTheme.stencil())
+	l.add_theme_font_size_override("font_size", 138)
+	l.add_theme_color_override("font_color", color)
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## "Night 3 — The Impossible City", for the Continue entry.
+func _night_line(resume: Dictionary) -> String:
+	var mission := str(resume.get("mission", ""))
+	var from_save := resume.has("slot")
+	if from_save:
+		var data := SaveSystem.read(str(resume["slot"]))
+		mission = str((data.get("sim", {}) as Dictionary).get("mission", ""))
+	var n := SaveSystem.CHAPTERS.find(mission) + 1
+	if n <= 0:
+		return ""
+	return tr("menu.resume_night" if from_save else "menu.night") % [n, tr("%s.title" % mission)]
+
+
+## A menu entry: plain words that light up under the pointer, with a mark and a click of static.
+func _entry(text: String, detail: String, action: Callable) -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	_main.add_child(box)
+	var b := Button.new()
+	b.text = text.to_upper()
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.flat = true
+	b.custom_minimum_size = Vector2(520, 50)
+	b.add_theme_font_override("font", UiTheme.stencil())
+	b.add_theme_font_size_override("font_size", ENTRY_SIZE)
+	b.add_theme_color_override("font_color", Color(INK, 0.72))
+	b.add_theme_color_override("font_hover_color", INK)
+	b.add_theme_color_override("font_focus_color", INK)
+	b.add_theme_color_override("font_pressed_color", UiTheme.AMBER)
+	var empty := StyleBoxEmpty.new()
+	empty.content_margin_left = 28
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(state, empty)
+	var mark := ColorRect.new()
+	mark.color = UiTheme.AMBER
+	mark.size = Vector2(4, 30)
+	mark.position = Vector2(4, 10)
+	mark.visible = false
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(mark)
+	var lit := func(on: bool) -> void:
+		mark.visible = on
+		if on:
+			AudioDirector.play_sfx("click", -24.0, randf_range(1.2, 1.5))
+	b.mouse_entered.connect(func() -> void: b.grab_focus())
+	b.focus_entered.connect(lit.bind(true))
+	b.focus_exited.connect(lit.bind(false))
+	b.pressed.connect(func() -> void:
+		if _leaving:
+			return
+		AudioDirector.play_sfx("relay", -14.0)
+		action.call())
+	box.add_child(b)
+	_entries.append(b)
+	if detail != "":
+		var d := Label.new()
+		d.text = detail
+		d.add_theme_font_size_override("font_size", 19)
+		d.add_theme_color_override("font_color", DIM)
+		d.add_theme_constant_override("margin_left", 28)
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_left", 28)
+		pad.add_child(d)
+		box.add_child(pad)
+
+
+func _link(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(420, 56)
-	b.pressed.connect(func() -> void:
-		AudioDirector.set_loop("static", -80.0)
-		action.call())
-	_main.add_child(b)
+	b.flat = true
+	b.add_theme_font_size_override("font_size", 19)
+	b.add_theme_color_override("font_color", Color(UiTheme.AMBER, 0.65))
+	b.add_theme_color_override("font_hover_color", UiTheme.AMBER)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.pressed.connect(action)
+	return b
+
+
+func _continue(resume: Dictionary) -> void:
+	if resume.has("slot"):
+		_leave(func() -> void:
+			Engine.get_main_loop().set_meta("load_slot", str(resume["slot"]))
+			Sim.new_game()
+			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
+	else:
+		var mission := str(resume["mission"])
+		_ask_name(func() -> void:
+			_leave(func() -> void:
+				Sim.new_game(mission)
+				get_tree().change_scene_to_file("res://scenes/station/station.tscn")))
+
+
+## The first night. A week under way is erased only after asking.
+func _new_shift(ask: bool) -> void:
+	var begin := func() -> void:
+		_ask_name(func() -> void:
+			SaveSystem.start_over()
+			_leave(func() -> void:
+				Sim.new_game(SaveSystem.CHAPTERS[0])
+				get_tree().change_scene_to_file("res://scenes/station/station.tscn")))
+	if not ask:
+		begin.call()
+		return
+	_dialog(tr("menu.confirm_title"), tr("menu.confirm_body"), tr("menu.confirm_ok"), begin)
+
+
+func _open_settings() -> void:
+	_main.visible = false
+	_foot.visible = false
+	_settings.visible = true
+
+
+## Out to black under a burst of static, then go.
+func _leave(then: Callable) -> void:
+	_leaving = true
+	AudioDirector.set_loop("static", -12.0, 1.0, "Radio")
+	var t := create_tween()
+	t.tween_property(_fade, "color:a", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func() -> void:
+		AudioDirector.stop_all_loops()
+		then.call())
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	# The title tears for a moment now and then, and whenever someone is in the doorway.
+	if _tear <= 0.0 and _t >= _next_tear:
+		_tear = 0.12
+		_next_tear = _t + randf_range(6.0, 13.0)
+	if _tear > 0.0:
+		_tear -= delta
+		var k := randf_range(-1.0, 1.0)
+		_title.position.x = k * 6.0
+		_ghosts[0].position = Vector2(-5.0 + k * 9.0, 1.0)
+		_ghosts[1].position = Vector2(5.0 - k * 7.0, -1.0)
+		for g in _ghosts:
+			g.add_theme_color_override("font_color", Color(g.get_theme_color("font_color"), 0.55))
+		_title.modulate.a = 0.75 if randf() < 0.5 else 1.0
+	else:
+		_title.position.x = 0.0
+		_title.modulate.a = 0.94 + 0.06 * sin(_t * 1.7)
+		for g in _ghosts:
+			g.add_theme_color_override("font_color", Color(g.get_theme_color("font_color"), 0.0))
+
+
+## A question over the screen with one answer and a way back.
+func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Callable) -> void:
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.88)
+	layer.add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	layer.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	center.add_child(box)
+	var title := Label.new()
+	title.text = title_text
+	title.add_theme_font_override("font", UiTheme.stencil())
+	title.add_theme_font_size_override("font_size", 46)
+	box.add_child(title)
+	var body := Label.new()
+	body.text = body_text
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(620, 0)
+	body.add_theme_color_override("font_color", DIM)
+	box.add_child(body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	var ok := Button.new()
+	ok.text = ok_text
+	ok.custom_minimum_size = Vector2(260, 54)
+	ok.pressed.connect(func() -> void:
+		layer.queue_free()
+		on_ok.call())
+	row.add_child(ok)
+	var back := Button.new()
+	back.text = tr("menu.back")
+	back.custom_minimum_size = Vector2(200, 54)
+	back.pressed.connect(func() -> void:
+		layer.queue_free()
+		_entries[0].grab_focus())
+	row.add_child(back)
+	back.grab_focus.call_deferred()
 
 
 ## The player names the operator once (the station logs it, and the story uses it); asked again
@@ -127,7 +381,7 @@ func _ask_name(then: Callable, force: bool = false) -> void:
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(layer)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.85)
+	dim.color = Color(0, 0, 0, 0.88)
 	layer.add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -143,7 +397,7 @@ func _ask_name(then: Callable, force: bool = false) -> void:
 	box.add_child(title)
 	var hint := Label.new()
 	hint.text = tr("menu.name_hint")
-	hint.add_theme_color_override("font_color", Color(0.55, 0.56, 0.52))
+	hint.add_theme_color_override("font_color", DIM)
 	box.add_child(hint)
 	var field := LineEdit.new()
 	field.max_length = StoryText.MAX_NAME

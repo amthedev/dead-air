@@ -1,11 +1,12 @@
 class_name EndingCard
 extends CanvasLayer
-## End of Mission 1 (MISSION_01 §10): the outcome, what carries into the campaign, and the
-## transmission in the operator's own voice that arrived with the Eco.
+## The end of a night: the outcome, what carries into the next one, and the way on (the next night;
+## after the last, the week from the start). There is no chapter select: the story goes on by itself.
 
 var _root: Control
 var _text: RichTextLabel
 var _mission: String = "m01"
+var _row: HBoxContainer
 
 
 func _ready() -> void:
@@ -33,26 +34,45 @@ func _ready() -> void:
 	_text.add_theme_font_size_override("normal_font_size", 26)
 	_text.add_theme_font_size_override("bold_font_size", 44)
 	box.add_child(_text)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	box.add_child(row)
-	var again := Button.new()
-	again.text = tr("end.again")
-	again.pressed.connect(func() -> void:
-		get_tree().paused = false
-		Sim.new_game(_mission)
-		get_tree().reload_current_scene())
-	row.add_child(again)
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 16)
+	box.add_child(_row)
+
+
+## The way on: the next night (the story goes on by itself), or, after the last one, the week from
+## the start; and the menu.
+func _buttons() -> void:
+	for c in _row.get_children():
+		c.queue_free()
+	var next := SaveSystem.next_chapter()
+	var go := Button.new()
+	if next != "" and next != "end":
+		go.text = tr("end.next_night")
+		go.pressed.connect(func() -> void:
+			get_tree().paused = false
+			Sim.new_game(next)
+			get_tree().reload_current_scene())
+	else:
+		go.text = tr("end.new_journey")
+		go.pressed.connect(func() -> void:
+			get_tree().paused = false
+			SaveSystem.start_over()
+			Sim.new_game(SaveSystem.CHAPTERS[0])
+			get_tree().reload_current_scene())
+	_row.add_child(go)
 	var menu := Button.new()
 	menu.text = tr("end.menu")
 	menu.pressed.connect(func() -> void:
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
-	row.add_child(menu)
+	_row.add_child(menu)
+	go.grab_focus.call_deferred()
 
 
 func show_outcome(outcome: String, results: Dictionary) -> void:
 	_mission = Sim.sim.mission_id if Sim.sim else "m01"
+	SaveSystem.advance_after(_mission)   # the story goes on: "Continue" now starts the next night
+	_buttons()
 	var lines: Array[String] = []
 	lines.append("[b]%s[/b]" % tr("end.%s.title" % outcome))
 	lines.append(tr("end.%s.body" % outcome))

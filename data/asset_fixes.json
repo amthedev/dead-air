@@ -336,5 +336,14 @@
 			4,
 			30
 		]
+	},
+	"res://assets/models/station/operator_chair.glb": {
+		"metallic": 0.25,
+		"normal_scale": 0.5,
+		"scale": 1.15,
+		"smooth": [
+			4,
+			35
+		]
 	}
 }

@@ -10,6 +10,9 @@ const DIR := "user://saves/"
 const CAMPAIGN := "user://campaign.json"
 const QUICK := "quick"
 const AUTO := "auto"
+## The nights in order: the story goes on by itself (no chapter select).
+const CHAPTERS := ["m01", "m02", "m03", "m04", "m05"]
+const NEXT_KEY := "_next"   # in campaign.json, beside the per-chapter results: the night to play next
 
 ## Set by the station: returns {"position": [x,y,z], "yaw": f, "pitch": f}.
 var player_state_provider: Callable
@@ -77,6 +80,53 @@ func latest_slot() -> String:
 func record_campaign(mission_id: String, results: Dictionary) -> void:
 	var all := _campaign()
 	all[mission_id] = results
+	_write_campaign(all)
+
+
+## After a night ends: the next one is where "Continue" takes the player ("end" after the last).
+func advance_after(mission_id: String) -> void:
+	var i := CHAPTERS.find(mission_id)
+	var all := _campaign()
+	all[NEXT_KEY] = CHAPTERS[i + 1] if i >= 0 and i + 1 < CHAPTERS.size() else "end"
+	_write_campaign(all)
+
+
+## The night the story is at: "" before the first shift, "end" after the last.
+func next_chapter() -> String:
+	var all := _campaign()
+	if all.has(NEXT_KEY):
+		return str(all[NEXT_KEY])
+	for id in CHAPTERS:   # campaigns from before this field: the first night not yet finished
+		if not all.has(id):
+			return id if not all.is_empty() else ""
+	return "end"
+
+
+## What "Continue" does: {"slot": s} resumes a save of the night in progress, {"mission": id}
+## starts the next night, {} when there is nothing to continue.
+func resume() -> Dictionary:
+	var next := next_chapter()
+	var latest := latest_slot()
+	if latest != "":
+		var data := read(latest)
+		var mission := str((data.get("sim", {}) as Dictionary).get("mission", ""))
+		var ended := campaign_results(mission).size() > 0 and (next == "" or mission != next)
+		if mission != "" and not ended and int(data.get("version", 0)) == Simulation.SAVE_VERSION:
+			return {"slot": latest}
+	if next != "" and next != "end":
+		return {"mission": next}
+	return {}
+
+
+## A new shift from the first night: the old saves and results are cleared.
+func start_over() -> void:
+	for slot in [QUICK, AUTO]:
+		if has_save(slot):
+			DirAccess.remove_absolute(DIR + str(slot) + ".json")
+	_write_campaign({NEXT_KEY: CHAPTERS[0]})
+
+
+func _write_campaign(all: Dictionary) -> void:
 	var f := FileAccess.open(CAMPAIGN, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(all, "\t"))
@@ -85,7 +135,7 @@ func record_campaign(mission_id: String, results: Dictionary) -> void:
 
 ## The results a chapter ended with, or {} when it was never finished.
 func campaign_results(mission_id: String) -> Dictionary:
-	return _campaign().get(mission_id, {}) if mission_id != "" else {}
+	return _campaign().get(mission_id, {}) if mission_id != "" and mission_id != NEXT_KEY else {}
 
 
 func _campaign() -> Dictionary:

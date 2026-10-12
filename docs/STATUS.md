@@ -7,12 +7,12 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 32, conta 2 = 365, total 397 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 32, conta 2 = 316, total 348 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
-1. **O Allan testar** o que mudou: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
-3. **O Allan jogar o capítulo 3** (menu → Capítulo 3, ou `--mission=m03`) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
+1. **O Allan testar** a **nova tela inicial** (sala de rádio às 4 da manhã, sem escolha de capítulo) e o que mudou antes: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
+3. **O Allan jogar o capítulo 3** (`--mission=m03`; pelo menu, só seguindo a história) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
 4. **Capturas que ainda faltam:** porta K-49 abrindo com faíscas, a cicatriz da Hellem de perto, a transmissão "No Ar" e o laboratório com os modelos novos do Meshy vistos de perto. As principais já foram feitas e olhadas (12/10, `dev/out/m03`, `m04`, `m05`).
 5. **O Allan jogar a campanha inteira em ordem** (1 → 5), porque o capítulo 5 cita as escolhas reais das noites anteriores e o final oculto exige as cinco peças guardadas.
 6. **Fase 5 (lançamento):** builds Windows/Linux, GodotSteam, teste no PC do amigo (RTX 2050).
@@ -78,6 +78,36 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Tela inicial nova e a história seguindo sozinha (pedido do Allan)
+
+- **Sem escolha de capítulo:**
+  - o `SaveSystem` guarda a próxima noite (`_next` no `campaign.json`);
+  - **Continuar** retoma o save da noite em andamento ou começa a noite seguinte ("Noite 3 — A Cidade Impossível");
+  - **Novo turno** pergunta antes de apagar a semana e recomeça na noite 1;
+  - no fim de cada noite, o cartão oferece "Seguir para a próxima noite" (depois da 5ª: "Começar a semana de novo");
+  - as notas "Fim do protótipo do capítulo N" viraram fins de noite ("Fim da quarta noite. Falta uma.");
+  - campanhas antigas continuam na primeira noite não terminada.
+- **Cenário do menu** (`MenuBackdrop`), a sala de rádio às 4 da manhã:
+  - o RK-7 sob um pendente que balança;
+  - a **cadeira do operador** vazia (nova, do Meshy, realista; o assento gira sozinho e range ao voltar);
+  - as duas telas no vidro medido, como no jogo: um osciloscópio com o chiado da portadora e a outra digitando "147,30 MHz / SEM PORTADORA", "TURNO 214", o nome do jogador, "VOCÊ AINDA ESTÁ AÍ", "04:12";
+  - uma porta no fundo para um corredor escuro, com só uma luz vermelha.
+  - De tempos em tempos (primeira vez aos 14 s):
+    - a lâmpada falha e o chiado sobe;
+    - **alguém aparece parado na porta**, em silhueta contra o vermelho;
+    - o osciloscópio pega uma voz e as telas perdem sinal;
+    - o título treme;
+    - na falha seguinte, a figura some. Nada ataca.
+  - A câmera se aproxima bem devagar, por trás da cadeira.
+- **Menu:**
+  - título "DEAD AIR" que "rasga" de vez em quando, frase "Alguém ainda está ouvindo." e leitura verde do rádio;
+  - itens em texto: Continuar (com a noite), Novo turno, Manual da estação, Configurações e Sair;
+  - "De turno: {nome}" com "Trocar nome" no rodapé;
+  - fade do preto na entrada e estática na saída;
+  - Configurações centralizadas à esquerda.
+- Capturas olhadas: `dev/out/menu_5.png`, `menu_fig.png` (figura na porta), `menu_settings.png`, `menu_confirm.png`, `menu_name.png` e `ending.png`. Argumentos de dev do menu: `--figure`, `--confirm`, `--name`, `--settings`.
+- **228 testes passando** (8 novos, de progressão; eles põem o save real de lado e devolvem). Créditos: ~49 (cadeira: conceito, modelo realista com quads e Auto Split). Saldo: 348.
 
 ### 12/10/2026 — Os 6 objetos do T2 refeitos no modo realista (aprovado pelo Allan)
 
@@ -652,6 +682,7 @@ Nada. Esperando o Allan jogar o capítulo 2.
 | 12/10/2026 | Cap. 4: vídeo do laboratório exige sinal 0,38 | Medido: sem a antena o melhor arranjo dá 0,36; com ela e os repetidores nas curvas, 0,50. A antena (que custa a cicatriz) vira a escolha que decide. |
 | 12/10/2026 | Cap. 5: provas que passaram pela Linha K são "queimadas" pelo ENSAIO | O jogo ensinou a conferir a cadeia de cada sinal; no fim, essa regra decide a negociação. |
 | 12/10/2026 | Cap. 5: desfecho decidido depois dos 3 minutos do Eco | O final oculto acontece dentro do Eco (o quadro de D1 aberto) e a transmissão precisa aguentar o Eco inteiro. |
+| 12/10/2026 | Sem seleção de capítulo: Continuar / Novo turno, e a próxima noite no fim de cada uma | Pedido do Allan ("a história tem que seguir sozinha"). |
 | 12/10/2026 | Cap. 2: CAM-03 ligada em K (só na apresentação) | A prova mais forte de K8 é ver a CAM-03 viva com o B aberto. A simulação continua com o `cam03` no B para o quadro. |
 
 ## Problemas abertos

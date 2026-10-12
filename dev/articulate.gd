@@ -111,6 +111,8 @@ func _articulate(path: String, spec: Dictionary) -> void:
 			for t in tris:
 				lowest = minf(lowest, t[3].y)
 			joints[name]["pivot"] = Vector3(joints[name]["pivot"].x, lowest, joints[name]["pivot"].z)
+		if ps.has("pivot_at"):   # given outright, e.g. a chair's seat on its column
+			joints[name]["pivot"] = Vector3(ps["pivot_at"][0], ps["pivot_at"][1], ps["pivot_at"][2])
 		if ps.has("axis"):   # given outright, e.g. [0, 1, 0] for a carousel lying flat on top
 			joints[name]["axis"] = Vector3(ps["axis"][0], ps["axis"][1], ps["axis"][2])
 		if ps.has("axis_from_fit"):   # the panel's own facing, measured by dev/fit_overlays

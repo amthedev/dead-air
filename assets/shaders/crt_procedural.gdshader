@@ -28,6 +28,8 @@ void fragment() {
 		signal = smoothstep(0.035, 0.0, abs(uv.y - wave)) * 1.2;
 		float grid = step(0.985, fract(uv.x * 8.0)) + step(0.985, fract(uv.y * 6.0));
 		signal += grid * 0.12;
+	} else if (content >= 3) {
+		signal = 0.0;   // blank glass: text is drawn over it (the title screen's typed lines)
 	} else {
 		float row = floor(uv.y * 14.0);
 		float in_row = fract(uv.y * 14.0);
