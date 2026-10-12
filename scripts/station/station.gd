@@ -49,6 +49,7 @@ var _drip_timer: float = 2.0
 var _k_sparks: GPUParticles3D
 var _k_flash: OmniLight3D
 var _k49_open: bool = false
+var _spark_hold: float = 0.0   # chapter 5: the flash when the operator cuts the K cable
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 ## Tests that inspect individual objects (WorldQa) turn the static-geometry merge off.
@@ -84,6 +85,9 @@ func _ready() -> void:
 	_subtitles = Subtitles.new()
 	add_child(_subtitles)
 	(consoles["radio"] as RadioConsole).line_received.connect(_subtitles.on_radio_line)
+	(consoles["radio"] as RadioConsole).line_received.connect(func(key: String, _audible: bool) -> void:
+		if key.contains(".ensaio."):
+			_flicker = maxf(_flicker, 0.9))
 	if _mara:
 		(consoles["radio"] as RadioConsole).line_received.connect(_mara.on_line)
 	_pause = PauseMenu.new()
@@ -315,9 +319,10 @@ func _build_consoles() -> void:
 		_add_console("plan", DocumentProp.new("K0", "doc.plan.title", "doc.plan.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
 	if sim.power.ids().has("recorder"):
 		_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.04), 0.0)
-	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", "doc.shift_notes.body"), Vector3(-0.38, 0.724, -7.70), 8.0)   # on the T2 radio's worktop, clear of its panel
+	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", str(sim.mission_data().get("shift_notes_key", "doc.shift_notes.body"))), Vector3(-0.38, 0.724, -7.70), 8.0)   # on the T2 radio's worktop, clear of its panel
 	if sim.timeline.has_thread("aurora"):   # chapter 3: the timeline wall and the archive's filing cabinet
 		_add_console("timeline", TimelineWall.new(), Vector3(1.95, 0, -1.802), 180.0)
+	if sim.timeline.has_thread("aurora") or sim.mission_data().has("cabinet_signal"):
 		_add_console("cabinet", ArchiveCabinet.new(), Vector3(-5.93, 0, -2.0), -90.0)
 	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
 
@@ -555,14 +560,15 @@ func _dress_cc0() -> void:
 ## corridor into the archive, its tag (K4), and the welded door behind the last archive shelf (K5).
 func _build_chapter2() -> void:
 	var b := StationBuilder
-	_mara = MaraActor.new()
-	_mara.name = "Hellem"
-	add_child(_mara)
 	# Her chair, behind her spot by the map table (she sits there when there is nothing to do).
 	var face := (MaraActor.SPOTS["home"]["face"] as Vector3).normalized()
 	var seat := (MaraActor.SPOTS["home"]["pos"] as Vector3) - face * MaraActor.SEAT_BACK
 	Kit.place(self, "SchoolChair_01", seat, rad_to_deg(atan2(face.x, face.z)))
 	StationBuilder.box(self, Vector3(0.44, 0.5, 0.44), seat + face * 0.07 + Vector3(0, 0.25, 0), StationBuilder.surface("furniture"), true).visible = false
+	if Sim.sim.world.is_flag("mara.in_station"):   # chapter 5: she may have walked out on night six
+		_mara = MaraActor.new()
+		_mara.name = "Hellem"
+		add_child(_mara)
 	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
 	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),
 		Vector3(-10.85, 2.66, -2.55), Vector3(-10.85, 2.2, -2.55)]
@@ -678,6 +684,17 @@ func _build_k_shaft(door: Node3D) -> void:
 	_k_flash.light_energy = 0.0
 	_k_flash.position = Vector3(0.3, 1.2, 0.45)
 	door.add_child(_k_flash)
+	if (Sim.sim.mission_data().get("acts", {}) as Dictionary).has("cut_riser"):
+		# Chapter 5: the operator cuts the K cable here himself, insulated cutters off their hook.
+		var riser := Interactable.new("station.k_riser", Vector3(0.9, 1.4, 0.9))
+		riser.position = Vector3(-0.7, 1.3, 0)
+		door.add_child(riser)
+		riser.used.connect(func(_p: Node) -> void:
+			if Sim.sim.act_available("cut_riser"):
+				Sim.intent({"type": "act", "id": "cut_riser"})
+				_spark_hold = 0.5
+			elif not Sim.sim.world.is_flag("k49.open"):
+				note(tr("station.k49_welded"), 3.0))
 
 
 func _update_k_door(sim: Simulation) -> void:
@@ -685,7 +702,8 @@ func _update_k_door(sim: Simulation) -> void:
 	if door == null or _k_sparks == null:
 		return
 	var cutting := str(sim.task.get("id", "")) == "cut_k49" and _mara and _mara._at == "archive" and _mara._path.is_empty()
-	_k_sparks.emitting = cutting
+	_spark_hold = maxf(0.0, _spark_hold - get_process_delta_time())
+	_k_sparks.emitting = cutting or _spark_hold > 0.0
 	_k_flash.light_energy = randf_range(0.6, 2.4) if cutting else 0.0
 	if sim.world.is_flag("k49.open") and not _k49_open:
 		_k49_open = true
@@ -954,7 +972,7 @@ func _build_props() -> void:
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
 	_dress_cc0()
-	if Sim.sim.signals.is_defined("K5") or Sim.sim.world.is_flag("mara.in_station"):
+	if Sim.sim.signals.is_defined("K5") or int(Sim.sim.mission_data().get("day", 3)) >= 4:
 		_build_chapter2()
 
 
@@ -1064,6 +1082,19 @@ func _on_sim_event(event_name: String) -> void:
 			note(tr("note.group_travel"), 4.0)
 		"hellem_leaves":
 			note(tr("note.hellem_leaves"), 6.0)
+		"k_riser_cut":
+			note(tr("station.k_riser_cut"), 5.0)
+			jolt(0.5)
+			AudioDirector.play_sfx("thunk", 0.0, 0.7)
+		"ensaio_dying":
+			_flicker = 4.0
+			jolt(0.8)
+			AudioDirector.set_loop("drone", -40.0)
+		"d1_sent":
+			_flicker = 2.0
+			jolt(1.0)
+		"claim_won":
+			_flicker = maxf(_flicker, 0.4)
 		"dead_air":
 			AudioDirector.set_loop("drone", -40.0)
 			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))

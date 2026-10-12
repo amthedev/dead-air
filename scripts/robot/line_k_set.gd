@@ -431,6 +431,31 @@ func _lab_breaker(at: Vector3, wall_x: float) -> void:
 	pivot.global_transform = held
 
 
+## Chapter 5: the robot (or Hellem) threw the lab's breaker: the handle swings down and the lab goes
+## dark, lights, console screen and all.
+var _lab_dark: bool = false
+
+
+func _sync_breaker(sim: Simulation) -> void:
+	if not sim.world.is_flag("k.cut.lab"):
+		return
+	var handle := get_node_or_null("LabBreaker/Handle") as Node3D
+	if handle:
+		handle.rotation_degrees.x = move_toward(handle.rotation_degrees.x, -60.0, 240.0 * get_process_delta_time())
+	if _lab_dark or not _nodes.has("LAB"):
+		return
+	_lab_dark = true
+	var door: Vector2 = _nodes["LAB"]
+	var room := Rect2(door.x - LAB_SIZE.x * 0.5 - 0.5, door.y - LAB_SIZE.y - 0.5, LAB_SIZE.x + 1.0, LAB_SIZE.y + 1.0)
+	for node in get_children():
+		if (node is Light3D or node is Label3D) and room.has_point(Vector2((node as Node3D).position.x, (node as Node3D).position.z)):
+			(node as Node3D).visible = false
+		elif node is MeshInstance3D and (node as MeshInstance3D).material_override is StandardMaterial3D \
+				and ((node as MeshInstance3D).material_override as StandardMaterial3D).emission_enabled \
+				and room.has_point(Vector2((node as Node3D).position.x, (node as Node3D).position.z)):
+			((node as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 0.0
+
+
 func _target(targets: Dictionary, id: String, fallback: Vector3) -> Vector3:
 	if not targets.has(id):
 		return fallback
@@ -443,6 +468,7 @@ func _target(targets: Dictionary, id: String, fallback: Vector3) -> Vector3:
 ## Called by the TunnelSet every frame: repeaters on the floor, the cells' lamp, the projector.
 func sync(sim: Simulation) -> void:
 	_sync_repeaters(sim)
+	_sync_breaker(sim)
 	if _cells_lamp:
 		var on := sim.world.is_flag("robot.on_cells")
 		(_cells_lamp.material_override as StandardMaterial3D).emission_energy_multiplier = (3.0 if fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0 else 0.5) if on else 1.2
