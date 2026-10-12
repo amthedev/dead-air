@@ -16,7 +16,7 @@ const PLAYER_START := Vector3(0.0, 0.0, -5.6)
 
 var player: Player
 var consoles: Dictionary = {}       # name -> Console
-var _room_lights: Array[OmniLight3D] = []
+var _room_lights: Array[Light3D] = []
 var _lights_on: bool = true
 var _env: Environment
 var _flicker: float = 0.0
@@ -174,13 +174,19 @@ func _build_lights() -> void:
 	# Corridor: bulkhead lamps on alternating walls, leaving pools of dark between them.
 	for spec in [[Vector3(-10.0, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(-2.7, 2.2, 1.13), Vector3(0, 0, -1)],
 			[Vector3(3.5, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(10.0, 2.2, 1.13), Vector3(0, 0, -1)],
-			[Vector3(3.88, 2.25, -2.6), Vector3(-1, 0, 0)],    # over the bridge sensors
+			[Vector3(3.88, 2.3, -1.75), Vector3(-1, 0, 0)],    # beside the bridge sensors (not above: long wall shadow)
 			[Vector3(-10.88, 2.3, 4.7), Vector3(1, 0, 0)],     # over the power panel
 			[Vector3(-9.4, 2.3, 1.37), Vector3(0, 0, 1)]]:     # archive-side energy wall
 		_room_lights.append(b.wall_lamp(self, spec[0], spec[1]))
 	# Workshop: a cold fluorescent tube over the bench.
 	_tube = b.tube_light(self, Vector3(8.6, 2.6, 4.6))
+	_tube.light_energy = 2.2
+	_tube.omni_range = 8.0
 	_room_lights.append(_tube)
+	var tube2 := b.tube_light(self, Vector3(6.2, 2.6, 2.6))
+	tube2.light_energy = 1.6
+	tube2.omni_range = 7.0
+	_room_lights.append(tube2)
 	b.emergency(self, Vector3(0, 2.52, -1.36), Vector3(0, 0, -1), 0.35)
 	b.emergency(self, Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4)
 	b.emergency(self, Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45)
@@ -432,6 +438,16 @@ func _dress_cc0() -> void:
 	Kit.place(self, "metal_office_desk", Vector3(-6.08, 0, -4.0), -90.0, 1.0, "desk")
 	StationBuilder.box(self, Vector3(0.95, 0.8, 2.0), Vector3(-6.08, 0.4, -4.0), StationBuilder.surface("furniture"), true).visible = false
 	Kit.place(self, "desk_lamp_arm_01", Vector3(-5.95, 0.79, -4.75), -120.0)
+	var desk_light := SpotLight3D.new()   # the desk lamp is on: a warm pool on the desk
+	desk_light.light_color = StationBuilder.WARM_BULB
+	desk_light.light_energy = 2.0
+	desk_light.spot_range = 2.5
+	desk_light.spot_angle = 50.0
+	desk_light.shadow_enabled = true
+	desk_light.position = Vector3(-6.2, 1.45, -4.45)
+	desk_light.rotation_degrees = Vector3(-80, -30, 0)
+	add_child(desk_light)
+	_room_lights.append(desk_light)
 	Kit.place(self, "office_notepads", Vector3(-6.15, 0.79, -4.2), -90.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-9.6, 0, -6.05), 4.0)
 	# --- Energy room

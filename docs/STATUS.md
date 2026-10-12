@@ -63,6 +63,40 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 12/10/2026 — Revisão geral pedida pelo Allan (sem créditos)
+
+**Pedido do Allan:**
+- corpo de verdade com sombra e pés visíveis;
+- nada de blocos genéricos;
+- reflexos e sombras realistas;
+- revisão de cada canto e cenário mais diverso;
+- terminar o que faltava e começar a Fase 4.
+
+O Allan **negou créditos agora**, então tudo veio de CC0 (Poly Haven, ambientCG) e de modelos do Meshy já pagos.
+
+- **Corpo do jogador** (`scripts/station/player_body.gd`):
+  - modelo com rig e animações parado, andar e correr misturadas pela velocidade;
+  - as pernas viram na direção do passo lateral e andar para trás toca a animação ao contrário;
+  - uma cópia invisível projeta a sombra completa;
+  - a câmera fica no osso da cabeça.
+  - **Provisório:** usa o modelo da Mara. O operador próprio (~70 créditos) fica para depois de 11/11. Trocar é só mudar `BODY_SCENE`.
+- **CC0** (`tools/polyhaven.py`, com registro em `CREDITS.md`):
+  - 39 modelos e 16 texturas, com piso, parede e faixa diferentes por sala;
+  - Arquivo: estantes de aço com caixas e pastas, mesa com luminária acesa;
+  - Rádio: cadeira, relógio, extintor, câmera de segurança;
+  - Energia: blocos de concreto e faixa vermelha, compressor, barris, armários elétricos;
+  - Oficina: carrinho, caixa de ferramentas, morsa e tampa do túnel no piso;
+  - Corredor: duto de ventilação, caixotes e lixeira.
+  - As telas que eram caixas viraram monitores CRT de verdade sobre armários e carrinhos. Os documentos viraram pranchetas.
+- **Cidade:** asfalto, calçadas, trilhos enferrujados, fachadas de fábrica e de prédio, cerca de alambrado, barreiras de concreto, carros cobertos e postes.
+- **Reflexos:** uma sonda de reflexo por sala (projeção em caixa) e SSR nos presets médio e alto.
+- **Chegada da Mara em pessoa:** a porta blindada abre e ela entra pelo corredor (ou sobe pela tampa do túnel na oficina). A animação muda se ela estiver ferida.
+- **Revisão sala por sala** (`dev/out/sweep.sh`, quatro direções por sala). Corrigido:
+  - sombra preta do painel de sensores;
+  - oficina escura;
+  - duto atravessando a moldura da porta blindada (acusado pelo teste de recorte).
+
+
 ### 12/10/2026 — Fase 3: desempenho e trailer
 
 - **Geometria estática** juntada por material e por célula de 6 m (`StationBuilder.merge_static`), mais occluders nas paredes.
