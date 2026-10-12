@@ -16,6 +16,11 @@ const FEEDS := [
 ## (`feed_frame`): watching one for two seconds records that frame as a clip.
 const CAM04 := {"id": "cam04", "x": -0.325, "set": "aurora", "label": "CAM-04", "place": "cam.place.cam04", "signal": "", "quality": 0.74}
 const GLITCH := 0.35   # seconds of torn picture when the feed jumps between versions
+## Chapter 5: CAM-03 shows the radio room itself, from the security camera in its corner (station
+## coordinates), live, through line K: the operator sees himself from behind.
+const STATION_EYE := {"id": "cam03", "x": 0.325, "set": "station_eye", "label": "CAM-03", "place": "cam.place.station", "signal": "", "quality": 0.7}
+const EYE_AT := Vector3(3.48, 2.36, -1.7)
+const EYE_LOOK := Vector3(-0.4, 0.9, -6.6)
 
 var _feeds: Array[Dictionary] = []
 var _zoom: int = -1
@@ -36,9 +41,12 @@ func _build() -> void:
 	var feeds := feed_list(Sim.sim.mission_data() if Sim.sim else {})
 	for i in feeds.size():
 		var def: Dictionary = feeds[i]
-		var screen := add_fitted_screen(model, "screen_%d" % i, Vector2i(640, 480), true)
+		var eye: bool = def["set"] == "station_eye"
+		var screen := add_fitted_screen(model, "screen_%d" % i, Vector2i(640, 480), true, eye)
 		var set: CitySet
 		match def["set"]:
+			"station_eye":
+				set = null
 			"bridge":
 				set = BridgeEast.new()
 			"yard":
@@ -47,7 +55,15 @@ func _build() -> void:
 				set = AuroraStreet.new()
 			_:
 				set = LinhaNorte.new()
-		screen.viewport.add_child(set)
+		if set:
+			screen.viewport.add_child(set)
+		else:   # the station's own world, from its corner camera, the operator's whole body in shot
+			var cam := Camera3D.new()
+			cam.fov = 64.0
+			cam.cull_mask = PlayerBody.others_mask()
+			cam.current = true
+			screen.viewport.add_child(cam)
+			cam.look_at_from_position(EYE_AT, EYE_LOOK, Vector3.UP)
 		var overlay := _make_overlay(screen.viewport, def, i)
 		var zoom := Marker3D.new()
 		add_child(zoom)
@@ -68,6 +84,9 @@ static func feed_list(mission: Dictionary) -> Array[Dictionary]:
 	for id in ids:
 		if id == "cam04":
 			out.append(CAM04)
+		elif id == "cam03" and bool(mission.get("cam03_station", false)):
+			out.append(STATION_EYE)
+			continue
 		for def in FEEDS:
 			if def["id"] == id:
 				out.append(def)
@@ -134,7 +153,7 @@ func _refresh(delta: float) -> void:
 		var powered := sim.power.is_powered(def["id"])
 		# Chapter 2: CAM-03 really hangs on feeder K (own cells): it ignores the panel and the
 		# city link, refreshes only on K's 40-second pulses, and dies when K is cut.
-		var k_cam: bool = def["id"] == "cam03" and bool(sim.mission_data().get("cam03_on_k", false))
+		var k_cam: bool = def["id"] == "cam03" and bool(sim.mission_data().get("cam03_on_k", false)) and def["set"] != "station_eye"
 		if k_cam:   # the monitor needs the station; the picture only needs K
 			powered = sim.power.breaker_ok and sim.power.generator_on and sim.power.feeder_on["A"] \
 				and not sim.world.is_flag("k.cut")
@@ -159,6 +178,8 @@ func _refresh(delta: float) -> void:
 		var t := sim.clock.time_s
 		if f["set"] is LinhaNorte:
 			t = (f["set"] as LinhaNorte).stamp_time(sim)
+		if f["set"] == null and sim.world.flag("ensaio.hold") != null:
+			t = sim.clock.time_s + 34.0 * 60.0   # its clock runs where the rehearsal does: ahead
 		var day := int(sim.mission_data().get("day", 3)) + (1 if k_cam else 0)   # one night ahead
 		var stamp := "%s %d  %s" % [tr("cam.day"), day, MissionClock.format(t, true)]
 		var clip_def := sim.signals.definition(frame) if frame != "" else {}
@@ -166,7 +187,7 @@ func _refresh(delta: float) -> void:
 			stamp = "%s %d  %s" % [tr("cam.day"), day, str(clip_def["stamp"])]
 		(overlay["stamp"] as Label).text = "%s  %s\n%s" % [def["label"], tr(def["place"]), stamp]
 		(overlay["status"] as Label).text = "● REC\n%s %d%%" % [tr("cam.signal"), int(quality * 100.0)]
-		if do_sync:
+		if do_sync and f["set"] != null:
 			(f["set"] as CitySet).sync(sim)
 		# CCTV frame rate: 15 fps when leaned in, 5 fps otherwise, nothing when out of sight.
 		var fps := 15.0 if _zoom == i else 5.0
@@ -201,10 +222,11 @@ func _observe(i: int, def: Dictionary, powered: bool, delta: float, frame: Strin
 	if _watch[i] < 2.0:
 		return
 	var sim := Sim.sim
-	if frame != "" and not sim.signals.is_discovered(frame) and sim.is_available(frame):
+	if frame != "" and sim.signals.is_defined(frame) and not sim.signals.is_discovered(frame) and sim.is_available(frame):
 		Sim.intent({"type": "signal.observe", "id": frame})
-	if def["signal"] != "" and not sim.signals.is_discovered(def["signal"]):
-		Sim.intent({"type": "signal.observe", "id": def["signal"]})
+	var feed_signal := str((sim.mission_data().get("camera_signals", {}) as Dictionary).get(def["id"], def["signal"]))
+	if feed_signal != "" and sim.signals.is_defined(feed_signal) and not sim.signals.is_discovered(feed_signal):
+		Sim.intent({"type": "signal.observe", "id": feed_signal})
 	if def["id"] == "cam03" and sim.signals.is_defined("K8") and sim.is_available("K8") and not sim.signals.is_discovered("K8"):
 		Sim.intent({"type": "signal.observe", "id": "K8"})   # the city link is open and CAM-03 is still on
 	if def["id"] == "cam03" and sim.world.is_flag("cam03.anomaly") and not sim.signals.is_discovered("S13"):

@@ -165,7 +165,7 @@ func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
 			label += " %d" % int(ceil(float(p.reclose_left["B"])))
 		b.text = "%s %s" % ["[■]" if states[id] else "[ ]", label]
 	(_feeder_buttons["k"] as Button).visible = sim.signals.is_discovered("K4") or sim.signals.is_discovered("K6") \
-		or not p.k_on_bus
+		or not p.k_on_bus or bool(sim.mission_data().get("s49_visible", false))
 	var co2 := float(sim.meters.get("co2", 0.0))
 	_air.text = tr("power.air") % int(800.0 + co2 * 3.0)
 	_air.add_theme_color_override("font_color", UiTheme.ALERT if sim.mara_condition() != "ok" else UiTheme.PHOSPHOR_DIM)

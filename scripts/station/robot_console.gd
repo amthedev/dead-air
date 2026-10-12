@@ -357,6 +357,9 @@ func _refresh(delta: float) -> void:
 	_battery_dial.value = sim.robot.battery / 100.0
 	_lost.visible = _strength <= 0.05 or dead or _backtracking
 	_lost.text = tr("robot.battery_dead") if dead else (tr("robot.backtrack") if _backtracking else tr("robot.lost"))
+	if sim.world.is_flag("robot.lost") and dead:   # chapter 5: it never came back from line K
+		_lost.text = tr("robot.gone")
+		robot.visible = false
 	_telemetry.text = "%s  %s %d%%  %s %d%%  %.0f m" % [tr("robot.title"), tr("robot.battery"),
 		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), float(info[0])]
 	if docked and sim.power.is_powered("robot_charger"):

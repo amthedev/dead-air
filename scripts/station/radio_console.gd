@@ -290,9 +290,19 @@ func _strength() -> float:
 func _on_line(key: String, heard: bool) -> void:
 	if key.begins_with("m02.teo"):
 		return   # Teo goes through the tuner (_listen_teo), never straight to the log
-	if key.contains(".teo."):   # chapter 3: Teo talks back, on 151.10 only
+	if key.contains(".ensaio."):   # chapter 5: your own voice, on every speaker, radio on or off
+		_append("[color=#ff7a66]%s:[/color] %s" % [StoryText.fill("{operator}").to_upper(), StoryText.line(key)])
+		line_received.emit(key, true)
+		_voice_left = clampf(tr(key).length() / 15.0, 1.5, 9.0)
+		return
+	if key.contains(".fake."):   # chapter 5: Hellem's voice on 147.30 that is not Hellem
+		_append("[color=#73ff9e]%s:[/color] %s" % [tr("speaker.fake"), StoryText.line(key)])
+		line_received.emit(key, true)
+		return
+	if key.contains(".teo.") or key.contains(".hellem_radio."):   # chapter 3+: Teo's band, 151.10 only
 		if heard:
-			_append("[color=#9fd3ff]%s:[/color] %s" % [tr("speaker.teo"), StoryText.line(key)])
+			var who := tr("speaker.teo") if key.contains(".teo.") else tr("speaker.hellem")
+			_append("[color=#9fd3ff]%s:[/color] %s" % [who, StoryText.line(key)])
 			line_received.emit(key, true)
 			_voice_left = clampf(tr(key).length() / 15.0, 1.5, 8.0)
 		elif Sim.sim.power.is_powered("radio"):
@@ -343,6 +353,8 @@ func _rebuild_menu_if_needed() -> void:
 		sim.power.feeder_on.get("B", true) and sim.power.breaker_ok]
 	sig += "|%s|%s|%s|%s|%s|%s|%s|%s" % [sim.world.is_flag("teo.calling"), sim.world.is_flag("teo.contacted"), tuned_to(TEO_FREQ),
 		sim.group.state, sim.group.route_id, sim.world.flag("group.plan"), sim.world.is_flag("group.hold"), _menu_route]
+	sig += "|%s|%s|%s|%s|%s|%s" % [sim.open_claims(), sim.world.flag("ensaio.hold"), sim.world.is_flag("broadcast.on"),
+		sim.act_available("broadcast"), sim.act_available("send_d1"), sim.eco_active]
 	if sig == _menu_signature:
 		return
 	_menu_signature = sig
@@ -380,6 +392,25 @@ func _rebuild_menu_if_needed() -> void:
 					_menu_state = "root")
 				b.disabled = not sim.task.is_empty() or sim.mara_condition() == "asleep"
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
+		"ensaio":
+			_menu.add_child(_wrapped(tr("radio.ensaio_q")))
+			for c in sim.open_claims():
+				var claim: String = c
+				_button("%s  %s" % [claim, tr("sig.%s.short" % claim)], func() -> void:
+					_menu_route = claim
+					_menu_state = "ensaio_evidence")
+			_button(tr("ui.back"), func() -> void: _menu_state = "root")
+		"ensaio_evidence":
+			_menu.add_child(_wrapped(tr("radio.ensaio_evidence") % tr("sig.%s.short" % _menu_route)))
+			for id in sim.signals.discovered_ids():
+				var sid: String = id
+				if sid.begins_with("E") or sim.world.is_flag("burned.%s" % sid):
+					continue   # its own claims, and what it has already rewritten
+				_button("%s  %s" % [sid, tr("sig.%s.short" % sid)], func() -> void:
+					Sim.intent({"type": "debate.counter", "claim": _menu_route, "evidence": sid})
+					AudioDirector.play_sfx("blip", -10.0)
+					_menu_state = "root")
+			_button(tr("ui.back"), func() -> void: _menu_state = "ensaio")
 		"teo_plan":
 			_menu.add_child(_wrapped(tr("radio.teo_plan_q")))
 			for p in TEO_PLANS:
@@ -419,13 +450,37 @@ func _teo_menu() -> void:
 		return
 	var g := sim.group
 	var plan := str(sim.world.flag("group.plan")) if sim.world.flag("group.plan") != null else "aurora"
-	if g.is_at_start() and not sim.eco_active:
+	if g.has_routes() and g.is_at_start() and not sim.eco_active:
 		_button(tr("radio.teo_plan"), func() -> void: _menu_state = "teo_plan")
 		if plan != "ficar":
 			if not sim.world.is_flag("group.hold") and g.state == MaraAgent.IDLE:
 				_button(tr("radio.teo_hold"), func() -> void: _teo({"type": "group.propose", "plan": "esperar"}))
 			_button(tr("radio.teo_go"), func() -> void: _teo({"type": "group.propose", "plan": "agora"}))
 	_button(tr("radio.teo_ask"), func() -> void: _teo({"type": "group.ask"}))
+
+
+## Chapter 5: the ENSAIO's hold, its open claims, the broadcast over the Eco and, if everything was
+## kept, the frozen D1 frame.
+func _ensaio_menu() -> void:
+	var sim := Sim.sim
+	if sim.act_available("send_d1"):
+		var send := _button(tr("radio.send_d1"), func() -> void:
+			Sim.intent({"type": "act", "id": "send_d1"})
+			AudioDirector.play_sfx("beep", -4.0, 0.8))
+		send.add_theme_color_override("font_color", UiTheme.AMBER)
+	_menu.add_child(_wrapped(tr("radio.hold") % int(sim.world.flag("ensaio.hold"))))
+	if not sim.open_claims().is_empty() and not sim.eco_active:
+		_button(tr("radio.ensaio"), func() -> void: _menu_state = "ensaio")
+	if sim.world.is_flag("broadcast.on"):
+		_menu.add_child(_wrapped(tr("radio.broadcast_on")))
+		_button(tr("radio.broadcast_stop"), func() -> void: Sim.intent({"type": "act", "id": "broadcast_stop"}))
+	else:
+		var go := _button(tr("radio.broadcast"), func() -> void:
+			Sim.intent({"type": "act", "id": "broadcast"})
+			AudioDirector.play_sfx("relay", -4.0, 0.8))
+		go.disabled = not sim.act_available("broadcast")
+		if go.disabled:
+			_menu.add_child(_wrapped(tr("radio.broadcast_need")))
 
 
 func _group_status() -> String:
@@ -462,7 +517,9 @@ func _root_menu() -> void:
 	if sim.signals.is_discovered("S07") and not sim.world.is_flag("mara.knows_overpass") and long_ok \
 			and sim.world.is_flag("mara.contacted"):
 		_button(tr("radio.overpass"), func() -> void: Sim.intent({"type": "radio.tell_overpass"}))
-	if sim.group.has_routes():
+	if sim.mission_data().has("debate"):
+		_ensaio_menu()
+	if sim.group.has_routes() or sim.world.is_flag("teo.calling") or sim.world.is_flag("teo.contacted"):
 		_teo_menu()
 	if sim.world.is_flag("mara.in_station"):
 		_menu.add_child(_wrapped(_mara_status()))

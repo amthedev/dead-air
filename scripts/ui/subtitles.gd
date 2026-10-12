@@ -64,9 +64,15 @@ func on_radio_line(key: String, heard: bool) -> void:
 	var text := StoryText.line(key) if heard else tr("radio.lost")
 	var speaker := tr("speaker.hellem")
 	var via := tr("sub.radio")
-	if key.contains(".teo."):
-		speaker = tr("speaker.teo")
+	if key.contains(".teo.") or key.contains(".hellem_radio."):
+		speaker = tr("speaker.teo") if key.contains(".teo.") else tr("speaker.hellem")
 		via = tr("sub.radio_teo")
+	elif key.contains(".ensaio."):   # chapter 5: your own name on the speaker line
+		speaker = StoryText.fill("{operator}").to_upper()
+		via = tr("sub.all")
+	elif key.contains(".fake."):
+		speaker = tr("speaker.fake")
+		via = tr("sub.radio")
 	elif Sim.sim and Sim.sim.world.is_flag("mara.in_station"):
 		via = tr("sub.intercom")
 	_queue.append("[b][color=#ffb347]%s[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [speaker, via, text])

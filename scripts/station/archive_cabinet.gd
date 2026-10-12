@@ -29,7 +29,9 @@ func _build() -> void:
 
 
 func _refresh(_delta: float) -> void:
-	if not _opened and Sim.sim.signals.is_defined("G214") and Sim.sim.signals.is_discovered("G214"):
+	var sim := Sim.sim
+	if not _opened and ((sim.signals.is_defined("G214") and sim.signals.is_discovered("G214"))
+			or bool(sim.mission_data().get("drawer_open", false))):   # chapter 5: open tonight, waiting
 		_open_bottom()
 
 
@@ -53,6 +55,9 @@ func _on_used(_player: Node) -> void:
 	var sim := Sim.sim
 	if sim.signals.is_defined("A0"):
 		Sim.intent({"type": "signal.observe", "id": "A0"})
+	var drawer_signal := str(sim.mission_data().get("cabinet_signal", ""))
+	if _opened and drawer_signal != "" and sim.signals.is_defined(drawer_signal):
+		Sim.intent({"type": "signal.observe", "id": drawer_signal})
 	AudioDirector.play_sfx("chair", -10.0, 1.4)
 	var body := StoryText.line("doc.traction.body")
 	var title := StoryText.line("doc.traction.title")

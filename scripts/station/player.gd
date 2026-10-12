@@ -292,6 +292,7 @@ func enter_focus(target: Console) -> void:
 	body.show_body(false)
 	target.on_focus_entered()
 	focus_changed.emit(target)
+	Sim.intent({"type": "operator.focus", "console": str(target.name)})   # chapter 5: it says so first
 	AudioDirector.play_sfx("chair", -10.0)
 
 

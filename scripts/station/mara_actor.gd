@@ -31,7 +31,7 @@ const LEGS := {
 const SAME_ROOM := {"home|cameras": [Vector3(0.9, 0, -4.75), Vector3(-1.3, 0, -4.75)]}
 ## Every errand not listed here is at the panel.
 const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam04": "cameras",
-	"cut_k49": "archive", "lower_antenna": "archive", "tell_truth": "home"}
+	"cut_k49": "archive", "lower_antenna": "archive", "tell_truth": "home", "descend_k": "archive"}
 ## Her extra clips (Meshy, same rig), as libraries "x" (sitting, dozing, talking, the radio,
 ## crouching, alert) and "y" (torch search, headache, drinking, seated talk, listening, the Eco,
 ## waving for help, collapsing). See add_extra_clips().
@@ -254,6 +254,10 @@ func _process(delta: float) -> void:
 		return
 	if _scar == null and sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
+	# Chapter 5: down the K-49 shaft to the lab (gone from the archive while she is down there), and
+	# gone for good if the Eco caught her in line K.
+	if _at != "exit":
+		visible = not sim.world.is_flag("hellem.lost_k") and not (str(sim.task.get("id", "")) == "descend_k" and _at == "archive" and _path.is_empty())
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
 	_flashlight.visible = task_id in ["follow_cable", "find_plan"] or _going in ["archive", "cabinet"]

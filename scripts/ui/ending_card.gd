@@ -57,6 +57,18 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	lines.append("[b]%s[/b]" % tr("end.%s.title" % outcome))
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
+	if results.has("hold"):   # chapter 5: the end
+		var coda := "end.%s.coda" % outcome
+		if tr(coda) != coda:
+			lines.append("[i][color=#73ff9e]%s[/color][/i]" % StoryText.fill(tr(coda)))
+			lines.append("")
+		var hellem := "end.m05.hellem_lost" if results.get("hellem_lost", false) else ("end.m05.hellem_here" if results.get("in_station", false) else "end.m05.hellem_left")
+		lines.append("[color=#8a8f86]%s[/color]" % tr(hellem))
+		lines.append("[color=#8a8f86]%s[/color]" % (tr("end.m05.hold") % int(results.get("hold", 0) if results.get("hold") != null else 0)))
+		lines.append("")
+		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype5"))
+		_present(lines)
+		return
 	if results.has("lab_reached"):   # chapter 4
 		var hellem := "end.hellem_left" if results.get("hellem_left", false) else ("end.hellem_stays" if results.get("confessed", false) else "")
 		if hellem != "":

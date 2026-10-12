@@ -864,3 +864,5 @@ end.prototype5,End of DEAD AIR. Thank you for playing.,Fim de DEAD AIR. Obrigado
 obj.m05.wait,Listen. It will talk. Answer its claims on the radio with evidence — and check where each piece came through.,Escute. Ele vai falar. Responda às afirmações dele no rádio com provas — e confira por onde cada prova veio.
 obj.m05.choose,"Before 04:12: cut line K everywhere (S-49, the K-49 shaft, the lab), or put the truth on every frequency (antenna amplifier) and hold it through the Eco.","Antes das 04:12: corte a linha K em todos os pontos (S-49, o poço da K-49, o laboratório), ou ponha a verdade em todas as frequências (amplificador de antena) e segure durante o Eco."
 obj.m05.d1,The D1 23:46 frame is open. The radio can reach it now.,O quadro de D1 23:46 está aberto. O rádio alcança ele agora.
+cam.place.station,RK-7 RADIO ROOM,RK-7 SALA DE RÁDIO
+robot.gone,NO ROBOT — lost in line K last night,SEM ROBÔ — perdido na Linha K ontem

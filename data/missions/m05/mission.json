@@ -669,5 +669,8 @@
 		"robot_lost": "robot.lost",
 		"teo": "carry.m03",
 		"in_station": "mara.in_station"
-	}
+	},
+	"field_relays": [
+		"amplifier"
+	]
 }

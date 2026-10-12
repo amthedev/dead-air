@@ -58,7 +58,7 @@ void fragment() {
 			Engine.get_main_loop().set_meta("load_slot", latest)
 			Sim.new_game()
 			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
-	for spec in [["m01", "menu.chapter1"], ["m02", "menu.chapter2"], ["m03", "menu.chapter3"], ["m04", "menu.chapter4"]]:
+	for spec in [["m01", "menu.chapter1"], ["m02", "menu.chapter2"], ["m03", "menu.chapter3"], ["m04", "menu.chapter4"], ["m05", "menu.chapter5"]]:
 		var mission: String = spec[0]
 		_button(tr(spec[1]), func() -> void:
 			_ask_name(func() -> void:
