@@ -1,0 +1,16 @@
+{
+  "id": "01a12e0d-a7cb-7713-8365-8c2f53b9f253",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a vintage desk microphone for a radio operator: a heavy round cast-iron base painted grey-green, a short chrome stem, a black bakelite push-to-talk switch on the base, and a cylindrical chrome microphone head with a mesh grille, a cloth-covered cable coming out of the back of the base.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791774009890,
+  "started_at": 1791774009901,
+  "finished_at": 1791774023273,
+  "expires_at": 1792033223273,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e0d-a7cb-7713-8365-8c2f53b9f253_0.png?Expires=1792033223&Signature=Blr~TpBQmmvI9RSqUs0qUO0D79Yz6ZKJ3Y9QQVlK5uy9JlixovPBVlFaDVLPr~1YcXN5P2YCAfRkb-F-y~Dam~c2N3oHWfe--L5OP5jIrYkTF3VP7rSxoPyRTTnBrDWHisRc1T05FIbxfkAPVGwQsR6v4~q~JsBveiUwop~AGKhR1tqBDsZvnREu48UfwUQ72yZ2DI3dotg1ciDf4S7j8CkRu8MJLeBZw33KD6XHLXNkQKcIjEazzaMWDrxlBeSDG9ohSd96B3KQwKDFw8ZRJMURO~leOkPc9zn2m1BPMvpPev8JaC~HzxQkBm5~1o4cTha4x7rhp002Ya3QdmoHcA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

@@ -29,3 +29,28 @@ static func ensure_normals(root: Node) -> int:
 		if changed:
 			instance.mesh = rebuilt
 	return fixed
+
+
+## Meshy's PBR maps often make painted surfaces read as bare chrome. Godot multiplies the texture
+## channels by the scalar values, so "metallic" and "roughness" below 1.0 scale the maps down.
+## Keys: metallic, roughness, specular, normal_scale (floats). Returns how many materials were changed.
+static func apply_material_fixes(root: Node, fixes: Dictionary) -> int:
+	var changed := 0
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (node as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		for s in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(s) as BaseMaterial3D
+			if mat == null:
+				continue
+			if fixes.has("metallic"):
+				mat.metallic = float(fixes["metallic"])
+			if fixes.has("roughness"):
+				mat.roughness = float(fixes["roughness"])
+			if fixes.has("normal_scale"):
+				mat.normal_scale = float(fixes["normal_scale"])
+			if fixes.has("specular"):
+				mat.metallic_specular = float(fixes["specular"])
+			changed += 1
+	return changed

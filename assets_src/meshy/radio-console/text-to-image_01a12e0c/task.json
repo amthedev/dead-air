@@ -1,0 +1,16 @@
+{
+  "id": "01a12e0c-d6fa-763b-bbfd-663a766dddec",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a radio operator console, a heavy steel cabinet about desk height with a sloped upper control panel. On the panel: two small rounded-corner CRT monitors side by side, a row of four analog VU meters, one large round tuning dial with a frequency scale, rows of toggle switches and rotary knobs, a patch bay of cable jacks, and a small round speaker grille. Flat steel work surface in front, bolted service panels on the sides, utilitarian and solid.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791773955855,
+  "started_at": 1791773955867,
+  "finished_at": 1791773985313,
+  "expires_at": 1792033185313,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e0c-d6fa-763b-bbfd-663a766dddec_0.png?Expires=1792033185&Signature=Ws8eKPuGZRSaK17okRi-qpldg2k5yCfF3cfwXxC38PSruqnXt4JAX88R8PEQb7vEqivyYfTnqYPE29axsHg8yHB3HhXZWG~FXC~2fW8TSyslZRHxEGvrGUE0HRa84Sn4urI5xurRYhItEbOrUeSCQdqhwAKusbMnEYVH3L8ZAuQ8AAjGXFA98pxNok6qJ8g2kVPa77sKh2zOpFtsWSSIf-letxSFGIke5c9PhO-O54aFYbsbNUs9XNeJC8VyYZV1KO5Y6rzsiS03GUxK1ZmmDH~UkUcCrp5BlmFIVl5w8fjOLUdwQ8KGnywV6XETI6xTlJNMzx4lDLZeAH84kAWbyA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
