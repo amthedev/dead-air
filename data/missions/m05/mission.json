@@ -417,6 +417,34 @@
 				}
 			],
 			"done_line": "m05.mara.descend_back"
+		},
+		"lower_antenna": {
+			"seconds": 90,
+			"once": true,
+			"requires": {
+				"all": [
+					{
+						"flag": "k49.open"
+					},
+					{
+						"not": {
+							"flag": "robot.lost"
+						}
+					}
+				]
+			},
+			"start_line": "m04.mara.antenna_go",
+			"do": [
+				{
+					"set_flag": {
+						"k.antenna": true
+					}
+				},
+				{
+					"emit": "k_antenna"
+				}
+			],
+			"done_line": "m04.mara.antenna"
 		}
 	},
 	"robot_targets": {

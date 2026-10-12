@@ -249,8 +249,9 @@ func _draw_map() -> void:
 	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), UiTheme.PHOSPHOR_DIM, false, 1.0)
 	for e in plan.get("edges", []):
 		_map.draw_dashed_line(to_px.call(pts[e[0]]), to_px.call(pts[e[1]]), Color(0.55, 0.6, 0.55, 0.8), 1.5, 5.0)
+	var known := bool(k.get("known", false))   # chapter 5: mapped the night before
 	for i in sim.knet.edges.size():
-		if sim.k_explored.has(i):
+		if known or sim.k_explored.has(i):
 			var e: Dictionary = sim.knet.edges[i]
 			_map.draw_line(to_px.call(pts[e["a"]]), to_px.call(pts[e["b"]]), UiTheme.PHOSPHOR, 3.0)
 	var base := sim.k_base()
