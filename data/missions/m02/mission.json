@@ -1,0 +1,54 @@
+{
+	"id": "m02",
+	"title_key": "m02.title",
+	"day": 4,
+	"start": "01:28",
+	"eco_at": "04:12",
+	"end_after_eco_seconds": 120,
+	"time_scale": 2.0,
+	"trust_start": 55,
+	"mara_in_station": true,
+	"carry": {
+		"trust_from": "trust",
+		"trust_offsets": {"ferida": -10, "silencio": -10},
+		"flags": {"recorder": "carry.recorder", "saw_cam03_anomaly": "carry.saw_anomaly"}
+	},
+	"facts": {
+		"estacao.alimentadores": "a_b_k",
+		"k.fonte": "barramento_e_celulas",
+		"cam03.alimentacao": "k",
+		"sala_k": "existe",
+		"estacao.carga": "excede",
+		"k.pulso": "40s",
+		"k.rotulo": "ord_49k"
+	},
+	"meters": [
+		{"id": "co2", "gain_when": {"not": {"power_on": "ventilation"}}, "gain_rate": 1.0, "loss_rate": 1.0, "max": 2400}
+	],
+	"co2_limits": {"drowsy": 900, "asleep": 1500},
+	"tasks": {
+		"feeder_b_off": {"seconds": 40, "do": [{"feeder": {"B": false}}], "done_line": "m02.mara.b_off"},
+		"feeder_b_on": {"seconds": 40, "do": [{"feeder": {"B": true}}], "done_line": "m02.mara.b_on"},
+		"reset_breaker": {"seconds": 40, "do": [{"reset_breaker": true}], "done_line": "m02.mara.breaker"},
+		"read_meter": {"seconds": 30, "do": [{"discover": "K1"}], "done_line": "m02.mara.meter",
+			"refuse_when": {"trust_lt": 30}, "refuse_line": "m02.mara.do_it_yourself"},
+		"follow_cable": {"seconds": 90, "do": [{"discover": "K4"}, {"discover": "K5"}], "done_line": "m02.mara.found_door"}
+	},
+	"robot_targets": {
+		"valve_v3": {"do": []},
+		"junction_vs_n1": {"do": []},
+		"inspection_port": {"do": []},
+		"sala_k_rack": {"do": [{"set_flag": {"robot.k_rack": true}}, {"discover": "K6"}]},
+		"sala_k_fuse": {"do": [{"set_flag": {"k.cut": true}}, {"phantom": 0}, {"emit": "k_cut"}]}
+	},
+	"tapes": {
+		"k_loop": {"minutes": 3, "requires": {"all": [{"power_on": "tape_deck"}, {"flag": "robot.k_rack"}]},
+			"do": [{"set_flag": {"tape.k_loop": true}}, {"discover": "K7"}]}
+	},
+	"outcome_rules": [
+		{"when": {"flag": "k.cut"}, "outcome": "corte"},
+		{"when": {"k_on_bus": false}, "outcome": "isolado"},
+		{"when": {}, "outcome": "ignorado"}
+	],
+	"result_flags": {"teo_heard": "teo.heard", "k_cut": "k.cut", "k_isolated": "k.isolated", "tape_k": "tape.k_loop"}
+}

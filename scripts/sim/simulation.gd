@@ -40,6 +40,12 @@ var _inferences: Array = []
 var _trust_rules: Dictionary = {}
 var _accumulators: Dictionary = {}   # id -> {def, progress, done}
 var _end_at: float = -1.0
+## Chapter 2+: continuous meters (CO2), Mara's in-station tasks, data-driven outcomes.
+var meters: Dictionary = {}          # id -> value
+var _meter_defs: Dictionary = {}
+var _tasks: Dictionary = {}
+var task: Dictionary = {}            # {id, left, slow}
+var _outcome_rules: Array = []
 
 
 func setup(data: MissionData) -> void:
@@ -60,7 +66,29 @@ func setup(data: MissionData) -> void:
 	scheduler.setup(data.events)
 	for acc in _mission.get("accumulators", []):
 		_accumulators[acc["id"]] = {"def": acc, "progress": 0.0, "done": false}
+	for m in _mission.get("meters", []):
+		_meter_defs[m["id"]] = m
+		meters[m["id"]] = float(m.get("start", 0.0))
+	_tasks = _mission.get("tasks", {})
+	_outcome_rules = _mission.get("outcome_rules", [])
+	if bool(_mission.get("mara_in_station", false)):
+		mara.state = MaraAgent.ARRIVED
+		world.set_flag("mara.in_station", true)
+		world.set_flag("mara.contacted", true)
 	power.pulse_finished.connect(_on_pulse_finished)
+
+
+## Carries the previous chapter's results in (trust, recorder...). Rules come from mission data:
+## "carry": {"trust_from": "trust", "trust_offsets": {outcome: delta}, "flags": {result_key: flag}}.
+func apply_carry(results: Dictionary) -> void:
+	var rules: Dictionary = _mission.get("carry", {})
+	if rules.is_empty() or results.is_empty():
+		return
+	if rules.has("trust_from") and results.has(rules["trust_from"]):
+		world.trust = int(results[rules["trust_from"]])
+	world.add_trust(int((rules.get("trust_offsets", {}) as Dictionary).get(str(results.get("outcome", "")), 0)))
+	for key in rules.get("flags", {}):
+		world.set_flag(str(rules["flags"][key]), results.get(key, false))
 
 
 static func create(id: String) -> Simulation:
@@ -85,6 +113,8 @@ func advance(game_dt: float) -> void:
 		power.update(dt)
 		robot.update(dt, power.is_powered("robot_charger"))
 		_update_accumulators(dt)
+		_update_meters(dt)
+		_update_task(dt)
 		for ev in mara.update(dt, self):
 			_on_mara_event(ev)
 		for ev in scheduler.collect(from_t, clock.time_s, self):
@@ -124,6 +154,18 @@ func apply(intent: Dictionary) -> Dictionary:
 			return _propose(str(intent["route"]), str(intent.get("evidence", "")))
 		"radio.tell_overpass":
 			return _tell_overpass()
+		"radio.listen":
+			return _listen(str(intent["station"]))
+		"power.feeder":
+			return {"ok": true, "result": power.set_feeder(str(intent["feeder"]), bool(intent["on"]))}
+		"power.k_tie":
+			power.k_on_bus = bool(intent["on"])
+			emitted.emit("k_tie")
+			return {"ok": true}
+		"power.generator":
+			return _set_generator(bool(intent["on"]))
+		"mara.task":
+			return _start_task(str(intent["task"]))
 		"tape.play":
 			return _play_tape(str(intent["tape"]))
 		"robot.interact":
@@ -358,6 +400,22 @@ func run_effects(effects: Array) -> void:
 					emitted.emit(str(value))
 				"eco":
 					_start_eco()
+				"phantom":
+					power.set_phantom(int(value))
+				"feeder":
+					for f in value:
+						power.set_feeder(str(f), bool(value[f]))
+				"reset_breaker":
+					power.reset_breaker()
+				"radio_say":
+					line_requested.emit(str(value), power.is_powered("radio") and not eco_active)
+				"add_flag":
+					for id in value:
+						world.set_flag(str(id), int(world.flag(str(id)) if world.flag(str(id)) != null else 0) + int(value[id]))
+				"k_bus":
+					power.k_on_bus = bool(value)
+				"outcome":
+					outcome = str(value)
 				_:
 					push_error("Simulation: unknown effect %s" % key)
 
@@ -365,7 +423,8 @@ func run_effects(effects: Array) -> void:
 ## Every effect key run_effects understands; used by the data validation test.
 static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
-		"mara_injure", "trust", "emit", "eco"]
+		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
+		"add_flag", "k_bus", "outcome"]
 
 
 func _say(key: String) -> void:
@@ -432,6 +491,7 @@ func _on_arrival(route: String) -> void:
 func _start_eco() -> void:
 	eco_active = true
 	emitted.emit("eco_start")
+	_resolve_outcome_rules()
 	if mara.state != MaraAgent.ARRIVED and mara.is_outdoor():
 		_say("m01.mara.last")   # heard as the signal dies
 		mara.state = MaraAgent.LOST
@@ -442,6 +502,7 @@ func _start_eco() -> void:
 
 
 func _finish() -> void:
+	_resolve_outcome_rules()
 	if outcome == "":
 		# Still underground and walking (tunnel or elevator): she is safe, the route decides.
 		if mara.state == MaraAgent.EN_ROUTE and not mara.is_outdoor():
@@ -453,8 +514,101 @@ func _finish() -> void:
 	mission_ended.emit(outcome)
 
 
+func _resolve_outcome_rules() -> void:
+	if outcome != "" or _outcome_rules.is_empty():
+		return
+	for rule in _outcome_rules:
+		if Condition.evaluate(rule.get("when", {}), self):
+			outcome = str(rule["outcome"])
+			return
+
+
+# ---------------------------------------------------------------- chapter 2 systems
+
+func _update_meters(dt: float) -> void:
+	for id in _meter_defs:
+		var def: Dictionary = _meter_defs[id]
+		var v := float(meters[id])
+		if Condition.evaluate(def["gain_when"], self):
+			v += float(def["gain_rate"]) * dt
+		else:
+			v -= float(def["loss_rate"]) * dt
+		meters[id] = clampf(v, 0.0, float(def.get("max", 1e9)))
+
+
+## Mara's state inside the station from the CO2 meter: "ok" | "drowsy" | "asleep".
+func mara_condition() -> String:
+	var co2 := float(meters.get("co2", 0.0))
+	var limits: Dictionary = _mission.get("co2_limits", {"drowsy": 900, "asleep": 1500})
+	if co2 >= float(limits["asleep"]):
+		return "asleep"
+	if co2 >= float(limits["drowsy"]):
+		return "drowsy"
+	return "ok"
+
+
+func _start_task(id: String) -> Dictionary:
+	if not world.is_flag("mara.in_station"):
+		return {"ok": false, "reason": "mara_absent"}
+	if not _tasks.has(id):
+		return {"ok": false, "reason": "unknown_task"}
+	if not power.breaker_ok and id != "reset_breaker":
+		pass   # the intercom is wired to the battery bus: it works in a blackout
+	if not task.is_empty():
+		_say("m02.mara.busy")
+		return {"ok": false, "reason": "busy"}
+	var def: Dictionary = _tasks[id]
+	if mara_condition() == "asleep":
+		return {"ok": false, "reason": "asleep"}
+	if def.has("refuse_when") and Condition.evaluate(def["refuse_when"], self):
+		_say(str(def.get("refuse_line", "m02.mara.no")))
+		return {"ok": true, "accepted": false}
+	var slow := mara_condition() == "drowsy"
+	task = {"id": id, "left": float(def["seconds"]) * (2.0 if slow else 1.0), "slow": slow}
+	_say(str(def.get("start_line", "m02.mara.on_it")) if not slow else "m02.mara.sleepy")
+	emitted.emit("task_started")
+	return {"ok": true, "accepted": true}
+
+
+func _update_task(dt: float) -> void:
+	if task.is_empty():
+		return
+	task["left"] = float(task["left"]) - dt
+	if float(task["left"]) > 0.0:
+		return
+	var def: Dictionary = _tasks[task["id"]]
+	task = {}
+	run_effects(def.get("do", []))
+	if def.has("done_line"):
+		_say(str(def["done_line"]))
+	emitted.emit("task_done")
+
+
+func _listen(station_id: String) -> Dictionary:
+	var on_air := str(world.flag("radio.on_air")) if world.flag("radio.on_air") != null else ""
+	if on_air == "" or not on_air.begins_with(station_id) or not power.is_powered("radio"):
+		return {"ok": false, "reason": "nothing_on_air"}
+	var key := "heard.%s" % on_air
+	if world.is_flag(key):
+		return {"ok": true, "new": false}
+	world.set_flag(key, true)
+	world.set_flag("%s.heard" % station_id, int(world.flag("%s.heard" % station_id)) + 1 if world.flag("%s.heard" % station_id) != null else 1)
+	return {"ok": true, "new": true}
+
+
+func _set_generator(on: bool) -> Dictionary:
+	power.generator_on = on
+	emitted.emit("generator_on" if on else "generator_off")
+	return {"ok": true}
+
+
 ## Results carried into the rest of the campaign (MISSION_01 §10).
 func campaign_results() -> Dictionary:
+	if _mission.has("result_flags"):
+		var out := {"outcome": outcome, "trust": world.trust}
+		for key in _mission["result_flags"]:
+			out[key] = world.flag(str(_mission["result_flags"][key]))
+		return out
 	return {
 		"outcome": outcome,
 		"trust": world.trust,
@@ -486,6 +640,8 @@ func to_dict() -> Dictionary:
 		"ended": ended,
 		"eco_active": eco_active,
 		"end_at": _end_at,
+		"meters": meters.duplicate(),
+		"task": task.duplicate(),
 		"intent_log": intent_log.duplicate(true),
 	}
 
@@ -508,4 +664,7 @@ func from_dict(d: Dictionary) -> void:
 	ended = bool(d["ended"])
 	eco_active = bool(d["eco_active"])
 	_end_at = float(d["end_at"])
+	for id in d.get("meters", {}):
+		meters[id] = float(d["meters"][id])
+	task = (d.get("task", {}) as Dictionary).duplicate()
 	intent_log.assign(d["intent_log"])

@@ -1,7 +1,7 @@
 extends GutTest
 ## Validates every reference in mission data so content mistakes fail in CI, not in play.
 
-const MISSIONS := ["m01"]
+const MISSIONS := ["m01", "m02"]
 
 var _translations: Dictionary = {}   # key -> {en, pt_BR}
 
@@ -38,10 +38,12 @@ func test_every_line_key_is_translated() -> void:
 		_collect_line_keys(data.events, keys)
 		_collect_line_keys(data.routes, keys)
 		_collect_line_keys(data.mission, keys)
-		for key in ["m01.mara.contact_2", "m01.mara.where", "m01.mara.how_know", "m01.mara.trust_me_ok",
+		var direct := ["m01.mara.contact_2", "m01.mara.where", "m01.mara.how_know", "m01.mara.trust_me_ok",
 				"m01.mara.trust_me_no", "m01.mara.voice_q", "m01.mara.overpass_ok", "m01.mara.arrive",
-				"m01.mara.recorder", "m01.mara.last"]:
-			keys.append(key)   # lines the Simulation says directly
+				"m01.mara.recorder", "m01.mara.last", "m02.mara.busy", "m02.mara.sleepy", "m02.mara.on_it", "m02.mara.no"]
+		for key in direct:
+			if key.begins_with(id):
+				keys.append(key)   # lines the Simulation says directly
 		assert_gt(keys.size(), 10)
 		for key in keys:
 			assert_true(_translations.has(key), "missing translation key %s" % key)
@@ -89,7 +91,7 @@ func test_references_resolve() -> void:
 func _collect_line_keys(node: Variant, out: Array[String]) -> void:
 	if node is Dictionary:
 		for k in node:
-			if k in ["mara_say", "start_line", "refuse_line", "wait_line", "mid_line", "counter", "line", "accept_line", "title_key"] and node[k] is String:
+			if k in ["mara_say", "radio_say", "start_line", "refuse_line", "done_line", "wait_line", "mid_line", "counter", "line", "accept_line", "title_key"] and node[k] is String:
 				out.append(node[k])
 			else:
 				_collect_line_keys(node[k], out)

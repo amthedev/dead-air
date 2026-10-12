@@ -59,6 +59,18 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 		return sim.mara.state == str(c["mara_state"])
 	if c.has("mara_at_start"):
 		return sim.mara.is_at_start() == bool(c["mara_at_start"])
+	if c.has("meter"):
+		return _compare(sim.meters.get(str(c["meter"])), c)
+	if c.has("phantom_gte"):
+		return sim.power.phantom_units >= int(c["phantom_gte"])
+	if c.has("feeder_on"):
+		return bool(sim.power.feeder_on.get(str(c["feeder_on"]), true))
+	if c.has("k_on_bus"):
+		return sim.power.k_on_bus == bool(c["k_on_bus"])
+	if c.has("generator_on"):
+		return sim.power.generator_on == bool(c["generator_on"])
+	if c.has("mara_condition"):
+		return sim.mara_condition() == str(c["mara_condition"])
 	if c.has("mara_route"):
 		return sim.mara.route_id == str(c["mara_route"])
 	push_error("Condition: unknown operator in %s" % [c])
@@ -69,7 +81,8 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 static func known_keys() -> Array[String]:
 	return ["all", "any", "not", "fact", "flag", "eq", "neq", "gte", "lte", "clock_after",
 		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
-		"mara_state", "mara_route", "mara_at_start", "inspected"]
+		"mara_state", "mara_route", "mara_at_start", "inspected", "meter", "phantom_gte", "feeder_on",
+		"k_on_bus", "generator_on", "mara_condition"]
 
 
 static func _compare(value: Variant, c: Dictionary) -> bool:

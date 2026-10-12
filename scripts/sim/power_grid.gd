@@ -15,6 +15,19 @@ var breaker_ok: bool = true
 var lockout_seconds: float = 0.0   # after a trip the breaker cannot be reset for this long
 var lockout_left: float = 0.0
 var energy_used: float = 0.0       # unit·seconds drawn this mission (campaign result)
+## Feeders (chapter 2): every load hangs on feeder "A" (station) or "B" (city link); a feeder
+## breaker opened on the panel unpowers its loads. Feeder "K" is not on the panel: it carries the
+## phantom load, drawn from the generator bus while `k_on_bus`.
+var feeder_on: Dictionary = {"A": true, "B": true}
+var phantom_units: int = 0
+var k_on_bus: bool = true
+var generator_on: bool = true
+## Load history for the chart recorder: [{t, A, B, K}] every HISTORY_STEP game seconds.
+const HISTORY_STEP := 30.0
+const HISTORY_MAX := 160
+var history: Array = []
+var _history_timer: float = 0.0
+var clock_time: float = 0.0
 var _defs: Dictionary = {}    # id -> load definition from power.json
 var _state: Dictionary = {}   # id -> {switched, warm, pulse_left, off_time, order}
 var _order_counter: int = 0
@@ -50,7 +63,11 @@ func is_switched(id: String) -> bool:
 
 
 func is_powered(id: String) -> bool:
-	return breaker_ok and is_switched(id)
+	return breaker_ok and generator_on and is_switched(id) and bool(feeder_on.get(feeder(id), true))
+
+
+func feeder(id: String) -> String:
+	return str(_defs.get(id, {}).get("feeder", "A"))
 
 
 ## Powered long enough to finish warming up (loads without warmup are ready when powered).
@@ -69,9 +86,47 @@ func pulse_left(id: String) -> float:
 func demand() -> int:
 	var total := 0
 	for id in _state:
-		if _state[id]["switched"]:
+		if _state[id]["switched"] and bool(feeder_on.get(feeder(id), true)):
+			total += units(id)
+	if k_on_bus:
+		total += phantom_units
+	return total
+
+
+## Current drawn per feeder right now (what the chart recorder and the ammeters show).
+func feeder_load(name: String) -> int:
+	if name == "K":
+		return phantom_units
+	if not breaker_ok or not generator_on or not bool(feeder_on.get(name, true)):
+		return 0
+	var total := 0
+	for id in _state:
+		if _state[id]["switched"] and feeder(id) == name:
 			total += units(id)
 	return total
+
+
+## Sum of the switched loads the panel knows about (the ammeter reads this plus K).
+func panel_load() -> int:
+	return feeder_load("A") + feeder_load("B")
+
+
+## Opens or closes a feeder breaker. Closing it may trip the main breaker. Returns "ok"/"tripped".
+func set_feeder(name: String, on: bool) -> String:
+	if bool(feeder_on.get(name, true)) == on:
+		return "ok"
+	feeder_on[name] = on
+	if on and breaker_ok and demand() > capacity:
+		_trip()
+		return "tripped"
+	return "ok"
+
+
+## Changes the phantom load (chapter 2 schedule); trips the breaker if the bus can't carry it.
+func set_phantom(units_now: int) -> void:
+	phantom_units = units_now
+	if breaker_ok and generator_on and k_on_bus and demand() > capacity:
+		_trip()
 
 
 func free_units() -> int:
@@ -122,8 +177,15 @@ func reset_breaker() -> bool:
 
 
 func update(dt: float) -> void:
+	clock_time += dt
+	_history_timer += dt
+	if _history_timer >= HISTORY_STEP:
+		_history_timer = 0.0
+		history.append({"t": clock_time, "A": feeder_load("A"), "B": feeder_load("B"), "K": feeder_load("K")})
+		if history.size() > HISTORY_MAX:
+			history.pop_front()
 	lockout_left = maxf(0.0, lockout_left - dt)
-	if breaker_ok:
+	if breaker_ok and generator_on:
 		energy_used += demand() * dt
 	for id in _state:
 		var s: Dictionary = _state[id]
@@ -185,7 +247,9 @@ func _trip() -> void:
 
 func to_dict() -> Dictionary:
 	return {"breaker_ok": breaker_ok, "order": _order_counter, "state": _state.duplicate(true),
-		"lockout_left": lockout_left, "energy_used": energy_used}
+		"lockout_left": lockout_left, "energy_used": energy_used, "feeder_on": feeder_on.duplicate(),
+		"phantom_units": phantom_units, "k_on_bus": k_on_bus, "generator_on": generator_on,
+		"history": history.duplicate(true), "clock_time": clock_time}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -193,6 +257,14 @@ func from_dict(d: Dictionary) -> void:
 	_order_counter = int(d["order"])
 	lockout_left = float(d.get("lockout_left", 0.0))
 	energy_used = float(d.get("energy_used", 0.0))
+	feeder_on = (d.get("feeder_on", {"A": true, "B": true}) as Dictionary).duplicate()
+	phantom_units = int(d.get("phantom_units", 0))
+	k_on_bus = bool(d.get("k_on_bus", true))
+	generator_on = bool(d.get("generator_on", true))
+	history = []
+	for row in d.get("history", []):   # JSON turns the ints into floats
+		history.append({"t": float(row["t"]), "A": int(row["A"]), "B": int(row["B"]), "K": int(row["K"])})
+	clock_time = float(d.get("clock_time", 0.0))
 	for id in d["state"]:
 		if _state.has(id):
 			var src: Dictionary = d["state"][id]

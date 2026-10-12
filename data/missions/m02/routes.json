@@ -1,0 +1,5 @@
+{
+	"routes": {},
+	"persuasion": {},
+	"trust": {"evidence_accepted": 5, "trust_me": -10, "refused": -5}
+}

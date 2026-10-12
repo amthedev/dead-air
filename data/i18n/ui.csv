@@ -325,3 +325,48 @@ action.quick_save,Quick save,Salvar rápido
 action.quick_load,Quick load,Carregar rápido
 note.mara_here_door,The blast door is opening. Mara is in the corridor.,A porta blindada está abrindo. Mara está no corredor.
 note.mara_here_tunnel,The workshop hatch moves. Mara came up from the tunnel.,A tampa da oficina se mexe. Mara subiu pelo túnel.
+src.ammeter,Generator ammeter,Amperímetro do gerador
+src.plan,RK-7 electrical plan (1971),Planta elétrica da RK-7 (1971)
+src.recorder,Load chart recorder (feeder A),Registrador de carga (alimentador A)
+src.cable,Cable tray label,Etiqueta da calha de cabos
+src.archive_wall,"Archive wall, behind the shelf","Parede do arquivo, atrás da estante"
+src.experiment,Two-person test (Mara + you),Teste a dois (Mara + você)
+sig.K0.short,Electrical plan: feeders A and B,Planta elétrica: alimentadores A e B
+sig.K1.short,Ammeter reads more than the panel,Amperímetro marca mais que o painel
+sig.K2.short,"Recorder: a third feeder, K, pulsing","Registrador: um terceiro alimentador, K, pulsando"
+sig.K3.short,DEDUCTION: a feeder outside the plan,DEDUÇÃO: um alimentador fora da planta
+sig.K3.note,The plan shows two feeders; the recorder measures three. Feeder K was never drawn.,A planta mostra dois alimentadores; o registrador mede três. O alimentador K nunca foi desenhado.
+sig.K4.short,Cable label 'LINE K — DO NOT CUT — ord. 49/K',Etiqueta 'LINHA K — NÃO DESLIGAR — ord. 49/K'
+sig.K5.short,Welded door behind the archive shelf,Porta soldada atrás da estante do arquivo
+sig.K6.short,"Robot: rack 'RETRANSMITTER K', tape looping","Robô: rack 'RETRANSMISSOR K', fita em loop"
+sig.K7.short,"Loop tape: your voice, dated D5 04:12","Fita do loop: sua voz, datada D5 04:12"
+sig.K7.note,"Your voice, reading tomorrow's log. It ends: '...and tonight I let it keep running.'","Sua voz, lendo o registro de amanhã. Termina: '...e esta noite eu deixei aquilo ligado.'"
+sig.K8.short,K keeps pulsing with feeder B off,K continua pulsando com o alimentador B desligado
+fact.estacao.alimentadores,Station feeders,Alimentadores da estação
+fact.cam03.alimentacao,CAM-03 power,Alimentação da CAM-03
+fact.sala_k,Room K,Sala K
+fact.estacao.carga,Station load,Carga da estação
+fact.k.pulso,Feeder K pulse,Pulso do alimentador K
+fact.k.rotulo,Feeder K label,Rótulo do alimentador K
+fact.k.fonte,Feeder K source,Fonte do alimentador K
+val.a_b,A and B,A e B
+val.a_b_k,"A, B and K","A, B e K"
+val.b,feeder B,alimentador B
+val.k,feeder K,alimentador K
+val.existe,exists,existe
+val.nao_existe,does not exist,não existe
+val.excede,above the panel,acima do painel
+val.40s,every 40 s,a cada 40 s
+val.ord_49k,ord. 49/K,ord. 49/K
+val.barramento_e_celulas,bus + own cells,barramento + células próprias
+meta.stamp_tomorrow,The tape is dated one day ahead of the station clock.,A fita está datada um dia à frente do relógio da estação.
+power.recorder,Chart recorder,Registrador de carga
+end.corte.title,FEEDER K CUT,LINHA K CORTADA
+end.corte.body,The pulses stopped and CAM-03 went to snow. Whatever looked one night ahead is blind now — and so are you.,Os pulsos pararam e a CAM-03 virou chuvisco. O que olhava uma noite à frente ficou cego — e você também.
+end.isolado.title,FEEDER K ISOLATED,LINHA K ISOLADA
+end.isolado.body,"The station breathes again. Under the archive, on its own cells, the retransmitter keeps recording your voice.","A estação respira de novo. Embaixo do arquivo, com as próprias células, o retransmissor continua gravando sua voz."
+end.ignorado.title,THE STATION FEEDS IT,A ESTAÇÃO ALIMENTA AQUILO
+end.ignorado.body,"You never found where the power went. At 04:12 the needle jumped once more, as if something had finished eating.","Você não descobriu para onde a energia ia. Às 04:12 o ponteiro pulou mais uma vez, como se alguma coisa tivesse terminado de comer."
+end.teo,Teo's transmissions heard: %d of 3,Transmissões do Teo ouvidas: %d de 3
+menu.chapter1,Chapter 1 — The North Bridge,Capítulo 1 — A Ponte Norte
+menu.chapter2,Chapter 2 — Ghost Power,Capítulo 2 — Energia Fantasma

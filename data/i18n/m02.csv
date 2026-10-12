@@ -1,0 +1,20 @@
+keys,en,pt_BR
+m02.title,Ghost Power,Energia Fantasma
+m02.mara.meter_odd,The generator needle just moved. Nobody switched anything on.,O ponteiro do gerador mexeu. Ninguém ligou nada.
+m02.mara.on_it,On my way.,Tô indo.
+m02.mara.sleepy,...Okay. Give me a second. My head is heavy.,...Tá. Me dá um segundo. Minha cabeça tá pesada.
+m02.mara.busy,One thing at a time. I'm still on the last one.,Uma coisa de cada vez. Ainda tô na anterior.
+m02.mara.no,No.,Não.
+m02.mara.b_off,Feeder B is off. Cameras should be dark now. What do you see?,Alimentador B desligado. As câmeras devem ter apagado. O que você tá vendo?
+m02.mara.b_on,B is back on.,B religado.
+m02.mara.breaker,Breaker reset. Lights are back.,Disjuntor rearmado. Voltou a luz.
+m02.mara.meter,Ammeter says nine. The switches on the panel add up to eight. Something's drinking one unit.,O amperímetro marca nove. As chaves do painel somam oito. Tem alguma coisa bebendo uma unidade.
+m02.mara.do_it_yourself,You want a reading? Come read it yourself.,Quer leitura? Vem ler você.
+m02.mara.found_door,There's a cable marked 'K' in the tray. It goes into the archive wall... behind the shelf there's a door. Welded shut. It's not on any plan.,Tem um cabo marcado 'K' na calha. Ele entra na parede do arquivo... atrás da estante tem uma porta. Soldada. Não tá em planta nenhuma.
+m02.mara.air,The air in here is thick. Is the ventilation off?,O ar aqui tá grosso. A ventilação tá desligada?
+m02.mara.generator,You shut the generator down? ...And that thing is still drawing. It doesn't even need us.,Você desligou o gerador? ...E aquilo continua puxando. Nem precisa da gente.
+m02.mara.isolated,S-49 is open. Our meter dropped. But the recorder still shows K pulsing... it's running on something else.,S-49 aberta. Nosso medidor caiu. Mas o registrador ainda mostra K pulsando... tá rodando com outra coisa.
+m02.mara.cut,The pulses stopped. CAM-03 just went to snow.,Os pulsos pararam. A CAM-03 virou chuvisco.
+m02.teo.t1,"...anyone on this band? This is Teo, central hospital, fourth floor. There are eleven of us. The generator here keeps... [static]","...alguém nessa faixa? Aqui é o Teo, hospital central, quarto andar. Somos onze. O gerador aqui fica... [ruído]"
+m02.teo.t2,"...Teo again. Every night at four twelve, the monitors here show the same hallway. A hallway we don't have. With a radio desk.",...Teo de novo. Toda noite às quatro e doze os monitores daqui mostram o mesmo corredor. Um corredor que a gente não tem. Com uma mesa de rádio.
+m02.teo.t3,"...if the station that keeps answering is listening: stop feeding it. Whatever it is, it's learning our voices. ...the north wing exit is clear. North wing.","...se a estação que fica respondendo estiver ouvindo: para de alimentar isso. Seja o que for, tá aprendendo nossas vozes. ...a saída da ala norte tá livre. Ala norte."

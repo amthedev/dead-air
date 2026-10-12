@@ -1,0 +1,46 @@
+{
+	"sources": {
+		"ammeter": {"kind": "sensor", "label_key": "src.ammeter", "chain": ["GERADOR"]},
+		"plan": {"kind": "document", "label_key": "src.plan", "chain": ["RK-7"]},
+		"recorder": {"kind": "sensor", "label_key": "src.recorder", "chain": ["REGISTRADOR", "ALIM. A"]},
+		"cable": {"kind": "document", "label_key": "src.cable", "chain": ["CALHA"]},
+		"archive_wall": {"kind": "document", "label_key": "src.archive_wall", "chain": ["ARQUIVO"]},
+		"robot": {"kind": "robot", "label_key": "src.robot", "chain": ["ROBO", "TUNEL"]},
+		"archive": {"kind": "recording", "label_key": "src.archive", "chain": ["RK-7"]},
+		"experiment": {"kind": "inference", "label_key": "src.experiment", "chain": ["MARA", "QUADRO"]},
+		"analysis": {"kind": "inference", "label_key": "src.analysis", "chain": ["QUADRO"]}
+	},
+	"signals": [
+		{"id": "K0", "source": "plan", "observed_at": "1971",
+			"claims": [{"fact": "estacao.alimentadores", "value": "a_b"}, {"fact": "cam03.alimentacao", "value": "b"}, {"fact": "sala_k", "value": "nao_existe"}],
+			"available_when": {}},
+		{"id": "K1", "source": "ammeter", "observed_at": "live",
+			"claims": [{"fact": "estacao.carga", "value": "excede"}],
+			"available_when": {"phantom_gte": 1}},
+		{"id": "K2", "source": "recorder", "observed_at": "live",
+			"claims": [{"fact": "estacao.alimentadores", "value": "a_b_k"}, {"fact": "k.pulso", "value": "40s"}],
+			"available_when": {"all": [{"phantom_gte": 1}, {"power_on": "recorder"}]}},
+		{"id": "K3", "source": "analysis", "observed_at": "live",
+			"claims": [{"fact": "estacao.alimentadores", "value": "a_b_k"}],
+			"available_when": {"flag": "inference.K3"}},
+		{"id": "K4", "source": "cable", "observed_at": "1971",
+			"claims": [{"fact": "k.rotulo", "value": "ord_49k"}],
+			"available_when": {}},
+		{"id": "K5", "source": "archive_wall", "observed_at": "live",
+			"claims": [{"fact": "sala_k", "value": "existe"}],
+			"available_when": {}},
+		{"id": "K6", "source": "robot", "observed_at": "live",
+			"claims": [{"fact": "sala_k", "value": "existe"}, {"fact": "k.fonte", "value": "barramento_e_celulas"}],
+			"available_when": {"flag": "robot.k_rack"}},
+		{"id": "K7", "source": "archive", "observed_at": "D5 04:12",
+			"claims": [],
+			"meta": ["voice_match_operator", "stamp_tomorrow"],
+			"available_when": {"flag": "tape.k_loop"}},
+		{"id": "K8", "source": "experiment", "observed_at": "live",
+			"claims": [{"fact": "cam03.alimentacao", "value": "k"}],
+			"available_when": {"all": [{"phantom_gte": 1}, {"not": {"feeder_on": "B"}}, {"power_on": "recorder"}]}}
+	],
+	"inferences": [
+		{"fact": "estacao.alimentadores", "needs": ["K0", "K2"], "produces": "K3"}
+	]
+}

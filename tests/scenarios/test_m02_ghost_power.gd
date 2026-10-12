@@ -1,0 +1,171 @@
+extends GutTest
+## Chapter 2 "Ghost Power" (docs/CHAPTER_02.md): the phantom load, the two-person experiment,
+## Mara's tasks and air, Teo, and every ending.
+
+var sim: Simulation
+var lines: Array[String] = []
+
+
+func before_each() -> void:
+	sim = Simulation.create("m02")
+	lines.clear()
+	sim.line_requested.connect(func(key: String, _heard: bool) -> void: lines.append(key))
+
+
+func _until(hhmm: String) -> void:
+	sim.advance(maxf(0.0, sim.time_until(hhmm)))
+
+
+func _do(intent: Dictionary) -> Dictionary:
+	var r := sim.apply(intent)
+	assert_true(r.get("ok", false), "intent %s failed: %s" % [intent, r])
+	return r
+
+
+func test_mara_starts_inside_the_station() -> void:
+	assert_eq(sim.mara.state, MaraAgent.ARRIVED)
+	assert_true(sim.world.is_flag("mara.in_station"))
+	assert_eq(sim.power.demand(), 11, "8 on A + 3 cameras on B")
+
+
+func test_phantom_load_grows_and_trips_the_station() -> void:
+	_until("01:31")
+	assert_eq(sim.power.phantom_units, 1)
+	assert_eq(sim.power.demand(), 12)
+	assert_true(sim.power.breaker_ok)
+	_until("02:21")
+	assert_false(sim.power.breaker_ok, "13 U on a 12 U generator")
+
+
+func test_ammeter_disagrees_with_the_panel() -> void:
+	_until("01:31")
+	assert_eq(sim.power.panel_load() + sim.power.feeder_load("K"), sim.power.demand())
+	assert_eq(sim.power.panel_load(), 11)
+	assert_true(sim.is_available("K1"))
+
+
+func test_recorder_and_plan_deduce_a_third_feeder() -> void:
+	_until("01:31")
+	_do({"type": "signal.observe", "id": "K0"})
+	_do({"type": "signal.observe", "id": "K2"})
+	assert_eq(_do({"type": "signal.analyze", "fact": "estacao.alimentadores"})["inference"], "K3")
+
+
+func test_two_person_experiment_with_mara() -> void:
+	_until("01:31")
+	assert_false(sim.is_available("K8"))
+	assert_true(_do({"type": "mara.task", "task": "feeder_b_off"})["accepted"])
+	sim.advance(41.0)
+	assert_false(sim.power.feeder_on["B"])
+	assert_false(sim.power.is_powered("cam03"), "the cameras are dark")
+	assert_true(lines.has("m02.mara.b_off"))
+	assert_true(sim.is_available("K8"), "K still pulses with B off")
+
+
+func test_mara_does_one_task_at_a_time() -> void:
+	_do({"type": "mara.task", "task": "read_meter"})
+	assert_false(sim.apply({"type": "mara.task", "task": "follow_cable"})["ok"])
+	assert_true(lines.has("m02.mara.busy"))
+
+
+func test_bad_air_slows_and_then_stops_mara() -> void:
+	_do({"type": "power.switch", "load": "ventilation", "on": false})
+	sim.advance(905.0)
+	assert_eq(sim.mara_condition(), "drowsy")
+	assert_true(lines.has("m02.mara.air"))
+	_do({"type": "mara.task", "task": "read_meter"})
+	assert_almost_eq(float(sim.task["left"]), 60.0, 0.01, "twice as slow")
+	sim.advance(700.0)
+	assert_eq(sim.mara_condition(), "asleep")
+	assert_false(sim.apply({"type": "mara.task", "task": "read_meter"})["ok"], "she does not answer")
+	_do({"type": "power.switch", "load": "ventilation", "on": true})
+	sim.advance(400.0)
+	assert_eq(sim.mara_condition(), "drowsy")
+
+
+func test_mara_refuses_errands_when_trust_is_low() -> void:
+	sim.world.trust = 20
+	assert_false(_do({"type": "mara.task", "task": "read_meter"})["accepted"])
+	assert_true(lines.has("m02.mara.do_it_yourself"))
+
+
+func test_mara_finds_the_welded_door() -> void:
+	_do({"type": "mara.task", "task": "follow_cable"})
+	sim.advance(91.0)
+	assert_true(sim.signals.is_discovered("K4"))
+	assert_true(sim.signals.is_discovered("K5"))
+
+
+func test_teo_is_heard_only_when_listening() -> void:
+	# Shed two cameras so the growing phantom load never trips the transmitter.
+	_do({"type": "power.switch", "load": "cam01", "on": false})
+	_do({"type": "power.switch", "load": "cam02", "on": false})
+	_until("02:00:30")
+	assert_true(lines.has("m02.teo.t1"))
+	assert_true(_do({"type": "radio.listen", "station": "teo"})["new"])
+	assert_false(_do({"type": "radio.listen", "station": "teo"})["new"], "counted once per transmission")
+	_until("02:40:30")
+	_until("03:20:30")
+	_do({"type": "radio.listen", "station": "teo"})
+	assert_eq(int(sim.world.flag("teo.heard")), 2)
+
+
+func test_generator_trap_costs_trust() -> void:
+	var trust := sim.world.trust
+	_do({"type": "power.generator", "on": false})
+	sim.advance(1.0)
+	assert_eq(sim.world.trust, trust - 15)
+	assert_false(sim.power.is_powered("radio"))
+
+
+func test_ending_cut() -> void:
+	_until("02:00")
+	_do({"type": "robot.interact", "target": "sala_k_rack"})
+	_do({"type": "robot.interact", "target": "sala_k_fuse"})
+	assert_eq(sim.power.phantom_units, 0)
+	_until("03:51")
+	assert_eq(sim.power.phantom_units, 0, "later steps do not come back")
+	sim.advance(2000.0)
+	assert_eq(sim.outcome, "corte")
+
+
+func test_ending_isolated() -> void:
+	_until("01:40")
+	_do({"type": "power.k_tie", "on": false})
+	_until("03:51")
+	assert_true(sim.power.breaker_ok, "K no longer on our generator")
+	assert_eq(sim.power.feeder_load("K"), 4, "the recorder still sees it")
+	sim.advance(2000.0)
+	assert_eq(sim.outcome, "isolado")
+
+
+func test_ending_ignored() -> void:
+	sim.advance(3 * 3600.0)
+	assert_eq(sim.outcome, "ignorado")
+	assert_true(sim.ended)
+
+
+func test_carry_from_chapter_one() -> void:
+	var s := Simulation.create("m02")
+	s.apply_carry({"outcome": "ferida", "trust": 62, "recorder": false})
+	assert_eq(s.world.trust, 52)
+	assert_false(s.world.is_flag("carry.recorder"))
+
+
+func test_k_loop_tape_after_the_robot_found_it() -> void:
+	_do({"type": "power.switch", "load": "tape_deck", "on": true})
+	assert_eq(sim.apply({"type": "tape.play", "tape": "k_loop"})["reason"], "unavailable")
+	_do({"type": "robot.interact", "target": "sala_k_rack"})
+	_do({"type": "tape.play", "tape": "k_loop"})
+	assert_true(sim.signals.is_discovered("K7"))
+
+
+func test_save_load_round_trip() -> void:
+	_until("02:30")
+	_do({"type": "power.switch", "load": "ventilation", "on": false})
+	_do({"type": "mara.task", "task": "read_meter"})
+	sim.advance(10.0)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.to_dict()))
+	var loaded := Simulation.create("m02")
+	loaded.from_dict(saved)
+	assert_eq(JSON.stringify(loaded.to_dict()), JSON.stringify(sim.to_dict()))
