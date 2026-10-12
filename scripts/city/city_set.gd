@@ -19,10 +19,12 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.5, 0.55, 0.6)
 	env.ambient_light_energy = 0.12
+	# Night haze: dark, so distant fronts stay dark shapes with lit windows and lamp pools instead of
+	# flat grey blocks (playtest: "the map of this camera isn't loaded").
 	env.fog_enabled = true
 	env.fog_light_color = NIGHT_FOG
-	env.fog_light_energy = 0.12
-	env.fog_density = 0.025
+	env.fog_light_energy = 0.035
+	env.fog_density = 0.016
 	env.fog_sky_affect = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new()
@@ -143,20 +145,52 @@ func slab(size: Vector3, pos: Vector3, kind: String, rot_deg: Vector3 = Vector3.
 
 
 ## A building front from the CC0 modular facade kits: `cols` × `floors` pieces of 3 m, front facing
-## +Z (rotated by `yaw_deg`), with a dark concrete mass behind so windows have depth.
-func building(origin: Vector3, cols: int, floors: int, kit: String, ground: Array, upper: Array, yaw_deg: float = 0.0, depth: float = 8.0) -> void:
+## +Z (rotated by `yaw_deg`). Each wall piece gets its own window or door insert (frames, glass),
+## a cornice runs along the top, and the openings look into a dark interior 0.7 m deep, with a few
+## rooms still lit (`lit` = share of lit windows), so the front reads as a building from far away.
+func building(origin: Vector3, cols: int, floors: int, kit: String, ground: Array, upper: Array, yaw_deg: float = 0.0, depth: float = 8.0, lit: float = 0.15) -> void:
 	var root := Node3D.new()
 	root.position = origin
 	root.rotation_degrees.y = yaw_deg
 	add_child(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(origin.x * 13.0 + origin.z * 7.0)
+	var width := 3.0 * cols
+	var height := 3.0 * floors
 	for f in floors:
 		for c in cols:
 			var options: Array = ground if f == 0 else upper
 			var piece: String = options[rng.randi() % options.size()]
-			Kit.piece(root, kit, piece, Vector3(3.0 * (c + 1), 3.0 * f, 0.0), 0.0, "city")
-	StationBuilder.box(root, Vector3(3.0 * cols - 0.1, 3.0 * floors, depth), Vector3(1.5 * cols, 1.5 * floors, -depth * 0.5 - 0.25), StationBuilder.surface("concrete_old"))
+			var at := Vector3(3.0 * (c + 1), 3.0 * f, 0.0)
+			Kit.piece(root, kit, piece, at, 0.0, "city")
+			var insert := piece.trim_prefix("wall_")
+			if Kit.has_piece(kit, insert):
+				Kit.piece(root, kit, insert, at, 0.0, "city")
+			if piece.contains("window") and rng.randf() < lit:
+				_lit_room(root, Vector3(3.0 * c + 1.5, 3.0 * f + 1.6, -0.62), rng)
+	for c in cols:
+		for top in ["cornice01_standard_standard_01", "crown_standard_standard_01"]:
+			if Kit.has_piece(kit, top):
+				Kit.piece(root, kit, top, Vector3(3.0 * (c + 1), height, 0.0), 0.0, "city")
+				break
+	# Interior: a black back wall behind the openings, side returns, then the mass of the building.
+	StationBuilder.box(root, Vector3(width, height, 0.05), Vector3(width * 0.5, height * 0.5, -0.72), mat(Color(0.012, 0.012, 0.014), 1.0))
+	for x in [0.05, width - 0.05]:
+		StationBuilder.box(root, Vector3(0.1, height, 0.75), Vector3(x, height * 0.5, -0.37), StationBuilder.surface("concrete_old"))
+	StationBuilder.box(root, Vector3(width - 0.1, height, depth), Vector3(width * 0.5, height * 0.5, -depth * 0.5 - 0.75), StationBuilder.surface("concrete_old"))
+
+
+## A room behind a window that still has a light on: a warm glowing back wall, dimmed at random.
+func _lit_room(root: Node3D, pos: Vector3, rng: RandomNumberGenerator) -> void:
+	var quad := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(2.2, 2.0)
+	quad.mesh = mesh
+	var warm := Color(1.0, 0.72, 0.42).lerp(Color(0.75, 0.85, 1.0), rng.randf() * 0.3)
+	quad.material_override = StationBuilder.emissive(warm, rng.randf_range(0.6, 1.6))
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	quad.position = pos
+	root.add_child(quad)
 
 
 ## Places a CC0 model from Poly Haven standing on the ground.

@@ -51,6 +51,21 @@ func _build() -> void:
 	var factory_upper := ["wall_window_tall_large_01", "wall_window_tall_large_03", "wall_window_centered_large_02", "wall_window_tall_small_01"]
 	for i in 5:
 		building(Vector3(-24.0 + i * 10.0, 0.0, -56.0), 3, 3 + i % 3, "modular_factory_facade", factory_ground, factory_upper)
+	# Behind them, taller apartment blocks: the city goes on into the dark.
+	var flats := ["wall_window_centered_large_01", "wall_window_centered_double_01", "wall_window_offset_small_02", "wall_window_centered_small_02"]
+	for i in 4:
+		building(Vector3(-30.0 + i * 15.0 + (i % 2) * 2.0, 0.0, -74.0), 4, 6 + (i * 2) % 3, "modular_urban_apartments_facade",
+			["wall_door_centered_large_01", "wall_window_centered_large_02"], flats, 0.0, 10.0, 0.22)
+	# Quay walls down to the canal on both banks, and the far-bank street with its own lamps.
+	slab(Vector3(80, 9.4, 1.2), Vector3(0, -4.6, -53.4), "concrete_old")
+	slab(Vector3(30, 9.4, 1.2), Vector3(0, -4.6, -4.6), "concrete_old")
+	slab(Vector3(80, 0.12, 3.0), Vector3(0, 0.06, -54.6), "sidewalk")
+	for x in [-26.0, -12.0, 9.0, 23.0]:
+		var far := lamp_post(Vector3(x, 0, -53.6), 6.0, 0.0)
+		far.shadow_enabled = false   # far away and many: light only
+		_lamps.append(far)
+	for x in [-18.0, 14.0]:
+		Kit.piece(self, "modular_electricity_poles", "preset_01_pole", Vector3(x, 0, -54.2), 0.0, "city")
 	# Bridgehead clutter.
 	for k in 3:
 		cc0("concrete_road_barrier", Vector3(-3.6 + k * 1.6, 0, -5.4), 0.0)

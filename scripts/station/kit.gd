@@ -10,6 +10,7 @@ const ROOT := "res://assets/models/cc0/%s/%s.gltf"
 
 static var _scenes: Dictionary = {}
 static var _pieces: Dictionary = {}   # "kit/piece" -> MeshInstance3D template
+static var _names: Dictionary = {}    # kit -> {piece name: true}
 
 
 static func scene(id: String) -> PackedScene:
@@ -51,6 +52,18 @@ static func piece(parent: Node, kit: String, name: String, pos: Vector3, yaw_deg
 	mi.set_meta("qa", tag)
 	parent.add_child(mi)
 	return mi
+
+
+## True when a modular kit has a piece with this name (window and door inserts are optional).
+static func has_piece(kit: String, name: String) -> bool:
+	if not _names.has(kit):
+		var root := scene(kit).instantiate()
+		var names := {}
+		for n in root.find_children("*", "MeshInstance3D", true, false):
+			names[n.name] = true
+		_names[kit] = names
+		root.free()
+	return (_names[kit] as Dictionary).has(name)
 
 
 ## Size of a model or piece, for layout.

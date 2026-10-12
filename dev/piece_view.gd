@@ -11,7 +11,8 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
 	var c := box.get_center()
-	cam.position = c + Vector3(box.size.x * 0.6, 0.2, maxf(box.size.x, box.size.y) * 1.3 + box.size.z)
+	var side := -1.0 if args.has("back") else 1.0
+	cam.position = c + Vector3(box.size.x * 0.6, 0.2, side * (maxf(box.size.x, box.size.y) * 1.3 + box.size.z))
 	cam.look_at(c)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-40, 30, 0)

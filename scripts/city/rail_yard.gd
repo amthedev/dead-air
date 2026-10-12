@@ -51,6 +51,20 @@ func _build() -> void:
 	light.light_energy = 3.0
 	var near := lamp_post(Vector3(-0.5, 0, 7.6), 6.0, -40.0)
 	near.light_energy = 3.2
+	# Background: the goods depot with its loading doors closes the yard to the north, a block of
+	# flats stands beyond the west fence, and a second car waits on the far track.
+	building(Vector3(-16.0, 0.0, -26.5), 8, 2, "modular_factory_facade",
+		["wall_door_garage_door_01", "wall_door_garage_double_01", "wall_standard_standard_01", "wall_door_garage_door_02"],
+		["wall_window_centered_double_01", "wall_window_tall_small_01", "wall_standard_standard_01"], 0.0, 12.0, 0.08)
+	building(Vector3(-22.0, 0.0, 6.0), 6, 4, "modular_urban_apartments_facade",
+		["wall_door_centered_large_01", "wall_window_centered_large_01"],
+		["wall_window_centered_large_02", "wall_window_centered_double_01", "wall_window_offset_small_03"], 90.0, 9.0, 0.2)
+	var dock := lamp_post(Vector3(-3.0, 0, -24.8), 7.0, 0.0)   # a lamp over the loading doors
+	dock.light_color = Color(1.0, 0.6, 0.3)
+	dock.omni_range = 18.0
+	dock.shadow_enabled = false
+	var waiting := _prop("res://assets/models/city/freight_car.glb", Vector3(3.0, 0.0, -18.5), 0.0)
+	waiting.name = "WaitingCar"
 	add_rain(Vector3(22, 12, 20), Vector3(-2, 10, -6))
 
 
