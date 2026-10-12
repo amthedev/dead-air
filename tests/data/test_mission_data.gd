@@ -1,7 +1,7 @@
 extends GutTest
 ## Validates every reference in mission data so content mistakes fail in CI, not in play.
 
-const MISSIONS := ["m01", "m02", "m03"]
+const MISSIONS := ["m01", "m02", "m03", "m04"]
 
 var _translations: Dictionary = {}   # key -> {en, pt_BR}
 
@@ -111,14 +111,17 @@ func _collect_line_keys(node: Variant, out: Array[String]) -> void:
 const CONDITION_KEYS := ["when", "requires", "available_when", "gain_when", "accept_when",
 	"progress_when", "extra_unless", "if", "steady_when", "refuse_when"]
 const EFFECT_KEYS := ["do", "then", "else", "on_complete", "on_pulse_done", "teo_answer", "on_accept",
-	"on_start", "on_arrive"]
+	"on_start", "on_arrive", "on_received"]
 
 
 func _check_node(node: Variant, path: String, problems: Array[String]) -> void:
 	if node is Dictionary:
 		for k in node:
 			var child_path := "%s/%s" % [path, k]
-			if k in CONDITION_KEYS:
+			if k == "node_events":   # chapter 4: {node id: effects}
+				for id in node[k]:
+					_check_effects(node[k][id], "%s/%s" % [child_path, id], problems)
+			elif k in CONDITION_KEYS:
 				_check_condition(node[k], child_path, problems)
 			elif k in EFFECT_KEYS:
 				_check_effects(node[k], child_path, problems)

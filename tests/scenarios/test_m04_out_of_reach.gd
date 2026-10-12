@@ -1,0 +1,291 @@
+extends GutTest
+## Chapter 4 "Out of Reach" (docs/CHAPTER_04.md): the Line K gallery, the repeater chain, the
+## battery, the wrong plan, the lab 49/K, Hellem's scar and her choice, and every ending.
+
+var sim: Simulation
+var lines: Array[String] = []
+
+const SPEED := 1.4   # the robot's metres per real second (RobotBody.SPEED); 2 game s per real s
+
+
+func before_each() -> void:
+	sim = Simulation.create("m04")
+	lines.clear()
+	sim.line_requested.connect(func(key: String, _heard: bool) -> void: lines.append(key))
+
+
+func _do(intent: Dictionary) -> Dictionary:
+	var r := sim.apply(intent)
+	assert_true(r.get("ok", false), "intent %s failed: %s" % [intent, r])
+	return r
+
+
+func _node(id: String) -> Vector2:
+	return sim.knet.nodes[id]
+
+
+## Drives the robot through the given points a metre at a time, at its real speed.
+func _drive(points: Array, light: bool = true) -> void:
+	_do({"type": "robot.state", "moving": true, "light": light, "docked": false})
+	var at: Vector2 = sim.robot_pos if sim.robot_pos.x < 1e5 else points[0]
+	for target in points:
+		var to: Vector2 = target
+		while at.distance_to(to) > 0.01:
+			at = at.move_toward(to, 1.0)
+			_do({"type": "robot.at", "x": at.x, "z": at.y})
+			sim.advance(2.0 / SPEED)
+	_do({"type": "robot.state", "moving": false})
+
+
+func _route(ids: Array) -> Array:
+	return ids.map(func(id: String) -> Vector2: return _node(id))
+
+
+## The robot from the dock down to the gallery's foot (Sala K, the ramp).
+func _to_gallery() -> void:
+	_drive([Vector2(0, -1.5), Vector2(0, -12), Vector2(-8.3, -12), _node("SK"), _node("N0")])
+
+
+func _antenna() -> void:
+	_do({"type": "mara.task", "task": "cut_k49"})
+	sim.advance(181.0)
+	_do({"type": "mara.task", "task": "lower_antenna"})
+	sim.advance(91.0)
+
+
+func _drop_at(ids: Array) -> void:
+	for id in ids:
+		_drive([_node(id)])
+		_do({"type": "robot.drop_repeater"})
+
+
+func test_starts_with_the_plan_and_three_repeaters() -> void:
+	assert_almost_eq(sim.robot.battery, 90.0, 0.01)
+	sim.advance(15.0)
+	assert_true(sim.signals.is_discovered("P1"))
+	assert_eq(sim.repeaters_left, 3)
+	assert_true(sim.world.is_flag("mara.in_station"))
+
+
+func test_only_the_gallery_is_line_k() -> void:
+	_do({"type": "robot.at", "x": 0.0, "z": -20.0})
+	assert_false(sim.robot_in_k, "service tunnel")
+	_do({"type": "robot.at", "x": -9.8, "z": -12.0})
+	assert_false(sim.robot_in_k, "inside Sala K")
+	_do({"type": "robot.at", "x": -8.3, "z": -40.0})
+	assert_true(sim.robot_in_k)
+	assert_eq(sim.k_signal() > 0.5, true)
+
+
+func test_the_link_dies_past_the_second_junction() -> void:
+	_do({"type": "robot.at", "x": _node("N3").x, "z": _node("N3").y})
+	assert_between(sim.k_signal(), 0.2, 0.4)
+	_do({"type": "robot.at", "x": _node("N5").x, "z": _node("N5").y})
+	assert_almost_eq(sim.k_signal(), 0.0, 0.01, "nothing reaches the collapse without a repeater")
+
+
+func test_bends_cost_signal() -> void:
+	# N6 is 30 m west of N3 in a straight line; N1 is 30 m north of N3, so round one corner.
+	var straight := sim.knet.link(_node("N3"), _node("N6"))
+	var round_corner := sim.knet.link(_node("N1"), _node("N3") + Vector2(-30, 0))
+	assert_almost_eq(straight - sim.knet.link(_node("N3"), _node("N3") + Vector2(-30, 0)), 0.0, 0.001)
+	assert_lt(round_corner, straight - 0.1, "60 m and a bend")
+	assert_eq(int(sim.knet.path(_node("SK"), _node("LAB"))["bends"]), 4)
+
+
+func test_repeaters_extend_the_link_to_the_lab() -> void:
+	_to_gallery()
+	_drop_at(["N1", "N3", "N7"])
+	_drive(_route(["N7", "N8", "LAB"]))
+	assert_gt(sim.k_signal(), 0.05, "the robot can be driven in the lab")
+	assert_lt(sim.k_signal(), 0.38, "but without the antenna the video will not come through")
+	assert_eq(sim.repeaters_left, 0)
+	assert_false(sim.apply({"type": "robot.drop_repeater"})["ok"], "only three")
+
+
+func test_hellem_cuts_the_door_and_gets_the_scar() -> void:
+	assert_false(sim.task_available("lower_antenna"), "the shaft is behind a welded door")
+	_do({"type": "mara.task", "task": "cut_k49"})
+	sim.advance(181.0)
+	assert_true(sim.world.is_flag("hellem.scar"))
+	assert_true(lines.has("m04.mara.scar"))
+	assert_true(sim.task_available("lower_antenna"))
+
+
+func test_the_antenna_and_the_corners_carry_the_video() -> void:
+	_antenna()
+	assert_eq(sim.k_base()["q"], 0.95)
+	_to_gallery()
+	_drop_at(["N3", "N6", "N7"])
+	_drive(_route(["N7", "N8", "LAB"]))
+	assert_true(sim.world.is_flag("lab.reached"))
+	assert_gt(sim.k_signal(), 0.38)
+
+
+func test_picking_a_repeater_back_up() -> void:
+	_to_gallery()
+	_drop_at(["N1"])
+	assert_eq(sim.repeaters_left, 2)
+	_do({"type": "robot.pick_repeater"})
+	assert_eq(sim.repeaters_left, 3)
+	assert_eq(sim.repeaters.size(), 0)
+
+
+func test_exploring_finds_the_plan_is_wrong() -> void:
+	_to_gallery()
+	_drop_at(["N1"])
+	_drive(_route(["N3", "N5"]))
+	assert_true(sim.signals.is_discovered("X1"), "the south tunnel ends in rubble")
+	var conflicts := sim.signals.conflicts()
+	assert_eq(conflicts.size(), 1)
+	_drive(_route(["N3", "N6"]))
+	assert_true(sim.signals.is_discovered("X2"), "a west gallery the plan does not show")
+
+
+func test_the_gallery_drains_the_battery_faster() -> void:
+	_do({"type": "robot.state", "moving": true, "light": true, "docked": false})
+	_do({"type": "robot.at", "x": 0.0, "z": -20.0})
+	var before := sim.robot.battery
+	sim.advance(60.0)
+	var outside := before - sim.robot.battery
+	_do({"type": "robot.at", "x": -8.3, "z": -40.0})
+	before = sim.robot.battery
+	sim.advance(60.0)
+	assert_almost_eq((before - sim.robot.battery) / outside, 1.6, 0.01)
+
+
+func test_a_careful_round_trip_just_makes_it() -> void:
+	_antenna()
+	_to_gallery()
+	_drop_at(["N3", "N6", "N7"])
+	_drive(_route(["N7", "N8", "LAB"]))
+	_do({"type": "robot.interact", "target": "lab_tape"})
+	_drive(_route(["N8", "N7", "N6", "N3", "N1", "N0", "SK"]) + [Vector2(-8.3, -12), Vector2(0, -12), Vector2(0, -1.5)])
+	assert_gt(sim.robot.battery, 0.0, "home with %.1f%% left" % sim.robot.battery)
+	assert_lt(sim.robot.battery, 20.0, "but not much")
+
+
+func test_the_k_cells_recharge_and_bring_the_eco_forward() -> void:
+	_to_gallery()
+	_drive(_route(["N1", "N2"]))
+	var before := sim.robot.battery
+	_do({"type": "robot.interact", "target": "k_cells"})
+	sim.advance(60.0)
+	assert_gt(sim.robot.battery, before + 20.0)
+	assert_true(sim.world.is_flag("k.fed"))
+	assert_true(lines.has("m04.mara.k_fed"))
+	sim.advance(sim.time_until("04:06:30"))
+	assert_true(sim.eco_active, "the Eco came six minutes early")
+	assert_true(sim.world.is_flag("robot.lost"), "and the robot was still in the gallery")
+
+
+func test_the_video_needs_a_steady_link() -> void:
+	_to_gallery()
+	_drop_at(["N1", "N3", "N7"])
+	_drive(_route(["N7", "N8", "LAB"]))
+	_do({"type": "robot.interact", "target": "lab_projector"})
+	sim.advance(125.0)
+	assert_false(sim.signals.is_discovered("L2"), "too weak: only broken frames reached the station")
+	assert_false(sim.world.is_flag("lab.playing"))
+
+
+func test_the_video_reaches_the_station_and_is_recorded() -> void:
+	_antenna()
+	_to_gallery()
+	_drop_at(["N3", "N6", "N7"])
+	_drive(_route(["N7", "N8", "LAB"]))
+	_do({"type": "robot.interact", "target": "lab_console"})
+	assert_true(sim.signals.is_discovered("L1"))
+	_do({"type": "power.switch", "load": "cam01", "on": false})
+	_do({"type": "power.switch", "load": "tape_deck", "on": true})
+	assert_true(sim.power.breaker_ok)
+	_do({"type": "robot.interact", "target": "lab_projector"})
+	sim.advance(95.0)
+	assert_true(sim.signals.is_discovered("L2"))
+	assert_true(sim.world.is_flag("lab.video_recorded"))
+	sim.advance(sim.time_until("04:15"))
+	assert_eq(sim.outcome, "gravado")
+	assert_true(sim.world.is_flag("robot.lost"), "nobody drove it home")
+
+
+func test_hellem_stays_and_confesses_with_trust() -> void:
+	sim.world.trust = 65
+	sim.signals.discover("L2", sim.clock.time_s)
+	sim.advance(1.0)
+	assert_true(sim.signals.is_discovered("H1"))
+	assert_true(lines.has("m04.mara.confess"))
+	assert_true(sim.world.is_flag("mara.in_station"))
+
+
+func test_hellem_leaves_without_trust() -> void:
+	sim.world.trust = 50
+	sim.signals.discover("L2", sim.clock.time_s)
+	sim.advance(1.0)
+	assert_true(sim.world.is_flag("hellem.left"))
+	assert_false(sim.world.is_flag("mara.in_station"))
+	assert_false(sim.apply({"type": "mara.task", "task": "cut_k49"})["ok"], "she is gone")
+
+
+func test_telling_her_the_truth_first_keeps_her() -> void:
+	sim.world.trust = 52
+	_do({"type": "mara.task", "task": "tell_truth"})
+	sim.advance(21.0)
+	assert_eq(sim.world.trust, 62)
+	sim.signals.discover("L2", sim.clock.time_s)
+	sim.advance(1.0)
+	assert_true(sim.world.is_flag("hellem.confessed"))
+
+
+func test_bringing_the_master_tape_home() -> void:
+	_to_gallery()
+	_drop_at(["N1", "N3", "N7"])
+	_drive(_route(["N7", "N8", "LAB"]))
+	_do({"type": "robot.interact", "target": "lab_tape"})
+	_drive(_route(["N8", "N7", "N6", "N3", "N1", "N0", "SK"]) + [Vector2(-8.3, -12), Vector2(0, -12), Vector2(0, -1.5)], false)
+	_do({"type": "robot.state", "docked": true})
+	sim.advance(1.0)
+	assert_true(sim.world.is_flag("lab.tape_home"))
+	_do({"type": "power.switch", "load": "cam01", "on": false})
+	_do({"type": "power.switch", "load": "tape_deck", "on": true})
+	_do({"type": "tape.play", "tape": "lab_master"})
+	assert_true(sim.signals.is_discovered("L2"))
+	sim.advance(sim.time_until("04:15"))
+	assert_eq(sim.outcome, "fita")
+	assert_false(sim.world.is_flag("robot.lost"))
+
+
+func test_reaching_the_lab_and_losing_everything() -> void:
+	_to_gallery()
+	_drop_at(["N1", "N3", "N7"])
+	_drive(_route(["N7", "N8", "LAB"]))
+	sim.advance(sim.time_until("04:15"))
+	assert_eq(sim.outcome, "cego")
+
+
+func test_never_reaching_the_lab() -> void:
+	sim.advance(sim.time_until("04:15"))
+	assert_eq(sim.outcome, "fora_de_alcance")
+	assert_false(sim.world.is_flag("robot.lost"), "it never left the station")
+
+
+func test_teo_sees_the_robot_from_the_platform() -> void:
+	sim.apply_carry({"outcome": "aurora", "trust": 70, "group_safe": true})
+	_do({"type": "radio.tune", "station": "teo"})
+	sim.advance(sim.time_until("03:06"))
+	assert_true(lines.has("m04.teo.call"))
+	_to_gallery()
+	_drop_at(["N1"])
+	_drive(_route(["N3", "N4"]))
+	assert_true(sim.signals.is_discovered("X3"))
+	assert_true(lines.has("m04.teo.robot"))
+
+
+func test_save_and_load_keep_the_chain() -> void:
+	_to_gallery()
+	_drop_at(["N1"])
+	var copy := Simulation.create("m04")
+	copy.from_dict(JSON.parse_string(JSON.stringify(sim.to_dict())))
+	assert_eq(copy.repeaters.size(), 1)
+	assert_eq(copy.repeaters_left, 2)
+	assert_true(copy.robot_in_k)
+	assert_almost_eq(copy.k_signal(), sim.k_signal(), 0.001)

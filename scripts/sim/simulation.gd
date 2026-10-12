@@ -51,6 +51,15 @@ var _outcome_rules: Array = []
 var group := MaraAgent.new()
 var timeline := Timeline.new()
 var _group_persuasion: Dictionary = {}
+## Chapter 4: the Line K gallery (mission.json "k_network"), where the robot is in it, the
+## repeaters it dropped and the tunnels it has seen.
+var knet := KNetwork.new()
+var robot_pos := Vector2(1e6, 1e6)   # far from everything until the console reports it
+var robot_in_k: bool = false
+var repeaters: Array[Vector2] = []
+var repeaters_left: int = 0
+var k_explored: Dictionary = {}       # edge index -> true
+var _k: Dictionary = {}
 
 
 func setup(data: MissionData) -> void:
@@ -84,6 +93,10 @@ func setup(data: MissionData) -> void:
 	group.idle_outdoor = false   # waiting indoors (the hospital basement)
 	_group_persuasion = data.routes.get("group_persuasion", {})
 	timeline.setup(data.signals.get("timeline", {}))
+	_k = _mission.get("k_network", {})
+	knet.setup(_k)
+	repeaters_left = int(_k.get("repeaters", 0))
+	robot.battery = float(_mission.get("robot_battery", robot.battery))
 	signals.signal_discovered.connect(func(id: String) -> void: timeline.add_clip(id, clip_stamp(id), clip_stamp))
 	power.pulse_finished.connect(_on_pulse_finished)
 
@@ -126,7 +139,9 @@ func advance(game_dt: float) -> void:
 		var from_t := clock.time_s
 		clock.time_s += dt
 		power.update(dt)
+		robot.drain_scale = float(_k.get("drain_scale", 1.0)) if robot_in_k else 1.0
 		robot.update(dt, power.is_powered("robot_charger"))
+		_update_k(dt)
 		_update_accumulators(dt)
 		_update_meters(dt)
 		_update_task(dt)
@@ -192,6 +207,12 @@ func apply(intent: Dictionary) -> Dictionary:
 			robot.light = bool(intent.get("light", robot.light))
 			robot.docked = bool(intent.get("docked", robot.docked))
 			return {"ok": true}
+		"robot.at":   # where the robot is, in the tunnel's x/z metres (sent by the robot console)
+			return _robot_at(Vector2(float(intent["x"]), float(intent["z"])))
+		"robot.drop_repeater":
+			return _drop_repeater()
+		"robot.pick_repeater":
+			return _pick_repeater()
 		"radio.tune":   # the receiver locked onto a station ("" = none); Teo is heard only on his
 			world.set_flag("radio.tuned", str(intent.get("station", "")))
 			return {"ok": true}
@@ -795,6 +816,100 @@ func _on_group_event(ev: Dictionary) -> void:
 			emitted.emit("group_arrived")
 
 
+# ---------------------------------------------------------------- chapter 4 systems
+
+func _robot_at(p: Vector2) -> Dictionary:
+	robot_pos = p
+	robot_in_k = knet.contains(p)
+	if not robot_in_k:
+		return {"ok": true, "in_k": false}
+	k_explored[int(knet.project(p)["edge"])] = true
+	var events: Dictionary = _k.get("node_events", {})
+	for id in events:   # the first time the robot reaches a place, it records what is there
+		var key := "k.node.%s" % id
+		if not world.is_flag(key) and knet.nodes.has(id) and p.distance_to(knet.nodes[id]) <= float(_k.get("node_radius", 2.5)):
+			world.set_flag(key, true)
+			run_effects(events[id])
+	return {"ok": true, "in_k": true}
+
+
+## Where the gallery's base relay is, and how good it is: Sala K's rack, or the antenna Hellem
+## lowered down the K-49 shaft.
+func k_base() -> Dictionary:
+	var spec: Dictionary = _k.get("antenna", {}) if world.is_flag("k.antenna") else _k.get("base", {})
+	return {"pos": knet.nodes.get(str(spec.get("node", "")), Vector2.ZERO), "q": float(spec.get("q", 0.0))}
+
+
+## The robot's link while it is in the gallery (−1 outside it: the station's own radio covers the
+## service tunnel and Sala K).
+func k_signal() -> float:
+	if not robot_in_k or eco_active:
+		return -1.0 if not robot_in_k else 0.0
+	var base := k_base()
+	return knet.signal_at(robot_pos, base["pos"], float(base["q"]), repeaters)
+
+
+## Each repeater's working quality (−1 = cut off), for the robot console's map.
+func repeater_qualities() -> Array[float]:
+	var base := k_base()
+	return knet.relay_qualities(base["pos"], float(base["q"]), repeaters)
+
+
+func _drop_repeater() -> Dictionary:
+	if not robot_in_k or repeaters_left <= 0:
+		return {"ok": false, "reason": "cannot_drop"}
+	for r in repeaters:
+		if r.distance_to(robot_pos) < 2.0:
+			return {"ok": false, "reason": "too_close"}
+	repeaters.append(knet.point_of(knet.project(robot_pos)))
+	repeaters_left -= 1
+	emitted.emit("repeater_dropped")
+	return {"ok": true}
+
+
+func _pick_repeater() -> Dictionary:
+	for i in repeaters.size():
+		if repeaters[i].distance_to(robot_pos) < 2.0:
+			repeaters.remove_at(i)
+			repeaters_left += 1
+			emitted.emit("repeater_picked")
+			return {"ok": true}
+	return {"ok": false, "reason": "none_near"}
+
+
+## The K cells recharge a robot plugged into them; the lab's video plays and reaches the station
+## only while the link holds (k_network "video": {"seconds", "needs", "min_signal"}).
+func _update_k(dt: float) -> void:
+	if knet.is_empty():
+		return
+	if world.is_flag("robot.on_cells"):
+		var cells: Dictionary = _k.get("cells", {})
+		var at: Vector2 = knet.nodes.get(str(cells.get("node", "")), Vector2(INF, INF))
+		if robot_pos.distance_to(at) <= float(cells.get("radius", 3.0)) and not robot.is_dead():
+			robot.battery = minf(100.0, robot.battery + float(cells.get("rate", 0.5)) * dt)
+		else:
+			world.set_flag("robot.on_cells", false)
+	if world.is_flag("lab.playing"):
+		var video: Dictionary = _k.get("video", {})
+		var left := _num_flag("lab.play_left") - dt
+		world.set_flag("lab.play_left", left)
+		if k_signal() >= float(video.get("min_signal", 0.35)):
+			world.set_flag("lab.received", _num_flag("lab.received") + dt)
+		if _num_flag("lab.received") >= float(video.get("needs", 90.0)) and not world.is_flag("lab.transmitted"):
+			world.set_flag("lab.transmitted", true)
+			run_effects(video.get("on_received", []))
+		if left <= 0.0:
+			world.set_flag("lab.playing", false)
+			if not world.is_flag("lab.transmitted"):
+				world.set_flag("lab.received", 0.0)   # a broken copy is no copy: play it again
+			emitted.emit("lab_video_end")
+
+
+func _num_flag(id: String) -> float:
+	var v: Variant = world.flag(id)
+	return float(v) if v is float or v is int else 0.0
+
+
 ## Results carried into the rest of the campaign (MISSION_01 §10).
 func campaign_results() -> Dictionary:
 	if _mission.has("result_flags"):
@@ -837,6 +952,8 @@ func to_dict() -> Dictionary:
 		"task": task.duplicate(),
 		"group": group.to_dict(),
 		"timeline": timeline.to_dict(),
+		"k": {"pos": [robot_pos.x, robot_pos.y], "in_k": robot_in_k, "repeaters": repeaters.map(func(r: Vector2) -> Array: return [r.x, r.y]),
+			"left": repeaters_left, "explored": k_explored.keys()},
 		"intent_log": intent_log.duplicate(true),
 	}
 
@@ -865,4 +982,15 @@ func from_dict(d: Dictionary) -> void:
 	if d.has("group"):
 		group.from_dict(d["group"])
 	timeline.from_dict(d.get("timeline", {}))
+	if d.has("k"):
+		var k: Dictionary = d["k"]
+		robot_pos = Vector2(float(k["pos"][0]), float(k["pos"][1]))
+		robot_in_k = bool(k["in_k"])
+		repeaters.clear()
+		for r in k["repeaters"]:
+			repeaters.append(Vector2(float(r[0]), float(r[1])))
+		repeaters_left = int(k["left"])
+		k_explored = {}
+		for e in k["explored"]:
+			k_explored[int(e)] = true
 	intent_log.assign(d["intent_log"])

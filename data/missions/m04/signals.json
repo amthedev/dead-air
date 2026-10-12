@@ -1,0 +1,34 @@
+{
+	"sources": {
+		"k_plan": {"kind": "document", "label_key": "src.k_plan", "chain": ["ORD. 49/K"]},
+		"robot": {"kind": "robot", "label_key": "src.robot", "chain": ["ROBO", "LINHA K"]},
+		"lab_video": {"kind": "recording", "label_key": "src.lab_video", "chain": ["LAB 49/K", "LINHA K"]},
+		"mara": {"kind": "person", "label_key": "src.mara_intercom", "chain": ["INTERFONE"]}
+	},
+	"signals": [
+		{"id": "P1", "source": "k_plan", "observed_at": "2048",
+			"claims": [{"fact": "linha_k.rota_lab", "value": "pelo_sul"}],
+			"available_when": {}},
+		{"id": "X1", "source": "robot", "observed_at": "live",
+			"claims": [{"fact": "linha_k.rota_lab", "value": "sul_bloqueado"}],
+			"available_when": {}},
+		{"id": "X2", "source": "robot", "observed_at": "live",
+			"claims": [{"fact": "linha_k.rota_lab", "value": "pelo_oeste"}],
+			"available_when": {}},
+		{"id": "X3", "source": "robot", "observed_at": "live",
+			"claims": [{"fact": "linha_k.metro", "value": "liga"}],
+			"available_when": {}},
+		{"id": "L1", "source": "robot", "observed_at": "live",
+			"claims": [{"fact": "lab.console", "value": "usado"}],
+			"meta": ["console_turn_214"],
+			"available_when": {}},
+		{"id": "L2", "source": "lab_video", "observed_at": "2048-03-02",
+			"claims": [{"fact": "lab.responsavel", "value": "operador"}],
+			"meta": ["voice_match_operator"],
+			"available_when": {}},
+		{"id": "H1", "source": "mara", "observed_at": "live",
+			"claims": [{"fact": "d1.alimentador", "value": "hellem"}],
+			"available_when": {}}
+	],
+	"inferences": []
+}

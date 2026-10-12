@@ -1,0 +1,104 @@
+{
+	"id": "m04",
+	"title_key": "m04.title",
+	"day": 6,
+	"start": "02:50",
+	"eco_at": "04:12",
+	"end_after_eco_seconds": 120,
+	"time_scale": 2.0,
+	"trust_start": 55,
+	"mara_in_station": true,
+	"carry_from": "m03",
+	"cam03_on_k": true,
+	"robot_battery": 90,
+	"carry": {
+		"trust_from": "trust",
+		"trust_offsets": {},
+		"flags": {"outcome": "carry.m03", "drawer_214": "carry.drawer_214", "saw_double": "carry.saw_double"}
+	},
+	"facts": {
+		"linha_k.rota_lab": "pelo_oeste",
+		"linha_k.metro": "liga",
+		"lab.console": "usado",
+		"lab.responsavel": "operador",
+		"d1.alimentador": "hellem"
+	},
+	"meters": [
+		{"id": "co2", "gain_when": {"not": {"power_on": "ventilation"}}, "gain_rate": 1.0, "loss_rate": 1.0, "max": 2400}
+	],
+	"co2_limits": {"drowsy": 900, "asleep": 1500},
+	"tasks": {
+		"cut_k49": {"seconds": 180, "once": true, "start_line": "m04.mara.cut_go",
+			"do": [{"set_flag": {"k49.open": true, "hellem.scar": true}}, {"emit": "k49_open"}], "done_line": "m04.mara.scar"},
+		"lower_antenna": {"seconds": 90, "once": true, "requires": {"flag": "k49.open"}, "start_line": "m04.mara.antenna_go",
+			"do": [{"set_flag": {"k.antenna": true}}, {"emit": "k_antenna"}], "done_line": "m04.mara.antenna"},
+		"tell_truth": {"seconds": 20, "once": true, "requires": {"not": {"discovered": "L2"}}, "start_line": "m04.mara.truth_go",
+			"do": [{"trust": 10}, {"set_flag": {"told.truth": true}}], "done_line": "m04.mara.truth"}
+	},
+	"robot_targets": {
+		"k_cells": {"do": [{"set_flag": {"robot.on_cells": true, "k.fed": true}}, {"emit": "k_cells"}]},
+		"lab_console": {"do": [{"discover": "L1"}]},
+		"lab_projector": {"do": [{"set_flag": {"lab.playing": true, "lab.play_left": 120.0}}, {"emit": "lab_video"}]},
+		"lab_tape": {"do": [{"set_flag": {"robot.has_tape": true}}, {"emit": "tape_taken"}]}
+	},
+	"tapes": {
+		"lab_master": {"minutes": 2, "requires": {"all": [{"flag": "lab.tape_home"}, {"power_on": "tape_deck"}]},
+			"do": [{"set_flag": {"tape.lab_master": true, "lab.video_recorded": true}}, {"discover": "L2"}]}
+	},
+	"k_network": {
+		"nodes": {
+			"SK": [-8.3, -15.1], "N0": [-8.3, -27.0], "N1": [-8.3, -55.0], "N2": [-38.0, -55.0],
+			"N3": [-8.3, -85.0], "N4": [22.0, -85.0], "N5": [-8.3, -105.0], "N6": [-38.0, -85.0],
+			"N7": [-38.0, -115.0], "N8": [-16.0, -115.0], "LAB": [-16.0, -124.0]
+		},
+		"edges": [["SK", "N0"], ["N0", "N1"], ["N1", "N2"], ["N1", "N3"], ["N3", "N4"], ["N3", "N5"],
+			["N3", "N6"], ["N6", "N7"], ["N7", "N8"], ["N8", "LAB"]],
+		"level": -3.0,
+		"ramp": ["SK", "N0"],
+		"width": 2.4,
+		"range": 90.0,
+		"bend_loss": 0.12,
+		"connect_min": 0.25,
+		"base": {"node": "SK", "q": 0.82},
+		"antenna": {"node": "N0", "q": 0.95},
+		"repeaters": 3,
+		"drain_scale": 1.6,
+		"water": {"edge": ["N1", "N3"], "from": 0.3, "to": 0.7},
+		"cells": {"node": "N2", "radius": 3.0, "rate": 0.5},
+		"video": {"seconds": 120, "needs": 90, "min_signal": 0.38,
+			"on_received": [{"discover": "L2"}, {"if": {"power_on": "tape_deck"}, "then": [{"set_flag": {"lab.video_recorded": true}}]}]},
+		"node_radius": 2.5,
+		"node_events": {
+			"N5": [{"discover": "X1"}],
+			"N6": [{"discover": "X2"}],
+			"N4": [{"discover": "X3"}, {"if": {"any": [{"flag": "carry.m03", "eq": "aurora"}, {"flag": "carry.m03", "eq": "viaduto"}]},
+				"then": [{"teo_say": "m04.teo.robot"}]}],
+			"LAB": [{"set_flag": {"lab.reached": true}}, {"mara_say": "m04.mara.lab"}]
+		},
+		"plan": {"nodes": {"LAB_PLAN": [-8.3, -126.0]},
+			"edges": [["SK", "N0"], ["N0", "N1"], ["N1", "N2"], ["N1", "N3"], ["N3", "N4"], ["N3", "N5"], ["N5", "LAB_PLAN"]]},
+		"targets": {
+			"k_cells": [-36.6, -2.2, -55.0],
+			"lab_console": [-19.6, -2.0, -131.2],
+			"lab_projector": [-12.4, -1.9, -131.2],
+			"lab_tape": [-18.4, -2.2, -130.6]
+		}
+	},
+	"teo_answer": [
+		{"set_flag": {"teo.contacted": true, "teo.calling": false}},
+		{"teo_say": "m04.teo.platform"}
+	],
+	"teo_ask": [
+		{"when": {"flag": "k.node.N4"}, "line": "m04.teo.ask_seen"},
+		{"when": {}, "line": "m04.teo.ask_grate"}
+	],
+	"outcome_rules": [
+		{"when": {"flag": "lab.tape_home"}, "outcome": "fita"},
+		{"when": {"flag": "lab.video_recorded"}, "outcome": "gravado"},
+		{"when": {"discovered": "L2"}, "outcome": "visto"},
+		{"when": {"flag": "lab.reached"}, "outcome": "cego"},
+		{"when": {}, "outcome": "fora_de_alcance"}
+	],
+	"result_flags": {"robot_lost": "robot.lost", "hellem_left": "hellem.left", "confessed": "hellem.confessed", "scar": "hellem.scar",
+		"k_fed": "k.fed", "video": "lab.video_recorded", "tape_home": "lab.tape_home", "lab_reached": "lab.reached"}
+}

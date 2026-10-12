@@ -689,3 +689,67 @@ Order by cause and effect: what makes something happen comes before it. CHECK co
 Todo quadro que você observa por dois segundos é impresso e preso na corda ESTA NOITE, na ordem do carimbo. Mova com ← →; mande para a corda de baixo, com ↕, o quadro que não pode ser desta noite.
 Ordene pela causa e efeito: o que faz uma coisa acontecer vem antes dela. CONFERIR custa dois minutos e só diz se a montagem fecha, e quantas peças estão fora do lugar."
 note.group_travel,Teo's group is on the move — time runs faster.,O grupo do Teo está a caminho — o tempo corre mais rápido.
+src.k_plan,"Line K gallery plan (order 49/K, 2048)","Planta da galeria K (ordem 49/K, 2048)"
+src.lab_video,"Presentation video, lab 49/K","Vídeo de apresentação, laboratório 49/K"
+src.mara_intercom,"Hellem, on the intercom","Hellem, pelo interfone"
+fact.linha_k.rota_lab,Way to the lab,Caminho até o laboratório
+fact.linha_k.metro,The gallery and the metro,A galeria e o metrô
+fact.lab.console,The lab's RK-7 console,O console RK-7 do laboratório
+fact.lab.responsavel,Project ENSAIO technical lead,Responsável técnico do projeto ENSAIO
+fact.d1.alimentador,Who cut the lab's feeder on D1,Quem cortou o alimentador do laboratório em D1
+val.pelo_sul,down the south tunnel,pelo túnel sul
+val.sul_bloqueado,south tunnel blocked,túnel sul bloqueado
+val.pelo_oeste,by the west gallery,pela galeria oeste
+val.liga,meets the Aurora platform,chega à plataforma da Aurora
+val.usado,used half an hour ago,usado há meia hora
+val.operador,{operator},{operator}
+meta.console_turn_214,Its screen reads: SHIFT 214 · OPERATOR {operator} · LAST ACCESS D6 02:31.,Na tela: TURNO 214 · OPERADOR {operator} · ÚLTIMO ACESSO D6 02:31.
+sig.P1.short,Gallery plan: the lab is down the south tunnel,Planta da galeria: o laboratório fica pelo túnel sul
+sig.X1.short,Robot: the south tunnel ends in rubble,Robô: o túnel sul termina em entulho
+sig.X2.short,Robot: a west gallery that is not on the plan,Robô: uma galeria oeste que não está na planta
+sig.X3.short,Robot: the gallery reaches the Aurora metro grate,Robô: a galeria chega à grade do metrô Aurora
+sig.L1.short,"Robot: an RK-7 console in the lab, used half an hour ago","Robô: um console RK-7 no laboratório, usado há meia hora"
+sig.L2.short,"Lab video: technical lead, {operator}","Vídeo do laboratório: responsável técnico, {operator}"
+sig.L2.note,"Project ENSAIO, order 49/K. 'We record everything the city transmits and run it a few hours ahead, to see disasters before they happen.' The last slide: 'Technical lead: {operator}'. The voice presenting it is yours.","Projeto ENSAIO, ordem 49/K. 'Gravamos tudo o que a cidade transmite e rodamos algumas horas à frente, para ver os desastres antes que aconteçam.' O último slide: 'Responsável técnico: {operator}'. A voz que apresenta é a sua."
+sig.H1.short,Hellem: she cut the lab's feeder on D1,Hellem: ela cortou o alimentador do laboratório em D1
+sig.H1.note,"D1, 23:47: the grid engineer on duty, Hellem, cut the lab's feeder by hand to save the north sector. The Silence began a minute later.","D1, 23:47: a engenheira de plantão da rede, Hellem, cortou à mão o alimentador do laboratório para salvar o setor norte. O Silêncio começou um minuto depois."
+task.cut_k49,Cut the welds on door K-49 (archive) with the torch,Cortar as soldas da porta K-49 (Arquivo) com o maçarico
+task.lower_antenna,Lower the long antenna down the K-49 shaft,Descer a antena comprida pelo poço da K-49
+task.tell_truth,"Tell Hellem what you know (the tape, the drawer)","Contar à Hellem o que você sabe (a fita, a gaveta)"
+tapes.lab_master,Lab 49/K — master tape (brought by the robot),Lab 49/K — fita-mestra (trazida pelo robô)
+tapes.lab_master_transcript,"""...Project ENSAIO, order 49/K. Every camera, every sensor, every radio in the city is recorded here, and the recording runs a few hours ahead of the city, so we see the disaster before it happens. When the real city drifts, the rehearsal corrects it... Technical lead: {operator}.""","""...Projeto ENSAIO, ordem 49/K. Cada câmera, cada sensor, cada rádio da cidade é gravado aqui, e a gravação roda algumas horas à frente da cidade, para vermos o desastre antes que aconteça. Quando a cidade real se desvia, o ensaio corrige... Responsável técnico: {operator}."""
+tapes.lab_master_meta,LAB 49/K · master · 2048-03-02 · presenter: {operator},LAB 49/K · mestra · 2048-03-02 · apresentador: {operator}
+robot.repeaters,REP %d,REP %d
+robot.repeater_drop,{robot_repeater} drop a repeater here,{robot_repeater} deixar um repetidor aqui
+robot.repeater_pick,{robot_repeater} pick the repeater up,{robot_repeater} recolher o repetidor
+robot.backtrack,NO SIGNAL — backing up its own trail,SEM SINAL — voltando pelo próprio rastro
+robot.video,LAB VIDEO → RK-7  %d%%,VÍDEO DO LAB → RK-7  %d%%
+robot.video_weak,"LAB VIDEO: link too weak, frames lost","VÍDEO DO LAB: sinal fraco, quadros perdidos"
+robot.tape,TAPE ON BOARD,FITA A BORDO
+robot.target.k_cells,plug into the K cells (recharge),ligar nas células K (recarregar)
+robot.target.lab_console,look at the console,olhar o console
+robot.target.lab_projector,start the projector,ligar o projetor
+robot.target.lab_tape,take the master tape,pegar a fita-mestra
+menu.chapter4,Chapter 4 — Out of Reach,Capítulo 4 — Fora de Alcance
+end.fita.title,THE TAPE,A FITA
+end.fita.body,"The robot climbed the ramp with the master tape in its arm. Whatever happens on the seventh night, the proof is here, on the archive shelf, in your own voice.","O robô subiu a rampa com a fita-mestra no braço. Aconteça o que acontecer na sétima noite, a prova está aqui, na estante do Arquivo, com a sua própria voz."
+end.gravado.title,RECORDED,GRAVADO
+end.gravado.body,"The video crossed three repeaters and a dead city and landed on a reel in the archive. The robot stayed down there, at the end of its chain.","O vídeo atravessou três repetidores e uma cidade morta e caiu num rolo do Arquivo. O robô ficou lá embaixo, no fim da sua corrente."
+end.visto.title,SEEN,VISTO
+end.visto.body,You saw your name on the last slide. Nothing recorded it. Tomorrow it will be your word against the rehearsal's.,Você viu o seu nome no último slide. Nada gravou. Amanhã será a sua palavra contra a do ensaio.
+end.cego.title,BLIND,ÀS CEGAS
+end.cego.body,"The robot reached the lab. Then the chain broke, or the battery did. Its last frame is a console just like yours, still warm.","O robô chegou ao laboratório. Depois a corrente quebrou, ou a bateria. O último quadro é um console igual ao seu, ainda quente."
+end.fora_de_alcance.title,OUT OF REACH,FORA DE ALCANCE
+end.fora_de_alcance.body,"The lab stayed where it was: at the end of a gallery the plan got wrong, under a city that keeps rehearsing.","O laboratório ficou onde estava: no fim de uma galeria que a planta errou, embaixo de uma cidade que continua ensaiando."
+end.hellem_stays,Hellem stayed and told you what happened at 23:47,A Hellem ficou e contou o que aconteceu às 23:47
+end.hellem_left,Hellem left the station,A Hellem foi embora da estação
+end.scar,Hellem's scar,A cicatriz da Hellem
+end.robot_lost,Robot lost in Line K,Robô perdido na Linha K
+end.prototype4,End of the Chapter 4 prototype. Thank you for playing.,Fim do protótipo do Capítulo 4. Obrigado por jogar.
+obj.m04.wait,"Send the robot down: workshop lift, service tunnel, the duct to Sala K, the ramp in its south wall.","Mande o robô para baixo: elevador da oficina, túnel de serviço, o duto até a Sala K, a rampa na parede sul dela."
+obj.m04.chain,In the gallery the link dies fast. Drop repeaters ({robot_repeater}) where the tunnels turn; the map in the corner shows each one's reach.,Na galeria o sinal morre rápido. Deixe repetidores ({robot_repeater}) onde os túneis viram; o mapa no canto mostra o alcance de cada um.
+obj.m04.lab,The plan's south tunnel is blocked. Find the way the plan does not show.,O túnel sul da planta está bloqueado. Ache o caminho que a planta não mostra.
+obj.m04.inside,"You are in lab 49/K. Look at the console, the projector, the tape — and mind the battery home.","Você está no laboratório 49/K. Olhe o console, o projetor, a fita — e cuide da bateria para voltar."
+obj.m04.home,Bring the robot home before the Eco: what is still in Line K at 04:12 stays there.,Traga o robô de volta antes do Eco: o que estiver na Linha K às 04:12 fica lá.
+station.k49_open,Door K-49 stands open: a shaft goes down with the K cable.,A porta K-49 está aberta: um poço desce junto com o cabo K.
+note.hellem_leaves,Hellem walks to the blast door. She does not look back.,A Hellem vai até a porta blindada. Não olha para trás.

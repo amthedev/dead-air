@@ -15,6 +15,8 @@ var battery: float = 100.0
 var moving: bool = false
 var light: bool = false
 var docked: bool = true
+## Chapter 4: the Line K gallery is cold and wet; the Simulation scales the drain while it is there.
+var drain_scale: float = 1.0
 
 
 func update(dt: float, charger_powered: bool) -> void:
@@ -27,7 +29,7 @@ func update(dt: float, charger_powered: bool) -> void:
 		drain += DRAIN_MOVING
 	if light:
 		drain += DRAIN_LIGHT
-	battery = maxf(0.0, battery - drain * dt)
+	battery = maxf(0.0, battery - drain * drain_scale * dt)
 
 
 func is_dead() -> bool:
