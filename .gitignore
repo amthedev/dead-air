@@ -1,0 +1,17 @@
+# Secrets
+.env
+.claude/settings.local.json
+
+# Godot
+.godot/
+*.import.tmp
+export_credentials.cfg
+
+# Builds and temporary output
+builds/
+dev/out/*
+!dev/out/.gdignore
+*.tmp
+
+# macOS
+.DS_Store

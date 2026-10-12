@@ -1,0 +1,7 @@
+{
+  "model": "claude-opus-5-5",
+  "effortLevel": "high",
+  "env": {
+    "GODOT": "/Applications/Godot.app/Contents/MacOS/Godot"
+  }
+}

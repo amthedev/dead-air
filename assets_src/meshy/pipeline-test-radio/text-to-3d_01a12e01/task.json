@@ -1,0 +1,23 @@
+{
+  "id": "01a12e01-5fba-77f2-b80a-398945434166",
+  "type": "text-to-3d-preview",
+  "mode": "preview",
+  "name": "",
+  "model_type": "smart-topology",
+  "seed": 2299148452,
+  "prompt": "vintage military radio transceiver with knobs, dials and a handset, cold war era, metal casing",
+  "texture_prompt": "",
+  "texture_image_url": "",
+  "status": "SUCCEEDED",
+  "created_at": 1791773205920,
+  "progress": 100,
+  "started_at": 1791773205932,
+  "finished_at": 1791773217939,
+  "task_error": null,
+  "model_urls": {
+    "glb": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a12e01-5fba-77f2-b80a-398945434166/output/model.glb?Expires=4945363200&Signature=ERrv4KDmuFwHtfwnIZglcYi9TLIxFkVGPIacFxy59yNjXw8k-TyOHX5UxKn87~0zqdYDLfD1SuGhc84rlgNu6X4pElB~BYR8kXWcmGNGZ1N1bh9Xj7oPvZnrSM41MEQFKVorCx71Q86R1AgjqPWrC-eouugy5mu43zdhszvwWFzSyy3YZ~8TLbSFm0PfqUonuopFyPZiTe6N3HXOpTy83caaGGS~r6bwpmzfzBxDr8ic56h~dd9Zm8VdFDjd5AVwa1VSQVIDQyN0Ba4Hpt~DUZry7wjIx9JVz4p8zhfn0oOW71wXzsrXdFXZA5BUD8j01a1BIPRJxOoipyHG2Npiiw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  },
+  "thumbnail_url": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a12e01-5fba-77f2-b80a-398945434166/output/preview.png?Expires=4945363200&Signature=PK2qZnc3x8WtGN4z6iCmDyuHrLwkhSUEsGwHtvcRAoQijFW2No8fjrVXv4aYa~qtd0F1bdx4qLjcj67YD~0z6N54Ep-NBwsEKH6tg9Vupvg64fKYXT3MS6FBa2PV-Dbir4h~Zj3ORIaf28Gd2rmB3yxNrAhDsblzFbvEYLMYQJrljoVmr2cIOHKwnkjGeGuE3oisVyLYKr014N4KvZZH3SY-oOEWbfuP7s94PjVQkM9bpc~HEUtl1v0WJZpx942ynadpPbFZ9~fbwzImEyiUFUQ21lZtTaX7M31b0kjpnFeSHzTeEmayKhgox7brwkXjJWdh-xBx-S2~wnMx3zCUUw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "texture_urls": [],
+  "consumed_credits": 5
+}
