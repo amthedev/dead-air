@@ -28,3 +28,10 @@ func verb(action: String) -> String:
 		if not gamepad and e is InputEventKey:
 			return "[%s]" % OS.get_keycode_string(e.physical_keycode)
 	return ""
+
+
+## Replaces {action} tokens in a text with the active device's binding ("[E]", "(A)").
+func format(text: String) -> String:
+	for action in ["interact", "focus_exit", "wait_time", "sprint", "flashlight", "pause"]:
+		text = text.replace("{%s}" % action, verb(action))
+	return text

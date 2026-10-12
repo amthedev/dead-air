@@ -69,6 +69,12 @@ void fragment() {
 		hint.add_theme_font_size_override("font_size", 18)
 		hint.add_theme_color_override("font_color", Color(0.45, 0.46, 0.43))
 		_main.add_child(hint)
+	_button(tr("menu.manual"), func() -> void:
+		var book := StationManual.new()
+		add_child(book)
+		book.closed.connect(func() -> void:
+			book.queue_free()
+			(_main.get_child(3) as Button).grab_focus()))
 	_button(tr("menu.settings"), func() -> void:
 		_main.visible = false
 		_settings.visible = true)

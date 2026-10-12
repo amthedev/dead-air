@@ -24,6 +24,7 @@ var _pitch: float = 0.0
 var _tween: Tween
 var _hud: CanvasLayer
 var _prompt: Label
+var _leave_hint: Label
 var _dot: ColorRect
 var _step_timer: float = 0.0
 var _bob: float = 0.0
@@ -90,6 +91,18 @@ func _build_hud() -> void:
 	_prompt.add_theme_constant_override("outline_size", 6)
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_prompt)
+	# At a console: a faint reminder of the way out (bottom centre), nothing else.
+	_leave_hint = Label.new()
+	_leave_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_leave_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_leave_hint.position = Vector2(-200, -46)
+	_leave_hint.size = Vector2(400, 30)
+	_leave_hint.add_theme_font_override("font", UiTheme.sans())
+	_leave_hint.add_theme_font_size_override("font_size", 18)
+	_leave_hint.add_theme_color_override("font_color", Color(0.9, 0.92, 0.88, 0.45))
+	_leave_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_leave_hint.visible = false
+	_hud.add_child(_leave_hint)
 
 
 # ---------------------------------------------------------------- input
@@ -258,6 +271,8 @@ func enter_focus(target: Console) -> void:
 	_hover = null
 	_prompt.text = ""
 	_dot.visible = false
+	_leave_hint.text = InputHints.format(tr("ui.leave_console"))
+	_leave_hint.visible = true
 	velocity = Vector3.ZERO
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var vp_size := get_viewport().get_visible_rect().size
@@ -275,6 +290,7 @@ func exit_focus() -> void:
 	console = null
 	Sim.fast_forward = false
 	_dot.visible = true
+	_leave_hint.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_glide(head.global_transform, true)
 	leaving.on_focus_exited()

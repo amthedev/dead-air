@@ -97,6 +97,7 @@ func _build_left() -> void:
 	box.add_child(_log)
 	var tune := HBoxContainer.new()
 	tune.alignment = BoxContainer.ALIGNMENT_CENTER
+	tune.add_child(UiTheme.label(tr("radio.tune_label") + "  ", 18, UiTheme.PHOSPHOR_DIM))
 	for spec in [["<<", -0.5], ["<", -0.05], [">", 0.05], [">>", 0.5]]:
 		var b := Button.new()
 		b.text = spec[0]

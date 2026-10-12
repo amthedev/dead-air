@@ -23,7 +23,7 @@ var _flicker: float = 0.0
 var _subtitles: Subtitles
 var _pause: PauseMenu
 var _ending: EndingCard
-var tutorial: Tutorial
+var hint: ObjectiveHint
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _tube: OmniLight3D
@@ -72,8 +72,8 @@ func _ready() -> void:
 	add_child(_pause)
 	_ending = EndingCard.new()
 	add_child(_ending)
-	tutorial = Tutorial.new(self)
-	add_child(tutorial)
+	hint = ObjectiveHint.new()
+	add_child(hint)
 	Sim.ended.connect(_on_mission_ended)
 	Sim.started.connect(_connect_sim)
 	_connect_sim(Sim.sim)
@@ -88,12 +88,8 @@ func _ready() -> void:
 	var fresh := not Engine.get_main_loop().has_meta("load_slot")
 	_apply_dev_args()
 	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty() \
-			and DisplayServer.get_name() != "headless":   # no card or procedure in dev captures and tests
+			and DisplayServer.get_name() != "headless":   # no card in dev captures and tests
 		_chapter_card()
-		Sim.hold = true   # the clock waits for the card and the shift procedure
-		get_tree().create_timer(4.2).timeout.connect(func() -> void:
-			Sim.hold = false
-			tutorial.start())
 
 
 func _build_environment() -> void:
@@ -457,6 +453,7 @@ func _dress_cc0() -> void:
 	# --- Radio room
 	Kit.place(self, "SchoolChair_01", Vector3(0.1, 0, -6.85), 172.0)
 	_place_on_wall("wall_clock", Vector3(-1.15, 2.05, -8.38), 0.0)
+	_freq_card(Vector3(-0.95, 1.32, -8.398))
 	Kit.place(self, "korean_fire_extinguisher_01", Vector3(3.62, 0, -7.95), -30.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.55, 0, -1.65), 8.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.5, 0.34, -1.7), -14.0)
@@ -576,6 +573,29 @@ func _reveal_k_door() -> void:
 	t.tween_property(shelf, "position", shelf.position + Vector3(0.3, 0, 1.05), 2.2)
 	t.parallel().tween_property(shelf, "rotation_degrees:y", 10.0, 2.2)
 	AudioDirector.play_at("chair", shelf.global_position + Vector3(0, 0.5, 0), self, -4.0, 0.55)
+
+
+## The frequency card the operators taped to the wall beside the radio (the station explains
+## itself: no on-screen instructions needed to know where to listen).
+func _freq_card(pos: Vector3) -> void:
+	var card := StationBuilder.box(self, Vector3(0.22, 0.15, 0.003), pos, StationBuilder.paint(UiTheme.PAPER, 0.95))
+	card.rotation_degrees.z = -3.0
+	card.set_meta("dynamic", true)
+	var text := Label3D.new()
+	text.text = tr("station.freq_card")
+	text.font = UiTheme.mono()
+	text.font_size = 22
+	text.pixel_size = 0.0007
+	text.modulate = Color(0.12, 0.12, 0.14)
+	text.outline_size = 0
+	text.shaded = true
+	text.position = pos + Vector3(0, 0, 0.003)
+	text.rotation_degrees.z = -3.0
+	add_child(text)
+	for corner in [Vector3(-0.1, 0.065, 0.002), Vector3(0.1, 0.065, 0.002)]:   # two strips of tape
+		var tape := StationBuilder.box(self, Vector3(0.05, 0.018, 0.001), pos + corner, StationBuilder.paint(Color(0.85, 0.8, 0.62, 0.9), 0.6))
+		tape.set_meta("qa_attach", card)
+		tape.set_meta("dynamic", true)
 
 
 ## Wall-hung CC0 model: `pos` is where its back touches the wall; yaw turns its face.
@@ -892,15 +912,11 @@ func _apply_dev_args() -> void:
 				bot.global_position = Vector3(v[0], 0.0, v[1])
 				bot.rotation_degrees.y = v[2]
 				bot.headlight.visible = v.size() < 4 or v[3] > 0.5
-			"tutorial":   # dev: show the shift procedure from step N (1-based)
-				tutorial.start.call_deferred()
-				tutorial.jump.call_deferred(int(parts[1]) - 1)
-			"manual":   # dev: open the operator's manual on page N (controls, signals, radio...)
+			"manual":   # dev: open the station manual on page N (0 = controls)
 				_pause.open.call_deferred()
 				get_tree().create_timer(0.5).timeout.connect(func() -> void:
-					_pause._main.visible = false
-					_pause._manual.visible = true
-					_pause._manual.show_page(OperatorManual.PAGES[clampi(int(parts[1]), 0, OperatorManual.PAGES.size() - 1)]))
+					_pause.open_manual()
+					_pause._book.show_page(clampi(int(parts[1]), 0, StationManual.PAGES.size() - 1)))
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
 				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":

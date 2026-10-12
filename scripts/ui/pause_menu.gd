@@ -6,8 +6,7 @@ extends CanvasLayer
 var _root: Control
 var _main: VBoxContainer
 var _settings: SettingsPanel
-var _manual: OperatorManual
-var _skip: Button
+var _book: StationManual
 var _was_captured: bool = false
 
 
@@ -43,14 +42,7 @@ func _ready() -> void:
 			close()
 			Engine.get_main_loop().set_meta("load_slot", SaveSystem.QUICK)
 			get_tree().reload_current_scene())
-	_skip = _button(tr("pause.skip_tutorial"), func() -> void:
-		var station := get_parent() as Station
-		if station and station.tutorial:
-			station.tutorial.skip()
-		close())
-	_button(tr("pause.manual"), func() -> void:
-		_main.visible = false
-		_manual.visible = true)
+	_button(tr("pause.manual"), open_manual)
 	_button(tr("pause.settings"), func() -> void:
 		_main.visible = false
 		_settings.visible = true)
@@ -63,12 +55,13 @@ func _ready() -> void:
 		_settings.visible = false
 		_main.visible = true)
 	stack.add_child(_settings)
-	_manual = OperatorManual.new()
-	_manual.visible = false
-	_manual.closed.connect(func() -> void:
-		_manual.visible = false
-		_main.visible = true)
-	stack.add_child(_manual)
+	_book = StationManual.new()
+	_book.visible = false
+	_book.closed.connect(func() -> void:
+		_book.visible = false
+		_main.visible = true
+		(_main.get_child(1) as Button).grab_focus())
+	_root.add_child(_book)
 	_root.visible = false
 
 
@@ -96,6 +89,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## The station manual over the pause menu.
+func open_manual() -> void:
+	_main.visible = false
+	_book.visible = true
+
+
 func open() -> void:
 	if get_tree().paused:
 		return
@@ -103,9 +102,7 @@ func open() -> void:
 	_root.visible = true
 	_main.visible = true
 	_settings.visible = false
-	_manual.visible = false
-	var station := get_parent() as Station
-	_skip.visible = station != null and station.tutorial != null and station.tutorial.active
+	_book.visible = false
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	(_main.get_child(1) as Button).grab_focus()

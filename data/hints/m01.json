@@ -1,0 +1,54 @@
+{
+	"objectives": [
+		{
+			"when": {
+				"all": [
+					{
+						"flag": "mara.calling"
+					},
+					{
+						"not": {
+							"flag": "mara.contacted"
+						}
+					}
+				]
+			},
+			"text": "obj.m01.answer"
+		},
+		{
+			"when": {
+				"all": [
+					{
+						"flag": "mara.contacted"
+					},
+					{
+						"mara_at_start": true
+					}
+				]
+			},
+			"text": "obj.m01.route"
+		},
+		{
+			"when": {
+				"mara_state": "en_route"
+			},
+			"text": "obj.m01.follow"
+		},
+		{
+			"when": {
+				"mara_state": "arrived"
+			},
+			"text": "obj.m01.safe"
+		},
+		{
+			"when": {
+				"mara_state": "lost"
+			},
+			"text": "obj.m01.lost"
+		},
+		{
+			"when": {},
+			"text": "obj.m01.wait_call"
+		}
+	]
+}

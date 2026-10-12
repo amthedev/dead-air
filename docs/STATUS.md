@@ -21,7 +21,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 $GODOT --path .                                   # menu principal → Capítulo 1 ou 2
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
 $GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
-tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 114 testes GUT, headless (~2 min)
+tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 115 testes GUT, headless (~2 min)
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -66,18 +66,24 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
-### 12/10/2026 — O jogo ensina a jogar (pedido do Allan: "eu mesmo não sei jogar")
+### 12/10/2026 — O jogo se explica sozinho, e há um manual em forma de livro
 
-- **Procedimento de turno** (`scripts/station/tutorial.gd`, dados em `data/tutorial/<missão>.json`): orientação passo a passo no início de cada capítulo novo, com painel no canto, uma seta sobre o console da vez e o relógio da missão parado até o fim (ou até pular pelo menu de pausa).
-  - Capítulo 1, 10 passos: olhar, andar até o rádio, usar, sintonizar o boletim (primeiro sinal), sair, câmeras, Quadro de Sinais e conflitos, energia, acelerar o tempo.
-  - Capítulo 2, 5 passos: interfone com a Mara, registrador de carga e painel de Energia.
-- **"O que fazer agora":** uma linha no canto que acompanha a missão (por exemplo, "A Mara está chamando: sintonize 147,30 MHz…"). As regras ficam nos mesmos JSONs.
-- **Dicas de primeiro uso:** na primeira vez em cada console aparece como ele funciona (rádio, câmeras, quadro, energia, mapa, sensores, fitas, robô, registrador). Cada dica aparece uma vez por jogador.
-- **Manual do Operador** no menu de pausa: controles, sinais e quadro, rádio e Mara, energia, câmeras/robô/fitas e capítulo 2.
-- Em Configurações dá para desligar o procedimento e a dica de "o que fazer agora".
-- Segurar T (esperar) agora funciona em qualquer console, não só no rádio.
-- Testes: `test_tutorial.gd` (o passo a passo inteiro, a dica acompanha a missão, pular libera o relógio) e `test_tutorial_data.gd` (todos os textos existem nas duas línguas). **114 passando.**
-- Dev: `--tutorial=N` mostra o passo N; `--manual=N` abre o manual na página N.
+**Pedido do Allan:** primeiro, "eu mesmo não sei jogar". Depois ele refinou: "não quero instruções aparecendo na tela o tempo todo; quero que seja autoexplicativo e, se quiser, um manual, um livro na tela inicial, sem vazar todas as informações".
+
+- **Saiu** o passo a passo com painel, seta e relógio parado, e saíram as dicas que pulavam na tela (foi construído e removido no mesmo dia).
+- **Manual da Estação** (`scripts/ui/station_manual.gd`): um livro de papel com 8 páginas (controles, receptor, câmeras, quadro de sinais, energia, robô, arquivo, interfone e alimentadores). Abre pela tela inicial e pelo menu de pausa; ← → viram as páginas. Explica o equipamento, **nunca a história nem as soluções**.
+- **A estação se explica:**
+  - cartão de frequências colado na parede ao lado do rádio (152,40 Defesa Civil · 147,30 Resgate);
+  - legenda SINTONIA junto aos botões do rádio;
+  - lâmpada âmbar e bipe quando alguém chama;
+  - as anotações de turno na mesa do rádio;
+  - a própria Mara pelo rádio.
+- **Único lembrete na tela:** "[Q] sair", bem apagado, embaixo, só enquanto se usa um console.
+- **"Mostrar objetivo atual (ajuda)":** opção nas Configurações, **desligada por padrão** (`scripts/station/objective_hint.gd`, regras em `data/hints/<missão>.json`).
+- Rolagem das listas nas telas funciona com o trackpad do MacBook e com a Magic Mouse (antes o gesto de dois dedos não chegava às telas).
+- Segurar T (esperar) funciona em qualquer console.
+- Testes: `test_station_help.gd` e `test_screen_scroll.gd`. **115 passando.**
+- Dev: `--manual=N` abre o livro na página N.
 
 ### 12/10/2026 — Revisão objeto por objeto (pedido do Allan: "ver se nada flutua ou entra em outro")
 

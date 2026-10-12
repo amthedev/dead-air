@@ -1,0 +1,86 @@
+{
+	"objectives": [
+		{
+			"when": {
+				"flag": "radio.on_air"
+			},
+			"text": "obj.m02.teo"
+		},
+		{
+			"when": {
+				"mara_condition": "asleep"
+			},
+			"text": "obj.m02.asleep"
+		},
+		{
+			"when": {
+				"all": [
+					{
+						"phantom_gte": 1
+					},
+					{
+						"not": {
+							"discovered": "K1"
+						}
+					}
+				]
+			},
+			"text": "obj.m02.ammeter"
+		},
+		{
+			"when": {
+				"all": [
+					{
+						"phantom_gte": 1
+					},
+					{
+						"not": {
+							"discovered": "K3"
+						}
+					}
+				]
+			},
+			"text": "obj.m02.feeders"
+		},
+		{
+			"when": {
+				"all": [
+					{
+						"discovered": "K3"
+					},
+					{
+						"not": {
+							"discovered": "K8"
+						}
+					}
+				]
+			},
+			"text": "obj.m02.experiment"
+		},
+		{
+			"when": {
+				"all": [
+					{
+						"discovered": "K8"
+					},
+					{
+						"not": {
+							"discovered": "K6"
+						}
+					}
+				]
+			},
+			"text": "obj.m02.follow_k"
+		},
+		{
+			"when": {
+				"discovered": "K6"
+			},
+			"text": "obj.m02.decide"
+		},
+		{
+			"when": {},
+			"text": "obj.m02.wait"
+		}
+	]
+}
