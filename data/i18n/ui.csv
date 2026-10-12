@@ -21,14 +21,14 @@ radio.reply,REPLY  (hold [T] to wait),RESPOSTA  (segure [T] p/ aguardar)
 radio.signal,SIG,SINAL
 radio.dc,CIVIL DEFENSE:,DEFESA CIVIL:
 radio.lost,[transmission lost],[transmissão perdida]
-radio.answer,ANSWER THE CALL,RESPONDER AO CHAMADO
+radio.answer,"ANSWER: ""This is {operator}, station RK-7""","RESPONDER: ""Aqui é {operator}, estação RK-7"""
 radio.tune_hint,Tune the emergency frequency first (see shift notes).,Sintonize antes a frequência de emergência (veja as anotações de turno).
 radio.propose,PROPOSE A ROUTE,PROPOR UMA ROTA
 radio.argument,Route: %s — your argument?,Rota: %s — seu argumento?
 radio.trust_me,"""TRUST ME""","""CONFIE EM MIM"""
 radio.no_argument,NO ARGUMENT,SEM ARGUMENTO
 radio.overpass,"WARN: YARD GATE CHAINED, USE THE OVERPASS","AVISAR: PORTÃO DO PÁTIO ACORRENTADO, USE O VIADUTO"
-radio.mara_moving,Mara is on the move: %s,Mara está a caminho: %s
+radio.mara_moving,Hellem is on the move: %s,Hellem está a caminho: %s
 radio.wait,WAIT (toggle),AGUARDAR (liga/desliga)
 m01.bulletin,"North Bridge: traffic clear. Evacuation routes: North Bridge, Rail Bridge. Stay tuned.","Ponte Norte: tráfego livre. Rotas de evacuação: Ponte Norte, Ponte Ferroviária. Permaneça na escuta."
 sub.radio,radio,rádio
@@ -62,7 +62,7 @@ sig.S02.short,"CAM-01 live, bridge","CAM-01 ao vivo, ponte"
 sig.S03.short,"VS-N1 vibration, pier P2","VS-N1 vibração, pilar P2"
 sig.S04.short,"SG-N2 strain, walkway","SG-N2 extensômetro, passarela"
 sig.S05.short,Official map (2048),Mapa oficial (2048)
-sig.S06.short,Mara's reports,Relatos de Mara
+sig.S06.short,Hellem's reports,Relatos de Hellem
 sig.S07.short,"CAM-02 live, rail yard","CAM-02 ao vivo, pátio"
 sig.S08.short,"Tape CAM-01, D1 23:46","Fita CAM-01, D1 23:46"
 sig.S09.short,VS-N1 local log,Registro local VS-N1
@@ -70,7 +70,7 @@ sig.S10.short,Robot: pier inspection,Robô: inspeção dos pilares
 sig.S11.short,Works log (paper),Livro de obras (papel)
 sig.S12.short,"TX reel ""RK-7 / D4""","Rolo TX ""RK-7 / D4"""
 sig.S13.short,CAM-03 anomaly,CAM-03 anomalia
-sig.S13.note,Mara at the elevator. Source stamp 03:58:14 — received at 03:24.,Mara no elevador. Carimbo da fonte 03:58:14 — recebido às 03:24.
+sig.S13.note,Hellem at the elevator. Source stamp 03:58:14 — received at 03:24.,Hellem no elevador. Carimbo da fonte 03:58:14 — recebido às 03:24.
 src.bulletin_dc,Civil Defense automatic bulletin (SAEC),Boletim automático da Defesa Civil (SAEC)
 src.cam01,"Camera CAM-01, North Bridge east","Câmera CAM-01, Ponte Norte leste"
 src.cam02,"Camera CAM-02, rail yard","Câmera CAM-02, pátio ferroviário"
@@ -78,7 +78,7 @@ src.cam03,"Camera CAM-03, Linha Norte","Câmera CAM-03, Linha Norte"
 src.vs_n1,Vibration sensor VS-N1 (pier P2),Sensor de vibração VS-N1 (pilar P2)
 src.sg_n2,Strain gauge SG-N2 (walkway),Extensômetro SG-N2 (passarela)
 src.map_db,"Station map database, rev. Aug 2048","Base cartográfica da estação, rev. ago/2048"
-src.mara,"Mara, by radio","Mara, pelo rádio"
+src.mara,"Hellem, by radio","Hellem, pelo rádio"
 src.archive,RK-7 archive (magnetic tape),Arquivo da RK-7 (fita magnética)
 src.robot,Maintenance robot camera,Câmera do robô de manutenção
 src.works_log,Bridge works log (paper),Livro de obras da ponte (papel)
@@ -114,8 +114,8 @@ map.bridgehead,EAST BRIDGEHEAD,CABECEIRA LESTE
 map.yard,RAIL YARD,PÁTIO FERROVIÁRIO
 map.yard_gate_open,WEST GATE — OPEN,PORTÃO OESTE — ABERTO
 map.linha_norte,LINHA NORTE,LINHA NORTE
-map.routes,MARA ON FOOT:,MARA A PÉ:
-map.mara_last,MARA (last report),MARA (último relato)
+map.routes,HELLEM ON FOOT:,HELLEM A PÉ:
+map.mara_last,HELLEM (last report),HELLEM (último relato)
 sensors.title,BRIDGE SENSORS · R3,SENSORES DA PONTE · R3
 sensors.vs,VS-N1 · PIER P2 (ROAD),VS-N1 · PILAR P2 (PISTA)
 sensors.sg,SG-N2 · WALKWAY,SG-N2 · PASSARELA
@@ -164,7 +164,7 @@ tapes.recovered,Recovered.,Recuperada.
 tapes.playing,PLAYBACK,REPRODUÇÃO
 tapes.eject,EJECT,EJETAR
 tapes.tx_meta,Recorded D4 03:40 · received D2 04:12 (during the Eco),Gravado D4 03:40 · recebido D2 04:12 (durante o Eco)
-tapes.tx_transcript,"[static]... Mara... not the road... [static]... the walkway... the walkway holds... [static]... the tunnel... [static]... if you hear this, don't trust the bridge camera.","[ruído]... Mara... não pela pista... [ruído]... a passarela... a passarela aguenta... [ruído]... o túnel... [ruído]... se você ouvir isto, não confie na câmera da ponte."
+tapes.tx_transcript,"[static]... Hellem... not the road... [static]... the walkway... the walkway holds... [static]... the tunnel... [static]... if you hear this, don't trust the bridge camera.","[ruído]... Hellem... não pela pista... [ruído]... a passarela... a passarela aguenta... [ruído]... o túnel... [ruído]... se você ouvir isto, não confie na câmera da ponte."
 robot.title,ROBOT M-3,ROBÔ M-3
 robot.battery,BAT,BAT
 robot.lost,SIGNAL LOST — press R to return,SINAL PERDIDO — aperte R para retornar
@@ -184,7 +184,9 @@ doc.shift_notes.body,"Day 3. The city has been silent for two nights.
 • Cameras, sensors and the map feed the SIGNAL BOARD. Check where each thing comes from.
 • The robot is in the WORKSHOP. It goes out through the service tunnel.
 
-Don't believe anything just because two screens agree.","Dia 3. A cidade está em silêncio há duas noites.
+Don't believe anything just because two screens agree.
+
+— {operator}","Dia 3. A cidade está em silêncio há duas noites.
 
 • Frequência de emergência: 147,30 MHz. Boletim da Defesa Civil: 152,40 MHz.
 • Toda noite às 04:12 o sinal morre por três minutos. O Eco. Ninguém sabe por quê.
@@ -192,7 +194,9 @@ Don't believe anything just because two screens agree.","Dia 3. A cidade está e
 • Câmeras, sensores e o mapa alimentam o QUADRO DE SINAIS. Confira de onde vem cada coisa.
 • O robô fica na OFICINA. Ele sai pelo túnel de serviço.
 
-Não acredite em nada só porque duas telas concordam."
+Não acredite em nada só porque duas telas concordam.
+
+— {operator}"
 doc.works_log.title,NORTH BRIDGE — WORKS LOG,PONTE NORTE — LIVRO DE OBRAS
 doc.works_log.body,"14/09/2048 — East-west pedestrian walkway: reinforcement of piers W1 and W2 completed. Load test passed. Walkway RELEASED for use.
 
@@ -204,15 +208,15 @@ Pendente: atualizar o mapa oficial (ainda mostra 'interditada').
 
 — Eng. de plantão, Obras Municipais"
 end.travessia.title,CROSSING,TRAVESSIA
-end.travessia.body,"Mara made it underground before the Eco. Somewhere above, the bridge camera still shows lamps that no longer exist.","Mara chegou ao subsolo antes do Eco. Lá em cima, a câmera da ponte ainda mostra postes que não existem mais."
+end.travessia.body,"Hellem made it underground before the Eco. Somewhere above, the bridge camera still shows lamps that no longer exist.","Hellem chegou ao subsolo antes do Eco. Lá em cima, a câmera da ponte ainda mostra postes que não existem mais."
 end.rota_longa.title,THE LONG WAY,A ROTA LONGA
-end.rota_longa.body,"Mara arrived exhausted, through the rail yard. She says someone followed her there — someone who walked exactly like her.","Mara chegou exausta, pelo pátio ferroviário. Diz que alguém a seguiu lá — alguém que andava exatamente como ela."
+end.rota_longa.body,"Hellem arrived exhausted, through the rail yard. She says someone followed her there — someone who walked exactly like her.","Hellem chegou exausta, pelo pátio ferroviário. Diz que alguém a seguiu lá — alguém que andava exatamente como ela."
 end.ferida.title,INJURED,FERIDA
 end.ferida.body,"The bridge gave way. Forty seconds of dead air. Then her breathing. She crawled out of the canal and reached the station hurt, without her recorder.","A ponte cedeu. Quarenta segundos de silêncio no rádio. Depois, a respiração dela. Ela se arrastou para fora do canal e chegou à estação ferida, sem o gravador."
 end.silencio.title,SILENCE,SILÊNCIO
-end.silencio.body,"The Eco cut everything. When the signal returned, there was only static. Mara did not answer until dawn.","O Eco cortou tudo. Quando o sinal voltou, só havia estática. Mara não respondeu até o amanhecer."
-end.transmission,04:12 — a transmission arrives with the Eco. Voiceprint: RK-7 OPERATOR.,04:12 — uma transmissão chega com o Eco. Voz: OPERADOR RK-7.
-end.tx_first,"""...Mara... not the road... the walkway holds... don't trust the bridge camera.""","""...Mara... não pela pista... a passarela aguenta... não confie na câmera da ponte."""
+end.silencio.body,"The Eco cut everything. When the signal returned, there was only static. Hellem did not answer until dawn.","O Eco cortou tudo. Quando o sinal voltou, só havia estática. Hellem não respondeu até o amanhecer."
+end.transmission,04:12 — a transmission arrives with the Eco. Voice: {operator}. Yours.,04:12 — uma transmissão chega com o Eco. Voz: {operator}. A sua.
+end.tx_first,"""...Hellem... not the road... the walkway holds... don't trust the bridge camera.""","""...Hellem... não pela pista... a passarela aguenta... não confie na câmera da ponte."""
 end.tx_new,"""...if you are hearing this, it has already happened again.""","""...se você está ouvindo isto, já aconteceu de novo."""
 end.trust,Trust,Confiança
 end.recorder,Recorder,Gravador
@@ -286,13 +290,13 @@ radio.contest_q,Why isn't the road safe? Your argument:,Por que a pista não é 
 note.new_signal,NEW SIGNAL: %s,NOVO SINAL: %s
 note.conflict,CONFLICT on the board: %s,CONFLITO no quadro: %s
 note.no_power,NO POWER — switch on '%s' in the POWER room.,SEM ENERGIA — ligue '%s' na sala de ENERGIA.
-note.travel,Mara is on the move — time runs faster.,Mara está a caminho — o tempo corre mais rápido.
+note.travel,Hellem is on the move — time runs faster.,Hellem está a caminho — o tempo corre mais rápido.
 console.field,Field controls,Comandos de campo
 field.title,FIELD CONTROLS · REMOTE RELAYS,COMANDOS DE CAMPO · RELÉS REMOTOS
 field.free,FREE: %d U of %d,LIVRE: %d U de %d
 field.hint,To shed loads: POWER room.,Para cortar cargas: sala de ENERGIA.
 sig.S15.short,"Tape CAM-02, yard, D3 02:10","Fita CAM-02, pátio, D3 02:10"
-meta.same_gait,"40 s after Mara, a second figure crosses the frame. Gait analysis: 94% match with Mara.","40 s depois de Mara, uma segunda figura cruza o quadro. Análise de passada: 94% igual à de Mara."
+meta.same_gait,"40 s after Hellem, a second figure crosses the frame. Gait analysis: 94% match with Hellem.","40 s depois de Hellem, uma segunda figura cruza o quadro. Análise de passada: 94% igual à de Hellem."
 fact.patio.segunda_figura,Second figure in the yard,Segunda figura no pátio
 val.presente,present,presente
 tapes.cam02_d3,CAM-02 · RAIL YARD · D3 02:05–02:15,CAM-02 · PÁTIO FERROVIÁRIO · D3 02:05–02:15
@@ -323,14 +327,14 @@ action.robot_light,Robot headlight,Farol do robô
 action.robot_return,Robot: return,Robô: retornar
 action.quick_save,Quick save,Salvar rápido
 action.quick_load,Quick load,Carregar rápido
-note.mara_here_door,The blast door is opening. Mara is in the corridor.,A porta blindada está abrindo. Mara está no corredor.
-note.mara_here_tunnel,The workshop hatch moves. Mara came up from the tunnel.,A tampa da oficina se mexe. Mara subiu pelo túnel.
+note.mara_here_door,The blast door is opening. Hellem is in the corridor.,A porta blindada está abrindo. Hellem está no corredor.
+note.mara_here_tunnel,The workshop hatch moves. Hellem came up from the tunnel.,A tampa da oficina se mexe. Hellem subiu pelo túnel.
 src.ammeter,Generator ammeter,Amperímetro do gerador
 src.plan,RK-7 electrical plan (1971),Planta elétrica da RK-7 (1971)
 src.recorder,Load chart recorder (feeder A),Registrador de carga (alimentador A)
 src.cable,Cable tray label,Etiqueta da calha de cabos
 src.archive_wall,"Archive wall, behind the shelf","Parede do arquivo, atrás da estante"
-src.experiment,Two-person test (Mara + you),Teste a dois (Mara + você)
+src.experiment,Two-person test (Hellem + you),Teste a dois (Hellem + você)
 sig.K0.short,Electrical plan: feeders A and B,Planta elétrica: alimentadores A e B
 sig.K1.short,Ammeter reads more than the panel,Amperímetro marca mais que o painel
 sig.K2.short,"Recorder: a third feeder, K, pulsing","Registrador: um terceiro alimentador, K, pulsando"
@@ -384,11 +388,11 @@ power.switch_gen,GENERATOR,GERADOR
 power.switch_k,S-49 · K,S-49 · K
 power.air,AIR · CO₂ %d ppm,AR · CO₂ %d ppm
 radio.carrier,[carrier near 151 MHz],[portadora perto de 151 MHz]
-radio.intercom,Intercom: ask Mara to…,Interfone: pedir à Mara…
-radio.mara_ready,"Mara: by the map table, waiting.","Mara: perto da mesa do mapa, esperando."
-radio.mara_drowsy,Mara: drowsy. The air is bad.,Mara: sonolenta. O ar está ruim.
-radio.mara_asleep,Mara: asleep. Turn the ventilation back on.,Mara: dormindo. Religue a ventilação.
-radio.mara_busy,Mara: %s (%d s),Mara: %s (%d s)
+radio.intercom,Intercom: ask Hellem to…,Interfone: pedir à Hellem…
+radio.mara_ready,"Hellem: by the map table, waiting.","Hellem: perto da mesa do mapa, esperando."
+radio.mara_drowsy,Hellem: drowsy. The air is bad.,Hellem: sonolenta. O ar está ruim.
+radio.mara_asleep,Hellem: asleep. Turn the ventilation back on.,Hellem: dormindo. Religue a ventilação.
+radio.mara_busy,Hellem: %s (%d s),Hellem: %s (%d s)
 task.feeder_b_off,Hold feeder B open (power room),Segurar o alimentador B desligado (sala de energia)
 task.feeder_b_on,Close feeder B again,Religar o alimentador B
 task.reset_breaker,Reset the main breaker,Rearmar o disjuntor geral
@@ -419,29 +423,29 @@ station.k_tag.read,Read the cable tag,Ler a etiqueta do cabo
 station.k_tag.text,Brass tag: LINE K — DO NOT SWITCH OFF — ord. 49/K. There is no line K on the plan.,Etiqueta de latão: LINHA K — NÃO DESLIGAR — ord. 49/K. Não existe linha K na planta.
 station.k_door,K-49,K-49
 station.shelf_gap,Look behind the shelf,Olhar atrás da estante
-tunnel.k_rack,RETRANSMITTER K,RETRANSMISSOR K
+tunnel.k_rack,RETRANSMITTER K · CYCLE 4/7,RETRANSMISSOR K · CICLO 4/7
 tunnel.k_fuse,FUSE K,FUSÍVEL K
 robot.target.sala_k_rack,inspect the rack · patch the monitor line,examinar o rack · ligar a linha de monitoração
 robot.target.sala_k_fuse,pull fuse K,puxar o fusível K
 tapes.k_loop,Line K — monitor (loop tape),Linha K — monitoração (fita em loop)
-tapes.k_loop_transcript,"""...RK-7 to anyone on this band. Mara, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7 para quem estiver na faixa. Mara, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
-tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: RK-7 OPERATOR,LINHA K · gravação em loop · carimbo D5 04:12 · voz: OPERADOR RK-7
+tapes.k_loop_transcript,"""...RK-7, {operator} speaking, to anyone on this band. Hellem, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7, aqui é {operator}, para quem estiver na faixa. Hellem, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
+tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: {operator},LINHA K · gravação em loop · carimbo D5 04:12 · voz: {operator}
 end.prototype2,End of the Chapter 2 prototype. Thank you for playing.,Fim do protótipo do Capítulo 2. Obrigado por jogar.
 chapter.number,CHAPTER %d,CAPÍTULO %d
 chapter.day,Day %d · %s,Dia %d · %s
-obj.m01.wait_call,Explore the station. Mara should call on the radio around 03:02.,Explore a estação. A Mara deve chamar no rádio por volta das 03:02.
-obj.m01.answer,"Mara is calling: on the radio, tune 147.30 MHz and press ANSWER THE CALL.","A Mara está chamando: no rádio, sintonize 147,30 MHz e aperte RESPONDER AO CHAMADO."
-obj.m01.route,"Help Mara choose a route to the station. Compare the signals on the Board; on the radio, PROPOSE A ROUTE backed by evidence.","Ajude a Mara a escolher uma rota até a estação. Compare os sinais no Quadro e, no rádio, PROPONHA UMA ROTA com uma evidência."
-obj.m01.follow,"Mara is on her way. Follow her on the cameras and keep on what she needs (gates, lift).","A Mara está a caminho. Acompanhe pelas câmeras e mantenha ligado o que ela precisa (portões, elevador)."
-obj.m01.safe,Mara is safe. Wait for the Eco at 04:12.,A Mara está segura. Espere o Eco às 04:12.
+obj.m01.wait_call,Explore the station. Hellem should call on the radio around 03:02.,Explore a estação. A Hellem deve chamar no rádio por volta das 03:02.
+obj.m01.answer,"Hellem is calling: on the radio, tune 147.30 MHz and press ANSWER THE CALL.","A Hellem está chamando: no rádio, sintonize 147,30 MHz e aperte RESPONDER AO CHAMADO."
+obj.m01.route,"Help Hellem choose a route to the station. Compare the signals on the Board; on the radio, PROPOSE A ROUTE backed by evidence.","Ajude a Hellem a escolher uma rota até a estação. Compare os sinais no Quadro e, no rádio, PROPONHA UMA ROTA com uma evidência."
+obj.m01.follow,"Hellem is on her way. Follow her on the cameras and keep on what she needs (gates, lift).","A Hellem está a caminho. Acompanhe pelas câmeras e mantenha ligado o que ela precisa (portões, elevador)."
+obj.m01.safe,Hellem is safe. Wait for the Eco at 04:12.,A Hellem está segura. Espere o Eco às 04:12.
 obj.m01.lost,Silence on the radio. Wait.,Silêncio no rádio. Espere.
 obj.m02.wait,Explore the station and keep an eye on the generator.,Explore a estação e fique de olho no gerador.
 obj.m02.ammeter,The generator draws more than the panel adds up. Read the ammeter on the power room panel.,O gerador gasta mais do que o painel soma. Leia o amperímetro no painel da sala de Energia.
 obj.m02.feeders,"Where does the extra power go? Watch the recorder (radio room), read the electrical plan (archive desk), then ANALYZE the conflict on the Board.","Para onde vai a energia a mais? Observe o registrador (sala de Rádio), leia a planta elétrica (mesa do Arquivo) e depois ANALISE o conflito no Quadro."
-obj.m02.experiment,"Two-person test: on the intercom, ask Mara to hold feeder B open, and watch the cameras.","Teste a dois: pelo interfone, peça à Mara para segurar o alimentador B desligado e observe as câmeras."
+obj.m02.experiment,"Two-person test: on the intercom, ask Hellem to hold feeder B open, and watch the cameras.","Teste a dois: pelo interfone, peça à Hellem para segurar o alimentador B desligado e observe as câmeras."
 obj.m02.follow_k,"Follow line K: the cable tag in the corridor, the archive shelves and, with the robot, the tunnel.","Siga a linha K: a etiqueta do cabo no corredor, as estantes do Arquivo e, com o robô, o túnel."
 obj.m02.decide,"You found Sala K. Decide before 04:12: cut line K (fuse, by robot), isolate it (switch S-49, power panel) or leave it.","Você achou a Sala K. Decida até as 04:12: cortar a linha K (fusível, com o robô), isolar (chave S-49, no painel de Energia) ou deixar como está."
-obj.m02.asleep,Mara fell asleep: the air is bad. Switch the ventilation back on at the panel.,A Mara dormiu: o ar está ruim. Religue a ventilação no painel.
+obj.m02.asleep,Hellem fell asleep: the air is bad. Switch the ventilation back on at the panel.,A Hellem dormiu: o ar está ruim. Religue a ventilação no painel.
 obj.m02.teo,Someone is transmitting near 151 MHz. Tune the radio.,Tem alguém transmitindo perto de 151 MHz. Sintonize o rádio.
 settings.objective,Show current objective (help),Mostrar objetivo atual (ajuda)
 pause.manual,Station manual,Manual da estação
@@ -510,3 +514,10 @@ The station is fed through feeders: A (station) and B (city link), switched on t
 Keep the ventilation running when someone is inside.","O interfone, no rádio, fala com quem estiver dentro da estação: dá para pedir que a pessoa faça algo em outra sala. Ela vai a pé.
 A estação recebe energia por alimentadores: A (estação) e B (enlace da cidade), com chaves no painel da sala de Energia. O registrador de carga, na sala de rádio, desenha o que cada alimentador consome.
 Mantenha a ventilação ligada quando houver alguém aqui dentro."
+player.default_name,Operator,Operador
+speaker.hellem,HELLEM,HELLEM
+menu.name_title,Who is on shift tonight?,Quem está no turno esta noite?
+menu.name_hint,"Your name, as the station will log it.","Seu nome, como a estação vai registrar."
+menu.name_ok,Start the shift,Começar o turno
+menu.operator,Operator: {operator},Operador: {operator}
+menu.change_name,Change name,Trocar nome

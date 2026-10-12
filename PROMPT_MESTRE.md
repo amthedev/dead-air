@@ -116,7 +116,7 @@ Entregáveis:
    - mapa da área e o que cada uma das 3 câmeras mostra;
    - os sinais e suas contradições;
    - o dilema central (no estilo da ponte norte), com **2 ou mais soluções viáveis e 1 armadilha**;
-   - custos de energia, linha do tempo, falas de Mara (rascunho) e desfechos.
+   - custos de energia, linha do tempo, falas de Hellem (rascunho) e desfechos.
 3. **`docs/ART_BIBLE.md`**, a direção de arte:
    - paleta e regras de luz;
    - materiais (metal pintado desgastado, baquelite, vidro de CRT, concreto úmido);
@@ -136,7 +136,7 @@ Entregáveis:
 6. `docs/STATUS.md` atualizado, com commit e push.
 
 **PORTÃO A.** Mostre ao Allan um resumo de uma página com as capturas e peça decisões sobre:
-- **(a) Voz da Mara:** três opções.
+- **(a) Voz da Hellem:** três opções.
   - Só legendas com ruído de rádio processado.
   - Voz sintética, que precisa ser declarada à Steam.
   - Atriz contratada.
@@ -154,7 +154,7 @@ Use formas simples e materiais básicos. Implemente tudo do "Protótipo inicial"
   - 3 câmeras, com imagem ao vivo e gravações antigas com carimbo de hora;
   - mapa interativo;
   - painel de energia com orçamento limitado.
-- **Rádio com Mara:** legendas e estática, com escolhas que mudam o que acontece.
+- **Rádio com Hellem:** legendas e estática, com escolhas que mudam o que acontece.
 - **Causalidade de Sinal** funcionando de ponta a ponta na missão 1.
 - **Robô controlável** numa pequena área externa, com câmera própria, bateria e sinal fraco.
 - **A missão:** pelo menos 2 soluções e um desfecho que muda conforme as decisões.
@@ -183,7 +183,7 @@ Itere até ele aprovar. **Se o ciclo de jogo não diverte, conserte o design ant
   - aberração cromática leve;
   - shader de CRT nos feeds das câmeras.
 - **Áudio** completo da missão (seção 8).
-- **Mara:** modelo, rig e um pacote de até 10 animações, aparecendo pelas câmeras.
+- **Hellem:** modelo, rig e um pacote de até 10 animações, aparecendo pelas câmeras.
 - **Menus e configurações:**
   - menu principal com atmosfera;
   - gráficos, áudio, controles remapeáveis e idioma;
@@ -229,7 +229,7 @@ O Allan faz as partes de conta, pagamento, termos e publicação.
      - `auto_size: true`, `target_formats: ["glb"]`.
 - **Objeto médio**, cerca de 30 créditos: image-to-3d a partir de um conceito barato (`nano-banana-2`), ou text-to-3d preview + refine.
 - **Objeto pequeno ou de fundo**, cerca de 15 créditos: `model_type: smart-topology`, `ai_model: meshy-t2`, `target_polycount` entre 1.000 e 5.000, com textura.
-- **Mara:**
+- **Hellem:**
   1. Conceito em A-pose (`pose_mode: a-pose`).
   2. image-to-3d com `pose_mode: a-pose` e PBR.
   3. `rigging` com `height_meters` coerente.
@@ -256,7 +256,7 @@ O Allan faz as partes de conta, pagamento, termos e publicação.
 - **Base procedural** com AudioStreamGenerator: estática, chiado de rádio, bipes, zumbido elétrico e relés. Combina com o tema e não depende de licença.
 - **Efeitos de som:** bibliotecas CC0 ou royalty-free, registradas em `docs/CREDITS.md`.
 - **Música:** drones ambientes. Trilha original só se o Allan decidir contratar.
-- **Voz da Mara:** decisão do Allan no Portão A. Até lá, use legendas com trechos de rádio processado.
+- **Voz da Hellem:** decisão do Allan no Portão A. Até lá, use legendas com trechos de rádio processado.
 
 ## 9. Riscos conhecidos
 

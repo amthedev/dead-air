@@ -10,7 +10,7 @@ _Plano de assets do protótipo (Fase 1) e do vertical slice (Fase 3, Missão 1 c
 | **M — Médio** | `nano-banana` (3) → image-to-3d `latest`, PBR, remesh, 2k (30) | **33** |
 | **P — Pequeno** | `nano-banana` (3) → image-to-3d `meshy-t2` com textura (15) | **18** |
 | **G — Godot** | Malha modular no Godot com material PBR (texturas CC0 do ambientCG/Poly Haven) | **0** |
-| **Mara** | conceito `nano-banana-pro` em A-pose (9) → image-to-3d (30) → rigging (5) → animations, 3 por ação | 44 + 3 por animação |
+| **Hellem** | conceito `nano-banana-pro` em A-pose (9) → image-to-3d (30) → rigging (5) → animations, 3 por ação | 44 + 3 por animação |
 
 **Regra das tentativas:** cada asset pode ter **uma** nova tentativa (pela regra do `CLAUDE.md`). Por isso existe a reserva de ~15% em cada lote.
 
@@ -42,7 +42,7 @@ _Plano de assets do protótipo (Fase 1) e do vertical slice (Fase 3, Missão 1 c
 | 7 | Robô: chassi com esteiras | Robô | H | 15k | 39 | 3 |
 | 8 | Robô: cabeça-câmera com farol | Robô | H | 10k | 39 | 3 |
 | 9 | Robô: braço com garra | Robô | M | 8k | 33 | 3 |
-| 10 | Mara: modelo, rig e 6 animações (andar, andar olhando para trás, parada, olhar em volta, andar ferida, abrir porta) | Personagem | Mara | 40k | 62 | 4 |
+| 10 | Hellem: modelo, rig e 6 animações (andar, andar olhando para trás, parada, olhar em volta, andar ferida, abrir porta) | Personagem | Hellem | 40k | 62 | 4 |
 | 11 | Cabine de pedágio | Cidade | M | 8k | 33 | 4 |
 | 12 | Vagão de carga tombado | Cidade | M | 8k | 33 | 4 |
 | 13 | Porta do elevador da Linha Norte | Cidade | M | 6k | 33 | 5 |
@@ -75,7 +75,7 @@ _Plano de assets do protótipo (Fase 1) e do vertical slice (Fase 3, Missão 1 c
 | Carros abandonados (2 variações) | M ×2 | 66 |
 | Ventilador de duto, disjuntor geral, barricada da Defesa Civil, lixeira | P ×4 | 72 |
 | Objetos pequenos: telefone de campo, caneca, prancheta, caixa de ferramentas, garrafa térmica, rádio portátil, pasta do livro de obras | P ×7 | 126 |
-| Mara: mais 4 animações (escalar, cair, falar no rádio, andar agachada) | animations | 12 |
+| Hellem: mais 4 animações (escalar, cair, falar no rádio, andar agachada) | animations | 12 |
 | **Total P2** | | **507** |
 
 ### G — feito no Godot (0 crédito)

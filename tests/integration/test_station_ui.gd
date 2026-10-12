@@ -44,13 +44,13 @@ func test_radio_answer_requires_tuning() -> void:
 	var radio := station.consoles["radio"] as RadioConsole
 	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
 	radio._refresh(0.1)
-	var answer := _button_with(radio._menu, tr("radio.answer"))
+	var answer := _button_with(radio._menu, StoryText.line("radio.answer"))
 	assert_not_null(answer)
 	assert_true(answer.disabled, "not tuned yet")
 	radio.frequency = RadioConsole.MARA_FREQ
 	radio._refresh(0.1)
 	await wait_frames(1)
-	_press(radio._menu, tr("radio.answer"))
+	_press(radio._menu, StoryText.line("radio.answer"))
 	assert_true(Sim.sim.world.is_flag("mara.contacted"))
 
 

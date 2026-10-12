@@ -1,5 +1,5 @@
 {
-	"_doc": "Moving parts cut out of Meshy models with the Auto Split API (meshy.py create auto-split, mode by_parts). dev/articulate.tscn classifies every triangle of the textured model by the nearest split part, finds each joint and writes the articulated scene. joint: hinge_x (lever or toggle turning about the panel's X axis at its base), hinge_y_left / hinge_y_right (a door leaf on its vertical edge), spin (wheel or knob turning about its own facing axis). keep: narrow_top (only the narrow upper bar of the part: a lever's handle without its guard), left / right (one half of a split part that holds two switches), proud (only what stands well off the panel: a toggle's handle without its plate); combine with '+', e.g. 'left+proud'. pivot: bottom (a lever turning at the foot of its handle). close_cuts: fill the hole a part leaves in the body with the split's cut faces (only where it shows: a door leaf, not a toggle in its plate).",
+	"_doc": "Moving parts cut out of Meshy models with the Auto Split API (meshy.py create auto-split, mode by_parts). dev/articulate.tscn classifies every triangle of the textured model by the nearest split part, finds each joint and writes the articulated scene. joint: hinge_x (lever or toggle turning about the panel's X axis at its base), hinge_y_left / hinge_y_right (a door leaf on its vertical edge), spin (wheel or knob turning about its own facing axis), slide_x (a panel sliding along the model's X axis: drive it in metres). keep: narrow_top (only the narrow upper bar of the part: a lever's handle without its guard), left / right (one half of a split part that holds two switches), proud (only what stands well off the panel: a toggle's handle without its plate); combine with '+', e.g. 'left+proud'. pivot: bottom (a lever turning at the foot of its handle). close_cuts: fill the hole a part leaves in the body with the split's cut faces (only where it shows: a door leaf, not a toggle in its plate).",
 	"res://assets/models/station/power_panel.glb": {
 		"split": "assets_src/meshy/power-panel/auto-split_01a130be/model.glb",
 		"out": "res://assets/models/articulated/power_panel.scn",
@@ -106,6 +106,52 @@
 				],
 				"joint": "spin",
 				"axis_from_fit": "tuning"
+			}
+		}
+	},
+	"res://assets/models/station/robot_console.glb": {
+		"split": "assets_src/meshy/robot-console/auto-split_01a130e2/model.glb",
+		"out": "res://assets/models/articulated/robot_console.scn",
+		"parts": {
+			"left_lever": {
+				"split_parts": [
+					0
+				],
+				"joint": "hinge_x",
+				"pivot": "bottom"
+			},
+			"right_lever": {
+				"split_parts": [
+					1
+				],
+				"joint": "hinge_x",
+				"pivot": "bottom"
+			}
+		}
+	},
+	"res://assets/models/city/elevator_door.glb": {
+		"split": "assets_src/meshy/elevator-door/auto-split_01a130e2/model.glb",
+		"out": "res://assets/models/articulated/elevator_door.scn",
+		"parts": {
+			"leaf": {
+				"split_parts": [
+					3,
+					4
+				],
+				"joint": "slide_x"
+			}
+		}
+	},
+	"res://assets/models/station/camera_bank.glb": {
+		"split": "assets_src/meshy/camera-bank/auto-split_01a130e2/model.glb",
+		"out": "res://assets/models/articulated/camera_bank.scn",
+		"parts": {
+			"joystick": {
+				"split_parts": [
+					3
+				],
+				"joint": "hinge_x",
+				"pivot": "bottom"
 			}
 		}
 	}

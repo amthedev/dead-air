@@ -136,6 +136,7 @@ func _articulate(path: String, spec: Dictionary) -> void:
 		parent.add_child(pivot)
 		pivot.owner = root
 		pivot.set_meta("axis", j["axis"])
+		pivot.set_meta("type", str(ps["joint"]))
 		var mine := {}
 		for tri in parts[name]:
 			mine["%d/%d/%d" % [tri[0], tri[1], tri[2]]] = true
@@ -222,6 +223,8 @@ func _joint(tris: Array, kind: String, src_meshes: Array[MeshInstance3D], src: N
 					n += 1
 			base = base / n if n > 0 else centre
 			return {"pivot": Vector3(box.get_center().x, base.y, base.z), "axis": Vector3.RIGHT}
+		"slide_x":
+			return {"pivot": box.get_center(), "axis": Vector3.RIGHT}
 		"hinge_y_left":
 			return {"pivot": Vector3(box.position.x, box.get_center().y, box.get_center().z), "axis": Vector3.UP}
 		"hinge_y_right":

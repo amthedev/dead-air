@@ -1,0 +1,16 @@
+{
+  "id": "01a130e1-5133-739f-8979-d844a5fca41b",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game character concept, full body, A-pose, arms slightly away from the body, standing straight, facing the camera. 2049, the night operator of an underground radio relay station. Man in his late thirties, lean, short dark hair, stubble, tired attentive face. Faded grey-green work coveralls with sleeves rolled to the forearms, a dark utility vest with pockets and a pen, thick leather work gloves, worn black work boots, a coiled headset cable hanging from a vest pocket, an ID badge clipped on the chest. Clothes worn and dusty, no logos. Neutral expression, plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791821435756,
+  "started_at": 1791821435765,
+  "finished_at": 1791821458440,
+  "expires_at": 1792080658440,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a130e1-5133-739f-8979-d844a5fca41b_0.png?Expires=1792080658&Signature=Mw60SABllxqQz9L-XOgROWeg2VBnJvzBiFrPbCP9hHeUOhaJGjZ5hf6Z0m1UyqizH4~xX8h4JvzURC8N39NdafKmoMDlr2H7rV8lfjSUX9k9CyIVHqy2O6sCsgUcEq04F4EB-urI9lvx3~GwDR0EOneiVfxJJSpUwBZxexng3LcNraLKPr3hCf5JxyJKJt9es29ssAPoFTWNoyue7CqalT~8rw5M0Uy0tI9YNfwFnT2cRNg4Wd8RGzWqiMOGVsKUe-j~IboNpBexGsSeAaP6edmYDGaqwd-50hnI9Us1TeytB80kCA67h~QkeorC2I9j~n~SPxRqmGUMipo3TsnO2w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

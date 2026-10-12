@@ -522,7 +522,7 @@ func _dress_cc0() -> void:
 func _build_chapter2() -> void:
 	var b := StationBuilder
 	_mara = MaraActor.new()
-	_mara.name = "Mara"
+	_mara.name = "Hellem"
 	add_child(_mara)
 	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
 	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),

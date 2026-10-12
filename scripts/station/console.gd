@@ -239,17 +239,22 @@ static func joint(model: Node3D, name: String) -> Node3D:
 	return model.find_child("pivot_" + name, true, false) as Node3D
 
 
-## Turns a joint to `degrees` about its axis, easing towards it (call every frame).
-static func drive_joint(pivot: Node3D, degrees: float, delta: float, speed: float = 10.0) -> void:
+## Moves a joint towards `amount`, easing (call every frame): degrees about its axis, or metres
+## along it for a sliding joint (slide_x).
+static func drive_joint(pivot: Node3D, amount: float, delta: float, speed: float = 10.0) -> void:
 	if pivot == null:
 		return
 	if not pivot.has_meta("rest"):
-		pivot.set_meta("rest", pivot.basis)
+		pivot.set_meta("rest", pivot.transform)
 		pivot.set_meta("angle", 0.0)
-	var angle := lerpf(float(pivot.get_meta("angle")), degrees, minf(1.0, speed * delta))
-	pivot.set_meta("angle", angle)
+	var value := lerpf(float(pivot.get_meta("angle")), amount, minf(1.0, speed * delta))
+	pivot.set_meta("angle", value)
 	var axis: Vector3 = (pivot.get_meta("axis") as Vector3).normalized()
-	pivot.basis = Basis(axis, deg_to_rad(angle)) * (pivot.get_meta("rest") as Basis)
+	var rest: Transform3D = pivot.get_meta("rest")
+	if str(pivot.get_meta("type", "")).begins_with("slide"):
+		pivot.transform = Transform3D(rest.basis, rest.origin + rest.basis * axis * value)
+	else:
+		pivot.transform = Transform3D(Basis(axis, deg_to_rad(value)) * rest.basis, rest.origin)
 
 
 func instance_model(scene: PackedScene, local_pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0) -> Node3D:

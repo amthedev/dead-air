@@ -28,7 +28,7 @@ func test_chapter_two_station_layout() -> void:
 	assert_true(station.consoles.has("recorder"))
 	assert_true(station.consoles.has("plan"))
 	assert_false(station.consoles.has("works_log"), "chapter 1's works log is not on the desk")
-	assert_not_null(station.get_node_or_null("Mara"), "Mara is inside the station")
+	assert_not_null(station.get_node_or_null("Hellem"), "Mara is inside the station")
 	assert_not_null(station.get_node_or_null("KDoor"))
 
 
@@ -50,7 +50,7 @@ func test_intercom_errand_sends_mara_to_the_power_room() -> void:
 	assert_not_null(hold)
 	hold.pressed.emit()
 	assert_eq(str(Sim.sim.task.get("id", "")), "feeder_b_off")
-	var mara := station.get_node("Mara") as MaraActor
+	var mara := station.get_node("Hellem") as MaraActor
 	var start := mara.global_position
 	for i in 30:
 		mara._process(0.1)

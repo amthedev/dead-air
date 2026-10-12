@@ -134,7 +134,7 @@ Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utili
 
 **Estrutura do prompt:** prefixo + `Subject: <objeto, partes principais, material, tamanho aproximado>`. Descreva as formas grandes; detalhes pequenos a IA inventa.
 
-**Personagem (Mara):** prefixo de personagem na Fase 3, com `pose_mode: a-pose`:
+**Personagem (Hellem):** prefixo de personagem na Fase 3, com `pose_mode: a-pose`:
 
 ```
 Photorealistic game character concept, full body, A-pose. 2049, survivor of an evacuated city: practical layered clothing, worn utility jacket, backpack with a handheld radio, dirt and wear. Neutral expression, plain light grey background, soft even studio lighting.
@@ -149,7 +149,7 @@ Photorealistic game character concept, full body, A-pose. 2049, survivor of an e
 | Objeto médio (armário, cadeira, bancada) | 5–15 mil | conceito `nano-banana` → image-to-3d, 2k |
 | Objeto pequeno (microfone, caneca, ferramenta) | 1–5 mil | conceito `nano-banana` → image-to-3d `meshy-t2` com textura |
 | Visto só pelas câmeras da cidade (carros, postes, barreiras) | 2–8 mil | `meshy-t2`; o feed em 640×480 perdoa |
-| Mara | 30–50 mil | receita de personagem (seção 7 do `PROMPT_MESTRE.md`) |
+| Hellem | 30–50 mil | receita de personagem (seção 7 do `PROMPT_MESTRE.md`) |
 | Peças do robô | 8–15 mil cada | herói, em partes separadas |
 
 ### Correções na importação

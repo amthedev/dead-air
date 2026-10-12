@@ -5,7 +5,7 @@ _Arquitetura técnica. Godot 4.6.2, Forward+, GDScript 2 com tipagem estática. 
 ## 1. Princípios
 
 1. **A simulação é separada da apresentação.**
-   - Toda regra fica em classes `RefCounted` puras em `scripts/sim/`: relógio, energia, sinais, Mara, rotas e desfechos.
+   - Toda regra fica em classes `RefCounted` puras em `scripts/sim/`: relógio, energia, sinais, Hellem, rotas e desfechos.
    - Essas classes não conhecem nós nem cenas e rodam headless no GUT.
    - Os nós visuais só **leem** o estado e **enviam intenções**.
 2. **Intenções (padrão Command).**
@@ -65,14 +65,14 @@ Ficam finos, porque a lógica mora em `scripts/sim/`.
 | `Sim` | Dono da `Simulation`. Avança o tempo em `_process` (passo fixo de 0,1 s de jogo), recebe `intent()` e repassa os sinais Godot (`power_changed`, `signal_discovered`, `conflict_detected`, `mara_line_requested`, `clock_ticked`, `mission_ended`). Pausa junto com o jogo. |
 | `Settings` | Lê e grava `user://settings.cfg`. Cuida de gráficos, áudio, controles remapeados, idioma, legendas, acessibilidade e sensibilidade. Aplica tudo no início. |
 | `SaveSystem` | Slots em `user://saves/slot_<n>.json`, autosave, versionamento e migração. |
-| `AudioDirector` | Buses, camadas de ambiente, geradores procedurais (estática, zumbido, relés) e ducking quando Mara fala. |
+| `AudioDirector` | Buses, camadas de ambiente, geradores procedurais (estática, zumbido, relés) e ducking quando Hellem fala. |
 | `DialogueBridge` | A única porta entre os diálogos e a simulação. As condições **leem** do `Sim`; as mutações só **enviam intenções**. |
 | `InputHints` | Ícones e textos de controle conforme o dispositivo ativo (teclado ou controle). |
 
 ## 4. Save/load
 
 - **O que é salvo:**
-  - `Simulation.to_dict()`: relógio, energia, fatos, sinais descobertos, estado de Mara, robô, flags e confiança;
+  - `Simulation.to_dict()`: relógio, energia, fatos, sinais descobertos, estado de Hellem, robô, flags e confiança;
   - a posição e a rotação do jogador e a sala atual;
   - o log de intenções.
 - **Formato:** JSON legível, com `save_version` inteiro. Cada mudança de formato ganha uma função `migrate_vN_to_vN+1` com teste.
@@ -120,7 +120,7 @@ Discovery   signal id, discovered_at, how (intent que revelou)
 - **O que um evento pode fazer:**
   - mudar fatos;
   - liberar sinais;
-  - pedir falas de Mara;
+  - pedir falas de Hellem;
   - agendar outros eventos.
 
 **Condições em JSON** (avaliador próprio, sem `Expression`, para ser seguro e testável):
@@ -137,10 +137,10 @@ Operadores: `all`, `any`, `not`, `eq`, `neq`, `gte`, `lte`, `clock_after`, `cloc
 
 ### 5.4 Resolução do estado do mundo
 
-O `OutcomeResolver` é uma função pura de `world_state` mais a posição de Mara na rota, chamada a cada passo:
-- Um segmento de rota com perigo (o vão P1–P2) que Mara atravessa gera o evento de desabamento.
-- Se o relógio chega ao Eco com Mara num segmento ao ar livre, o resultado é **Silêncio**.
-- Se Mara chega a um segmento seguro (elevador descido ou túnel), o resultado é **Travessia** ou **Rota longa**.
+O `OutcomeResolver` é uma função pura de `world_state` mais a posição de Hellem na rota, chamada a cada passo:
+- Um segmento de rota com perigo (o vão P1–P2) que Hellem atravessa gera o evento de desabamento.
+- Se o relógio chega ao Eco com Hellem num segmento ao ar livre, o resultado é **Silêncio**.
+- Se Hellem chega a um segmento seguro (elevador descido ou túnel), o resultado é **Travessia** ou **Rota longa**.
 
 O desfecho é **consequência do estado**, nunca de uma escolha de diálogo isolada.
 
@@ -167,7 +167,7 @@ O desfecho é **consequência do estado**, nunca de uma escolha de diálogo isol
 - **Sets da cidade:**
   - cada local de câmera é uma cena 3D pequena em `scenes/city/m01/` (cabeceira leste, pátio, Linha Norte);
   - ela é instanciada dentro de uma `SubViewport` com `own_world_3d = true`, isolada do mundo da estação.
-- **Estados do set:** um script `CitySet` expõe estados vindos da simulação (postes, chuva, portão, vagão, Mara) e linhas do tempo (`AnimationPlayer`) para as gravações.
+- **Estados do set:** um script `CitySet` expõe estados vindos da simulação (postes, chuva, portão, vagão, Hellem) e linhas do tempo (`AnimationPlayer`) para as gravações.
   - O feed **congelado** da CAM-01 é o set no estado "D1 23:46" com as animações pausadas.
   - Uma **gravação** é o set mais a animação no horário do carimbo. Não existe vídeo pré-gravado.
 - **Tratamento:** 640×480, com o shader de feed (ART_BIBLE §7). `signal_quality` vem do `SignalGraph` (relé, distância, Eco). O carimbo é um texto da fonte, com o horário do sinal e não do relógio da estação.
@@ -187,15 +187,15 @@ O desfecho é **consequência do estado**, nunca de uma escolha de diálogo isol
 - **Camadas:**
   - **Oficial:** `S05`, desatualizada.
   - **Observada:** os fatos que o jogador confirmou ao marcar sinais no Quadro.
-  - **Rotas:** os segmentos de `routes.json`, com o tempo estimado de Mara e os requisitos (portão, energia, elevador).
-- **Interação:** o jogador seleciona uma rota e a "propõe" a Mara pelo rádio. A rota vira uma opção de diálogo; o mapa não decide nada sozinho.
-- **Posição de Mara:** é aproximada. O ponto mostra a última posição que ela relatou e a hora do relato, não um GPS.
+  - **Rotas:** os segmentos de `routes.json`, com o tempo estimado de Hellem e os requisitos (portão, energia, elevador).
+- **Interação:** o jogador seleciona uma rota e a "propõe" a Hellem pelo rádio. A rota vira uma opção de diálogo; o mapa não decide nada sozinho.
+- **Posição de Hellem:** é aproximada. O ponto mostra a última posição que ela relatou e a hora do relato, não um GPS.
 
 ## 9. Rádio e diálogo
 
 - **Rádio:**
   - mostrador de frequência (140–175 MHz) com ponteiro físico;
-  - cada emissora (Mara, boletim, ruído do Eco, frequências mortas) tem frequência, largura e intensidade;
+  - cada emissora (Hellem, boletim, ruído do Eco, frequências mortas) tem frequência, largura e intensidade;
   - a sintonia controla a mistura entre estática procedural e sinal.
 - **Microfone:** um botão (PTT) físico. Responder é segurar o botão e escolher a opção na CRT do console.
 - **Plugin de diálogo: Dialogue Manager 3.10.4** (MIT, a última versão para Godot 4.6; a 3.10.5 e a 4.x exigem o Godot 4.7).
@@ -207,14 +207,14 @@ O desfecho é **consequência do estado**, nunca de uma escolha de diálogo isol
   - **Regras de uso:**
     - condições só chamam `DialogueBridge` (somente leitura);
     - mutações só chamam `DialogueBridge.intent(...)`;
-    - a lógica de confiança e de aceitação de rotas fica no `MaraAgent`, nunca no `.dialogue`;
+    - a lógica de confiança e de aceitação de rotas fica no `HellemAgent`, nunca no `.dialogue`;
     - as respostas "Como você sabe?" são geradas pelo `DialogueBridge` a partir dos sinais descobertos.
   - **Plano B:** se o spike da Fase 1 (meia sessão) mostrar problema, um grafo de diálogo próprio em JSON com o mesmo `DialogueBridge`.
 - **Legendas:**
   - aparecem na CRT do console e também numa faixa de legenda (acessibilidade), com tamanho e fundo ajustáveis;
   - ritmo de 15 caracteres/s (ajustável);
   - fragmentos com ruído aparecem como `[ruído]`.
-- **Voz da Mara:** decisão do Allan no Portão A. A arquitetura aceita as três opções. Cada fala tem um ID estático; se existir `res://assets/audio/voice/<lang>/<id>.ogg`, toca, e senão a fala sai com a "voz de rádio" procedural (bipes e estática modulada pelo ritmo do texto).
+- **Voz da Hellem:** decisão do Allan no Portão A. A arquitetura aceita as três opções. Cada fala tem um ID estático; se existir `res://assets/audio/voice/<lang>/<id>.ogg`, toca, e senão a fala sai com a "voz de rádio" procedural (bipes e estática modulada pelo ritmo do texto).
 
 ## 10. Robô
 

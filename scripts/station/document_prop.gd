@@ -48,7 +48,7 @@ func _on_used(_player: Node) -> void:
 	_lifting = true
 	await lift.finished
 	_lifting = false
-	_reader = DocumentReader.new(tr(title_key), tr(body_key))
+	_reader = DocumentReader.new(StoryText.line(title_key), StoryText.line(body_key))
 	get_tree().root.add_child(_reader)
 	_reader.tree_exited.connect(func() -> void:
 		_reader = null

@@ -261,12 +261,12 @@ func _refresh(delta: float) -> void:
 			_play_t += delta
 			# Transcribed audio tapes: the operator's transmission (tx_d4), the K loop (k_loop).
 			var prefix := "tapes.tx" if _tx_tape == "tx_d4" else "tapes.%s" % _tx_tape
-			var full := tr(prefix + "_transcript")
+			var full := StoryText.line(prefix + "_transcript")
 			_transcript.text = full.substr(0, int(_play_t * 14.0))
 			(_noise.material as ShaderMaterial).set_shader_parameter("amount", 0.06)
 			if _play_t * 14.0 >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape):
 				Sim.intent({"type": "tape.play", "tape": _tx_tape})
-			_status.text = tr(prefix + "_meta")
+			_status.text = StoryText.line(prefix + "_meta")
 
 
 ## The playback set not on screen lives outside the tree: free it with the deck.

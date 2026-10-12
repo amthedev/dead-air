@@ -24,7 +24,7 @@ Em **2049**, uma cidade inteira perde as comunicações durante um evento descon
 
 O jogador é contratado para operar a **última estação de retransmissão subterrânea** que ainda recebe sinais daquela região.
 
-No terceiro dia, **Mara** entra em contato pelo rádio. Ela diz que está tentando chegar à estação e pede ajuda.
+No terceiro dia, **Hellem** entra em contato pelo rádio. Ela diz que está tentando chegar à estação e pede ajuda.
 
 Ferramentas do jogador:
 - câmeras antigas espalhadas pela cidade;
@@ -33,11 +33,11 @@ Ferramentas do jogador:
 - equipamentos controlados remotamente.
 
 **Três problemas:**
-- Os registros oficiais contradizem o que Mara conta.
+- Os registros oficiais contradizem o que Hellem conta.
 - Algumas câmeras mostram acontecimentos que **ainda não ocorreram**.
 - Uma transmissão gravada com a **própria voz do jogador** contém instruções que ele não se lembra de ter dado.
 
-O mistério não é só descobrir o que persegue Mara. É descobrir **por que sistemas diferentes registram versões incompatíveis da mesma cidade** e quem está manipulando essas informações.
+O mistério não é só descobrir o que persegue Hellem. É descobrir **por que sistemas diferentes registram versões incompatíveis da mesma cidade** e quem está manipulando essas informações.
 
 ---
 
@@ -61,13 +61,13 @@ As informações não são mensagens falsas aleatórias. Cada uma tem **origem, 
 - Uma mensagem diz que a ponte norte está intacta.
 - Uma câmera confirma.
 - O sensor de vibração indica que a estrutura está comprometida.
-- Mara pede que você abra a passagem.
+- Hellem pede que você abra a passagem.
 
 Opções do jogador:
 - Autorizar a travessia imediatamente.
 - Gastar energia para ativar outro sensor e verificar a estrutura.
 - Enviar o robô para inspecionar a ponte.
-- Orientar Mara a usar uma rota mais longa.
+- Orientar Hellem a usar uma rota mais longa.
 - Tentar recuperar uma gravação antiga que pode esclarecer o problema.
 
 Cada alternativa tem custos e riscos. Gastar energia no sensor pode impedir que o elevador seja ativado mais tarde. Atrasar a travessia pode fazer outra oportunidade desaparecer.
@@ -80,11 +80,11 @@ O jogador precisa **raciocinar sob incerteza**, não só achar a câmera certa. 
 
 | Capítulo | Nome | Situação | Foco |
 |---|---|---|---|
-| 1 | **Primeiro Contato** | Aprender a operar a estação, identificar fontes de sinal e ajudar Mara a atravessar um bairro. | Tutorial e confiança |
+| 1 | **Primeiro Contato** | Aprender a operar a estação, identificar fontes de sinal e ajudar Hellem a atravessar um bairro. | Tutorial e confiança |
 | 2 | **Energia Fantasma** | Uma instalação consome energia mesmo estando desligada. O jogador decide quais sistemas manter ativos. | Gerenciamento e engenharia |
 | 3 | **A Cidade Impossível** | Duas fontes mostram a mesma rua em estados diferentes, e os horários das gravações não fazem sentido. | Dedução e reconstrução de eventos |
 | 4 | **Fora de Alcance** | Controlar o robô numa região sem comunicação estável, com informação incompleta e recursos limitados. | Exploração 3D e navegação |
-| 5 | **Dead Air** | Descobrir a origem das transmissões e decidir o destino da estação, da cidade e de Mara. | Resolução do mistério e consequências |
+| 5 | **Dead Air** | Descobrir a origem das transmissões e decidir o destino da estação, da cidade e de Hellem. | Resolução do mistério e consequências |
 
 ---
 

@@ -283,14 +283,14 @@ func _on_line(key: String, heard: bool) -> void:
 	if key.begins_with("m02.teo"):
 		return   # Teo goes through the tuner (_listen_teo), never straight to the log
 	if Sim.sim.world.is_flag("mara.in_station"):   # the intercom: no tuning, works in a blackout
-		_append("[color=#73ff9e]MARA (%s):[/color] %s" % [tr("sub.intercom"), tr(key)])
+		_append("[color=#73ff9e]%s (%s):[/color] %s" % [tr("speaker.hellem"), tr("sub.intercom"), StoryText.line(key)])
 		line_received.emit(key, true)
 		return
 	if not heard or not hears_mara():
 		_append("[color=#2f6b40]%s[/color]" % tr("radio.lost"))
 		line_received.emit(key, false)
 		return
-	_append("[color=#73ff9e]MARA:[/color] %s" % tr(key))
+	_append("[color=#73ff9e]%s:[/color] %s" % [tr("speaker.hellem"), StoryText.line(key)])
 	line_received.emit(key, true)
 	_voice_left = clampf(tr(key).length() / 15.0, 1.5, 7.0)
 
@@ -367,7 +367,7 @@ func _rebuild_menu_if_needed() -> void:
 func _root_menu() -> void:
 	var sim := Sim.sim
 	if sim.world.is_flag("mara.calling") and not sim.world.is_flag("mara.contacted"):
-		var answer := _button(tr("radio.answer"), func() -> void: Sim.intent({"type": "radio.answer"}))
+		var answer := _button(StoryText.line("radio.answer"), func() -> void: Sim.intent({"type": "radio.answer"}))
 		answer.disabled = not tuned_to(MARA_FREQ)
 		if answer.disabled:
 			_menu.add_child(_wrapped(tr("radio.tune_hint")))

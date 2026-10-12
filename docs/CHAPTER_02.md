@@ -6,7 +6,7 @@ _Foco (DEAD_AIR §4): gerenciamento e engenharia. Dia 4, 01:30 → 04:12, cerca 
 
 ## 1. Situação
 
-- **Mara está dentro da RK-7.** Nos desfechos Travessia e Rota longa, ela chegou na véspera. Em Ferida e Silêncio, ela bateu na porta blindada ao amanhecer, machucada e calada sobre a noite.
+- **Hellem está dentro da RK-7.** Nos desfechos Travessia e Rota longa, ela chegou na véspera. Em Ferida e Silêncio, ela bateu na porta blindada ao amanhecer, machucada e calada sobre a noite.
 - **Confiança inicial:** é a confiança final do capítulo 1. Em Ferida e Silêncio, começa em −10.
 - **O que acontece:** às 01:30, o amperímetro do gerador marca **1 U a mais** do que a soma das cargas ligadas. A diferença cresce: 2 U às 02:20 e 3 U às 03:10. Às 03:50 ela chega a 4 U, e aí a estação não cabe mais em si mesma.
 - **Pressão humana:** um segundo sobrevivente, **Teo**, transmite do hospital central em 151,10 MHz às 02:00, 02:40 e 03:20. Para ouvir é preciso o transmissor (3 U). Ninguém mais sabe da existência dele.
@@ -27,9 +27,9 @@ Um registrador de carga, num monitor da **Sala de Rádio** (ao lado do rádio), 
 - **Religador do B:** o alimentador B tem religador automático. Desligado à mão no painel, ele religa sozinho em 6 s. Só fica aberto se alguém **segurar a alavanca** na sala de Energia.
 - **O dado também mente:** o próprio registrador está ligado em A. Se A cair (disjuntor), o registro fica com um buraco.
 
-### 2.2 Experimento a dois (Mara como agente)
+### 2.2 Experimento a dois (Hellem como agente)
 
-Pelo interfone do rádio, o jogador pede tarefas à Mara. Ela vai até o lugar e executa: anda de verdade pela estação, leva tempo e pode errar.
+Pelo interfone do rádio, o jogador pede tarefas à Hellem. Ela vai até o lugar e executa: anda de verdade pela estação, leva tempo e pode errar.
 
 | Tarefa | Onde | Tempo | Pode falhar se... |
 |---|---|---|---|
@@ -41,14 +41,14 @@ Pelo interfone do rádio, o jogador pede tarefas à Mara. Ela vai até o lugar e
 
 **O experimento central:**
 1. O jogador fica na Sala de Rádio, de olho nas câmeras e no registrador.
-2. Pede à Mara, pelo interfone, para segurar o alimentador B desligado.
+2. Pede à Hellem, pelo interfone, para segurar o alimentador B desligado.
 3. CAM-01 e CAM-02 apagam. **A CAM-03 continua no ar**, pulsando com K: ela nunca esteve no B. É K que alimenta a CAM-03 (sinal K8).
 
-Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à Sala de Rádio. Com a Mara, consegue, se ela confiar nele e estiver acordada.
+Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à Sala de Rádio. Com a Hellem, consegue, se ela confiar nele e estiver acordada.
 
 ### 2.3 Ar ruim
 
-- A ventilação desligada por muito tempo faz o CO₂ subir: até 15 min, o efeito é nenhum; de 15 a 25 min, Mara fica sonolenta (tarefas levam o dobro do tempo e ela anda arrastada); acima de 25 min, ela cochila em pé e não atende o interfone. Com a ventilação de volta, o ar limpa no mesmo ritmo em que piorou.
+- A ventilação desligada por muito tempo faz o CO₂ subir: até 15 min, o efeito é nenhum; de 15 a 25 min, Hellem fica sonolenta (tarefas levam o dobro do tempo e ela anda arrastada); acima de 25 min, ela cochila em pé e não atende o interfone. Com a ventilação de volta, o ar limpa no mesmo ritmo em que piorou.
 - O painel de energia mostra o CO₂ em ppm.
 - **Por quê:** tira a ventilação da lista de "coisas que posso desligar à vontade" e liga a energia ao bem-estar de uma pessoa, não a uma barra de HP.
 
@@ -59,20 +59,20 @@ Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à S
 | K1 | Amperímetro do gerador | carga total = soma + X | Ler o painel de energia |
 | K2 | Registrador de carga | X está no alimentador K | Ler o registrador por 1 min |
 | K3 | Registrador + CAM-03 | os pulsos de K coincidem com a CAM-03 | Analisar o conflito K1 × soma das cargas |
-| K4 | Etiqueta da calha de cabos | "LINHA K — NÃO DESLIGAR — ord. 49/K" | Mara segue o cabo, ou o jogador com a lanterna |
-| K5 | Porta lacrada atrás das estantes do Arquivo | sala não consta na planta da RK-7 | Mara ou o jogador |
+| K4 | Etiqueta da calha de cabos | "LINHA K — NÃO DESLIGAR — ord. 49/K" | Hellem segue o cabo, ou o jogador com a lanterna |
+| K5 | Porta lacrada atrás das estantes do Arquivo | sala não consta na planta da RK-7 | Hellem ou o jogador |
 | K6 | Câmera do robô em Sala K, pelo duto do túnel | rack "RETRANSMISSOR K" ligado, com fita em loop gravando o rádio da estação | Robô |
 | K7 | Fita do loop | a voz do operador, datada **D5 04:12** | Deck do Arquivo |
-| K8 | Experimento a dois | com o alimentador B aberto, a CAM-03 continua no ar | Mara segura B aberto enquanto o jogador observa |
+| K8 | Experimento a dois | com o alimentador B aberto, a CAM-03 continua no ar | Hellem segura B aberto enquanto o jogador observa |
 
 ## 4. Decisão final (até 04:12)
 
 | Escolha | Exige | Consequência imediata | Carrega para o capítulo 3 |
 |---|---|---|---|
-| **Cortar K** | Robô em Sala K, puxando o fusível (ou Mara, se a porta for aberta) | A carga fantasma some. **A CAM-03 morre.** O Eco às 04:12 vem mais forte. | Sem o canal do futuro; a estação fica "limpa" |
+| **Cortar K** | Robô em Sala K, puxando o fusível (ou Hellem, se a porta for aberta) | A carga fantasma some. **A CAM-03 morre.** O Eco às 04:12 vem mais forte. | Sem o canal do futuro; a estação fica "limpa" |
 | **Isolar K** | Saber que K não passa pelo gerador (K8) e passar a estação para o alimentador B | Mantém o canal do futuro. Ventilação e câmeras em rodízio até 04:12. | O canal do futuro continua |
 | **Ignorar** | Nada | A cada degrau da carga fantasma (02:20, 03:10, 03:50) o disjuntor desarma se o jogador não cortar consumo. Para manter rádio e ar, ele vai desligando câmeras e luz | Teo perdido se o rádio cair nas transmissões |
-| **Armadilha: desligar o gerador para "zerar"** | Mara ou o jogador na sala de Energia | A carga fantasma **continua** (K não vem do gerador), e a estação fica 5 min no escuro | Confiança −15 ("você não sabe o que está fazendo") |
+| **Armadilha: desligar o gerador para "zerar"** | Hellem ou o jogador na sala de Energia | A carga fantasma **continua** (K não vem do gerador), e a estação fica 5 min no escuro | Confiança −15 ("você não sabe o que está fazendo") |
 
 **Teo:** ouvir as três transmissões dá ao capítulo 3 a localização do hospital (nova câmera).
 
@@ -88,7 +88,7 @@ Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à S
 | Sala K (K6, fusível) | Túnel do robô: duto na parede oeste, a 12 m da escotilha |
 | Fita da linha K (K7) | Deck do Arquivo, depois que o robô liga a linha de monitoração no rack |
 | Teo | Rádio, 151,10 MHz, às 02:00, 02:40 e 03:20 (o log mostra "portadora perto de 151 MHz") |
-| Mara | Anda de verdade até a tarefa; fica na Energia segurando o B |
+| Hellem | Anda de verdade até a tarefa; fica na Energia segurando o B |
 
 ## 5. Por que não é FNAF
 
@@ -102,7 +102,7 @@ Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à S
 - **Novo em código:**
   - alimentadores e carga fantasma (`PowerGrid`);
   - histórico de carga (registrador);
-  - tarefas da Mara (`MaraAgent` dentro da estação);
+  - tarefas da Hellem (`HellemAgent` dentro da estação);
   - CO₂;
   - Teo como emissora;
   - Sala K (extensão do túnel).

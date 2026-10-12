@@ -67,8 +67,8 @@ Responda com as suas palavras:
 ## Limitações conhecidas deste protótipo (não são bugs)
 
 - **Visual:** tudo é greybox (caixas e cores provisórias), exceto os 8 modelos do Meshy.
-  - A Mara e as ruas da cidade são formas simples.
+  - A Hellem e as ruas da cidade são formas simples.
   - O robô é uma caixa.
-- **Mara:** sem voz, como você decidiu. Ela fala por legendas com ruído de rádio processado.
-- **Gravações:** só a fita da CAM-01 tem gravação recuperável. O arquivo da CAM-02 (Mara passando no pátio às 02:10) fica para a próxima iteração.
+- **Hellem:** sem voz, como você decidiu. Ela fala por legendas com ruído de rádio processado.
+- **Gravações:** só a fita da CAM-01 tem gravação recuperável. O arquivo da CAM-02 (Hellem passando no pátio às 02:10) fica para a próxima iteração.
 - **Desempenho:** foi medido só neste Mac (veja `STATUS.md`). Steam Deck e PC médio ainda não foram medidos.

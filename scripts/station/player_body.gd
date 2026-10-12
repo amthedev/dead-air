@@ -7,14 +7,15 @@ extends Node3D
 ##   • the visible body, with the head and neck collapsed (the camera sits inside the head);
 ##   • a shadow-only body, complete, so the shadow on the floor has a head.
 ## The legs turn towards the direction of travel (strafing, backing up) within ±75°.
-## TEMPORARY MODEL: the operator body is generated after the 11/11 credit renewal (≈70 credits);
-## swapping BODY_SCENE is all that changes.
+## The operator (Meshy: concept → image-to-3d → rig → 10 clips): grey-green coveralls, vest, thick
+## work gloves (the rig has no finger bones), boots. Turning on the spot shuffles the feet.
 
-const BODY_SCENE := preload("res://assets/models/characters/mara.glb")
-const RUN_CLIPS := preload("res://assets/animations/body_running.glb")
+const BODY_SCENE := preload("res://assets/models/characters/operator.glb")
 const IDLE := "Idle"
-const WALK := "Walking_Woman"
-const RUN := "body/run"
+const WALK := "Casual_Walk"
+const RUN := "Run_02"
+const TURN_LEFT := "Idle_Turn_Left"
+const TURN_RIGHT := "Idle_Turn_Right"
 const WALK_SPEED_REF := 1.35     # m/s the walk clip was authored at
 const RUN_SPEED_REF := 3.4
 const HEAD_BONES := ["Head", "neck"]
@@ -26,6 +27,8 @@ var _head_bone: int = -1
 var _skeleton: Skeleton3D
 var _clip: String = ""
 var _leg_yaw: float = 0.0
+var _last_yaw: float = 0.0
+var _turn_rate: float = 0.0
 
 
 func _ready() -> void:
@@ -44,35 +47,33 @@ func _make_body(shadow_mode: int, hide_head: bool) -> Node3D:
 		(mi as MeshInstance3D).cast_shadow = shadow_mode
 		(mi as MeshInstance3D).set_layer_mask_value(2, true)
 	var ap := body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-	_add_run_clip(ap)
-	for clip in [IDLE, WALK]:
+	for clip in [IDLE, WALK, RUN, TURN_LEFT, TURN_RIGHT]:
 		ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_players.append(ap)
+	var skel := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	skel.add_child(ArmRelax.new())
 	if hide_head:
-		var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var sk := skel
 		var hider := HeadHider.new()
 		hider.bones = HEAD_BONES
 		sk.add_child(hider)
 	return body
 
 
-func _add_run_clip(ap: AnimationPlayer) -> void:
-	var src := RUN_CLIPS.instantiate()
-	var src_ap := src.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-	var anim := src_ap.get_animation(src_ap.get_animation_list()[0]).duplicate() as Animation
-	anim.loop_mode = Animation.LOOP_LINEAR
-	var lib := AnimationLibrary.new()
-	lib.add_animation("run", anim)
-	ap.add_animation_library("body", lib)
-	src.free()
-
-
 ## Called by the player every physics frame with its velocity in local space (x right, z back).
 func drive(local_velocity: Vector3, delta: float) -> void:
 	var flat := Vector2(local_velocity.x, local_velocity.z)
 	var speed := flat.length()
+	# How fast the player turns on the spot (radians per second), from the body's facing.
+	var yaw := global_rotation.y
+	var yaw_rate := angle_difference(_last_yaw, yaw) / maxf(delta, 0.0001)
+	_last_yaw = yaw
+	_turn_rate = lerpf(_turn_rate, yaw_rate, minf(1.0, 10.0 * delta))
 	if speed < 0.15:
-		_play(IDLE, 1.0)
+		if absf(_turn_rate) > 1.2:   # turning in place: the feet shuffle round
+			_play(TURN_LEFT if _turn_rate > 0.0 else TURN_RIGHT, clampf(absf(_turn_rate) / 2.5, 0.7, 1.6))
+		else:
+			_play(IDLE, 1.0)
 		_leg_yaw = lerp_angle(_leg_yaw, 0.0, 8.0 * delta)
 	else:
 		var backwards := flat.y > 0.1
@@ -124,3 +125,38 @@ class HeadHider:
 			var i := sk.find_bone(name)
 			if i >= 0:
 				sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
+
+
+## The clips hold the arms a little away from the body (they were made on an A-pose rig); seen from
+## the eyes that reads as reaching. This turns the upper arms in towards the body, on both copies.
+class ArmRelax:
+	extends SkeletonModifier3D
+
+	var degrees: float = 14.0
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		_relax()
+
+	func _process_modification() -> void:
+		_relax()
+
+	func _relax() -> void:
+		var sk := get_skeleton()
+		if sk == null:
+			return
+		for spec in [["LeftArm", -1.0], ["RightArm", 1.0]]:
+			var i := sk.find_bone(spec[0])
+			if i < 0:
+				continue
+			# Rotate about the body's facing axis (the model faces its own +Z), expressed in the
+			# bone's parent space: model -> skeleton node -> parent bone.
+			var model := sk.get_parent() as Node3D
+			while model and not model.get_parent() is PlayerBody:
+				model = model.get_parent() as Node3D
+			var facing := model.global_transform.basis.z if model else Vector3.BACK
+			var in_skeleton := sk.global_transform.basis.inverse() * facing
+			var parent := sk.get_bone_parent(i)
+			var to_parent := sk.get_bone_global_pose(parent).basis.inverse() if parent >= 0 else Basis()
+			var axis := (to_parent * in_skeleton).normalized()
+			var q := Quaternion(axis, deg_to_rad(degrees) * float(spec[1]))
+			sk.set_bone_pose_rotation(i, q * sk.get_bone_pose_rotation(i))

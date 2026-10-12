@@ -1,7 +1,7 @@
 keys,en,pt_BR
 m01.title,The North Bridge,A Ponte Norte
-m01.mara.contact_1,"...anyone? Any station. This is... my name is Mara. If anyone's listening, say something.","…alguém? Qualquer estação. Aqui é… meu nome é Mara. Se tiver alguém ouvindo, fala qualquer coisa."
-m01.mara.contact_2,God. A voice. Who are you? Where are you transmitting from?,Meu Deus. Uma voz. Quem é você? De onde está transmitindo?
+m01.mara.contact_1,"...anyone? Any station. This is... my name is Hellem. If anyone's listening, say something.","…alguém? Qualquer estação. Aqui é… meu nome é Hellem. Se tiver alguém ouvindo, fala qualquer coisa."
+m01.mara.contact_2,"God. A voice. {operator}... okay, {operator}. Where are you transmitting from?","Meu Deus. Uma voz. {operator}… tá, {operator}. De onde você está transmitindo?"
 m01.mara.where,"I'm in the toll booth on the North Bridge, east side. It's been raining all night.","Estou na cabine de pedágio da Ponte Norte, lado leste. Choveu a noite toda."
 m01.mara.ask_gate,The Civil Defense bulletin says the bridge is clear. There's a locked gate on the road. Can you open it from there?,O boletim da Defesa Civil diz que a ponte está livre. Tem um portão travado na pista. Você consegue abrir daí?
 m01.mara.how_know,How do you know? Are you seeing something I'm not?,Como você sabe? Você está vendo alguma coisa que eu não estou?
@@ -28,7 +28,7 @@ m01.mara.elevator_wait,I'm at the Linha Norte elevator. It's dead. Can you power
 m01.mara.walkway_gate,I'm at the walkway gate. It's locked. Open it for me.,Estou no portão da passarela. Está trancado. Abre pra mim.
 m01.mara.deck_gate,"Okay, I'm at the road gate. Open it and I'll go.","Tá, estou no portão da pista. Abre que eu vou."
 m01.mara.tunnel_wait,I'm at the tunnel stairs. The water is still high. I'll wait.,Estou na escada do túnel. A água ainda está alta. Vou esperar.
-m01.mara.safe,(Mara is safe. Time passes until the Eco...),(Mara está segura. O tempo passa até o Eco...)
+m01.mara.safe,(Hellem is safe. Time passes until the Eco...),(Hellem está segura. O tempo passa até o Eco...)
 m01.mara.why_not_deck,Why not the road? The bulletin says it's clear. Give me a reason first.,Por que não a pista? O boletim diz que está livre. Primeiro me dá um motivo.
 m01.mara.deck_no,You told me yourself the road isn't safe. I'm not going that way.,Você mesmo disse que a pista não é segura. Não vou por ali.
 m01.mara.not_proof,That doesn't tell me anything about the road.,Isso não me diz nada sobre a pista.
@@ -38,7 +38,7 @@ m01.mara.doubt_ok,"...Okay. If the bulletin only repeats the camera, it's really
 m01.mara.doubt_camera,The camera is frozen and the sensor says it's shaking? Then I'm not setting foot on that road.,A câmera está congelada e o sensor diz que está tremendo? Então eu não piso nessa pista.
 m01.mara.doubt_tape,You saw it come down on tape? ...Okay. Not the road.,Você viu cair na fita? ...Tá. Pela pista não.
 m01.mara.doubt_robot,A crack in the pier? Then forget the road. What else is there?,Uma trinca no pilar? Então esquece a pista. O que mais tem?
-m01.mara.walkway_mid,"Halfway. Don't look down, Mara. Don't look down.","Metade. Não olha pra baixo, Mara. Não olha pra baixo."
+m01.mara.walkway_mid,"Halfway. Don't look down, Hellem. Don't look down.","Metade. Não olha pra baixo, Hellem. Não olha pra baixo."
 m01.mara.west_bank,I'm on the west bank. The streets here are... too quiet. Even for this.,Estou na margem oeste. As ruas aqui estão... quietas demais. Até pra isso.
 m01.mara.tunnel_mid,Water to my ankles. It's pitch black. Keep talking.,Água pelo tornozelo. Está um breu. Continua falando.
 m01.mara.yard_street,Back on the yard street. I keep hearing footsteps that stop when I stop.,De volta na rua do pátio. Fico ouvindo passos que param quando eu paro.

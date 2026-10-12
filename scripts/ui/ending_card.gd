@@ -60,15 +60,15 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	if results.has("teo_heard"):   # chapter 2
 		lines.append(tr("end.teo") % int(results.get("teo_heard", 0) if results.get("teo_heard") != null else 0))
 		if results.get("tape_k", false):
-			lines.append("[i][color=#73ff9e]%s[/color][/i]" % tr("tapes.k_loop_meta"))
+			lines.append("[i][color=#73ff9e]%s[/color][/i]" % StoryText.line("tapes.k_loop_meta"))
 		lines.append("")
 		lines.append("[color=#8a8f86]%s %d[/color]" % [tr("end.trust"), int(results.get("trust", 0))])
 		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype2"))
 		_present(lines)
 		return
-	lines.append("[color=#8a8f86]%s[/color]" % tr("end.transmission"))
+	lines.append("[color=#8a8f86]%s[/color]" % StoryText.line("end.transmission"))
 	var tx := "end.tx_new" if results.get("heard_tx", false) else "end.tx_first"
-	lines.append("[i][color=#73ff9e]%s[/color][/i]" % tr(tx))
+	lines.append("[i][color=#73ff9e]%s[/color][/i]" % StoryText.line(tx))
 	lines.append("")
 	lines.append("[color=#8a8f86]%s %d · %s %s · %s %s[/color]" % [tr("end.trust"), int(results.get("trust", 0)),
 		tr("end.recorder"), tr("ui.yes") if results.get("recorder", false) else tr("ui.no"),

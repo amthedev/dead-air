@@ -61,8 +61,8 @@ func _apply_style() -> void:
 func on_radio_line(key: String, heard: bool) -> void:
 	if not Settings.get_value("game/subtitles"):
 		return
-	var text := tr(key) if heard else tr("radio.lost")
-	var speaker := "MARA"
+	var text := StoryText.line(key) if heard else tr("radio.lost")
+	var speaker := tr("speaker.hellem")
 	var via := tr("sub.radio")
 	if key.begins_with("m02.teo"):
 		speaker = "TEO"
