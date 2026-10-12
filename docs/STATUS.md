@@ -7,7 +7,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Capítulo 2 "Energia Fantasma": jogável de ponta a ponta (protótipo).**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - Capítulo 2 feito só com CC0 e modelos do Meshy já pagos (o Allan negou créditos agora).
-- **Saldo do Meshy: 322** (22 mensais + 300 permanentes; renova em 11/11/2026). Qualquer gasto acima de 150, ou com saldo abaixo de 300, precisa da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 292, conta 2 = 1130, total 1422 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
@@ -65,6 +65,23 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Objetos sem rig animados (Meshy Auto Split + dev/articulate) e segunda conta do Meshy
+
+- **Pesquisa de articulação:** ATOP, Articulate-Anymesh, PartField, FreeArt3D, URDF-Anything e Kinematify exigem NVIDIA/CUDA (o Mac M4 não tem). Por isso, aprovado pelo Allan: **Meshy Auto Split** (`meshy.py create auto-split`, 10 créditos cada) no painel de energia, na porta blindada e no rádio. Gasto: 30 créditos (conta 1).
+- **`dev/articulate.tscn`** (regras em `data/articulation.json`):
+  1. o corte do Meshy perde a textura, então a ferramenta usa o corte só para saber de que peça é cada triângulo do modelo original texturizado;
+  2. recorta a peça móvel (só o cabo da alavanca; só a alavanca do interruptor, sem a base);
+  3. acha o eixo (base da alavanca, eixo da roda, eixo medido do botão de sintonia);
+  4. grava `assets/models/articulated/*.scn` com um "pivot" por peça;
+  5. `Console.joint` / `drive_joint` animam as peças no jogo.
+- **No jogo:**
+  - os 10 interruptores do painel sobem e descem com as cargas;
+  - a alavanca do disjuntor cai com um estalo quando ele desarma e volta quando é rearmado;
+  - o botão de sintonia do rádio gira com a frequência (3 voltas na faixa);
+  - a roda da porta blindada dá 2 voltas antes de a porta abrir.
+- **Segunda conta do Meshy** (`MESHY_API_KEY_2`, 1130 créditos): o `meshy.py` usa a conta 1 até não cobrir a tarefa e então a conta 2. `balance` mostra as duas.
+- Teste novo em `test_station_animation.gd`. **121 passando.**
 
 ### 12/10/2026 — Telas encaixadas no vidro com a mesma ferramenta; ATOP avaliado
 

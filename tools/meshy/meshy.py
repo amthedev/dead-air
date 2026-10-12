@@ -46,6 +46,7 @@ ENDPOINTS = {
     "text-to-motion": "/openapi/v1/text-to-motion",
     "text-to-image": "/openapi/v1/text-to-image",
     "image-to-image": "/openapi/v1/image-to-image",
+    "auto-split": "/openapi/v1/print/split",
 }
 
 # Parameters that accept a URL or data URI; a local file path given here is inlined as a data URI.
@@ -72,17 +73,47 @@ def log(msg):
     print(msg, file=sys.stderr, flush=True)
 
 
-def api_key():
-    key = os.environ.get("MESHY_API_KEY")
+# Two Meshy accounts (Allan, 12/10/2026): MESHY_API_KEY first; when its balance cannot cover a task
+# (keeping the reserve), MESHY_API_KEY_2. A task lives on the account that created it, so the ledger
+# records the account number (never the key) and every later call for that task uses it.
+KEY_NAMES = ["MESHY_API_KEY", "MESHY_API_KEY_2"]
+ACCOUNT = 1   # 1-based, the account the next request goes to
+
+
+def _read_key(name):
+    key = os.environ.get(name)
     if not key:
         env_file = ROOT / ".env"
         if env_file.exists():
             for line in env_file.read_text().splitlines():
-                if line.startswith("MESHY_API_KEY="):
+                if line.startswith(name + "="):
                     key = line.split("=", 1)[1].strip().strip('"').strip("'")
+    return key or None
+
+
+def accounts():
+    """Account numbers (1-based) that have a key configured."""
+    return [i + 1 for i, n in enumerate(KEY_NAMES) if _read_key(n)]
+
+
+def use_account(n):
+    global ACCOUNT
+    ACCOUNT = n
+
+
+def api_key():
+    key = _read_key(KEY_NAMES[ACCOUNT - 1])
     if not key:
-        die("MESHY_API_KEY not set (env var or .env at the repo root)")
+        die(f"{KEY_NAMES[ACCOUNT - 1]} not set (env var or .env at the repo root)")
     return key
+
+
+def account_of(task_id):
+    """The account a task was created on (ledger), 1 when unknown (tasks before 12/10 accounts)."""
+    for e in ledger_read():
+        if e.get("task_id") == task_id and e.get("account"):
+            return int(e["account"])
+    return 1
 
 
 def request(method, path, body=None, timeout=30):
@@ -204,7 +235,7 @@ def estimate(endpoint, p):
         return 3 * len(p.get("action_ids") or [1])
     if endpoint == "text-to-motion":
         return 3 if p.get("mode") == "swift" else 10
-    return {"remesh": 5, "uv-unwrap": 5, "rigging": 5, "convert": 1, "resize": 1}[endpoint]
+    return {"remesh": 5, "uv-unwrap": 5, "rigging": 5, "convert": 1, "resize": 1, "auto-split": 10}[endpoint]
 
 
 def balance():
@@ -218,11 +249,22 @@ def balance():
 
 def create_task(endpoint, params, slug, reserve, force):
     est = estimate(endpoint, params)
-    bal = balance()["balance"]
-    if bal - est < reserve and not force:
-        die(f"estimated {est} credits would leave {bal - est}, below the reserve of {reserve}. "
+    # A task built on another one (input_task_id, rig_task_id...) must stay on that task's account.
+    linked = [v for k, v in params.items() if k.endswith("task_id") and isinstance(v, str)]
+    pinned = account_of(linked[0]) if linked else None
+    candidates = [pinned] if pinned else accounts()
+    bal = None
+    for n in candidates:
+        use_account(n)
+        bal = balance()["balance"]
+        if bal - est >= reserve or force:
+            break
+        log(f"account {n} ({KEY_NAMES[n - 1]}): balance {bal} cannot cover {est} + reserve {reserve}")
+    else:
+        where = f"account {pinned}, which holds the input task" if pinned else "any account"
+        die(f"estimated {est} credits would leave {bal - est} on {where}, below the reserve of {reserve}. "
             f"Use --force only if Allan approved spending the reserve.")
-    log(f"creating {endpoint} task (estimated {est} credits, balance {bal})")
+    log(f"creating {endpoint} task on account {ACCOUNT} (estimated {est} credits, balance {bal})")
     for attempt in range(6):
         try:
             status, headers, payload = request("POST", ENDPOINTS[endpoint], params, timeout=60)
@@ -242,12 +284,14 @@ def create_task(endpoint, params, slug, reserve, force):
         die(f"create failed ({status}): {payload}")
     task_id = payload["result"]
     ledger_append({"event": "created", "endpoint": endpoint, "task_id": task_id, "slug": slug,
-                   "est_credits": est, "balance_before": bal, "params": summarize_params(params)})
+                   "account": ACCOUNT, "est_credits": est, "balance_before": bal,
+                   "params": summarize_params(params)})
     log(f"task {task_id} created")
     return task_id
 
 
 def wait_task(endpoint, task_id, max_wait=MAX_WAIT_SECONDS):
+    use_account(account_of(task_id))
     url = f"{ENDPOINTS[endpoint]}/{task_id}"
     deadline = None
     last = None
@@ -323,8 +367,9 @@ def download_task(endpoint, task, slug):
 
 def finish(endpoint, task, slug):
     status = task.get("status")
+    use_account(account_of(task["id"]))
     entry = {"event": "final", "endpoint": endpoint, "task_id": task["id"], "slug": slug,
-             "status": status, "consumed_credits": task.get("consumed_credits")}
+             "account": ACCOUNT, "status": status, "consumed_credits": task.get("consumed_credits")}
     try:
         # Recorded so the ledger can be reconciled with the real balance (an unexplained gap of
         # 36 credits appeared on 12/10/2026 with no matching task).
@@ -353,9 +398,16 @@ def slug_for(task_id):
 # ---------------------------------------------------------------- commands
 
 def cmd_balance(args):
-    b = balance()
-    resets = datetime.fromtimestamp(b["monthly_resets_at"] / 1000).strftime("%Y-%m-%d")
-    print(json.dumps({**b, "monthly_resets_on": resets}, indent=2))
+    out = {}
+    total = 0
+    for n in accounts():
+        use_account(n)
+        b = balance()
+        resets = datetime.fromtimestamp(b["monthly_resets_at"] / 1000).strftime("%Y-%m-%d")
+        out[f"account {n} ({KEY_NAMES[n - 1]})"] = {**b, "monthly_resets_on": resets}
+        total += b["balance"]
+    out["total"] = total
+    print(json.dumps(out, indent=2))
 
 
 def build_params(args):
@@ -391,6 +443,7 @@ def cmd_wait(args):
 
 
 def cmd_get(args):
+    use_account(account_of(args.task_id))
     status, _, payload = request("GET", f"{ENDPOINTS[args.endpoint]}/{args.task_id}")
     print(json.dumps(payload, indent=2, ensure_ascii=False))
     if status != 200:
@@ -442,12 +495,14 @@ def cmd_ledger(args):
     for e in finals:
         if e["status"] == "SUCCEEDED":
             by_slug[e["slug"]] = by_slug.get(e["slug"], 0) + (e.get("consumed_credits") or 0)
-    try:
-        current = balance()
-        print(f"balance now: {current['balance']} (monthly {current.get('monthly_credits')}, "
-              f"permanent {current.get('permanent_credits')})")
-    except SystemExit:
-        pass
+    for n in accounts():
+        try:
+            use_account(n)
+            current = balance()
+            print(f"account {n} balance now: {current['balance']} (monthly {current.get('monthly_credits')}, "
+                  f"permanent {current.get('permanent_credits')})")
+        except SystemExit:
+            pass
     print(f"succeeded tasks: {sum(e['status'] == 'SUCCEEDED' for e in finals)}  "
           f"failed: {sum(e['status'] != 'SUCCEEDED' for e in finals)}  "
           f"pending: {len(pending_tasks())}  credits spent: {spent}")

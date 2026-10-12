@@ -126,10 +126,15 @@ static func fit_data(model_path: String, part: String) -> Dictionary:
 	return (_fits.get(model_path, {}) as Dictionary).get(part, {})
 
 
+## The GLB a model came from: itself, or the source of an articulated scene (dev/articulate).
+static func source_of(model: Node3D) -> String:
+	return str(model.get_meta("source_model", model.scene_file_path))
+
+
 ## Console-local transform of a measured part on `model` (wherever the console moved it).
 func fit_transform(model: Node3D, part: String) -> Transform3D:
 	var path := model.scene_file_path
-	var fit := fit_data(path, part)
+	var fit := fit_data(source_of(model), part)
 	assert(not fit.is_empty(), "no fit for %s %s: run dev/fit_overlays.tscn" % [path, part])
 	if not _import_xforms.has(path):
 		var fresh := (load(path) as PackedScene).instantiate() as Node3D
@@ -146,7 +151,7 @@ static func _v3(a: Array) -> Vector3:
 
 ## A live meter seated on the printed one: same outline, following the face's relief.
 func add_fitted_gauge(model: Node3D, part: String, style: Gauge.Style) -> Gauge:
-	var fit := fit_data(model.scene_file_path, part)
+	var fit := fit_data(source_of(model), part)
 	# 3% larger than the printed face, so its edge tucks under the bezel instead of leaving a sliver.
 	var size := Vector2(float(fit["size"][0]), float(fit["size"][1])) * 1.03
 	var g := Gauge.new(style, size, fit.get("relief", []), float(fit.get("clearance", 0.0008)))
@@ -157,7 +162,7 @@ func add_fitted_gauge(model: Node3D, part: String, style: Gauge.Style) -> Gauge:
 
 ## A screen laid on a model's measured CRT glass: its outline, curvature and rounded corners.
 func add_fitted_screen(model: Node3D, part: String, resolution: Vector2i = Vector2i(640, 480), feed: bool = false) -> ScreenSurface:
-	var fit := fit_data(model.scene_file_path, part)
+	var fit := fit_data(source_of(model), part)
 	var size := Vector2(float(fit["size"][0]), float(fit["size"][1])) * 1.01
 	var screen := ScreenSurface.new(size, resolution, feed)
 	screen.relief = fit.get("relief", [])
@@ -172,7 +177,7 @@ func add_fitted_screen(model: Node3D, part: String, resolution: Vector2i = Vecto
 ## A lamp cap seated on a printed lamp's dome (base on the panel, top just over the dome's top);
 ## returns its material so the console can light it.
 func add_fitted_lamp(model: Node3D, part: String, color: Color) -> StandardMaterial3D:
-	var fit := fit_data(model.scene_file_path, part)
+	var fit := fit_data(source_of(model), part)
 	var r := maxf(float(fit["size"][0]), float(fit["size"][1])) * 0.5
 	var height := maxf(float(fit.get("top", 0.0)), 0.002) + 0.0008
 	var lamp := MeshInstance3D.new()
@@ -227,6 +232,24 @@ func add_blocker(size: Vector3, local_pos: Vector3) -> void:
 	body.add_child(shape)
 	body.position = local_pos
 	add_child(body)
+
+
+## A joint of an articulated model (dev/articulate): its pivot node and axis, or null.
+static func joint(model: Node3D, name: String) -> Node3D:
+	return model.find_child("pivot_" + name, true, false) as Node3D
+
+
+## Turns a joint to `degrees` about its axis, easing towards it (call every frame).
+static func drive_joint(pivot: Node3D, degrees: float, delta: float, speed: float = 10.0) -> void:
+	if pivot == null:
+		return
+	if not pivot.has_meta("rest"):
+		pivot.set_meta("rest", pivot.basis)
+		pivot.set_meta("angle", 0.0)
+	var angle := lerpf(float(pivot.get_meta("angle")), degrees, minf(1.0, speed * delta))
+	pivot.set_meta("angle", angle)
+	var axis: Vector3 = (pivot.get_meta("axis") as Vector3).normalized()
+	pivot.basis = Basis(axis, deg_to_rad(angle)) * (pivot.get_meta("rest") as Basis)
 
 
 func instance_model(scene: PackedScene, local_pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0) -> Node3D:

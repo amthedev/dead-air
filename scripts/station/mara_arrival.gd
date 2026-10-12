@@ -70,7 +70,14 @@ func arrive(route: String, injured: bool) -> void:
 	_play("Idle")
 	AudioDirector.play_at("breaker", DOOR_HINGE, self, 0.0, 0.5)
 	var t := create_tween()
-	t.tween_interval(0.6)
+	# The locking wheel turns two full turns before the bolts let go (seen from the corridor).
+	var wheel := Console.joint(door_pivot.get_child(0) as Node3D, "wheel")
+	if wheel:
+		var rest := wheel.basis
+		var axis: Vector3 = (wheel.get_meta("axis") as Vector3).normalized()
+		t.tween_method(func(a: float) -> void: wheel.basis = Basis(axis, a) * rest, 0.0, TAU * 2.0, 1.8).set_trans(Tween.TRANS_SINE)
+		t.tween_callback(func() -> void: AudioDirector.play_at("thunk", DOOR_HINGE, self, -2.0, 0.6))
+	t.tween_interval(0.3)
 	t.tween_property(door_pivot, "rotation_degrees:y", 100.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_callback(func() -> void:
 		_path = PackedVector3Array([VESTIBULE_FROM, CORRIDOR_STOP])

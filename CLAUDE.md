@@ -20,7 +20,12 @@ Jogo de investigação sistêmica com suspense psicológico, feito em **Godot 4.
 - Não instalados:
   - **Blender:** se precisar, `brew install --cask blender`, mas confira o disco antes.
   - **Export templates do Godot (~1 GB):** só são necessários para gerar builds. Instale na fase de build.
-- **Chave do Meshy:** está em `MESHY_API_KEY` (definida em `.claude/settings.local.json`, cópia em `.env`). Nunca coloque a chave em arquivos versionados.
+- **Chaves do Meshy (duas contas):**
+  - `MESHY_API_KEY` (conta 1) e `MESHY_API_KEY_2` (conta 2), definidas em `.claude/settings.local.json`, com cópia em `.env`.
+  - O `meshy.py` cria na conta 1 enquanto houver saldo (mais a reserva) e passa para a conta 2 depois.
+  - Uma tarefa feita a partir de outra (`input_task_id`, `rig_task_id`...) fica na conta da tarefa original.
+  - O ledger guarda o número da conta, nunca a chave.
+  - Nunca coloque uma chave em arquivos versionados.
 
 ## Comandos
 
@@ -83,7 +88,8 @@ python3 tools/meshy/meshy.py ledger       # quanto já foi gasto, por asset
 python3 tools/meshy/meshy.py library walk injured   # busca nas 678 animações prontas
 ```
 
-- **Endpoints:** text-to-3d, image-to-3d, multi-image-to-3d, text-to-image, image-to-image, remesh, retexture, uv-unwrap, convert, resize, rigging, animations, text-to-motion.
+- **Endpoints:** text-to-3d, image-to-3d, multi-image-to-3d, text-to-image, image-to-image, remesh, retexture, uv-unwrap, convert, resize, rigging, animations, text-to-motion, auto-split.
+- **`balance`** mostra as duas contas e o total. As regras de aprovação abaixo valem para o **total** das duas contas.
 - **Valores de `-p`:** são lidos como JSON quando possível, por exemplo `-p 'target_formats=["glb"]'`.
 - **Arquivos locais:** um caminho local em `image_url`, `model_url` etc. é enviado automaticamente como data URI.
 
@@ -109,6 +115,7 @@ python3 tools/meshy/meshy.py library walk injured   # busca nas 678 animações 
 | text-to-motion | swift 3 / prime 10 |
 | remesh, uv-unwrap | 5 cada |
 | convert, resize | 1 cada |
+| auto-split (cortar um modelo em partes; perde a textura, que o `dev/articulate.tscn` recupera) | 10 |
 
 ### Fluxo de um asset
 

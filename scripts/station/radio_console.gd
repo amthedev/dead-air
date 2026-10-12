@@ -8,7 +8,7 @@ signal line_received(key: String, audible: bool)
 ## Right CRT: what the operator can say. Tuning is local presentation state; everything that
 ## changes the world goes through Sim intents.
 
-const MODEL := preload("res://assets/models/station/radio_console.glb")
+const MODEL := preload("res://assets/models/articulated/radio_console.scn")   # tuning knob turns (dev/articulate)
 const MIC := preload("res://assets/models/props/desk_microphone.glb")
 const MARA_FREQ := 147.30
 const DC_FREQ := 152.40
@@ -39,6 +39,7 @@ var _call_beep: float = 0.0
 var _carrier_shown: String = ""
 var _vu: Array[Gauge] = []
 var _dial: Node3D
+var _knob: Node3D
 
 
 func _build() -> void:
@@ -66,7 +67,7 @@ func _build() -> void:
 	_static.position = Vector3(0.3, 1.0, 0.2)
 	_voice = AudioDirector.loop_3d("babble", self, "Voice", -80.0)
 	_voice.position = _static.position
-	var lamp_fit := fit_data(model.scene_file_path, "call_lamp")
+	var lamp_fit := fit_data(source_of(model), "call_lamp")
 	var lamp_relief: Array = lamp_fit["relief"]
 	var lamp_base := float(lamp_relief[lamp_relief.size() / 2][(lamp_relief[0] as Array).size() / 2])
 	_call_lamp = StationBuilder.box(self, Vector3(0.016, 0.016, 0.006), Vector3.ZERO, StationBuilder.emissive(UiTheme.AMBER, 0.0))
@@ -75,10 +76,11 @@ func _build() -> void:
 	# Seated exactly on the printed parts (dev/fit_overlays → data/console_fits.json).
 	for part in ["vu_signal", "vu_audio", "vu_tx", "vu_supply"]:
 		_vu.append(add_fitted_gauge(model, part, Gauge.Style.VU))
+	_knob = joint(model, "tuning_knob")
 	_dial = Node3D.new()
 	_dial.transform = fit_transform(model, "tuning")
 	add_child(_dial)
-	var ring := fit_data(model.scene_file_path, "tuning")
+	var ring := fit_data(source_of(model), "tuning")
 	var ring_r := float(ring["size"][0]) * 0.5
 	var ring_top := 0.0   # the pointer sweeps the scale ring: ride over its highest point
 	var rows: Array = ring["relief"]
@@ -246,6 +248,8 @@ func _animate_meters(sim: Simulation, strength: float, delta: float) -> void:
 		_vu[i].jitter = 0.04 if powered and i < 2 else 0.0
 	var target := deg_to_rad(150.0 - 300.0 * (frequency - BAND_MIN) / (BAND_MAX - BAND_MIN))
 	_dial.rotation.z = lerp_angle(_dial.rotation.z, target, minf(1.0, 12.0 * delta))
+	# The knob itself: three full turns across the band, clockwise as the frequency rises.
+	drive_joint(_knob, -1080.0 * (frequency - BAND_MIN) / (BAND_MAX - BAND_MIN), delta, 14.0)
 
 
 ## Teo is only heard by someone tuned to 151.10 while he is on the air; a carrier shows up on the

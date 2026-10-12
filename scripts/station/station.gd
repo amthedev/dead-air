@@ -738,7 +738,7 @@ func _build_props() -> void:
 	_hum = AudioDirector.loop_3d("hum", gen, "Ambience", -6.0)
 	_hum.position.y = 0.8
 	# Blast door at the east end of the corridor (elevator side, locked).
-	var door := preload("res://assets/models/station/blast_door.glb").instantiate() as Node3D
+	var door := preload("res://assets/models/articulated/blast_door.scn").instantiate() as Node3D   # its wheel turns
 	add_child(door)
 	door.position = Vector3(11.95, 0.1, 0)
 	door.rotation_degrees.y = -90.0

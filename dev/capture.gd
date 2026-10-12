@@ -19,6 +19,8 @@ func _ready() -> void:
 		_args[parts[0]] = parts[1] if parts.size() > 1 else "true"
 	var size := str(_args.get("size", "1600x900")).split("x")
 	get_window().size = Vector2i(int(size[0]), int(size[1]))
+	# macOS stops drawing a window that is covered, and the capture would wait forever.
+	get_window().always_on_top = true
 
 	if _args.has("scene"):
 		await _capture_scene(_args["scene"])

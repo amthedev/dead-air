@@ -58,3 +58,23 @@ func test_reading_picks_the_clipboard_up_and_puts_it_back() -> void:
 	get_tree().paused = false
 	await get_tree().create_timer(0.6).timeout
 	assert_almost_eq(doc._held.position.y, 0.0, 0.01, "put back on the desk")
+
+
+func test_articulated_parts_follow_the_simulation() -> void:
+	var power := station.consoles["power"] as PowerConsole
+	assert_eq(power._switches.filter(func(n: Node3D) -> bool: return n != null).size(), 10, "ten toggles cut out of the panel")
+	assert_not_null(power._main_lever)
+	for i in 30:
+		power._refresh(0.1)
+	var ids := Sim.sim.power.ids()
+	var on_switch := power._switches[ids.find("lights")]
+	assert_almost_eq(float(on_switch.get_meta("angle")), PowerConsole.SWITCH_ON, 1.0, "a switched-on load's toggle is up")
+	Sim.intent({"type": "power.switch", "load": "lights", "on": false})
+	for i in 30:
+		power._refresh(0.1)
+	assert_almost_eq(float(on_switch.get_meta("angle")), 0.0, 1.0, "and drops when it is switched off")
+	var radio := station.consoles["radio"] as RadioConsole
+	radio.frequency = RadioConsole.BAND_MAX
+	for i in 40:
+		radio._refresh(0.1)
+	assert_lt(float(radio._knob.get_meta("angle")), -1000.0, "the tuning knob turned with the frequency")

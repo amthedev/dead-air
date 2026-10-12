@@ -1,0 +1,491 @@
+extends Node
+## Turns a static Meshy model into an articulated scene (Allan: "animate objects without a rig").
+## Meshy's Auto Split API cuts the model into parts but loses the texture; this tool keeps the
+## original textured model and uses the split only to know which triangle belongs to which part.
+##
+##   $GODOT --headless --path . res://dev/articulate.tscn [-- --only=<model stem>]
+##
+## For every model in data/articulation.json:
+##   1. loads the imported model (textured, with its import fixes) and the split (raw GLB);
+##   2. labels every textured triangle with the nearest split part (spatial hash on the split's
+##      vertices and triangle centres);
+##   3. per moving part: keeps the requested triangles (a lever's narrow handle, one half of a
+##      merged pair), and finds its joint:
+##        hinge_x       the base where the part meets the body (contact points), axis = model X;
+##        hinge_y_left  the part's left edge, axis = model Y (a door leaf on its hinges);
+##        spin          the part's centre, axis = the facing direction of its front faces;
+##   4. closes the hole each part leaves in the body with the split's cut faces (they exist only
+##      in the split), coloured like the body around them;
+##   5. writes the scene: root (same transform as the import) > Body + one pivot per part, the
+##      part's mesh in pivot space, parts nested as asked ("parent"). Meta on the root:
+##      source_model (the GLB, for console_fits.json) and joints {name: {type, axis}}.
+
+const CELL := 0.01
+
+
+func _ready() -> void:
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/articulation.json"))
+	for path in spec:
+		if str(path).begins_with("_") or (only != "" and not str(path).contains(only)):
+			continue
+		_articulate(str(path), spec[path])
+	get_tree().quit()
+
+
+func _articulate(path: String, spec: Dictionary) -> void:
+	var src := (load(path) as PackedScene).instantiate() as Node3D
+	var split := _load_raw(str(spec["split"]))
+	# ---- split parts: points (vertices + triangle centres) in model space, hashed
+	var split_meshes: Array[MeshInstance3D] = []
+	for n in split.find_children("*", "MeshInstance3D", true, false):
+		split_meshes.append(n as MeshInstance3D)
+	var grid := {}   # Vector3i -> Array[[point, part]]
+	for k in split_meshes.size():
+		var mi := split_meshes[k]
+		var xf := _to_root(mi, split)
+		for tri in _triangles(mi.mesh):
+			var a: Vector3 = xf * tri[0]
+			var b: Vector3 = xf * tri[1]
+			var c: Vector3 = xf * tri[2]
+			for p in [a, b, c, (a + b + c) / 3.0]:
+				_hash_add(grid, p, k)
+	# ---- textured triangles, labelled
+	var src_meshes: Array[MeshInstance3D] = []
+	for n in src.find_children("*", "MeshInstance3D", true, false):
+		src_meshes.append(n as MeshInstance3D)
+	var want := {}   # split index -> [part names]
+	for name in spec["parts"]:
+		for k in spec["parts"][name]["split_parts"]:
+			if not want.has(int(k)):
+				want[int(k)] = []
+			(want[int(k)] as Array).append(name)
+	# per part: list of [mesh index, surface, triangle index]; body = the rest
+	var parts := {}
+	for name in spec["parts"]:
+		parts[name] = []
+	var labelled := 0
+	for m in src_meshes.size():
+		var mi := src_meshes[m]
+		var xf := _to_root(mi, src)
+		for s in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for t in idx.size() / 3:
+				var centre: Vector3 = xf * ((verts[idx[t * 3]] + verts[idx[t * 3 + 1]] + verts[idx[t * 3 + 2]]) / 3.0)
+				var k := _nearest(grid, centre)
+				if want.has(k):
+					for name in want[k]:
+						(parts[name] as Array).append([m, s, t, centre])
+					labelled += 1
+	# ---- refine each part (keep), find its joint
+	var joints := {}
+	for name in spec["parts"]:
+		var ps: Dictionary = spec["parts"][name]
+		var tris: Array = parts[name]
+		tris = _keep(tris, str(ps.get("keep", "")))
+		parts[name] = tris
+		joints[name] = _joint(tris, str(ps["joint"]), src_meshes, src)
+		if str(ps.get("pivot", "")) == "bottom":   # a lever turns at the foot of its handle
+			var lowest := INF
+			for t in tris:
+				lowest = minf(lowest, t[3].y)
+			joints[name]["pivot"] = Vector3(joints[name]["pivot"].x, lowest, joints[name]["pivot"].z)
+		if ps.has("axis_from_fit"):   # the panel's own facing, measured by dev/fit_overlays
+			var fit := Console.fit_data(path, str(ps["axis_from_fit"]))
+			joints[name]["axis"] = Vector3(fit["z"][0], fit["z"][1], fit["z"][2])
+		var j: Dictionary = joints[name]
+		print("articulate: %s %-11s %5d tris  joint %-12s pivot %s axis %s" % [path.get_file(), name, tris.size(), ps["joint"], (j["pivot"] as Vector3).snapped(Vector3.ONE * 0.001), (j["axis"] as Vector3).snapped(Vector3.ONE * 0.01)])
+	# ---- build the scene
+	var taken := {}   # "m/s/t" -> part name
+	for name in parts:
+		for tri in parts[name]:
+			taken["%d/%d/%d" % [tri[0], tri[1], tri[2]]] = name
+	var root := Node3D.new()
+	root.name = path.get_file().get_basename()
+	root.transform = src.transform
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	body.mesh = _build_mesh(src_meshes, src, func(m: int, s: int, t: int) -> bool: return not taken.has("%d/%d/%d" % [m, s, t]), Transform3D.IDENTITY)
+	root.add_child(body)
+	body.owner = root
+	# Cut faces from the split close the holes behind every moving part.
+	var patch: ArrayMesh = _cut_faces(split_meshes, split, src_meshes, src, want) if spec.get("close_cuts", false) else null
+	if patch != null:
+		var cap := MeshInstance3D.new()
+		cap.name = "CutFaces"
+		cap.mesh = patch
+		cap.material_override = StationBuilder.paint(_body_tone(src_meshes), 0.8, 0.3)
+		root.add_child(cap)
+		cap.owner = root
+	var pivots := {}
+	var order: Array = spec["parts"].keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return not spec["parts"][a].has("parent") and spec["parts"][b].has("parent"))
+	for name in order:
+		var ps: Dictionary = spec["parts"][name]
+		var j: Dictionary = joints[name]
+		var pivot := Node3D.new()
+		pivot.name = "pivot_" + name
+		var parent: Node3D = pivots.get(str(ps.get("parent", "")), root)
+		var world := Transform3D(Basis(), j["pivot"])
+		pivot.transform = (_model_xf(parent, root)).affine_inverse() * world
+		parent.add_child(pivot)
+		pivot.owner = root
+		pivot.set_meta("axis", j["axis"])
+		var mine := {}
+		for tri in parts[name]:
+			mine["%d/%d/%d" % [tri[0], tri[1], tri[2]]] = true
+		var mi := MeshInstance3D.new()
+		mi.name = name
+		mi.mesh = _build_mesh(src_meshes, src, func(m: int, s: int, t: int) -> bool: return mine.has("%d/%d/%d" % [m, s, t]), world.affine_inverse())
+		pivot.add_child(mi)
+		mi.owner = root
+		pivots[name] = pivot
+	var meta := {}
+	for name in joints:
+		meta[name] = {"type": spec["parts"][name]["joint"], "axis": joints[name]["axis"]}
+	root.set_meta("joints", meta)
+	root.set_meta("source_model", path)
+	DirAccess.make_dir_recursive_absolute(str(spec["out"]).get_base_dir())
+	var packed := PackedScene.new()
+	packed.pack(root)
+	var err := ResourceSaver.save(packed, str(spec["out"]), ResourceSaver.FLAG_COMPRESS)
+	print("articulate: %s -> %s (%s), %d textured triangles labelled as moving" % [path.get_file(), spec["out"], error_string(err), labelled])
+	root.free()
+	src.free()
+	split.free()
+
+
+# ---------------------------------------------------------------- parts and joints
+
+func _keep(tris: Array, mode: String) -> Array:
+	if mode.contains("+"):
+		for m in mode.split("+"):
+			tris = _keep(tris, m)
+		return tris
+	if mode == "" or tris.is_empty():
+		return tris
+	var box := AABB(tris[0][3], Vector3.ZERO)
+	for t in tris:
+		box = box.expand(t[3])
+	if mode == "left" or mode == "right":
+		var mid := box.get_center().x
+		return tris.filter(func(t: Array) -> bool: return (t[3].x < mid) == (mode == "left"))
+	if mode == "proud":
+		# A toggle's handle stands well off its plate: keep what is above 40% of the part's depth.
+		var cut_z := box.position.z + box.size.z * 0.4
+		return tris.filter(func(t: Array) -> bool: return t[3].z >= cut_z)
+	if mode == "narrow_top":
+		# Widths by height slice; the handle is where the part is narrower than 45% of its widest.
+		var slices := 24
+		var lo: Array = []
+		var hi: Array = []
+		for i in slices:
+			lo.append(INF)
+			hi.append(-INF)
+		for t in tris:
+			var i := clampi(int((t[3].y - box.position.y) / box.size.y * slices), 0, slices - 1)
+			lo[i] = minf(lo[i], t[3].x)
+			hi[i] = maxf(hi[i], t[3].x)
+		var widest := 0.0
+		for i in slices:
+			widest = maxf(widest, hi[i] - lo[i])
+		var cut := box.end.y
+		for i in range(slices - 1, -1, -1):
+			if hi[i] - lo[i] > widest * 0.45:
+				cut = box.position.y + box.size.y * (i + 1) / float(slices)
+				break
+		return tris.filter(func(t: Array) -> bool: return t[3].y >= cut)
+	return tris
+
+
+func _joint(tris: Array, kind: String, src_meshes: Array[MeshInstance3D], src: Node3D) -> Dictionary:
+	var box := AABB(tris[0][3], Vector3.ZERO)
+	var sum := Vector3.ZERO
+	for t in tris:
+		box = box.expand(t[3])
+		sum += t[3]
+	var centre: Vector3 = sum / tris.size()
+	match kind:
+		"hinge_x":
+			# The base: the part's lowest-z (deepest, against the panel) points, centred.
+			var deep := box.position.z + box.size.z * 0.25
+			var base := Vector3.ZERO
+			var n := 0
+			for t in tris:
+				if t[3].z <= deep:
+					base += t[3]
+					n += 1
+			base = base / n if n > 0 else centre
+			return {"pivot": Vector3(box.get_center().x, base.y, base.z), "axis": Vector3.RIGHT}
+		"hinge_y_left":
+			return {"pivot": Vector3(box.position.x, box.get_center().y, box.get_center().z), "axis": Vector3.UP}
+		"hinge_y_right":
+			return {"pivot": Vector3(box.end.x, box.get_center().y, box.get_center().z), "axis": Vector3.UP}
+		"spin":
+			# Facing direction: area-weighted normal of the part's front-facing triangles.
+			var normal := Vector3.ZERO
+			for t in tris:
+				var tri := _tri_world(src_meshes, src, t)
+				var nrm: Vector3 = (tri[1] - tri[0]).cross(tri[2] - tri[0])
+				if nrm.z > 0.0:
+					normal += nrm
+			normal = normal.normalized() if normal.length() > 0.0 else Vector3.BACK
+			return {"pivot": Vector3(box.get_center().x, box.get_center().y, centre.z), "axis": normal}
+	return {"pivot": centre, "axis": Vector3.UP}
+
+
+# ---------------------------------------------------------------- meshes
+
+func _build_mesh(src_meshes: Array[MeshInstance3D], src: Node3D, take: Callable, to_local: Transform3D) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for m in src_meshes.size():
+		var mi := src_meshes[m]
+		var xf := to_local * _to_root(mi, src)
+		for s in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(s)
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var keep := PackedInt32Array()
+			for t in idx.size() / 3:
+				if take.call(m, s, t):
+					keep.append(idx[t * 3])
+					keep.append(idx[t * 3 + 1])
+					keep.append(idx[t * 3 + 2])
+			if keep.is_empty():
+				continue
+			# Only the vertices these triangles use (a part must not carry the whole model: its
+			# bounds and its vertex cost would be the whole model's).
+			var remap := {}
+			var order := PackedInt32Array()
+			for i in keep.size():
+				if not remap.has(keep[i]):
+					remap[keep[i]] = order.size()
+					order.append(keep[i])
+				keep[i] = remap[keep[i]]
+			arrays = _compact(arrays, order)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var moved := PackedVector3Array()
+			moved.resize(verts.size())
+			for i in verts.size():
+				moved[i] = xf * verts[i]
+			arrays[Mesh.ARRAY_VERTEX] = moved
+			if arrays[Mesh.ARRAY_NORMAL] != null:
+				var nrm: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+				var basis := xf.basis.inverse().transposed()
+				for i in nrm.size():
+					nrm[i] = (basis * nrm[i]).normalized()
+				arrays[Mesh.ARRAY_NORMAL] = nrm
+			if arrays[Mesh.ARRAY_TANGENT] != null:
+				var tan: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+				for i in tan.size() / 4:
+					var v := (xf.basis * Vector3(tan[i * 4], tan[i * 4 + 1], tan[i * 4 + 2])).normalized()
+					tan[i * 4] = v.x
+					tan[i * 4 + 1] = v.y
+					tan[i * 4 + 2] = v.z
+				arrays[Mesh.ARRAY_TANGENT] = tan
+			arrays[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			out.surface_set_material(out.get_surface_count() - 1, mi.get_active_material(s))
+	return out
+
+
+## The surface arrays restricted to the vertices in `order` (in that order).
+func _compact(arrays: Array, order: PackedInt32Array) -> Array:
+	var out := arrays.duplicate()
+	for slot in out.size():
+		var a = out[slot]
+		if a == null or slot == Mesh.ARRAY_INDEX:
+			continue
+		var per := 1
+		if slot == Mesh.ARRAY_TANGENT or ((slot == Mesh.ARRAY_BONES or slot == Mesh.ARRAY_WEIGHTS) and a.size() > 0):
+			per = 4
+		if a is PackedVector3Array:
+			var n := PackedVector3Array()
+			for i in order:
+				n.append(a[i])
+			out[slot] = n
+		elif a is PackedVector2Array:
+			var n := PackedVector2Array()
+			for i in order:
+				n.append(a[i])
+			out[slot] = n
+		elif a is PackedColorArray:
+			var n := PackedColorArray()
+			for i in order:
+				n.append(a[i])
+			out[slot] = n
+		elif a is PackedFloat32Array:
+			var n := PackedFloat32Array()
+			for i in order:
+				for k in per:
+					n.append(a[i * per + k])
+			out[slot] = n
+		elif a is PackedInt32Array:
+			var n := PackedInt32Array()
+			for i in order:
+				for k in per:
+					n.append(a[i * per + k])
+			out[slot] = n
+	return out
+
+
+## The split's own faces that are not on the original surface (more than 2 mm from it), and only
+## where a moving part sits (its box grown by 1 cm): the cut faces that close the body there.
+func _cut_faces(split_meshes: Array[MeshInstance3D], split: Node3D, src_meshes: Array[MeshInstance3D], src: Node3D, want: Dictionary) -> ArrayMesh:
+	var zones: Array[AABB] = []
+	for k in want:
+		var xf := _to_root(split_meshes[k], split)
+		zones.append((xf * split_meshes[k].get_aabb()).abs().grow(0.01))
+	var orig := {}
+	for m in src_meshes.size():
+		var xf := _to_root(src_meshes[m], src)
+		for tri in _triangles(src_meshes[m].mesh):
+			var a: Vector3 = xf * tri[0]
+			var b: Vector3 = xf * tri[1]
+			var c: Vector3 = xf * tri[2]
+			var inside := false
+			var tri_box := AABB(a, Vector3.ZERO).expand(b).expand(c)
+			for z in zones:
+				if z.intersects(tri_box.grow(0.003)):
+					inside = true
+					break
+			if not inside:
+				continue
+			# Sample the triangle densely (about every 3 mm), not just its corners.
+			var n := clampi(int(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.003), 1, 40)
+			for i in n + 1:
+				for j in n + 1 - i:
+					var u := float(i) / n
+					var v := float(j) / n
+					_hash_add(orig, a + (b - a) * u + (c - a) * v, 0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	for k in split_meshes.size():
+		if want.has(k):
+			continue   # only the body's cut faces (the parts keep their textured underside)
+		var xf := _to_root(split_meshes[k], split)
+		for tri in _triangles(split_meshes[k].mesh):
+			var a: Vector3 = xf * tri[0]
+			var b: Vector3 = xf * tri[1]
+			var c: Vector3 = xf * tri[2]
+			var centre := (a + b + c) / 3.0
+			var near_part := false
+			for z in zones:
+				if z.has_point(centre):
+					near_part = true
+					break
+			if near_part and _nearest_dist(orig, centre) > 0.002:
+				st.add_vertex(a)
+				st.add_vertex(b)
+				st.add_vertex(c)
+				count += 1
+	print("articulate:   cut faces kept: %d" % count)
+	if count == 0:
+		return null
+	st.generate_normals()
+	return st.commit()
+
+
+func _body_tone(src_meshes: Array[MeshInstance3D]) -> Color:
+	var mat := src_meshes[0].get_active_material(0) as BaseMaterial3D
+	if mat and mat.albedo_texture:
+		var img := mat.albedo_texture.get_image()
+		if img:
+			img = img.duplicate()
+			if img.is_compressed():
+				img.decompress()
+			img.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+			return img.get_pixel(0, 0) * 0.6
+	return Color(0.25, 0.25, 0.24)
+
+
+# ---------------------------------------------------------------- helpers
+
+func _load_raw(res_path: String) -> Node3D:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	doc.append_from_file(ProjectSettings.globalize_path("res://" + res_path), state)
+	return doc.generate_scene(state) as Node3D
+
+
+## Transform from a mesh to its scene root's space (the root's own transform excluded).
+func _to_root(node: Node3D, root: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != root and n is Node3D:
+		xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf
+
+
+func _model_xf(node: Node3D, root: Node3D) -> Transform3D:
+	return Transform3D.IDENTITY if node == root else _to_root(node, root)
+
+
+func _triangles(mesh: Mesh) -> Array:
+	var out: Array = []
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx = arrays[Mesh.ARRAY_INDEX]
+		if idx == null:
+			for t in v.size() / 3:
+				out.append([v[t * 3], v[t * 3 + 1], v[t * 3 + 2]])
+		else:
+			var ix: PackedInt32Array = idx
+			for t in ix.size() / 3:
+				out.append([v[ix[t * 3]], v[ix[t * 3 + 1]], v[ix[t * 3 + 2]]])
+	return out
+
+
+func _tri_world(src_meshes: Array[MeshInstance3D], src: Node3D, t: Array) -> Array:
+	var mi := src_meshes[t[0]]
+	var arrays := mi.mesh.surface_get_arrays(t[1])
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var xf := _to_root(mi, src)
+	var i: int = t[2]
+	return [xf * v[ix[i * 3]], xf * v[ix[i * 3 + 1]], xf * v[ix[i * 3 + 2]]]
+
+
+func _hash_add(grid: Dictionary, p: Vector3, label: int) -> void:
+	var key := Vector3i(floori(p.x / CELL), floori(p.y / CELL), floori(p.z / CELL))
+	if not grid.has(key):
+		grid[key] = []
+	(grid[key] as Array).append([p, label])
+
+
+func _nearest(grid: Dictionary, p: Vector3) -> int:
+	var best := -1
+	var best_d := INF
+	var key := Vector3i(floori(p.x / CELL), floori(p.y / CELL), floori(p.z / CELL))
+	for r in 4:
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				for dz in range(-r, r + 1):
+					if maxi(absi(dx), maxi(absi(dy), absi(dz))) != r:
+						continue
+					for e in grid.get(key + Vector3i(dx, dy, dz), []):
+						var d := (e[0] as Vector3).distance_squared_to(p)
+						if d < best_d:
+							best_d = d
+							best = e[1]
+		if best >= 0 and sqrt(best_d) < r * CELL:
+			break
+	return best
+
+
+func _nearest_dist(grid: Dictionary, p: Vector3) -> float:
+	var best_d := INF
+	var key := Vector3i(floori(p.x / CELL), floori(p.y / CELL), floori(p.z / CELL))
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			for dz in range(-1, 2):
+				for e in grid.get(key + Vector3i(dx, dy, dz), []):
+					best_d = minf(best_d, (e[0] as Vector3).distance_squared_to(p))
+	return sqrt(best_d)

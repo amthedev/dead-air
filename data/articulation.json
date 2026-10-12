@@ -1,0 +1,112 @@
+{
+	"_doc": "Moving parts cut out of Meshy models with the Auto Split API (meshy.py create auto-split, mode by_parts). dev/articulate.tscn classifies every triangle of the textured model by the nearest split part, finds each joint and writes the articulated scene. joint: hinge_x (lever or toggle turning about the panel's X axis at its base), hinge_y_left / hinge_y_right (a door leaf on its vertical edge), spin (wheel or knob turning about its own facing axis). keep: narrow_top (only the narrow upper bar of the part: a lever's handle without its guard), left / right (one half of a split part that holds two switches), proud (only what stands well off the panel: a toggle's handle without its plate); combine with '+', e.g. 'left+proud'. pivot: bottom (a lever turning at the foot of its handle). close_cuts: fill the hole a part leaves in the body with the split's cut faces (only where it shows: a door leaf, not a toggle in its plate).",
+	"res://assets/models/station/power_panel.glb": {
+		"split": "assets_src/meshy/power-panel/auto-split_01a130be/model.glb",
+		"out": "res://assets/models/articulated/power_panel.scn",
+		"parts": {
+			"main_lever": {
+				"split_parts": [
+					5
+				],
+				"keep": "narrow_top",
+				"joint": "hinge_x",
+				"pivot": "bottom"
+			},
+			"switch_0": {
+				"split_parts": [
+					8
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			},
+			"switch_1": {
+				"split_parts": [
+					9
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			},
+			"switch_2": {
+				"split_parts": [
+					7
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			},
+			"switch_3": {
+				"split_parts": [
+					11
+				],
+				"keep": "left+proud",
+				"joint": "hinge_x"
+			},
+			"switch_4": {
+				"split_parts": [
+					11
+				],
+				"keep": "right+proud",
+				"joint": "hinge_x"
+			},
+			"switch_5": {
+				"split_parts": [
+					0
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			},
+			"switch_6": {
+				"split_parts": [
+					1
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			},
+			"switch_7": {
+				"split_parts": [
+					2
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			},
+			"switch_8": {
+				"split_parts": [
+					3
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			},
+			"switch_9": {
+				"split_parts": [
+					4
+				],
+				"joint": "hinge_x",
+				"keep": "proud"
+			}
+		}
+	},
+	"res://assets/models/station/blast_door.glb": {
+		"split": "assets_src/meshy/blast-door/auto-split_01a130be/model.glb",
+		"out": "res://assets/models/articulated/blast_door.scn",
+		"parts": {
+			"wheel": {
+				"split_parts": [
+					3
+				],
+				"joint": "spin"
+			}
+		}
+	},
+	"res://assets/models/station/radio_console.glb": {
+		"split": "assets_src/meshy/radio-console/auto-split_01a130be/model.glb",
+		"out": "res://assets/models/articulated/radio_console.scn",
+		"parts": {
+			"tuning_knob": {
+				"split_parts": [
+					1
+				],
+				"joint": "spin",
+				"axis_from_fit": "tuning"
+			}
+		}
+	}
+}

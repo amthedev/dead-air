@@ -4,7 +4,9 @@ extends Console
 ## screen listing every load with its units. Over capacity trips the breaker: the station goes
 ## dark and the player has to reset it here, by the lever or the screen.
 
-const MODEL := preload("res://assets/models/station/power_panel.glb")
+const MODEL := preload("res://assets/models/articulated/power_panel.scn")   # lever and switches move (dev/articulate)
+const SWITCH_ON := -42.0     # degrees: the toggle flips up
+const LEVER_TRIPPED := 62.0  # the breaker handle drops towards the operator
 
 var _rows: VBoxContainer
 var _demand: Label
@@ -15,6 +17,9 @@ var _load_rows: LoadRows
 var _lever: Interactable
 var _dials: Array[Gauge] = []
 var _lamps: Array[StandardMaterial3D] = []
+var _switches: Array[Node3D] = []
+var _main_lever: Node3D
+var _was_ok: bool = true
 ## Chapter 2: the generator's own ammeter, the feeder breakers, the generator switch, the K tie
 ## (S-49, only once its label is known) and the air quality line.
 var _feeders: HBoxContainer
@@ -32,6 +37,8 @@ func _build() -> void:
 		_dials.append(add_fitted_gauge(panel, part, Gauge.Style.ROUND))
 	for i in 10:
 		_lamps.append(add_fitted_lamp(panel, "lamp_%d" % i, UiTheme.AMBER))
+		_switches.append(joint(panel, "switch_%d" % i))
+	_main_lever = joint(panel, "main_lever")
 	# Control monitor on a narrow electrical cabinet beside the panel (CC0, Poly Haven).
 	var cabinet := Kit.scene("utility_box_01").instantiate() as Node3D
 	add_child(cabinet)
@@ -126,6 +133,7 @@ func _reset_breaker() -> void:
 func _refresh(_delta: float) -> void:
 	var p := Sim.sim.power
 	_animate_panel(p)
+	_animate_switches(p, _delta)
 	_demand.text = "%s %d/%d U" % [tr("power.load"), p.demand(), p.capacity]
 	if _feeders:
 		_refresh_chapter2(p, _delta)
@@ -174,10 +182,23 @@ func _animate_panel(p: PowerGrid) -> void:
 	var values := [0.62 if running else 0.0, amps, float(p.panel_load()) / p.capacity, 0.5 if running else 0.0,
 		float(p.feeder_load("A")) / p.capacity, float(p.feeder_load("B")) / p.capacity]
 	for i in _dials.size():
-		_dials[i].lit = running
+		_dials[i].lit = bus   # the meter lamps hang on the main bus
 		_dials[i].value = values[i]
 		_dials[i].jitter = 0.015 if running else 0.0
 	var ids := p.ids()
 	for i in _lamps.size():
 		var lit := i < ids.size() and p.is_powered(ids[i])
 		_lamps[i].emission_energy_multiplier = 2.6 if lit else 0.0
+
+
+## The toggles under the lamps flip with their loads; the main breaker handle drops when the
+## breaker trips (with a clack) and goes back up when it is reset.
+func _animate_switches(p: PowerGrid, delta: float) -> void:
+	var ids := p.ids()
+	for i in _switches.size():
+		var on := i < ids.size() and p.is_switched(ids[i])
+		drive_joint(_switches[i], SWITCH_ON if on else 0.0, delta, 18.0)
+	drive_joint(_main_lever, 0.0 if p.breaker_ok else LEVER_TRIPPED, delta, 9.0 if p.breaker_ok else 22.0)
+	if _was_ok and not p.breaker_ok:
+		AudioDirector.play_at("thunk", global_position + Vector3(0.38, 1.2, 0.3), self, -2.0, 0.8)
+	_was_ok = p.breaker_ok
