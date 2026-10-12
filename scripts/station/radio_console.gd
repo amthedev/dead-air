@@ -44,7 +44,7 @@ var _knob: Node3D
 
 func _build() -> void:
 	power_load = "radio"
-	var model := instance_model(MODEL)
+	var model := instance_model(MODEL, Vector3(0, 0, 0.026))   # T2 model, back kept on the wall
 	var mic := MIC.instantiate() as Node3D
 	add_child(mic)
 	mic.position = Vector3(0.33, 0.722, 0.22)

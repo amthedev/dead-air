@@ -30,8 +30,9 @@ var _focus_time: float = 0.0
 
 
 func _build() -> void:
-	var panel := instance_model(MODEL)
-	add_blocker(Vector3(1.22, 1.8, 0.54), Vector3(0, 0.9, 0))
+	# Meshy T2 panel (loose textured pieces), moved forward so its back stays on the wall.
+	var panel := instance_model(MODEL, Vector3(0, 0, 0.117))
+	add_blocker(Vector3(1.45, 1.8, 0.78), Vector3(0, 0.9, 0.117))
 	# Live dials and the lamps over the switches, seated on the printed ones (dev/fit_overlays):
 	# the lamps show which loads are fed, the dials the generator.
 	for part in ["volts", "amps", "panel", "hertz", "feeder_a", "feeder_b"]:
@@ -50,7 +51,7 @@ func _build() -> void:
 	add_interactable("console.power", Vector3(0.6, 0.6, 0.4), Vector3(1.05, 1.25, 0.2))
 	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.03, 0.42)).looking_at(screen.position, Vector3.UP)
 	_lever = Interactable.new("console.breaker", Vector3(0.35, 0.5, 0.3))
-	_lever.position = Vector3(0.38, 1.2, 0.35)
+	_lever.position = Vector3(0.4, 0.98, 0.42)
 	add_child(_lever)
 	_lever.used.connect(func(_p: Node) -> void: _reset_breaker())
 	_build_ui()
@@ -207,5 +208,5 @@ func _animate_switches(p: PowerGrid, delta: float) -> void:
 		reach("left", _main_lever, 0.8)
 	drive_joint(_main_lever, 0.0 if p.breaker_ok else LEVER_TRIPPED, delta, 9.0 if p.breaker_ok else 22.0)
 	if _was_ok and not p.breaker_ok:
-		AudioDirector.play_at("thunk", global_position + Vector3(0.38, 1.2, 0.3), self, -2.0, 0.8)
+		AudioDirector.play_at("thunk", global_position + Vector3(0.4, 0.98, 0.4), self, -2.0, 0.8)
 	_was_ok = p.breaker_ok

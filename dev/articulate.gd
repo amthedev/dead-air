@@ -19,6 +19,11 @@ extends Node
 ##   5. writes the scene: root (same transform as the import) > Body + one pivot per part, the
 ##      part's mesh in pivot space, parts nested as asked ("parent"). Meta on the root:
 ##      source_model (the GLB, for console_fits.json) and joints {name: {type, axis}}.
+##
+## Meshy T2 models (smart topology) come in loose textured pieces, so they need no split: a spec
+## without "split" picks each part as the pieces ("islands") whose centre lies inside
+## "box": [x0, y0, x1, y1] (front view, raw model metres) and in front of "min_z", never the body
+## (the largest piece). Nothing is cut, so there are no holes to close.
 
 const CELL := 0.01
 
@@ -38,7 +43,8 @@ func _ready() -> void:
 
 func _articulate(path: String, spec: Dictionary) -> void:
 	var src := (load(path) as PackedScene).instantiate() as Node3D
-	var split := _load_raw(str(spec["split"]))
+	var islands := not spec.has("split")
+	var split: Node3D = Node3D.new() if islands else _load_raw(str(spec["split"]))
 	# ---- split parts: points (vertices + triangle centres) in model space, hashed
 	var split_meshes: Array[MeshInstance3D] = []
 	for n in split.find_children("*", "MeshInstance3D", true, false):
@@ -60,6 +66,8 @@ func _articulate(path: String, spec: Dictionary) -> void:
 	var want := {}   # split index -> [part names]
 	var anywhere: Array[String] = []   # parts with "split_parts": "all" (picked by their keep box)
 	for name in spec["parts"]:
+		if islands:
+			continue
 		if spec["parts"][name]["split_parts"] is String:
 			anywhere.append(str(name))
 			continue
@@ -72,7 +80,9 @@ func _articulate(path: String, spec: Dictionary) -> void:
 	for name in spec["parts"]:
 		parts[name] = []
 	var labelled := 0
-	for m in src_meshes.size():
+	if islands:
+		labelled = _pick_islands(src_meshes, src, spec["parts"], parts)
+	for m in (0 if islands else src_meshes.size()):
 		var mi := src_meshes[m]
 		var xf := _to_root(mi, src)
 		for s in mi.mesh.get_surface_count():
@@ -164,10 +174,73 @@ func _articulate(path: String, spec: Dictionary) -> void:
 	print("articulate: %s -> %s (%s), %d textured triangles labelled as moving" % [path.get_file(), spec["out"], error_string(err), labelled])
 	root.free()
 	src.free()
-	split.free()
+	split.free()   # (an empty node for T2 models)
 
 
 # ---------------------------------------------------------------- parts and joints
+
+## T2 models: every textured triangle labelled by its loose piece; each part takes the pieces whose
+## centre is in its "box" (and in front of "min_z"), except the body (the largest piece).
+func _pick_islands(src_meshes: Array[MeshInstance3D], src: Node3D, specs: Dictionary, parts: Dictionary) -> int:
+	var pieces: Array = []   # {"tris": [[m, s, t, centre]], "area", "box"}
+	for m in src_meshes.size():
+		var mi := src_meshes[m]
+		var xf := _to_root(mi, src)
+		for s in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(s)
+			var raw: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var v := PackedVector3Array()
+			v.resize(raw.size())
+			for i in raw.size():
+				v[i] = xf * raw[i]
+			var topo := MeshFixes._topology(v, idx)
+			var weld: PackedInt32Array = topo[0]
+			var fa: PackedFloat32Array = topo[3]
+			var parent := {}
+			var find := func(x: int) -> int:
+				while parent.get(x, x) != x:
+					x = parent[x]
+				return x
+			for f in idx.size() / 3:
+				var r0: int = find.call(weld[idx[f * 3]])
+				for k in [1, 2]:
+					var r1: int = find.call(weld[idx[f * 3 + k]])
+					if r0 != r1:
+						parent[r1] = r0
+			var groups := {}
+			for f in idx.size() / 3:
+				var r: int = find.call(weld[idx[f * 3]])
+				var centre := (v[idx[f * 3]] + v[idx[f * 3 + 1]] + v[idx[f * 3 + 2]]) / 3.0
+				if not groups.has(r):
+					groups[r] = {"tris": [], "area": 0.0, "box": AABB(centre, Vector3.ZERO)}
+				var g: Dictionary = groups[r]
+				(g["tris"] as Array).append([m, s, f, centre])
+				g["area"] = float(g["area"]) + fa[f]
+				for k in 3:
+					g["box"] = (g["box"] as AABB).expand(v[idx[f * 3 + k]])
+			pieces.append_array(groups.values())
+	var body: Dictionary = pieces[0]
+	for g in pieces:
+		if float(g["area"]) > float(body["area"]):
+			body = g
+	var labelled := 0
+	for name in specs:
+		var ps: Dictionary = specs[name]
+		var r: Array = ps["box"]
+		var min_z := float(ps.get("min_z", -INF))
+		var count := 0
+		for g in pieces:
+			if g == body:
+				continue
+			var c := (g["box"] as AABB).get_center()
+			if c.x >= float(r[0]) and c.x <= float(r[2]) and c.y >= float(r[1]) and c.y <= float(r[3]) and c.z >= min_z:
+				(parts[name] as Array).append_array(g["tris"])
+				labelled += (g["tris"] as Array).size()
+				count += 1
+		print("articulate: %-11s %d piece(s)" % [name, count])
+	return labelled
+
 
 func _keep(tris: Array, mode: String) -> Array:
 	if mode.contains("+"):

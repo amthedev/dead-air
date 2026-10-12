@@ -111,6 +111,13 @@ func _fit_model(path: String, parts: Dictionary) -> Array:
 			for dy in range(-int(half.y * 0.5), int(half.y * 0.5) + 1, 2):
 				for dx in range(-int(half.x * 0.5), int(half.x * 0.5) + 1, 2):
 					pixels.append(seed + Vector2i(dx, dy))
+		elif str(spec["kind"]) == "glass":
+			# Meshy T2 models come in loose pieces: the screen glass is a piece of its own, so it
+			# is found as the piece nearest the seed, about the size of the hint (a flat glass gives
+			# the depth search below nothing to follow).
+			var res := _region_island(model, Vector2(spec["seed"][0], spec["seed"][1]), hint, to_px, m_per_px)
+			pixels = res[0]
+			corner_px = res[1]
 		elif str(spec["kind"]) == "screen":
 			# CRT glass has no fixed colour (grey, green, black, printed text): it is found by
 			# depth instead. The glass is smooth; the bezel around it rises like a wall.
@@ -226,7 +233,7 @@ func _fit_model(path: String, parts: Dictionary) -> Array:
 					var hit := _ray(space, q + Vector3(0, 0, 0.05), q - Vector3(0, 0, 0.05), bodies)
 					if not hit.is_empty():
 						r = ((hit["position"] as Vector3) - q).dot(n)
-						ok = absf(r) < (0.06 if str(spec["kind"]) == "screen" else 0.006)   # CRT glass bulges by centimetres
+						ok = absf(r) < (0.06 if str(spec["kind"]) in ["screen", "glass"] else 0.006)   # CRT glass bulges by centimetres
 						face_hits += 1
 				row.append(r if ok else 0.0)
 				krow.append(ok)
@@ -349,6 +356,80 @@ func _fit_model(path: String, parts: Dictionary) -> Array:
 ## (brightest ivory for a face or ring, most amber for a lamp); every pixel close to it in colour,
 ## within the window, is a candidate; candidates are dilated by 3 px so thin printed lines (scale
 ## ticks, needles, lettering) do not cut the part apart, then flood-filled from the seed.
+## Pixels covered by the loose piece (connected triangles) whose centre is nearest `seed` (model
+## metres, front view) among pieces 0.6–1.5 × the hint in size, and the corner radius in pixels
+## (from the area a rounded rectangle loses at its corners: (4 − π) r²).
+func _region_island(model: Node3D, seed: Vector2, hint: Vector2, to_px: Callable, m_per_px: float) -> Array:
+	var best: Array = []
+	var best_d := INF
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var xf := mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			var raw: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var v := PackedVector3Array()
+			v.resize(raw.size())
+			for i in raw.size():
+				v[i] = xf * raw[i]
+			var topo := MeshFixes._topology(v, idx)
+			var weld: PackedInt32Array = topo[0]
+			var parent := {}
+			var find := func(x: int) -> int:
+				while parent.get(x, x) != x:
+					x = parent[x]
+				return x
+			for f in idx.size() / 3:
+				var r0: int = find.call(weld[idx[f * 3]])
+				for k in [1, 2]:
+					var r1: int = find.call(weld[idx[f * 3 + k]])
+					if r0 != r1:
+						parent[r1] = r0
+			var groups := {}
+			for f in idx.size() / 3:
+				var r: int = find.call(weld[idx[f * 3]])
+				if not groups.has(r):
+					groups[r] = []
+				(groups[r] as Array).append([v[idx[f * 3]], v[idx[f * 3 + 1]], v[idx[f * 3 + 2]]])
+			for r in groups:
+				var tris: Array = groups[r]
+				var box := AABB(tris[0][0], Vector3.ZERO)
+				for t in tris:
+					for p in t:
+						box = box.expand(p)
+				var sz := Vector2(box.size.x, box.size.y)
+				if sz.x < hint.x * 0.6 or sz.x > hint.x * 1.5 or sz.y < hint.y * 0.6 or sz.y > hint.y * 1.5:
+					continue
+				var d := Vector2(box.get_center().x, box.get_center().y).distance_to(seed)
+				if d < best_d:
+					best_d = d
+					best = tris
+	var pixels: Array[Vector2i] = []
+	if best.is_empty():
+		return [pixels, 0.0]
+	var seen := {}
+	for t in best:
+		var a: Vector2i = to_px.call(t[0].x, t[0].y)
+		var b: Vector2i = to_px.call(t[1].x, t[1].y)
+		var c: Vector2i = to_px.call(t[2].x, t[2].y)
+		var lo := Vector2i(mini(a.x, mini(b.x, c.x)), mini(a.y, mini(b.y, c.y)))
+		var hi := Vector2i(maxi(a.x, maxi(b.x, c.x)), maxi(a.y, maxi(b.y, c.y)))
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var p := Vector2(x, y)
+				if Geometry2D.point_is_inside_triangle(p, Vector2(a), Vector2(b), Vector2(c)) and not seen.has(Vector2i(x, y)):
+					seen[Vector2i(x, y)] = true
+					pixels.append(Vector2i(x, y))
+	var lo := pixels[0]
+	var hi := pixels[0]
+	for p in pixels:
+		lo = Vector2i(mini(lo.x, p.x), mini(lo.y, p.y))
+		hi = Vector2i(maxi(hi.x, p.x), maxi(hi.y, p.y))
+	var missing := float((hi.x - lo.x + 1) * (hi.y - lo.y + 1) - pixels.size())
+	return [pixels, sqrt(maxf(0.0, missing) / (4.0 - PI))]
+
+
 func _region(img: Image, seed: Vector2i, half: Vector2i, kind: String) -> Array[Vector2i]:
 	var x0 := seed.x - half.x
 	var y0 := seed.y - half.y

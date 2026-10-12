@@ -35,8 +35,10 @@ func setup(door: Node3D, hatch: Node3D) -> void:
 	_build_vestibule()
 
 
-## The short passage behind the blast door (seen only when it opens).
+## The short passage behind the blast door (seen only when it opens). Structure, like the walls:
+## it continues the corridor beyond its end wall, over nothing (the world's QA knows).
 func _build_vestibule() -> void:
+	set_meta("qa_float_ok", true)
 	var b := StationBuilder
 	b.box(self, Vector3(3.4, 0.2, 1.8), Vector3(13.7, -0.1, 0), b.surface("floor_wet"), true)
 	b.box(self, Vector3(3.4, 0.2, 1.8), Vector3(13.7, 2.45, 0), b.surface("ceiling"), true)

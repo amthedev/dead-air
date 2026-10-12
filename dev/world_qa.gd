@@ -63,7 +63,12 @@ func _label(n: Node) -> String:
 	var src := n.scene_file_path.get_file().get_basename() if n.scene_file_path != "" else ""
 	if src == "" and n is MeshInstance3D and (n as MeshInstance3D).mesh is BoxMesh:
 		src = "box %s" % ((n as MeshInstance3D).mesh as BoxMesh).size.snapped(Vector3.ONE * 0.01)
-	return "%s[%s]@%s" % [n.name, src, (n as Node3D).global_position.snapped(Vector3.ONE * 0.01)]
+	var where := "%s[%s]@%s" % [n.name, src, (n as Node3D).global_position.snapped(Vector3.ONE * 0.01)]
+	if str(n.name).begins_with("@") and n.get_parent():   # unnamed: say whose it is
+		where += " in %s" % n.get_parent().name
+		if n.get_child_count() > 0:
+			where += " holding %s" % n.get_child(0).name
+	return where
 
 
 func _is_terrain(o: Dictionary) -> bool:

@@ -7,12 +7,11 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Capítulo 2 "Energia Fantasma" jogável; história completa definida em `docs/HISTORIA.md`.**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 89, conta 2 = 1130, total 1219 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 59, conta 2 = 1070, total 1129 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
 1. **O Allan testar** o que mudou: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
-2. **Proposta pendente de aprovação** (créditos): refazer no Meshy, com malha em quadrados, os consoles mais vistos (rádio, câmeras, energia, robô; ~35 cada) e variar mais equipamentos (deck de fitas de rolo, gravador, arquivo). Ver a seção de 12/10 abaixo.
 3. **Pendências da história** (`docs/HISTORIA.md` §9): etiqueta "CICLO 4/7" no rack K (cap. 2); gaveta do turno 214 (cap. 3).
 4. **Capítulo 3 "A Cidade Impossível"**: design em `docs/CHAPTER_03.md` → simulação + testes → estação → capturas.
 
@@ -76,6 +75,16 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Objetos com peças móveis refeitos com o Meshy T2 (peças nativas)
+
+- **Descoberta:** o modelo **Smart Topology (`meshy-t2`)** do Meshy gera o objeto já em peças soltas e texturizadas ("native part segmentation"; só uma linha da documentação fala nisso). É melhor que o Auto Split (que perde a textura e corta buracos) e que o Tripo (conta nova, textura não documentada). Custa 15 créditos por modelo; limite de 15 mil triângulos.
+- **Refeitos com T2 (aprovado pelo Allan, 90 créditos):** painel de energia, console do robô, rádio, porta blindada, banco de câmeras e porta do elevador (CAM-03), a partir das mesmas imagens de conceito. Saíram mais limpos que os anteriores: painéis planos, quinas definidas e nada de "amassado". Escala ajustada para o tamanho de antes (painel ×1,2; rádio ×0,923), e cada modelo foi deslocado para o fundo continuar na parede.
+- **`dev/articulate` sem Auto Split:** uma entrada sem `"split"` escolhe cada peça móvel como as peças soltas dentro de `box` (vista frontal, metros do modelo) e à frente de `min_z`, nunca o corpo. Sem cortes, não há buracos para tapar. As chaves, a alavanca do disjuntor, as alavancas do robô, o volante, o joystick, a sintonia e a folha da porta vêm do próprio modelo.
+- **`dev/fit_overlays`, tipo `glass`:** o vidro da tela é a peça solta mais próxima da semente, com o tamanho do `hint`. É usado nas telas do rádio, do banco de câmeras e do robô, porque o vidro plano do T2 não tem a curvatura que o método por profundidade segue. Todos os mostradores, lâmpadas e telas foram reencaixados (folga p95 de 0,8–2,4 mm; o mostrador "sinal" do robô fica a 10 mm, entre os botões).
+- **Porta do elevador:** a folha direita desliza por trás da esquerda (as folhas agora são peças separadas).
+- **Ferramentas novas:** `dev/islands_view.tscn` (cada peça solta numa cor, só o corpo com `--body`, textura com `--textured`), `dev/probe_height.tscn` (altura da superfície de um modelo em pontos x,z) e `dev/probe_bounds.gd` (caixa de modelos brutos com escala).
+- **QA:** o vestíbulo atrás da porta blindada é estrutura (`qa_float_ok`); a prancheta das anotações de turno avançou 4 cm na bancada do novo rádio. **130 testes passando.**
 
 ### 12/10/2026 — Sem "amassado", sem ruído, equipamentos variados, mais Hellem
 
