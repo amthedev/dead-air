@@ -40,11 +40,15 @@ func _ready() -> void:
 		mi.mesh = _arms_only(mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.layers = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)   # the player's own view only
+	# A still pose (the idle clip's first frame, paused): breathing and the idle sway moved the
+	# shoulders, so the hands swayed on the levers while nothing was being done (Allan: "the idle
+	# animation while I use equipment gets in the way"). The hands move only for a reason.
 	var players := _model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		var ap := players[0] as AnimationPlayer
 		ap.play(PlayerBody.IDLE)
-		ap.get_animation(PlayerBody.IDLE).loop_mode = Animation.LOOP_LINEAR
+		ap.seek(0.0, true)
+		ap.pause()
 	for side in ["Left", "Right"]:
 		var target := Node3D.new()
 		target.name = side + "Target"
