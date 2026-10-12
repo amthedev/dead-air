@@ -1,0 +1,673 @@
+{
+	"id": "m05",
+	"title_key": "m05.title",
+	"day": 7,
+	"start": "02:40",
+	"eco_at": "04:12",
+	"end_after_eco_seconds": 180,
+	"time_scale": 2.0,
+	"trust_start": 60,
+	"mara_in_station": true,
+	"carry_from": "m04",
+	"cam03_on_k": true,
+	"resolve_at_end": true,
+	"robot_battery": 100,
+	"shift_notes_key": "doc.shift_notes.body_215",
+	"cameras": [
+		"cam01",
+		"cam02",
+		"cam03"
+	],
+	"camera_signals": {
+		"cam03": "V1"
+	},
+	"cam03_station": true,
+	"drawer_open": true,
+	"cabinet_signal": "F2",
+	"s49_visible": true,
+	"carry": {
+		"trust_from": "trust",
+		"trust_offsets": {},
+		"flags": {}
+	},
+	"carry_all": {
+		"m01": {
+			"flags": {
+				"outcome": "carry.m01",
+				"recorder": "carry.recorder"
+			}
+		},
+		"m02": {
+			"flags": {
+				"outcome": "carry.m02",
+				"teo_heard": "carry.teo_heard",
+				"tape_k": "carry.tape_k"
+			}
+		},
+		"m03": {
+			"flags": {
+				"outcome": "carry.m03",
+				"drawer_214": "carry.drawer_214",
+				"montage": "carry.montage"
+			}
+		},
+		"m04": {
+			"flags": {
+				"outcome": "carry.m04",
+				"robot_lost": "carry.robot_lost",
+				"hellem_left": "hellem.left",
+				"confessed": "carry.confessed",
+				"video": "carry.lab_video",
+				"tape_home": "carry.lab_tape",
+				"scar": "hellem.scar"
+			}
+		}
+	},
+	"after_carry": [
+		{
+			"if": {
+				"flag": "hellem.left"
+			},
+			"then": [
+				{
+					"set_flag": {
+						"mara.in_station": false
+					}
+				}
+			]
+		},
+		{
+			"if": {
+				"flag": "carry.robot_lost"
+			},
+			"then": [
+				{
+					"robot_battery": 0
+				},
+				{
+					"set_flag": {
+						"robot.lost": true
+					}
+				}
+			]
+		},
+		{
+			"if": {
+				"flag": "hellem.scar"
+			},
+			"then": [
+				{
+					"set_flag": {
+						"k49.open": true
+					}
+				}
+			]
+		}
+	],
+	"facts": {
+		"cidade.viva": "sim",
+		"hellem.culpa": "salvou_o_setor",
+		"operador.lugar": "213_voltas",
+		"ensaio.salvou_teo": "nao",
+		"voz.eco": "operador_gravado"
+	},
+	"meters": [
+		{
+			"id": "co2",
+			"gain_when": {
+				"not": {
+					"power_on": "ventilation"
+				}
+			},
+			"gain_rate": 1.0,
+			"loss_rate": 1.0,
+			"max": 2400
+		}
+	],
+	"co2_limits": {
+		"drowsy": 900,
+		"asleep": 1500
+	},
+	"debate": {
+		"hold_start": 5,
+		"burn_all": [
+			"TX",
+			"V1"
+		],
+		"burn_line": "m05.ensaio.burn",
+		"dodge_line": "m05.ensaio.dodge",
+		"claims": {
+			"E1": {
+				"accept": [
+					"F1",
+					"C1",
+					"F5"
+				],
+				"accept_line": "m05.ensaio.lose_E1"
+			},
+			"E2": {
+				"accept": [
+					"C5",
+					"F6",
+					"C4"
+				],
+				"accept_line": "m05.ensaio.lose_E2"
+			},
+			"E3": {
+				"accept": [
+					"C3",
+					"F2"
+				],
+				"accept_line": "m05.ensaio.lose_E3"
+			},
+			"E4": {
+				"accept": [
+					"C6",
+					"F1"
+				],
+				"accept_line": "m05.ensaio.lose_E4"
+			},
+			"E5": {
+				"accept": [
+					"C2",
+					"F3"
+				],
+				"accept_line": "m05.ensaio.lose_E5"
+			}
+		}
+	},
+	"focus_when": {
+		"clock_after": "02:44"
+	},
+	"focus_lines": {
+		"power": "m05.ensaio.focus_power",
+		"robot": "m05.ensaio.focus_robot",
+		"tapes": "m05.ensaio.focus_tapes",
+		"cameras": "m05.ensaio.focus_cameras",
+		"board": "m05.ensaio.focus_board",
+		"field": "m05.ensaio.focus_field"
+	},
+	"acts": {
+		"cut_riser": {
+			"requires": {
+				"all": [
+					{
+						"flag": "k49.open"
+					},
+					{
+						"not": {
+							"flag": "k.cut.riser"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"set_flag": {
+						"k.cut.riser": true
+					}
+				},
+				{
+					"ensaio_say": "m05.ensaio.cut_riser"
+				},
+				{
+					"trip_breaker": true
+				},
+				{
+					"emit": "k_riser_cut"
+				}
+			]
+		},
+		"broadcast": {
+			"requires": {
+				"all": [
+					{
+						"power_on": "amplifier"
+					},
+					{
+						"power_on": "radio"
+					},
+					{
+						"not": {
+							"flag": "broadcast.on"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"set_flag": {
+						"broadcast.on": true
+					}
+				},
+				{
+					"if": {
+						"flag": "ensaio.hold",
+						"lte": 2
+					},
+					"then": [
+						{
+							"ensaio_say": "m05.ensaio.broadcast_weak"
+						}
+					],
+					"else": [
+						{
+							"ensaio_say": "m05.ensaio.broadcast_strong"
+						}
+					]
+				},
+				{
+					"if": {
+						"flag": "mara.in_station"
+					},
+					"then": [
+						{
+							"mara_say": "m05.mara.broadcast"
+						}
+					]
+				},
+				{
+					"emit": "broadcast_on"
+				}
+			]
+		},
+		"broadcast_stop": {
+			"requires": {
+				"flag": "broadcast.on"
+			},
+			"do": [
+				{
+					"set_flag": {
+						"broadcast.on": false
+					}
+				}
+			]
+		},
+		"send_d1": {
+			"requires": {
+				"all": [
+					{
+						"eco_active": true
+					},
+					{
+						"flag": "ensaio.hold",
+						"lte": 0
+					},
+					{
+						"flag": "carry.recorder"
+					},
+					{
+						"flag": "carry.teo_heard",
+						"gte": 1
+					},
+					{
+						"flag": "carry.tape_k"
+					},
+					{
+						"flag": "carry.drawer_214"
+					},
+					{
+						"any": [
+							{
+								"flag": "carry.lab_video"
+							},
+							{
+								"flag": "carry.lab_tape"
+							}
+						]
+					},
+					{
+						"power_on": "cam01"
+					},
+					{
+						"not": {
+							"flag": "d1.sent"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"set_flag": {
+						"d1.sent": true
+					}
+				},
+				{
+					"ensaio_say": "m05.ensaio.d1"
+				},
+				{
+					"emit": "d1_sent"
+				}
+			]
+		}
+	},
+	"tasks": {
+		"cut_k49": {
+			"seconds": 180,
+			"once": true,
+			"requires": {
+				"not": {
+					"flag": "k49.open"
+				}
+			},
+			"start_line": "m04.mara.cut_go",
+			"do": [
+				{
+					"set_flag": {
+						"k49.open": true
+					}
+				},
+				{
+					"if": {
+						"not": {
+							"flag": "hellem.scar"
+						}
+					},
+					"then": [
+						{
+							"set_flag": {
+								"hellem.scar": true
+							}
+						},
+						{
+							"mara_say": "m04.mara.scar"
+						}
+					]
+				},
+				{
+					"emit": "k49_open"
+				}
+			],
+			"done_line": "m05.mara.door_open"
+		},
+		"descend_k": {
+			"seconds": 1500,
+			"once": true,
+			"requires": {
+				"all": [
+					{
+						"flag": "k49.open"
+					},
+					{
+						"flag": "robot.lost"
+					},
+					{
+						"not": {
+							"flag": "k.cut.lab"
+						}
+					}
+				]
+			},
+			"refuse_when": {
+				"trust_lt": 70
+			},
+			"refuse_line": "m05.mara.descend_no",
+			"start_line": "m05.mara.descend_go",
+			"do": [
+				{
+					"set_flag": {
+						"k.cut.lab": true
+					}
+				},
+				{
+					"ensaio_say": "m05.ensaio.cut_lab"
+				},
+				{
+					"trip_breaker": true
+				}
+			],
+			"done_line": "m05.mara.descend_back"
+		}
+	},
+	"robot_targets": {
+		"lab_breaker": {
+			"do": [
+				{
+					"set_flag": {
+						"k.cut.lab": true
+					}
+				},
+				{
+					"ensaio_say": "m05.ensaio.cut_lab"
+				},
+				{
+					"trip_breaker": true
+				},
+				{
+					"emit": "lab_breaker"
+				}
+			]
+		}
+	},
+	"tapes": {
+		"k_loop_d7": {
+			"minutes": 2,
+			"requires": {
+				"power_on": "tape_deck"
+			},
+			"do": [
+				{
+					"set_flag": {
+						"tape.k_loop_d7": true
+					}
+				},
+				{
+					"discover": "F3"
+				}
+			]
+		}
+	},
+	"k_network": {
+		"nodes": {
+			"SK": [
+				-8.4,
+				-15.1
+			],
+			"N0": [
+				-8.4,
+				-27.0
+			],
+			"N1": [
+				-8.4,
+				-55.0
+			],
+			"N2": [
+				-38.0,
+				-55.0
+			],
+			"N3": [
+				-8.4,
+				-85.0
+			],
+			"N4": [
+				22.0,
+				-85.0
+			],
+			"N5": [
+				-8.4,
+				-105.0
+			],
+			"N6": [
+				-38.0,
+				-85.0
+			],
+			"N7": [
+				-38.0,
+				-115.0
+			],
+			"N8": [
+				-16.0,
+				-115.0
+			],
+			"LAB": [
+				-16.0,
+				-124.0
+			]
+		},
+		"edges": [
+			[
+				"SK",
+				"N0"
+			],
+			[
+				"N0",
+				"N1"
+			],
+			[
+				"N1",
+				"N2"
+			],
+			[
+				"N1",
+				"N3"
+			],
+			[
+				"N3",
+				"N4"
+			],
+			[
+				"N3",
+				"N5"
+			],
+			[
+				"N3",
+				"N6"
+			],
+			[
+				"N6",
+				"N7"
+			],
+			[
+				"N7",
+				"N8"
+			],
+			[
+				"N8",
+				"LAB"
+			]
+		],
+		"level": -3.0,
+		"ramp": [
+			"SK",
+			"N0"
+		],
+		"width": 2.4,
+		"range": 90.0,
+		"bend_loss": 0.12,
+		"connect_min": 0.25,
+		"base": {
+			"node": "SK",
+			"q": 0.82
+		},
+		"antenna": {
+			"node": "N0",
+			"q": 0.95
+		},
+		"repeaters": 3,
+		"drain_scale": 1.6,
+		"water": {
+			"edge": [
+				"N1",
+				"N3"
+			],
+			"from": 0.3,
+			"to": 0.7
+		},
+		"cells": {
+			"node": "N2",
+			"radius": 3.0,
+			"rate": 0.5
+		},
+		"node_radius": 2.5,
+		"node_events": {
+			"LAB": [
+				{
+					"set_flag": {
+						"lab.reached": true
+					}
+				}
+			]
+		},
+		"targets": {
+			"lab_breaker": [
+				-11.6,
+				-1.8,
+				-127.0
+			]
+		},
+		"known": true
+	},
+	"teo_answer": [
+		{
+			"set_flag": {
+				"teo.contacted": true,
+				"teo.calling": false
+			}
+		},
+		{
+			"teo_say": "m05.teo.answer"
+		},
+		{
+			"discover": "F1"
+		}
+	],
+	"teo_ask": [
+		{
+			"when": {},
+			"line": "m05.teo.ask"
+		}
+	],
+	"outcome_rules": [
+		{
+			"when": {
+				"flag": "d1.sent"
+			},
+			"outcome": "antes"
+		},
+		{
+			"when": {
+				"all": [
+					{
+						"flag": "k.cut.station"
+					},
+					{
+						"flag": "k.cut.riser"
+					},
+					{
+						"flag": "k.cut.lab"
+					}
+				]
+			},
+			"outcome": "silencio_real"
+		},
+		{
+			"when": {
+				"all": [
+					{
+						"flag": "broadcast.on"
+					},
+					{
+						"power_on": "amplifier"
+					},
+					{
+						"flag": "ensaio.hold",
+						"lte": 2
+					}
+				]
+			},
+			"outcome": "no_ar"
+		},
+		{
+			"when": {},
+			"outcome": "operador"
+		}
+	],
+	"result_flags": {
+		"hold": "ensaio.hold",
+		"hellem_left": "hellem.left",
+		"hellem_lost": "hellem.lost_k",
+		"robot_lost": "robot.lost",
+		"teo": "carry.m03",
+		"in_station": "mara.in_station"
+	}
+}

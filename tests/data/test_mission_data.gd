@@ -1,7 +1,7 @@
 extends GutTest
 ## Validates every reference in mission data so content mistakes fail in CI, not in play.
 
-const MISSIONS := ["m01", "m02", "m03", "m04"]
+const MISSIONS := ["m01", "m02", "m03", "m04", "m05"]
 
 var _translations: Dictionary = {}   # key -> {en, pt_BR}
 
@@ -91,13 +91,13 @@ func test_references_resolve() -> void:
 func _collect_line_keys(node: Variant, out: Array[String]) -> void:
 	if node is Dictionary:
 		for k in node:
-			if k in ["mara_say", "radio_say", "teo_say", "start_line", "refuse_line", "done_line", "wait_line", "mid_line", "counter",
-					"line", "accept_line", "title_key", "trust_line", "not_ready_line"] and node[k] is String:
+			if k in ["mara_say", "radio_say", "teo_say", "ensaio_say", "start_line", "refuse_line", "done_line", "wait_line", "mid_line", "counter",
+					"line", "accept_line", "title_key", "trust_line", "not_ready_line", "burn_line", "dodge_line"] and node[k] is String:
 				out.append(node[k])
 			elif k == "counters" and node[k] is Dictionary:
 				for v in node[k].values():
 					out.append(str(v))
-			elif k == "analysis_hints" and node[k] is Dictionary:
+			elif k in ["analysis_hints", "focus_lines"] and node[k] is Dictionary:
 				for v in node[k].values():
 					out.append(str(v))
 			else:
@@ -111,7 +111,7 @@ func _collect_line_keys(node: Variant, out: Array[String]) -> void:
 const CONDITION_KEYS := ["when", "requires", "available_when", "gain_when", "accept_when",
 	"progress_when", "extra_unless", "if", "steady_when", "refuse_when"]
 const EFFECT_KEYS := ["do", "then", "else", "on_complete", "on_pulse_done", "teo_answer", "on_accept",
-	"on_start", "on_arrive", "on_received"]
+	"on_start", "on_arrive", "on_received", "after_carry", "on_won"]
 
 
 func _check_node(node: Variant, path: String, problems: Array[String]) -> void:

@@ -1,0 +1,338 @@
+{
+	"sources": {
+		"ensaio": {
+			"kind": "broadcast",
+			"label_key": "src.ensaio",
+			"chain": [
+				"LINHA K",
+				"TODAS AS FREQ."
+			]
+		},
+		"recorder": {
+			"kind": "recording",
+			"label_key": "src.hellem_recorder",
+			"chain": [
+				"GRAVADOR DA HELLEM"
+			]
+		},
+		"k_tape": {
+			"kind": "recording",
+			"label_key": "src.k_tape",
+			"chain": [
+				"FITA K",
+				"ARQUIVO"
+			]
+		},
+		"drawer": {
+			"kind": "document",
+			"label_key": "src.drawer",
+			"chain": [
+				"ARQUIVO"
+			]
+		},
+		"lab_video": {
+			"kind": "recording",
+			"label_key": "src.lab_video",
+			"chain": [
+				"LAB 49/K"
+			]
+		},
+		"mara": {
+			"kind": "person",
+			"label_key": "src.mara_intercom",
+			"chain": [
+				"INTERFONE"
+			]
+		},
+		"montage": {
+			"kind": "inference",
+			"label_key": "src.montage",
+			"chain": [
+				"LINHA DO TEMPO"
+			]
+		},
+		"teo": {
+			"kind": "person",
+			"label_key": "src.teo",
+			"chain": [
+				"151,10"
+			]
+		},
+		"eco_tx": {
+			"kind": "recording",
+			"label_key": "src.eco_tx",
+			"chain": [
+				"?",
+				"LINHA K"
+			]
+		},
+		"cam03": {
+			"kind": "camera",
+			"label_key": "src.cam03_station",
+			"chain": [
+				"CAM-03",
+				"LINHA K"
+			]
+		}
+	},
+	"signals": [
+		{
+			"id": "E1",
+			"source": "ensaio",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "cidade.viva",
+					"value": "nao"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator"
+			]
+		},
+		{
+			"id": "E2",
+			"source": "ensaio",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "hellem.culpa",
+					"value": "mente"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator"
+			]
+		},
+		{
+			"id": "E3",
+			"source": "ensaio",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "operador.lugar",
+					"value": "na_estacao"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator"
+			]
+		},
+		{
+			"id": "E4",
+			"source": "ensaio",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "ensaio.salvou_teo",
+					"value": "sim"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator"
+			]
+		},
+		{
+			"id": "E5",
+			"source": "ensaio",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "voz.eco",
+					"value": "ensaio"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator"
+			]
+		},
+		{
+			"id": "C1",
+			"source": "recorder",
+			"observed_at": "D3",
+			"claims": [
+				{
+					"fact": "cidade.viva",
+					"value": "sim"
+				}
+			],
+			"available_when": {}
+		},
+		{
+			"id": "C2",
+			"source": "k_tape",
+			"observed_at": "D5 04:12",
+			"claims": [
+				{
+					"fact": "voz.eco",
+					"value": "operador_gravado"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator",
+				"stamp_tomorrow"
+			]
+		},
+		{
+			"id": "C3",
+			"source": "drawer",
+			"observed_at": "001–213",
+			"claims": [
+				{
+					"fact": "operador.lugar",
+					"value": "213_voltas"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"signature_operator",
+				"count_213"
+			]
+		},
+		{
+			"id": "C4",
+			"source": "lab_video",
+			"observed_at": "2048-03-02",
+			"claims": [
+				{
+					"fact": "hellem.culpa",
+					"value": "salvou_o_setor"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator"
+			]
+		},
+		{
+			"id": "C5",
+			"source": "mara",
+			"observed_at": "D6",
+			"claims": [
+				{
+					"fact": "hellem.culpa",
+					"value": "salvou_o_setor"
+				}
+			],
+			"available_when": {}
+		},
+		{
+			"id": "C6",
+			"source": "montage",
+			"observed_at": "D5",
+			"claims": [
+				{
+					"fact": "ensaio.salvou_teo",
+					"value": "nao"
+				}
+			],
+			"available_when": {}
+		},
+		{
+			"id": "F1",
+			"source": "teo",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "cidade.viva",
+					"value": "sim"
+				},
+				{
+					"fact": "ensaio.salvou_teo",
+					"value": "nao"
+				}
+			],
+			"available_when": {}
+		},
+		{
+			"id": "F2",
+			"source": "drawer",
+			"observed_at": "001–214",
+			"claims": [
+				{
+					"fact": "operador.lugar",
+					"value": "213_voltas"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"signature_operator",
+				"count_214"
+			]
+		},
+		{
+			"id": "F3",
+			"source": "k_tape",
+			"observed_at": "D8 04:12",
+			"claims": [
+				{
+					"fact": "voz.eco",
+					"value": "operador_gravado"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator",
+				"stamp_tomorrow"
+			]
+		},
+		{
+			"id": "F5",
+			"source": "mara",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "cidade.viva",
+					"value": "sim"
+				}
+			],
+			"available_when": {}
+		},
+		{
+			"id": "F6",
+			"source": "mara",
+			"observed_at": "live",
+			"claims": [
+				{
+					"fact": "hellem.culpa",
+					"value": "salvou_o_setor"
+				}
+			],
+			"available_when": {}
+		},
+		{
+			"id": "TX",
+			"source": "eco_tx",
+			"observed_at": "D2 04:12",
+			"claims": [
+				{
+					"fact": "voz.eco",
+					"value": "aviso"
+				}
+			],
+			"available_when": {},
+			"meta": [
+				"voice_match_operator"
+			]
+		},
+		{
+			"id": "V1",
+			"source": "cam03",
+			"observed_at": "live",
+			"claims": [],
+			"available_when": {
+				"power_on": "cam03"
+			},
+			"meta": [
+				"station_seen_from_k"
+			]
+		}
+	],
+	"inferences": []
+}

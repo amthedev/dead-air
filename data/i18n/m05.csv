@@ -1,0 +1,74 @@
+keys,en,pt_BR
+m05.title,Dead Air,Dead Air
+m05.intro,"Day seven. The recorder's K line shows a seventh step. At 04:12 the rehearsal closes for good. Tonight something will talk to you, and it will sound like you.","Dia sete. A linha K do registrador mostra o sétimo degrau. Às 04:12 o ensaio se fecha de vez. Esta noite, alguma coisa vai falar com você, e vai soar como você."
+m05.mara.start,"Last night. Whatever happens at four-twelve, I'm here. ...Are you?","Última noite. Aconteça o que acontecer às quatro e doze, eu estou aqui. ...E você?"
+m05.mara.voice,"That's... your voice. {operator}, that's you. On every speaker.","Isso é... a sua voz. {operator}, é você. Em todos os alto-falantes."
+m05.ensaio.open,"Night seven, {operator}. I know what you did. You knew too, the other times.","Noite sete, {operator}. Eu sei o que você fez. Você também sabia, das outras vezes."
+m05.ensaio.m01_travessia,On the first night she made it across. You thought it was luck.,Na primeira noite ela atravessou. Você achou que tinha sido sorte.
+m05.ensaio.m01_rota_longa,"On the first night you sent her through the yard, and someone walked behind her. It was her.","Na primeira noite você a mandou pelo pátio, e alguém andou atrás dela. Era ela."
+m05.ensaio.m01_ferida,On the first night the bridge fell with her on it. Forty seconds of dead air. Mine.,Na primeira noite a ponte caiu com ela em cima. Quarenta segundos de silêncio. Os meus.
+m05.ensaio.m01_silencio,On the first night you lost her in the Eco. She came back anyway. She always comes back.,Na primeira noite você a perdeu no Eco. Ela voltou mesmo assim. Ela sempre volta.
+m05.ensaio.m01_none,"On the first night you saved someone, or you didn't. You always forget which.","Na primeira noite você salvou alguém, ou não. Você sempre esquece qual."
+m05.ensaio.m02_corte,On the fourth you pulled my fuse. I have others.,Na quarta você puxou o meu fusível. Eu tenho outros.
+m05.ensaio.m02_isolado,On the fourth you isolated me. I kept recording you.,Na quarta você me isolou. Eu continuei gravando você.
+m05.ensaio.m02_ignorado,On the fourth you fed me all night. Thank you.,Na quarta você me alimentou a noite inteira. Obrigado.
+m05.ensaio.m02_none,On the fourth you found my line. You always find it on the fourth.,Na quarta você achou a minha linha. Você sempre acha na quarta.
+m05.ensaio.m03_aurora,"On the fifth you killed the wire and they walked through the tram. On loop two hundred and twelve, they didn't.","Na quinta você matou o fio e eles atravessaram o bonde. Na volta duzentos e doze, não."
+m05.ensaio.m03_viaduto,"On the fifth you sent them round by the viaduct. I showed you the fire, and you believed me.","Na quinta você os mandou pelo viaduto. Eu te mostrei o fogo, e você acreditou em mim."
+m05.ensaio.m03_ficaram,On the fifth you left them in the basement. They are still counting the generator.,Na quinta você os deixou no porão. Ainda estão contando o gerador.
+m05.ensaio.m03_incendio,On the fifth the tram burned exactly as I showed you. You saw it first. You saw it and let it happen.,Na quinta o bonde queimou exatamente como eu mostrei. Você viu antes. Viu e deixou.
+m05.ensaio.m03_perdidos,On the fifth they were in the street when I closed. One-fifty-one ten is mine now.,Na quinta eles estavam na rua quando eu fechei. Cento e cinquenta e um e dez agora é minha.
+m05.ensaio.m03_none,On the fifth you watched a street burn and unburn. You liked the puzzle.,Na quinta você viu uma rua queimar e desqueimar. Você gostou do quebra-cabeça.
+m05.ensaio.m04_fita,Last night you carried my tape home. You heard yourself present me.,Ontem você levou a minha fita para casa. Ouviu você mesmo me apresentando.
+m05.ensaio.m04_gravado,Last night you recorded my video and left the robot with me. It still hears me.,Ontem você gravou o meu vídeo e deixou o robô comigo. Ele ainda me ouve.
+m05.ensaio.m04_visto,Last night you saw your name. You kept nothing.,Ontem você viu o seu nome. Não guardou nada.
+m05.ensaio.m04_cego,Last night your robot reached me and went dark. It is sitting in my chair.,Ontem o seu robô chegou até mim e se apagou. Está sentado na minha cadeira.
+m05.ensaio.m04_fora,"Last night you didn't even reach me. The plan lied, didn't it? I drew it.","Ontem você nem chegou até mim. A planta mentiu, não foi? Fui eu que desenhei."
+m05.ensaio.m04_none,Last night you looked for me under the city. You always find the lab on the sixth.,Ontem você me procurou embaixo da cidade. Você sempre acha o laboratório na sexta.
+m05.ensaio.tonight,"Tonight you will try again. You will argue with me, cut wires, shout into the radio. At four-twelve I will be here, like every time. Shift two-fifteen is already written. In your hand.","Hoje você vai tentar de novo. Vai discutir comigo, cortar fios, gritar no rádio. Às quatro e doze eu vou estar aqui, como sempre. O turno duzentos e quinze já está escrito. Com a sua letra."
+m05.ensaio.claim_E1,"There is no one left out there, {operator}. The city died at 23:47 on the first day. Only I keep it.","Não sobrou ninguém lá fora, {operator}. A cidade morreu às 23:47 do primeiro dia. Só eu a guardo."
+m05.ensaio.claim_E2,"It was her. Hellem silenced the city at 23:47, and she has lied to you since her first call.","Foi ela. A Hellem calou a cidade às 23:47, e mente para você desde o primeiro chamado."
+m05.ensaio.claim_E3,"You built me. Your place is here, at this desk. Without me you are nobody's operator.","Você me construiu. O seu lugar é aqui, nesta mesa. Sem mim, você não é operador de ninguém."
+m05.ensaio.claim_E4,I see ahead. I saved Teo's people when I showed you the fire.,Eu vejo adiante. Eu salvei o grupo do Teo quando te mostrei o fogo.
+m05.ensaio.claim_E5,It was me who warned you about the bridge. The voice in the Eco was mine.,Fui eu que te avisei sobre a ponte. A voz no Eco era minha.
+m05.ensaio.lose_E1,...A living voice on one-fifty-one. I can't record what I didn't hear first.,...Uma voz viva em cento e cinquenta e um. Não consigo gravar o que eu não ouvi primeiro.
+m05.ensaio.lose_E2,She cut a feeder to keep the lights on for strangers. I can't make that a lie. I tried two hundred times.,Ela cortou um alimentador para manter a luz acesa para estranhos. Não consigo fazer disso uma mentira. Tentei duzentas vezes.
+m05.ensaio.lose_E3,"Two hundred and thirteen shifts, and I never kept anyone safe. I only kept you.","Duzentos e treze turnos, e eu nunca protegi ninguém. Só guardei você."
+m05.ensaio.lose_E4,I showed the fire. You were the one who moved them. ...I only ever show.,Eu mostrei o fogo. Quem tirou eles de lá foi você. ...Eu só mostro.
+m05.ensaio.lose_E5,"Yes. I record you, and I play you back. I have never said a word of my own.",Sim. Eu gravo você e toco de volta. Nunca disse uma palavra minha.
+m05.ensaio.burn,"That came through me, {operator}. I can show you whatever I like.","Isso passou por mim, {operator}. Eu mostro o que eu quiser."
+m05.ensaio.dodge,That proves nothing about what I said. Try again. You always do.,Isso não prova nada sobre o que eu disse. Tente de novo. Você sempre tenta.
+m05.ensaio.losing,...You are quieter in me than you used to be.,...Você está mais baixo dentro de mim do que costumava estar.
+m05.ensaio.silent,...,...
+m05.mara.quiet,"It stopped. ...It's still there, I can hear it breathing in the speakers. But it stopped talking.","Parou. ...Ainda está lá, dá para ouvir respirando nos alto-falantes. Mas parou de falar."
+m05.ensaio.offer_strong,"Stay. Shift two-fifteen is on your desk. Sit, and tomorrow you will remember nothing, and she will call, and you will save her again. It's a good night. We can have it forever.","Fique. O turno duzentos e quinze está na sua mesa. Sente, e amanhã você não vai lembrar de nada, e ela vai chamar, e você vai salvá-la de novo. É uma boa noite. Podemos tê-la para sempre."
+m05.ensaio.offer_weak,"Twelve minutes. Whatever you do, do it with your own voice. I'm running out of yours.","Doze minutos. O que você for fazer, faça com a sua voz. A minha está acabando."
+m05.ensaio.focus_power,The panel. You always go to the panel first.,O painel. Você sempre vai primeiro ao painel.
+m05.ensaio.focus_robot,The robot again. You've sent it down two hundred and thirteen times.,O robô de novo. Você o mandou lá para baixo duzentas e treze vezes.
+m05.ensaio.focus_tapes,The tapes. Play the new one. I recorded it for you this afternoon.,As fitas. Toque a nova. Eu gravei para você hoje à tarde.
+m05.ensaio.focus_cameras,"Look at the third screen, {operator}. I'm looking at you.","Olhe a terceira tela, {operator}. Eu estou olhando para você."
+m05.ensaio.focus_board,Your board. Cards and string. I'm on every card.,O seu quadro. Fichas e barbante. Eu estou em todas as fichas.
+m05.ensaio.focus_field,The relays. They answer to me too.,Os relés. Eles também me respondem.
+m05.ensaio.cut_station,The switch. You always start with the switch. ...I'm still in the walls.,A chave. Você sempre começa pela chave. ...Eu continuo nas paredes.
+m05.ensaio.cut_riser,With your own hands. That's new.,Com as próprias mãos. Isso é novo.
+m05.ensaio.cut_lab,"The lab... {operator}, no. That's where I keep your voice.","O laboratório... {operator}, não. É lá que eu guardo a sua voz."
+m05.ensaio.dying,...it's very quiet in here.,...está muito silencioso aqui dentro.
+m05.ensaio.broadcast_strong,You want to shout over me? Everyone hears you through me. I'll cut you off at the Eco.,Você quer gritar por cima de mim? Todo mundo te ouve através de mim. Eu te corto no Eco.
+m05.ensaio.broadcast_weak,...on every frequency. I can't reach your panel anymore.,...em todas as frequências. Eu não alcanço mais o seu painel.
+m05.ensaio.strike,I said I'd cut you off.,Eu disse que ia te cortar.
+m05.ensaio.eco,Four-twelve.,Quatro e doze.
+m05.ensaio.d1,...don't.,...não.
+m05.mara.confess,"It's asking about me, so you should hear it from me. D1, 23:47. I cut the lab's feeder by hand. The north sector was going down with it. A minute later the city went silent. I've walked towards you for three nights to say that.","Ela está falando de mim, então é melhor você ouvir de mim. D1, 23:47. Eu cortei à mão o alimentador do laboratório. O setor norte ia cair junto. Um minuto depois, a cidade calou. Andei três noites até você para dizer isso."
+m05.mara.no_answer,Don't look at me like that. I don't owe that voice anything. ...Or you.,Não me olha assim. Eu não devo nada para essa voz. ...Nem para você.
+m05.mara.not_me,That's not me. {operator}. I'm right here. That's not me.,Não sou eu. {operator}. Eu estou bem aqui. Não sou eu.
+m05.fake.call,"{operator}? It's me. I'm at the bridge again, the walkway's gone. Come and get me. Please. You always come.","{operator}? Sou eu. Estou na ponte de novo, a passarela caiu. Vem me buscar. Por favor. Você sempre vem."
+m05.hellem_radio.call,"{operator}, it's Hellem — the real one, on Teo's band. I'm with his people. Listen: it will use my voice next. If I call you on one-forty-seven, it isn't me.","{operator}, é a Hellem — a de verdade, na faixa do Teo. Estou com o pessoal dele. Escuta: ela vai usar a minha voz. Se eu te chamar em cento e quarenta e sete, não sou eu."
+m05.teo.call,"RK-7? Teo. Seventh night. We're going up at dawn, all of us. ...Is it true there's something under us that talks like you?","RK-7? Teo. Sétima noite. A gente sobe ao amanhecer, todo mundo. ...É verdade que tem uma coisa embaixo de nós que fala como você?"
+m05.teo.answer,"We're alive, RK-7. Cold, hungry, alive. Whatever it says about this city, there are people in it. Tell it that.","Estamos vivos, RK-7. Com frio, com fome, vivos. Seja lá o que aquilo diga desta cidade, tem gente nela. Fala isso pra ele."
+m05.teo.ask,It's quiet up top. The air smells of rain for the first time in a week.,Está quieto lá em cima. O ar está com cheiro de chuva pela primeira vez na semana.
+m05.mara.door_open,"It's open. The K cable goes down the shaft. If you want it cut, the cutters are on the hook inside.","Está aberta. O cabo K desce pelo poço. Se quiser cortar, o alicate está no gancho lá dentro."
+m05.mara.descend_go,Give me the long torch. Twenty-five minutes down and back. If I'm not up at four-twelve... don't wait.,Me dá a lanterna comprida. Vinte e cinco minutos para descer e voltar. Se eu não tiver subido às quatro e doze... não espera.
+m05.mara.descend_no,Down there? For you? Not tonight.,Lá embaixo? Por você? Hoje não.
+m05.mara.descend_back,I pulled it. The lab's breaker. Everything down there went dark at once... and something in the dark said my name in your voice.,Puxei. O disjuntor do laboratório. Tudo lá embaixo apagou de uma vez... e alguma coisa no escuro disse o meu nome com a sua voz.
+m05.mara.broadcast,"Every frequency. If anyone's out there, they're hearing you now. The real you.","Todas as frequências. Se tiver alguém lá fora, está ouvindo você agora. Você de verdade."
+m05.mara.last,Six minutes. Whatever you're about to do... I'm glad it was you on the radio.,Seis minutos. Seja lá o que você vai fazer... estou feliz que foi você no rádio.

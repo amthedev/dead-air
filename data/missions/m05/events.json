@@ -1,0 +1,775 @@
+{
+	"events": [
+		{
+			"id": "evidence_carried",
+			"at": "02:40:05",
+			"do": [
+				{
+					"if": {
+						"flag": "carry.recorder"
+					},
+					"then": [
+						{
+							"discover": "C1"
+						}
+					]
+				},
+				{
+					"if": {
+						"flag": "carry.tape_k"
+					},
+					"then": [
+						{
+							"discover": "C2"
+						}
+					]
+				},
+				{
+					"if": {
+						"flag": "carry.drawer_214"
+					},
+					"then": [
+						{
+							"discover": "C3"
+						}
+					]
+				},
+				{
+					"if": {
+						"any": [
+							{
+								"flag": "carry.lab_video"
+							},
+							{
+								"flag": "carry.lab_tape"
+							}
+						]
+					},
+					"then": [
+						{
+							"discover": "C4"
+						}
+					]
+				},
+				{
+					"if": {
+						"flag": "carry.confessed"
+					},
+					"then": [
+						{
+							"discover": "C5"
+						}
+					]
+				},
+				{
+					"if": {
+						"flag": "carry.montage"
+					},
+					"then": [
+						{
+							"discover": "C6"
+						}
+					]
+				},
+				{
+					"if": {
+						"flag": "mara.in_station"
+					},
+					"then": [
+						{
+							"discover": "F5"
+						}
+					]
+				},
+				{
+					"discover": "TX"
+				}
+			]
+		},
+		{
+			"id": "start_line",
+			"at": "02:40:20",
+			"when": {
+				"flag": "mara.in_station"
+			},
+			"do": [
+				{
+					"mara_say": "m05.mara.start"
+				}
+			]
+		},
+		{
+			"id": "open",
+			"at": "02:41",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.open"
+				}
+			]
+		},
+		{
+			"id": "past_m01",
+			"at": "02:41:20",
+			"do": [
+				{
+					"if": {
+						"flag": "carry.m01",
+						"eq": "travessia"
+					},
+					"then": [
+						{
+							"ensaio_say": "m05.ensaio.m01_travessia"
+						}
+					],
+					"else": [
+						{
+							"if": {
+								"flag": "carry.m01",
+								"eq": "rota_longa"
+							},
+							"then": [
+								{
+									"ensaio_say": "m05.ensaio.m01_rota_longa"
+								}
+							],
+							"else": [
+								{
+									"if": {
+										"flag": "carry.m01",
+										"eq": "ferida"
+									},
+									"then": [
+										{
+											"ensaio_say": "m05.ensaio.m01_ferida"
+										}
+									],
+									"else": [
+										{
+											"if": {
+												"flag": "carry.m01",
+												"eq": "silencio"
+											},
+											"then": [
+												{
+													"ensaio_say": "m05.ensaio.m01_silencio"
+												}
+											],
+											"else": [
+												{
+													"ensaio_say": "m05.ensaio.m01_none"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "past_m02",
+			"at": "02:41:40",
+			"do": [
+				{
+					"if": {
+						"flag": "carry.m02",
+						"eq": "corte"
+					},
+					"then": [
+						{
+							"ensaio_say": "m05.ensaio.m02_corte"
+						}
+					],
+					"else": [
+						{
+							"if": {
+								"flag": "carry.m02",
+								"eq": "isolado"
+							},
+							"then": [
+								{
+									"ensaio_say": "m05.ensaio.m02_isolado"
+								}
+							],
+							"else": [
+								{
+									"if": {
+										"flag": "carry.m02",
+										"eq": "ignorado"
+									},
+									"then": [
+										{
+											"ensaio_say": "m05.ensaio.m02_ignorado"
+										}
+									],
+									"else": [
+										{
+											"ensaio_say": "m05.ensaio.m02_none"
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "past_m03",
+			"at": "02:42:00",
+			"do": [
+				{
+					"if": {
+						"flag": "carry.m03",
+						"eq": "aurora"
+					},
+					"then": [
+						{
+							"ensaio_say": "m05.ensaio.m03_aurora"
+						}
+					],
+					"else": [
+						{
+							"if": {
+								"flag": "carry.m03",
+								"eq": "viaduto"
+							},
+							"then": [
+								{
+									"ensaio_say": "m05.ensaio.m03_viaduto"
+								}
+							],
+							"else": [
+								{
+									"if": {
+										"flag": "carry.m03",
+										"eq": "ficaram"
+									},
+									"then": [
+										{
+											"ensaio_say": "m05.ensaio.m03_ficaram"
+										}
+									],
+									"else": [
+										{
+											"if": {
+												"flag": "carry.m03",
+												"eq": "incendio"
+											},
+											"then": [
+												{
+													"ensaio_say": "m05.ensaio.m03_incendio"
+												}
+											],
+											"else": [
+												{
+													"if": {
+														"flag": "carry.m03",
+														"eq": "perdidos"
+													},
+													"then": [
+														{
+															"ensaio_say": "m05.ensaio.m03_perdidos"
+														}
+													],
+													"else": [
+														{
+															"ensaio_say": "m05.ensaio.m03_none"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "past_m04",
+			"at": "02:42:20",
+			"do": [
+				{
+					"if": {
+						"flag": "carry.m04",
+						"eq": "fita"
+					},
+					"then": [
+						{
+							"ensaio_say": "m05.ensaio.m04_fita"
+						}
+					],
+					"else": [
+						{
+							"if": {
+								"flag": "carry.m04",
+								"eq": "gravado"
+							},
+							"then": [
+								{
+									"ensaio_say": "m05.ensaio.m04_gravado"
+								}
+							],
+							"else": [
+								{
+									"if": {
+										"flag": "carry.m04",
+										"eq": "visto"
+									},
+									"then": [
+										{
+											"ensaio_say": "m05.ensaio.m04_visto"
+										}
+									],
+									"else": [
+										{
+											"if": {
+												"flag": "carry.m04",
+												"eq": "cego"
+											},
+											"then": [
+												{
+													"ensaio_say": "m05.ensaio.m04_cego"
+												}
+											],
+											"else": [
+												{
+													"if": {
+														"flag": "carry.m04",
+														"eq": "fora_de_alcance"
+													},
+													"then": [
+														{
+															"ensaio_say": "m05.ensaio.m04_fora"
+														}
+													],
+													"else": [
+														{
+															"ensaio_say": "m05.ensaio.m04_none"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "tonight",
+			"at": "02:42:40",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.tonight"
+				}
+			]
+		},
+		{
+			"id": "hellem_voice",
+			"at": "02:43",
+			"when": {
+				"flag": "mara.in_station"
+			},
+			"do": [
+				{
+					"mara_say": "m05.mara.voice"
+				}
+			]
+		},
+		{
+			"id": "claim_E1",
+			"at": "02:50",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.claim_E1"
+				},
+				{
+					"discover": "E1"
+				},
+				{
+					"set_flag": {
+						"claim.E1": "open"
+					}
+				}
+			]
+		},
+		{
+			"id": "claim_E2",
+			"at": "03:05",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.claim_E2"
+				},
+				{
+					"discover": "E2"
+				},
+				{
+					"set_flag": {
+						"claim.E2": "open"
+					}
+				}
+			]
+		},
+		{
+			"id": "claim_E3",
+			"at": "03:20",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.claim_E3"
+				},
+				{
+					"discover": "E3"
+				},
+				{
+					"set_flag": {
+						"claim.E3": "open"
+					}
+				}
+			]
+		},
+		{
+			"id": "claim_E4",
+			"at": "03:35",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.claim_E4"
+				},
+				{
+					"discover": "E4"
+				},
+				{
+					"set_flag": {
+						"claim.E4": "open"
+					}
+				}
+			]
+		},
+		{
+			"id": "claim_E5",
+			"at": "03:50",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.claim_E5"
+				},
+				{
+					"discover": "E5"
+				},
+				{
+					"set_flag": {
+						"claim.E5": "open"
+					}
+				}
+			]
+		},
+		{
+			"id": "teo_call",
+			"at": "03:00",
+			"when": {
+				"not": {
+					"flag": "carry.m03",
+					"eq": "perdidos"
+				}
+			},
+			"do": [
+				{
+					"set_flag": {
+						"teo.calling": true
+					}
+				},
+				{
+					"teo_say": "m05.teo.call"
+				}
+			]
+		},
+		{
+			"id": "hellem_confess",
+			"at": "03:06",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"not": {
+							"flag": "carry.confessed"
+						}
+					},
+					{
+						"trust_gte": 60
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m05.mara.confess"
+				},
+				{
+					"discover": "F6"
+				}
+			]
+		},
+		{
+			"id": "hellem_refuses",
+			"at": "03:06",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"not": {
+							"flag": "carry.confessed"
+						}
+					},
+					{
+						"trust_lt": 60
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m05.mara.no_answer"
+				}
+			]
+		},
+		{
+			"id": "hellem_radio",
+			"at": "03:10",
+			"when": {
+				"all": [
+					{
+						"flag": "hellem.left"
+					},
+					{
+						"not": {
+							"flag": "hellem.lost_k"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"teo_say": "m05.hellem_radio.call"
+				}
+			]
+		},
+		{
+			"id": "fake_call",
+			"at": "03:25",
+			"do": [
+				{
+					"ensaio_say": "m05.fake.call"
+				}
+			]
+		},
+		{
+			"id": "not_me",
+			"at": "03:25:20",
+			"when": {
+				"flag": "mara.in_station"
+			},
+			"do": [
+				{
+					"mara_say": "m05.mara.not_me"
+				}
+			]
+		},
+		{
+			"id": "cut_station",
+			"when": {
+				"k_on_bus": false
+			},
+			"do": [
+				{
+					"set_flag": {
+						"k.cut.station": true
+					}
+				},
+				{
+					"ensaio_say": "m05.ensaio.cut_station"
+				},
+				{
+					"trip_breaker": true
+				}
+			]
+		},
+		{
+			"id": "all_cut",
+			"when": {
+				"all": [
+					{
+						"flag": "k.cut.station"
+					},
+					{
+						"flag": "k.cut.riser"
+					},
+					{
+						"flag": "k.cut.lab"
+					}
+				]
+			},
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.dying"
+				},
+				{
+					"emit": "ensaio_dying"
+				}
+			]
+		},
+		{
+			"id": "hold_two",
+			"when": {
+				"flag": "ensaio.hold",
+				"lte": 2
+			},
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.losing"
+				}
+			]
+		},
+		{
+			"id": "hold_zero",
+			"when": {
+				"flag": "ensaio.hold",
+				"lte": 0
+			},
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.silent"
+				},
+				{
+					"if": {
+						"flag": "mara.in_station"
+					},
+					"then": [
+						{
+							"mara_say": "m05.mara.quiet"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "offer",
+			"at": "04:00",
+			"do": [
+				{
+					"if": {
+						"flag": "ensaio.hold",
+						"gte": 3
+					},
+					"then": [
+						{
+							"ensaio_say": "m05.ensaio.offer_strong"
+						}
+					],
+					"else": [
+						{
+							"ensaio_say": "m05.ensaio.offer_weak"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "hellem_last",
+			"at": "04:06",
+			"when": {
+				"flag": "mara.in_station"
+			},
+			"do": [
+				{
+					"mara_say": "m05.mara.last"
+				}
+			]
+		},
+		{
+			"id": "mara_drowsy",
+			"when": {
+				"mara_condition": "drowsy"
+			},
+			"do": [
+				{
+					"mara_say": "m02.mara.air"
+				}
+			]
+		},
+		{
+			"id": "eco",
+			"at": "04:12",
+			"do": [
+				{
+					"if": {
+						"mara_task": "descend_k"
+					},
+					"then": [
+						{
+							"set_flag": {
+								"hellem.lost_k": true,
+								"mara.in_station": false
+							}
+						}
+					]
+				},
+				{
+					"eco": true
+				},
+				{
+					"ensaio_say": "m05.ensaio.eco"
+				}
+			]
+		},
+		{
+			"id": "eco_strike",
+			"at": "04:13",
+			"when": {
+				"all": [
+					{
+						"flag": "broadcast.on"
+					},
+					{
+						"flag": "ensaio.hold",
+						"gte": 3
+					}
+				]
+			},
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.strike"
+				},
+				{
+					"trip_breaker": true
+				},
+				{
+					"set_flag": {
+						"broadcast.on": false
+					}
+				}
+			]
+		},
+		{
+			"id": "d1_window",
+			"at": "04:12:20",
+			"when": {
+				"flag": "ensaio.hold",
+				"lte": 0
+			},
+			"do": [
+				{
+					"emit": "d1_window"
+				}
+			]
+		}
+	]
+}

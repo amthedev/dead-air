@@ -70,6 +70,8 @@ func setup(data: MissionData) -> void:
 	clock.scale = float(_mission.get("time_scale", 2.0))
 	world.facts = (_mission["facts"] as Dictionary).duplicate(true)
 	world.trust = int(_mission.get("trust_start", 50))
+	if _mission.has("debate"):
+		world.set_flag("ensaio.hold", int(_mission["debate"].get("hold_start", 5)))
 	power.setup(data.power)
 	signals.setup(data.signals)
 	mara.setup(data.routes["routes"])
@@ -112,6 +114,19 @@ func apply_carry(results: Dictionary) -> void:
 	world.add_trust(int((rules.get("trust_offsets", {}) as Dictionary).get(str(results.get("outcome", "")), 0)))
 	for key in rules.get("flags", {}):
 		world.set_flag(str(rules["flags"][key]), results.get(key, false))
+
+
+## Chapter 5: every earlier chapter's results, not only the last one's. mission.json
+## "carry_all": {mission id: {"flags": {result key: flag}}}, then "after_carry" effects (Hellem gone,
+## the robot lost...). `results_by_mission` maps mission ids to SaveSystem.campaign_results().
+func apply_carry_all(results_by_mission: Dictionary) -> void:
+	var rules: Dictionary = _mission.get("carry_all", {})
+	for id in rules:
+		var results: Dictionary = results_by_mission.get(id, {})
+		for key in (rules[id] as Dictionary).get("flags", {}):
+			if results.has(key):
+				world.set_flag(str(rules[id]["flags"][key]), results[key])
+	run_effects(_mission.get("after_carry", []))
 
 
 ## Read-only view of the mission definition (tasks, tapes...) for the station's presentation.
@@ -228,6 +243,12 @@ func apply(intent: Dictionary) -> Dictionary:
 			return {"ok": timeline.move(str(intent["thread"]), str(intent["clip"]), int(intent.get("step", 0)), bool(intent.get("swap", false)))}
 		"timeline.check":
 			return _check_timeline(str(intent["thread"]))
+		"debate.counter":
+			return _counter(str(intent["claim"]), str(intent["evidence"]))
+		"act":
+			return _act(str(intent["id"]))
+		"operator.focus":   # the operator sat down at a console (chapter 5: the ENSAIO says so first)
+			return _operator_focus(str(intent["console"]))
 		"wait":
 			advance(float(intent["seconds"]))
 			return {"ok": true}
@@ -476,6 +497,12 @@ func run_effects(effects: Array) -> void:
 					group.start_route(str(value))
 				"group_injure":
 					group.injured = bool(value)
+				"ensaio_say":
+					line_requested.emit(str(value), true)   # every speaker in the station, radio on or off
+				"robot_battery":
+					robot.battery = float(value)
+				"trip_breaker":
+					power.trip()
 				_:
 					push_error("Simulation: unknown effect %s" % key)
 
@@ -484,7 +511,8 @@ func run_effects(effects: Array) -> void:
 static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
-		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure"]
+		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
+		"robot_battery", "trip_breaker"]
 
 
 func _say(key: String) -> void:
@@ -555,7 +583,8 @@ func _start_eco() -> void:
 	if group.has_routes() and group.state != MaraAgent.ARRIVED and group.is_outdoor():
 		group.state = MaraAgent.LOST   # caught in the street
 		emitted.emit("group_lost")
-	_resolve_outcome_rules()
+	if not bool(_mission.get("resolve_at_end", false)):   # chapter 5: the last three minutes still count
+		_resolve_outcome_rules()
 	if mara.state != MaraAgent.ARRIVED and mara.is_outdoor():
 		_say("m01.mara.last")   # heard as the signal dies
 		mara.state = MaraAgent.LOST
@@ -903,6 +932,71 @@ func _update_k(dt: float) -> void:
 			if not world.is_flag("lab.transmitted"):
 				world.set_flag("lab.received", 0.0)   # a broken copy is no copy: play it again
 			emitted.emit("lab_video_end")
+
+
+# ---------------------------------------------------------------- chapter 5 systems
+
+## Answering one of the ENSAIO's claims with a piece of evidence (CHAPTER_05 §2.1). mission.json
+## "debate": {"hold_start": n, "claims": {id: {"accept": [ids], "burn": [ids], "accept_line",
+## "burn_line", "dodge_line", "on_won": [effects]}}}. A claim is open once the ENSAIO has made it
+## (flag "claim.<id>" = "open"); the right evidence wins it and lowers its hold by one; evidence that
+## came through line K is burned (it can rewrite whatever passed through it).
+func _counter(claim: String, evidence: String) -> Dictionary:
+	var claims: Dictionary = (_mission.get("debate", {}) as Dictionary).get("claims", {})
+	if not claims.has(claim) or str(world.flag("claim.%s" % claim)) != "open":
+		return {"ok": false, "reason": "no_claim"}
+	if not signals.is_discovered(evidence) or world.is_flag("burned.%s" % evidence):
+		return {"ok": false, "reason": "evidence_unknown"}
+	var rule: Dictionary = claims[claim]
+	if (rule.get("accept", []) as Array).has(evidence):
+		world.set_flag("claim.%s" % claim, "won")
+		world.set_flag("ensaio.hold", maxi(0, int(world.flag("ensaio.hold")) - 1))
+		run_effects([{"ensaio_say": str(rule.get("accept_line", ""))}])
+		run_effects(rule.get("on_won", []))
+		emitted.emit("claim_won")
+		return {"ok": true, "result": "won"}
+	if (rule.get("burn", []) as Array).has(evidence) or (_mission.get("debate", {}) as Dictionary).get("burn_all", []).has(evidence):
+		world.set_flag("burned.%s" % evidence, true)
+		run_effects([{"ensaio_say": str(rule.get("burn_line", (_mission["debate"] as Dictionary).get("burn_line", "")))}])
+		return {"ok": true, "result": "burned"}
+	run_effects([{"ensaio_say": str(rule.get("dodge_line", (_mission["debate"] as Dictionary).get("dodge_line", "")))}])
+	return {"ok": true, "result": "dodged"}
+
+
+## The claims the ENSAIO has made and not lost yet.
+func open_claims() -> Array[String]:
+	var out: Array[String] = []
+	for id in (_mission.get("debate", {}) as Dictionary).get("claims", {}):
+		if str(world.flag("claim.%s" % id)) == "open":
+			out.append(str(id))
+	return out
+
+
+## Something the operator does with the station itself (cut the cable in the K-49 shaft, put the
+## truth on every frequency, speak to the frozen D1 frame). mission.json "acts": {id: {"requires":
+## cond, "do": [effects]}}.
+func _act(id: String) -> Dictionary:
+	if not act_available(id):
+		return {"ok": false, "reason": "unavailable"}
+	run_effects((_mission.get("acts", {}) as Dictionary)[id].get("do", []))
+	return {"ok": true}
+
+
+func act_available(id: String) -> bool:
+	var acts: Dictionary = _mission.get("acts", {})
+	if not acts.has(id) or ended:
+		return false
+	return Condition.evaluate((acts[id] as Dictionary).get("requires", {}), self)
+
+
+func _operator_focus(console: String) -> Dictionary:
+	world.set_flag("operator.console", console)
+	var lines: Dictionary = _mission.get("focus_lines", {})
+	var key := "focus.%s" % console
+	if lines.has(console) and not world.is_flag(key) and Condition.evaluate(_mission.get("focus_when", {}), self):
+		world.set_flag(key, true)
+		run_effects([{"ensaio_say": str(lines[console])}])
+	return {"ok": true}
 
 
 func _num_flag(id: String) -> float:

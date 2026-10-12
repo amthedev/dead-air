@@ -28,6 +28,11 @@ func _ready() -> void:
 func new_game(mission_id: String = "m01") -> void:
 	var s := Simulation.create(mission_id)
 	s.apply_carry(SaveSystem.campaign_results(s.mission_data().get("carry_from", "")))
+	if s.mission_data().has("carry_all"):   # the last chapter weighs every earlier one
+		var all := {}
+		for id in s.mission_data()["carry_all"]:
+			all[id] = SaveSystem.campaign_results(str(id))
+		s.apply_carry_all(all)
 	_attach(s)
 
 

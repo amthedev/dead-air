@@ -768,3 +768,99 @@ lab.slide_3,"Technical lead:
 {operator}","Responsável técnico:
 {operator}"
 robot.map,LINE K · MAP,LINHA K · MAPA
+src.ensaio,"ENSAIO (your voice, every frequency)","ENSAIO (a sua voz, todas as frequências)"
+src.hellem_recorder,Hellem's pocket recorder (night 3),Gravador de bolso da Hellem (noite 3)
+src.k_tape,Line K loop tape,Fita do loop da Linha K
+src.eco_tx,Transmission that came with the Eco (night 3),Transmissão que veio com o Eco (noite 3)
+src.cam03_station,CAM-03 tonight (the radio room),CAM-03 esta noite (a Sala de Rádio)
+fact.cidade.viva,Is anyone alive in the city,Há alguém vivo na cidade
+fact.hellem.culpa,Hellem and 23:47,A Hellem e as 23:47
+fact.operador.lugar,Where the operator belongs,O lugar do operador
+fact.ensaio.salvou_teo,Who saved Teo's group,Quem salvou o grupo do Teo
+fact.voz.eco,The voice in the Eco,A voz no Eco
+val.sim,yes,sim
+val.nao,no,não
+val.mente,she lies,ela mente
+val.salvou_o_setor,she cut the lab to save the north sector,cortou o laboratório para salvar o setor norte
+val.na_estacao,"at this desk, forever","nesta mesa, para sempre"
+val.213_voltas,213 shifts that saved no one,213 turnos que não salvaram ninguém
+val.ensaio,the ENSAIO,o ENSAIO
+val.operador_gravado,"yours, recorded and played back","a sua, gravada e tocada de volta"
+val.aviso,a warning from you to yourself,um aviso de você para você
+meta.count_214,"Shift numbers 001 to 213 — and on top, a new one, not yet worked: 214, then 215.","Turnos de 001 a 213 — e por cima um novo, ainda não trabalhado: 214, depois 215."
+meta.station_seen_from_k,"Source: line K. The feed shows the radio room from its corner camera, live: you, from behind.","Fonte: linha K. O feed mostra a Sala de Rádio pela câmera do canto, ao vivo: você, de costas."
+sig.E1.short,ENSAIO: there is no one left in the city,ENSAIO: não sobrou ninguém na cidade
+sig.E2.short,ENSAIO: Hellem silenced the city and lies,ENSAIO: a Hellem calou a cidade e mente
+sig.E3.short,"ENSAIO: your place is here, with me","ENSAIO: o seu lugar é aqui, comigo"
+sig.E4.short,ENSAIO: it saved Teo's group,ENSAIO: ele salvou o grupo do Teo
+sig.E5.short,ENSAIO: the voice in the Eco was its own,ENSAIO: a voz do Eco era dele
+sig.C1.short,Hellem's recorder: the city she walked through (night 3),Gravador da Hellem: a cidade que ela atravessou (noite 3)
+sig.C2.short,"Line K tape: your voice, dated a day ahead (night 4)","Fita K: a sua voz, datada de um dia à frente (noite 4)"
+sig.C3.short,Drawer: 213 shift notes signed by you (night 5),Gaveta: 213 anotações de turno assinadas por você (noite 5)
+sig.C4.short,Lab video: what project ENSAIO was for (night 6),Vídeo do laboratório: para que servia o projeto ENSAIO (noite 6)
+sig.C5.short,Hellem told you about 23:47 herself (night 6),A Hellem te contou sobre as 23:47 (noite 6)
+sig.C6.short,Your Rua Aurora montage: two versions of one night (night 5),A sua montagem da R. Aurora: duas versões da mesma noite (noite 5)
+sig.F1.short,"Teo, live on 151.10: they are alive","Teo, ao vivo em 151,10: estão vivos"
+sig.F2.short,"The archive drawer is open: 213 notes, and a blank 214","A gaveta do arquivo está aberta: 213 anotações, e uma 214 em branco"
+sig.F3.short,"Tonight's K tape: your voice reading tonight, in advance","Fita K desta noite: a sua voz lendo esta noite, adiantado"
+sig.F5.short,"Hellem is here, beside you","A Hellem está aqui, do seu lado"
+sig.F6.short,"Hellem, tonight: 'I cut the feeder at 23:47'","Hellem, esta noite: 'eu cortei o alimentador às 23:47'"
+sig.TX.short,The Eco transmission: 'not the road… the walkway holds',A transmissão do Eco: 'não pela pista… a passarela aguenta'
+sig.V1.short,"CAM-03: the radio room, and you in it","CAM-03: a Sala de Rádio, e você nela"
+power.amplifier,Antenna amplifier (every frequency),Amplificador de antena (todas as frequências)
+radio.ensaio,ANSWER THE ENSAIO,RESPONDER AO ENSAIO
+radio.ensaio_q,Which of its claims?,Qual das afirmações dele?
+radio.ensaio_evidence,%s — answer with:,%s — responder com:
+radio.hold,ENSAIO hold: %d / 5,Domínio do ENSAIO: %d / 5
+radio.broadcast,TRANSMIT THE TRUTH ON EVERY FREQUENCY,TRANSMITIR A VERDADE EM TODAS AS FREQUÊNCIAS
+radio.broadcast_need,(needs the antenna amplifier: 6 U),(precisa do amplificador de antena: 6 U)
+radio.broadcast_stop,STOP TRANSMITTING,PARAR DE TRANSMITIR
+radio.broadcast_on,ON AIR — every frequency,NO AR — todas as frequências
+radio.send_d1,"SEND TO THE D1 23:46 FRAME (R3): ""Hellem, don't cut the feeder.""","ENVIAR AO QUADRO DE D1 23:46 (R3): ""Hellem, não corte o alimentador."""
+speaker.fake,HELLEM? (147.30),"HELLEM? (147,30)"
+sub.all,every speaker,todos os alto-falantes
+task.descend_k,Go down the K-49 shaft and pull the lab's breaker,Descer pelo poço da K-49 e puxar o disjuntor do laboratório
+robot.target.lab_breaker,pull the lab's breaker,puxar o disjuntor do laboratório
+station.k_riser,Cut the K cable (insulated cutters on the hook),Cortar o cabo K (alicate isolado no gancho)
+station.k_riser_cut,The K cable parts with a crack and a blue flash. The speakers drop half a tone.,O cabo K se parte com um estalo e um clarão azul. Os alto-falantes caem meio tom.
+tapes.k_loop_d7,Line K — tonight's loop (new reel),Linha K — loop desta noite (rolo novo)
+tapes.k_loop_d7_transcript,"""...D7, {operator} speaking. 02:50: it tells me there's no one left. 03:05: it accuses her. 03:52: I open S-49. I always open S-49. 04:12: ..."" The tape runs on in silence, then your own breathing.","""...D7, aqui é {operator}. 02:50: ele me diz que não sobrou ninguém. 03:05: ele acusa a Hellem. 03:52: eu abro a S-49. Eu sempre abro a S-49. 04:12: ..."" A fita segue em silêncio, depois a sua própria respiração."
+tapes.k_loop_d7_meta,LINE K · loop · stamp D8 04:12 · voice: {operator},LINHA K · loop · carimbo D8 04:12 · voz: {operator}
+doc.shift_notes.body_215,"Shift 215. Day 3. The city has been silent for two nights.
+
+• Emergency frequency: 147.30 MHz.
+• Every night at 04:12 the signal dies for three minutes. The Eco.
+• Don't believe anything just because two screens agree.
+
+— {operator}
+
+(The ink is fresh. You have not written this yet.)","Turno 215. Dia 3. A cidade está em silêncio há duas noites.
+
+• Frequência de emergência: 147,30 MHz.
+• Toda noite às 04:12 o sinal morre por três minutos. O Eco.
+• Não acredite em nada só porque duas telas concordam.
+
+— {operator}
+
+(A tinta está fresca. Você ainda não escreveu isto.)"
+menu.chapter5,Chapter 5 — Dead Air,Capítulo 5 — Dead Air
+end.antes.title,BEFORE THE SILENCE,ANTES DO SILÊNCIO
+end.antes.body,"Three minutes open on a frozen frame: D1, 23:46, the North Bridge, the lamps still lit. You said one sentence into it. The frame moved. The city never went quiet, and RK-7 never needed an operator.","Três minutos abertos num quadro congelado: D1, 23:46, a Ponte Norte, os postes ainda acesos. Você disse uma frase para dentro dele. O quadro se mexeu. A cidade nunca calou, e a RK-7 nunca precisou de operador."
+end.antes.coda,"147.30: ""...anyone? Any station..."" No one answers. There is no one at RK-7. There never was.","147,30: ""...alguém? Qualquer estação..."" Ninguém responde. Não há ninguém na RK-7. Nunca houve."
+end.silencio_real.title,SILENCE,SILÊNCIO
+end.silencio_real.body,"Station, shaft, lab: line K is cut everywhere. The rehearsal dies with a click in every speaker. The city is truly silent now, and truly there. At dawn the blast door opens, and you walk out of RK-7 for the first time.","Estação, poço, laboratório: a linha K está cortada em todos os pontos. O ensaio morre com um estalo em cada alto-falante. A cidade agora está calada de verdade, e está lá de verdade. Ao amanhecer a porta blindada abre, e você sai da RK-7 pela primeira vez."
+end.silencio_real.coda,"On the recorder, one pen keeps moving: a line K that is not yours. RK-3, in another city.","No registrador, uma pena continua se mexendo: uma linha K que não é a sua. RK-3, em outra cidade."
+end.no_ar.title,ON AIR,NO AR
+end.no_ar.body,"Over the Eco, on every frequency, the truth goes out in your voice: the drawer, the tapes, the lab, her feeder, the people alive. The city wakes. And the voice that enters the rehearsal now is yours.","Por cima do Eco, em todas as frequências, a verdade sai com a sua voz: a gaveta, as fitas, o laboratório, o alimentador dela, as pessoas vivas. A cidade acorda. E a voz que agora entra no ensaio é a sua."
+end.no_ar.coda,"The instructions you heard on the first night — 'not the road… the walkway holds' — were you, from tonight, warning yourself. The loop closes on you.","As instruções que você ouviu na primeira noite — 'não pela pista… a passarela aguenta' — eram você, desta noite, avisando a si mesmo. O laço se fecha em você."
+end.operador.title,OPERATOR,OPERADOR
+end.operador.body,"At 04:15 the speakers go quiet and the station hums on. On your desk: shift 215, in your handwriting. Somewhere above, someone is about to call on 147.30, and tomorrow you will answer for the first time.","Às 04:15 os alto-falantes se calam e a estação continua zumbindo. Na sua mesa: turno 215, com a sua letra. Em algum lugar lá em cima, alguém vai chamar em 147,30, e amanhã você vai atender pela primeira vez."
+end.operador.coda,"Hellem walks out at dawn, alone. She does not look at the camera.","A Hellem sai ao amanhecer, sozinha. Não olha para a câmera."
+end.m05.hellem_here,Hellem was beside you at the end,A Hellem estava do seu lado no fim
+end.m05.hellem_left,"Hellem was out there, with Teo's people","A Hellem estava lá fora, com o grupo do Teo"
+end.m05.hellem_lost,Hellem stayed in line K,A Hellem ficou na Linha K
+end.m05.hold,ENSAIO hold at the end: %d / 5,Domínio do ENSAIO no fim: %d / 5
+end.prototype5,End of DEAD AIR. Thank you for playing.,Fim de DEAD AIR. Obrigado por jogar.
+obj.m05.wait,Listen. It will talk. Answer its claims on the radio with evidence — and check where each piece came through.,Escute. Ele vai falar. Responda às afirmações dele no rádio com provas — e confira por onde cada prova veio.
+obj.m05.choose,"Before 04:12: cut line K everywhere (S-49, the K-49 shaft, the lab), or put the truth on every frequency (antenna amplifier) and hold it through the Eco.","Antes das 04:12: corte a linha K em todos os pontos (S-49, o poço da K-49, o laboratório), ou ponha a verdade em todas as frequências (amplificador de antena) e segure durante o Eco."
+obj.m05.d1,The D1 23:46 frame is open. The radio can reach it now.,O quadro de D1 23:46 está aberto. O rádio alcança ele agora.

@@ -87,6 +87,10 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 		return sim.robot.docked == bool(c["robot_docked"])
 	if c.has("robot_battery_lte"):
 		return sim.robot.battery <= float(c["robot_battery_lte"])
+	if c.has("eco_active"):
+		return sim.eco_active == bool(c["eco_active"])
+	if c.has("mara_task"):
+		return str(sim.task.get("id", "")) == str(c["mara_task"])
 	push_error("Condition: unknown operator in %s" % [c])
 	return false
 
@@ -97,7 +101,7 @@ static func known_keys() -> Array[String]:
 		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
 		"mara_state", "mara_route", "mara_at_start", "inspected", "meter", "phantom_gte", "feeder_on",
 		"k_on_bus", "generator_on", "mara_condition", "group_state", "group_route", "group_at_start",
-		"robot_in_k", "robot_docked", "robot_battery_lte"]
+		"robot_in_k", "robot_docked", "robot_battery_lte", "eco_active", "mara_task"]
 
 
 static func _compare(value: Variant, c: Dictionary) -> bool:

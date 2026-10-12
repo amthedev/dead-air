@@ -254,6 +254,12 @@ func _auto_restart(id: String) -> void:
 		load_changed.emit(id, true)
 
 
+## Something outside the panel tripped the main breaker (chapter 5: the ENSAIO, back up line K).
+func trip() -> void:
+	if breaker_ok:
+		_trip()
+
+
 func _trip() -> void:
 	breaker_ok = false
 	lockout_left = lockout_seconds
