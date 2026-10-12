@@ -62,6 +62,21 @@ func add_screen(size_m: Vector2, local_transform: Transform3D, resolution: Vecto
 	return screen
 
 
+## Shifts a model so it stands centred on x with its back at `back_z` and its base at `bottom_y`
+## (console-local). Returns the offset applied, to translate measurements taken on the raw model.
+func align_model(model: Node3D, back_z: float, bottom_y: float = 0.0) -> Vector3:
+	var box := AABB()
+	var first := true
+	var to_local := global_transform.affine_inverse()
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (to_local * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var offset := Vector3(-box.get_center().x, bottom_y - box.position.y, back_z - box.position.z)
+	model.position += offset
+	return offset
+
+
 ## Places a screen flush on a model's display: samples the model surface at `center`
 ## (console-local x, y) and above/below it to find depth and tilt.
 func fit_screen(model: Node3D, center: Vector2, size_m: Vector2, resolution: Vector2i = Vector2i(640, 480), feed: bool = false) -> ScreenSurface:
@@ -74,6 +89,16 @@ func fit_screen(model: Node3D, center: Vector2, size_m: Vector2, resolution: Vec
 	var tilt := atan2(z_bot - z_top, 2.0 * dy)
 	var t := Transform3D(Basis(Vector3.RIGHT, -tilt), Vector3(center.x, center.y, z_mid + 0.004))
 	return add_screen(size_m, t, resolution, feed)
+
+
+## Flat screen in front of everything inside its rectangle (for displays recessed in a deep bezel,
+## where a tilted fit would sink under the frame).
+func fit_screen_flat(model: Node3D, center: Vector2, size_m: Vector2, resolution: Vector2i = Vector2i(640, 480)) -> ScreenSurface:
+	var front := -INF
+	for v in _local_vertices(model):
+		if absf(v.x - center.x) <= size_m.x * 0.5 and absf(v.y - center.y) <= size_m.y * 0.5:
+			front = maxf(front, v.z)
+	return add_screen(size_m, Transform3D(Basis(), Vector3(center.x, center.y, front + 0.003)), resolution)
 
 
 func _local_vertices(model: Node3D) -> PackedVector3Array:

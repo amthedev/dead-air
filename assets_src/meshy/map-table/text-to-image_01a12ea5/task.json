@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-2d37-7238-95d9-85fe6a8b5d75",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a large slanted plotting console for a control room, about 1.5 m wide and waist high: a big flat dark glass screen set at a 20 degree slant in a thick steel frame with rounded corners and edge handrails, a row of small knobs and a trackball at the front edge, heavy cabinet base.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783940075,
+  "started_at": 1791783940089,
+  "finished_at": 1791783949909,
+  "expires_at": 1792043149909,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-2d37-7238-95d9-85fe6a8b5d75_0.png?Expires=1792043149&Signature=RJbHonW9hphhJyZ4wQ8DibkAiLC6AgTuI2GmsMyJpVF338eGt3uVTTEpYc0k~0FvdCk1E5yVQk-d3~AFnrDSk0CkEKn7PAFFojtPtQ3dDbFQACI9kGTfCDhuSBcQc07zZ7Ci9IF9kOmQA4appUnwNvwlyCyj2TqWnAb27PQyRF0sguX98UPAqpRWZU-Osmqi5mnIeo6AcitoOf4HIQgD18JEBvAs-F6E1SNyoDpj0o4WKstL9NAAZcRC2WJSHBwPQF7Kp8dRtn6YR5IjRLdcvITHOCnxn~KhJkCLTAHalYkXg~rLuAHHkUuROpvFKouWbVYVdW4aNzD4SCQoYBqQ1A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

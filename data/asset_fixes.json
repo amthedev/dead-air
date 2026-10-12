@@ -46,5 +46,42 @@
 	"res://assets/models/props/lamp_fluorescent.glb": {
 		"metallic": 0.3,
 		"scale": 1.92
+	},
+	"res://assets/models/station/signal_terminal.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.45,
+		"scale": 1.09
+	},
+	"res://assets/models/station/sensor_panel.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.45,
+		"scale": 1.8
+	},
+	"res://assets/models/station/map_console.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.45,
+		"scale": 1.15
+	},
+	"res://assets/models/robot/chassis.glb": {
+		"metallic": 0.35,
+		"normal_scale": 0.6,
+		"scale": 0.22
+	},
+	"res://assets/models/robot/head.glb": {
+		"metallic": 0.35,
+		"normal_scale": 0.6,
+		"scale": 0.55
+	},
+	"res://assets/models/robot/arm.glb": {
+		"metallic": 0.35,
+		"normal_scale": 0.6,
+		"scale": 0.25
+	},
+	"res://assets/models/tunnel/valve_v3.glb": {
+		"metallic": 0.4
+	},
+	"res://assets/models/tunnel/junction_box.glb": {
+		"metallic": 0.3,
+		"scale": 1.15
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-15bc-7180-916d-68240467a2f1",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a professional reel-to-reel magnetic tape recorder built into an upright steel console cabinet about 1.2 m tall. The front panel is vertical: two large aluminium tape reels side by side on the upper front, tape heads between them under a small hinged clear cover, below them a row of big chunky piano-key transport buttons, two VU meters and a tracking knob. Plain solid cabinet base with a kick plate.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783933386,
+  "started_at": 1791783933402,
+  "finished_at": 1791783964671,
+  "expires_at": 1792043164671,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-15bc-7180-916d-68240467a2f1_0.png?Expires=1792043164&Signature=oJ3EJTZj~zLgNWr5n60hPGRj9y52FDFSiOlI5i5u5Wpc7yVf1G9ieDFdtFuhd0XoDsvWHMzGLqMxkkJOjn67AM980VZDTaGnlz5SFCZqBf6xtC8EIR-kKPXjf2XRdNf8MoM5byIPviAOrevniv2VbV4WF3YJrxtlTbxMjA~UFXQcbF4kv8jHHROemZ6uFG1l75eQG-ryMfCAA-N2eb2-R2h0LpxELCfwq6zYWsTyMK3v7Jz2ln768Z-krMPqq3n5mOtYVmC8zyHnORWSzhBc0S3R2AtqzOfkpbvnMzYIvxV7VBhUpzaDGPFzS9ZfFFVQ7IUqxiHD2UK863BQyLtaBw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

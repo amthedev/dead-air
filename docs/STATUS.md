@@ -204,6 +204,8 @@ Nada. Esperando o Portão B.
 | 12/10/2026 | Voz da Mara: legendas + rádio processado (procedural) | Decisão do Allan no Portão A. |
 | 12/10/2026 | Diálogos da M1 gerados pela simulação, sem o Dialogue Manager | As falas são disparadas por eventos e as respostas montadas a partir das evidências; o DM não acrescentava nada aqui. Ele fica instalado para conversas autorais nos capítulos seguintes. |
 | 12/10/2026 | Depois de Mara chegar, o tempo acelera até o Eco | Evita até ~20 min reais de espera sem decisão. |
+| 12/10/2026 | **Portão B aprovado pelo Allan sem playtest humano**; seguir para a Fase 3 | Decisão do Allan ("não quero teste ainda, quero avançar"). Risco registrado: a diversão foi avaliada só pelo autoteste (`PLAYTEST_01.md`). |
+| 12/10/2026 | Fase 3: lotes A–D do Meshy aprovados (559 créditos) | Aprovação do Allan. Usa os créditos que vencem em 11/11; ~160 ficam de reserva para refazer. |
 | 12/10/2026 | Teste de PC com o amigo do Allan (RTX 2050) via build Windows; sem Steam Deck por enquanto | Hardware disponível. A 2050 fica abaixo do alvo (GTX 1660), então se rodar bem lá, roda no alvo. |
 | 12/10/2026 | Estação montada por código (`StationBuilder`), não em `.tscn` à mão | Rápido de iterar em texto; na Fase 3 entram o kit modular e as texturas CC0. |
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-3520-72c3-82dc-19c0fe75d835",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian engineering. Worn ochre-yellow and grey-green enamel paint with chipped edges, scratches, mud and grime, bolted steel panels, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: the chassis only of a small remote maintenance robot, about 60 cm long and 35 cm tall: a low rugged armoured box body on two rubber tank tracks with road wheels, a battery hatch, tow hook, a round mounting ring on top where a camera head will go, a stub antenna. No head, no arm, no camera.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783941419,
+  "started_at": 1791783941432,
+  "finished_at": 1791783974539,
+  "expires_at": 1792043174539,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-3520-72c3-82dc-19c0fe75d835_0.png?Expires=1792043174&Signature=YhLDZiGxcSJ-movBo0Tt177yJI7ix1yvuimo2eaXatRptra-Q8poMfd~ERjHMNx0r8cxjpGwxZyhRkcog5Wlfq1eiYxnHYqiP9HTbgHKjofbYZ6fPLfMXxDbMrAuVMhjs3yaob4-vWRzqUVcxRy3D7RndSlupTS~ZaDW3ArLRzc5SbBMApoeqMLCdDIuVZv3LZfufKkZJ83jx0CjKdy33N9x11XqlrFeA--Q-GNusOA-2roH4pxwgfUsM9l8E5zf52D56GJOCaKulhSJnvb71S~bFoBUPgV4OlaQF9wMSW0CwFCZyww3u~SDEDKjkyx6ELbCsYt0u~7w52gvbzHq9A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

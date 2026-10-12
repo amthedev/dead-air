@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-a630-738c-b026-4075b29e3be4",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: an old rusty railway freight boxcar seen from the side, about 12 m long: corrugated steel walls with a large sliding door, faded paint, two bogies with wheels, couplers at both ends.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784232996,
+  "started_at": 1791784233003,
+  "finished_at": 1791784247177,
+  "expires_at": 1792043447177,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-a630-738c-b026-4075b29e3be4_0.png?Expires=1792043447&Signature=BR7bJBMpfaTZwDhwBsSyVU1pf-AtE98HLDrU~gAaf7TrMDTuLTw3ybZEPN8SYH0z7AKvgGzTKNX8UO5DXPoNndKr2wur5vX32M5Fyo5ai7-uJjlinVm4GdGJUpjJ9hBXQ8JqVIUvIFHxUj~d1dnGT4ksibnhJnZPmGYnxj0oJfznkI0uQMv4rRP~p3Iv2HoE-8iwRl4BlvfJIjCtVqXNtTXwXLqpPNsdY9NHVGCVdDFP39b4SquOHBlcu7WRCEY~Q51bx0rxyEX-6PZXarbeinV5nJEeqN-15GFfijus~W2PGhv8CwZjz0Lnecpl5feLnYr6WJSF~~ZYBTcOtNxtQg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

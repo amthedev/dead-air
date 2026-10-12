@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-b5e2-7203-ba80-73ce046a5430",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a heavy maintenance elevator door set in a concrete wall frame for a metro station: two-panel steel sliding door with a narrow wired-glass window, a big call button box with a round amber indicator lamp beside it, warning stripes on the frame.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784237000,
+  "started_at": 1791784237008,
+  "finished_at": 1791784251827,
+  "expires_at": 1792043451827,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-b5e2-7203-ba80-73ce046a5430_0.png?Expires=1792043451&Signature=Uho-IPtPI4CBQMC~fmw6g6Qr74zvPEg-8Ox9-70M9ReOpdTKFiXZ5xL7kz~tplrwIBGZt-WaN1Hps~mKqpi48n6UnxdEXDJ8I1pf9gtPrmwc2r3ifv-303o9kpTc3BdEwdqYVGm9z3zhPARltMDqzJfJI0-sFbQ-V~WycqhOTLE-B9QeGzSVU8Lo7XC8CXZFozS2AI9OZOOo9uNaQIsmvF06eqd1lGrgJko8eyHgpWjSRYyTrMgrw8T7FLGhXnjAhH4Lq82ZSzy4XS5509sshRvTZd0vjU8DoLWBAUJFRmL3kl3IbACaJG-emDL5Wf8oeK2A7wRrF95DiFVoFH9pxQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

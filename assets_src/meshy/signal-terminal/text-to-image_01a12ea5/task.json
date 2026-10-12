@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-1db9-73d0-9cf9-33ff99c65625",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a floor-standing computer terminal cabinet about 1.75 m tall: a large rounded CRT monitor set in an angled metal hood at eye height, a sloped keyboard shelf with chunky mechanical keys below it, a small paper-tape punch on the side, ventilation louvres on the lower cabinet.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783935928,
+  "started_at": 1791783935942,
+  "finished_at": 1791783945441,
+  "expires_at": 1792043145441,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-1db9-73d0-9cf9-33ff99c65625_0.png?Expires=1792043145&Signature=oEBGW2urGCi0qCA0m0mPlqXlem4pHMYdSXewcqqmJoRE9mUrRTn~QxC2i5jzoKpaMxG2YlnS22r0KcDgtb4~76SSqgUA629RM0JLPoW5JfCdU7q5ex10rhntqINw3GhLtrBvO~C2A0I5XXf0vdLSGtHrmDQAK0CZvCgZHnnuRzUjK7mVUheUOm7WGke-5NSoyesvNcfL9i4ZtNdnuRQQCrGmAlvzYhnJm0RCmOzZCLA6K7wcujdNi-eA8YuMtlPNKbBQLlSVzE36nycQ2zmiywNiGiX5OUs37BlnMfX4226L8Yro3lylR4-8pmN-~-f-h5nmr4lDm7~9GnUfcnGw5w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

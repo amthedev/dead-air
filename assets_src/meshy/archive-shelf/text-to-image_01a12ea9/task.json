@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-d558-7703-b093-6563c85d4a83",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a tall grey-green steel archive shelving unit about 2 m tall, four shelves filled with labelled cardboard boxes, film canisters and magnetic tape reels in sleeves, some boxes slumped and dusty.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784245159,
+  "started_at": 1791784245166,
+  "finished_at": 1791784267775,
+  "expires_at": 1792043467775,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-d558-7703-b093-6563c85d4a83_0.png?Expires=1792043467&Signature=nR4XpxFCOmR4EHSnwFP6SH-E~~Gh8FOcsj6-0ZguyJ6HoRtuSFYTfhFOvxaF220LQoVlMgb4S~A~vByi4O2MypDeLnqZ-rgHuQZh1keUInO5j5wmCyqGdlifWDI1QJcFJFQCIX5-zUUHHqS2LZ1AOzKtF9wrYNDLeJjtQKECgdQLnumWzwYZvPJ40C-66dkABfCFdAUeEzL4~5ej2XkW-a1t7HPOh4DW1O8Z~09gf843DYzIGSVPzqHGo2IxK3TC7G4ftGtkJkj49fPAPGjUp77oywkewQifm3x8bHnfJ~aCxrAN5PzwXqmoAMvK8b1HiiYTrV6hhQDJe4VB7sWOrQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-44c3-76d6-bc9f-b46c2e2bc8da",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian engineering. Worn ochre-yellow and grey-green enamel paint with chipped edges, scratches, mud and grime, bolted steel panels, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a small articulated robotic manipulator arm about 50 cm long: a rotating base plate, two hydraulic joints with exposed pistons and hoses, and a three-finger gripper at the end.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783945989,
+  "started_at": 1791783946003,
+  "finished_at": 1791783956429,
+  "expires_at": 1792043156429,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-44c3-76d6-bc9f-b46c2e2bc8da_0.png?Expires=1792043156&Signature=fHAYi89Cw1nDzp7rRB8X8A5Eld5c74IQ3QbzadwsSvbCMOcjYadvgDJ8XgUS8EHpjHlCEgSkJFQoSMcWkRGXndWEnY9oQ-jFfor0L98R-QccVk9sdYKgw-vxEsN1Mbq7r-V-my9ubtx~CpILDRs3fd8zqLtWvjgsdwaA~mQez06JsgRksXqyS7ry12pmj01joXnKSosm0qsjNRW8QVoL-aT303xEkPCp3oohmPvDCZ0L8exhMOwgaWXbKQY1RrQ6745xTs0JVh5mBEeEnJYQ5AjKotsEl23~ZnOp4ldmA0YGZ0PSndT3jv7UbxKz9oMb4cARuSr3A0ge5H~mA-GZEw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

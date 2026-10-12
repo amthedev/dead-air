@@ -17,27 +17,40 @@ var _trail: PackedVector3Array = []
 var returning: bool = false
 
 
+const CHASSIS := preload("res://assets/models/robot/chassis.glb")
+const HEAD := preload("res://assets/models/robot/head.glb")
+const ARM := preload("res://assets/models/robot/arm.glb")
+
+var arm: Node3D
+
+
+## Assembled from three Meshy parts (the robot is not a humanoid, so no rig): the tracked chassis
+## (long axis on the model's X, turned to face −Z), the camera head on its pan-tilt neck and the
+## manipulator arm at the rear. Head and arm are animated by code.
 func _ready() -> void:
-	var b := StationBuilder
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.6, 0.45, 0.8)
+	box.size = Vector3(0.5, 0.42, 0.62)
 	shape.shape = box
-	shape.position.y = 0.25
+	shape.position.y = 0.23
 	add_child(shape)
-	var body := b.paint(Color(0.55, 0.45, 0.15), 0.6, 0.3)
-	b.box(self, Vector3(0.55, 0.25, 0.75), Vector3(0, 0.25, 0), body)
-	for x in [-0.33, 0.33]:
-		b.box(self, Vector3(0.12, 0.2, 0.82), Vector3(x, 0.12, 0), b.paint(Color(0.08, 0.08, 0.08), 0.9))
+	var chassis := CHASSIS.instantiate() as Node3D
+	chassis.rotation_degrees.y = 90.0
+	add_child(chassis)
 	head = Node3D.new()
-	head.position = Vector3(0, 0.62, -0.18)
+	head.position = Vector3(0, 0.41, -0.04)
 	add_child(head)
-	b.cylinder(self, 0.03, 0.3, Vector3(0, 0.45, -0.18), Vector3.ZERO, b.paint(Color(0.2, 0.2, 0.2), 0.5, 0.6))
-	b.box(head, Vector3(0.22, 0.14, 0.16), Vector3.ZERO, body)
+	var head_model := HEAD.instantiate() as Node3D
+	head_model.rotation_degrees.y = 180.0
+	head.add_child(head_model)
+	arm = ARM.instantiate() as Node3D
+	arm.position = Vector3(0.14, 0.38, 0.18)
+	arm.rotation_degrees.y = -90.0
+	add_child(arm)
 	camera = Camera3D.new()
 	camera.fov = 70.0
 	camera.near = 0.05
-	camera.position = Vector3(0, 0.02, -0.09)
+	camera.position = Vector3(0, 0.21, -0.12)
 	camera.current = true
 	head.add_child(camera)
 	headlight = SpotLight3D.new()
@@ -46,9 +59,22 @@ func _ready() -> void:
 	headlight.spot_range = 12.0
 	headlight.spot_angle = 32.0
 	headlight.shadow_enabled = true
-	headlight.position = Vector3(0.08, -0.03, -0.09)
+	headlight.position = Vector3(0.06, 0.21, -0.13)
 	headlight.visible = false
 	head.add_child(headlight)
+
+
+## Short arm gesture when the robot works something (valve, junction, inspection port).
+func reach() -> void:
+	var t := create_tween()
+	t.tween_property(arm, "rotation_degrees:x", -25.0, 0.4)
+	t.tween_interval(0.6)
+	t.tween_property(arm, "rotation_degrees:x", 0.0, 0.5)
+
+
+func _process(delta: float) -> void:
+	# The camera head pans slightly into turns, like a pan-tilt unit tracking.
+	head.rotation.y = lerpf(head.rotation.y, -_turn * 0.35, 4.0 * delta)
 
 
 ## Queues a command; it takes effect after `latency` seconds.

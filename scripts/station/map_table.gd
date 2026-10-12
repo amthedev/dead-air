@@ -4,21 +4,20 @@ extends Console
 ## 2048: walkway closed, yard gate open, tunnel dry), the camera positions, the routes with
 ## Mara's walking times, and her last reported position — not a GPS dot.
 
+const MODEL := preload("res://assets/models/station/map_console.glb")
+
 var _view: MapView
 
 
 func _build() -> void:
 	power_load = "board"
-	var b := StationBuilder
-	var steel := b.surface("furniture")
-	b.box(self, Vector3(1.5, 0.85, 1.0), Vector3(0, 0.425, 0), steel)
-	add_blocker(Vector3(1.5, 0.95, 1.0), Vector3(0, 0.475, 0))
-	add_interactable("console.map", Vector3(1.5, 0.4, 1.0), Vector3(0, 1.0, 0))
-	var t := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-70.0)), Vector3(0, 0.98, 0.02))
-	add_screen(Vector2(1.36, 0.88), t, Vector2i(1088, 704))
-	var frame := b.box(self, Vector3(1.46, 0.98, 0.06), Vector3.ZERO, steel)
-	frame.transform = t.translated_local(Vector3(0, 0, -0.035))
-	focus.transform = Transform3D(Basis(), Vector3(0, 1.72, 0.78)).looking_at(Vector3(0, 0.95, -0.05), Vector3.UP)
+	var model := instance_model(MODEL)
+	var o := align_model(model, -0.62)
+	add_blocker(Vector3(1.08, 1.38, 1.23), Vector3(0, 0.69, 0.0))
+	add_interactable("console.map", Vector3(1.1, 0.5, 0.5), Vector3(0, 1.0, 0.45))
+	var screen := fit_screen(model, Vector2(o.x, 1.007), Vector2(0.69, 0.447), Vector2i(1088, 704))
+	screen.set_corner_radius(0.08)
+	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.78).looking_at(screen.position, Vector3.UP)
 	var root := UiTheme.screen_root(screens[0].viewport)
 	_view = MapView.new()
 	_view.size = Vector2(1088, 704)

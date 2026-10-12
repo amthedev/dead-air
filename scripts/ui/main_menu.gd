@@ -74,6 +74,13 @@ void fragment() {
 	AudioDirector.set_loop("drone", -18.0)
 	AudioDirector.set_loop("static", -30.0, 1.0, "Radio")
 	(_main.get_child(3) as Button).grab_focus()
+	if OS.get_cmdline_user_args().has("--settings"):   # dev: open straight on the settings
+		_main.visible = false
+		_settings.visible = true
+		var tabs := _settings.find_children("*", "TabContainer", true, false)
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--tab=") and not tabs.is_empty():
+				(tabs[0] as TabContainer).current_tab = int(arg.trim_prefix("--tab="))
 
 
 func _button(text: String, action: Callable) -> void:

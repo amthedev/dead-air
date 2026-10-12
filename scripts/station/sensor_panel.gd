@@ -3,6 +3,8 @@ extends Console
 ## Bridge sensors (MISSION_01 §5): VS-N1 vibration on pier P2 (noise while the tunnel pump runs)
 ## and SG-N2 strain gauge on the walkway (2 U, 4 min warm-up). Reading a value records it.
 
+const MODEL := preload("res://assets/models/station/sensor_panel.glb")
+
 var _vs: Label
 var _vs_state: Label
 var _sg: Label
@@ -13,11 +15,12 @@ var _read_timer: float = 0.0
 
 func _build() -> void:
 	power_load = "board"
-	var b := StationBuilder
-	b.box(self, Vector3(0.62, 0.5, 0.12), Vector3(0, 1.45, -0.06), b.surface("furniture"))
-	add_interactable("console.sensors", Vector3(0.6, 0.5, 0.3), Vector3(0, 1.45, 0.1))
-	add_screen(Vector2(0.52, 0.39), Transform3D(Basis(), Vector3(0, 1.45, 0.005)), Vector2i(640, 480))
-	focus.transform = Transform3D(Basis(), Vector3(0, 1.5, 0.62)).looking_at(Vector3(0, 1.45, 0.0), Vector3.UP)
+	var model := instance_model(MODEL)
+	var o := align_model(model, -0.12, 1.15)
+	add_interactable("console.sensors", Vector3(0.9, 0.6, 0.3), Vector3(0, 1.45, 0.15))
+	var screen := fit_screen_flat(model, Vector2(-0.279 + o.x, 1.598), Vector2(0.145, 0.109), Vector2i(640, 480))
+	screen.set_corner_radius(0.1)
+	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.2).looking_at(screen.position, Vector3.UP)
 	var root := UiTheme.screen_root(screens[0].viewport)
 	root.add_child(_at(UiTheme.label(tr("sensors.title"), 24, UiTheme.PHOSPHOR_DIM), Vector2(16, 8)))
 	root.add_child(_at(UiTheme.label(tr("sensors.vs"), 26), Vector2(16, 46)))

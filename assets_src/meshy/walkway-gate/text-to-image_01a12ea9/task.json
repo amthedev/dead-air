@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-c5c0-7343-a714-0d7665e02b79",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a pedestrian gate for a bridge walkway, about 1.2 m wide and 1.4 m tall: steel bar gate between two posts with an electromagnetic lock box, a hanging metal sign without text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784241263,
+  "started_at": 1791784241271,
+  "finished_at": 1791784263496,
+  "expires_at": 1792043463496,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-c5c0-7343-a714-0d7665e02b79_0.png?Expires=1792043463&Signature=eUjawqquBRSlpss4kwgekrFbDjW-Xss-L7tb2Ta2dAZsdshqZm-fkMHW5OvGZBfaokhn68b6q0DvPG4KdMb91BClYjhJY6mX5S~VrNFbnFyWqggzp-GXjxqOfFz63WOfsyLuWlsWshtrdD2KyP6H42KZYyihomwkgGKXgqfpQojh-nCcyiBJq0DRGfPj54cR7~RsbZY55DOi0bmLUgOPNAzrVmgT0dQBRrzi0ydb4JcuWfkDVlSQMNzNOQiUvXFDNQss-USWKD8ldBO4odF~UpBo8QNG84FPLQzfR8fxZ5p82TIRD36Wm-Ht1lx~nOgDuXK1oJOBhDhW4Cbwn0cTEw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

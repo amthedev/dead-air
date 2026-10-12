@@ -224,3 +224,27 @@ func test_cam02_tape_plays_and_records_s15() -> void:
 	for i in 160:
 		tapes._refresh(0.1)
 	assert_true(Sim.sim.signals.is_discovered("S15"))
+
+
+func test_settings_remaps_a_key_and_keeps_the_controller() -> void:
+	var panel := SettingsPanel.new()
+	add_child_autofree(panel)
+	await wait_frames(1)
+	var b: Button = null
+	for n in panel.find_children("*", "Button", true, false):
+		if n.has_meta("action") and n.get_meta("action") == "flashlight":
+			b = n
+	assert_not_null(b)
+	b.pressed.emit()
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_G
+	key.pressed = true
+	panel._input(key)
+	var has_g := false
+	var has_pad := false
+	for e in InputMap.action_get_events("flashlight"):
+		has_g = has_g or (e is InputEventKey and e.physical_keycode == KEY_G)
+		has_pad = has_pad or e is InputEventJoypadButton
+	assert_true(has_g, "G now toggles the flashlight")
+	assert_true(has_pad, "controller binding kept")
+	Settings.reset_controls()

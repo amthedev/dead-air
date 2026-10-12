@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-2555-757b-8302-04486a0bc893",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a wall-mounted instrument panel about 70 cm wide: a small rounded CRT oscilloscope screen on the left, two large round analog gauges on the right, a strip-chart paper recorder with a needle pen below, a row of toggle switches and indicator lamps, mounting brackets.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783938490,
+  "started_at": 1791783938505,
+  "finished_at": 1791783958484,
+  "expires_at": 1792043158484,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-2555-757b-8302-04486a0bc893_0.png?Expires=1792043158&Signature=TicqyX1OoMDS7nMZ8dqULUuFsslsSNQIqix6GuRxmE0HwZN1Etryc7mj4oMp3HI430m1-6dbK4fFNHQMUx6-QRmAy~ujmo~kxivW1xlNMXdBkg0Mdtrx4NwujNR2JoiANQOSorGUHZyzK5GERRZ-8HB8jCAd0gxnJxDdHAuTDHZ9KFle21EzHhWTRqjEE8xiTY3oFhFM~TslphApgv2xNaE1nwLVcI7tCf-aaSbjvqkmUOqIUPrU2exbVBgMfp2VINSkkmHE0kb305vKNiECnUKwskh5ZwSOLgeh-P~pappmrS2IW3XSZHClTw4x2cIspdsFVrGBlasGzrAEbGt0Jg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

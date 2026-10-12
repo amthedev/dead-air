@@ -13,6 +13,9 @@ const WATER_X := 26.0
 const BEND := Vector3(0, 0, -40.0)
 
 var robot: RobotBody
+const VALVE_MODEL := preload("res://assets/models/tunnel/valve_v3.glb")
+const JUNCTION_MODEL := preload("res://assets/models/tunnel/junction_box.glb")
+
 var valve_wheel: Node3D
 
 
@@ -50,19 +53,18 @@ func _ready() -> void:
 	b.cylinder(self, 0.08, 32.0, Vector3(16.0, 2.2, -38.65), Vector3(0, 0, 90), steel)
 	# Dock plate at the hatch.
 	b.box(self, Vector3(1.2, 0.04, 1.2), Vector3(DOCK.x, 0.02, DOCK.z), b.paint(Color(0.6, 0.5, 0.15), 0.6))
-	# Valve V-3 alcove.
-	b.box(self, Vector3(0.6, 1.2, 0.8), Vector3(-1.3, 0.6, -34.0), b.paint(Color(0.25, 0.27, 0.25), 0.6, 0.4))
-	valve_wheel = Node3D.new()
-	valve_wheel.position = VALVE + Vector3(0.32, 0, 0)
+	# Valve V-3 (Meshy model) on the drain line along the west wall; the whole valve shudders when
+	# the robot works the wheel.
+	b.pipe(self, Vector3(-1.25, 0.25, -30.0), Vector3(-1.25, 0.25, -38.0), 0.11)
+	valve_wheel = VALVE_MODEL.instantiate() as Node3D
+	valve_wheel.position = Vector3(-1.25, 0.0, -34.0)
+	valve_wheel.rotation_degrees.y = 90.0
 	add_child(valve_wheel)
-	var wheel := b.cylinder(valve_wheel, 0.22, 0.04, Vector3.ZERO, Vector3(0, 0, 90), b.paint(Color(0.55, 0.12, 0.08), 0.5, 0.5))
-	for a in [0, 60, 120]:
-		b.box(wheel, Vector3(0.42, 0.05, 0.03), Vector3.ZERO, b.paint(Color(0.55, 0.12, 0.08), 0.5, 0.5)).rotation_degrees.y = a
 	b.stencil(self, "V-3", VALVE + Vector3(0.36, 0.45, 0), Vector3(1, 0, 0), 48)
-	# VS-N1 junction box.
-	b.box(self, Vector3(0.5, 0.6, 0.18), JUNCTION, b.paint(Color(0.3, 0.33, 0.3), 0.6, 0.4))
-	var jl := b.box(self, Vector3(0.05, 0.05, 0.02), JUNCTION + Vector3(0.15, 0.2, 0.1), b.emissive(Color(1.0, 0.5, 0.2), 3.0))
-	jl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# VS-N1 junction box (Meshy model) on the north wall.
+	var junction := JUNCTION_MODEL.instantiate() as Node3D
+	junction.position = Vector3(JUNCTION.x, 0.75, -41.48)
+	add_child(junction)
 	b.stencil(self, "VS-N1", JUNCTION + Vector3(0, 0.45, 0.1), Vector3(0, 0, 1), 40)
 	# Inspection window onto pier P2: a dark glass, and beyond it the cracked pier in murky water.
 	b.box(self, Vector3(1.2, 0.8, 0.05), PORT, b.paint(Color(0.05, 0.08, 0.08), 0.1, 0.0))

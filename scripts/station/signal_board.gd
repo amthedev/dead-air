@@ -4,6 +4,8 @@ extends Console
 ## relay chain and timestamps; conflicts listed at the top without a verdict; "open metadata"
 ## reveals dependencies (the bulletin only repeats CAM-01) and source notes.
 
+const MODEL := preload("res://assets/models/station/signal_terminal.glb")
+
 var _list: VBoxContainer
 var _detail: RichTextLabel
 var _conflicts: VBoxContainer
@@ -17,15 +19,13 @@ var _signature: String = ""
 
 func _build() -> void:
 	power_load = "board"
-	var b := StationBuilder
-	var steel := b.surface("furniture")
-	b.box(self, Vector3(1.1, 1.0, 0.55), Vector3(0, 0.5, 0), steel)
-	b.box(self, Vector3(1.1, 0.75, 0.25), Vector3(0, 1.38, -0.15), steel)
-	b.box(self, Vector3(0.84, 0.62, 0.02), Vector3(0, 1.38, -0.015), b.paint(Color(0.05, 0.05, 0.05), 0.3))
-	add_blocker(Vector3(1.1, 1.75, 0.55), Vector3(0, 0.875, 0))
-	add_interactable("console.board", Vector3(1.1, 0.8, 0.4), Vector3(0, 1.3, 0.2))
-	add_screen(Vector2(0.8, 0.6), Transform3D(Basis(), Vector3(0, 1.38, 0.0)), Vector2i(800, 600))
-	focus.transform = Transform3D(Basis(), Vector3(0, 1.45, 0.82)).looking_at(Vector3(0, 1.36, 0.0), Vector3.UP)
+	var model := instance_model(MODEL)
+	var o := align_model(model, -0.4)
+	add_blocker(Vector3(0.85, 1.75, 0.8), Vector3(0, 0.875, 0.0))
+	add_interactable("console.board", Vector3(0.9, 0.8, 0.4), Vector3(0, 1.3, 0.45))
+	var screen := fit_screen(model, Vector2(-0.071 + o.x, 1.454), Vector2(0.51, 0.383), Vector2i(800, 600))
+	screen.set_corner_radius(0.08)
+	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.62).looking_at(screen.position, Vector3.UP)
 	_build_ui()
 
 

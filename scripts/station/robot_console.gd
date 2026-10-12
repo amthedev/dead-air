@@ -92,6 +92,7 @@ func focus_input(event: InputEvent) -> bool:
 			var result := Sim.intent({"type": "robot.interact", "target": target})
 			if result.get("ok", false):
 				AudioDirector.play_sfx("relay", -6.0, 0.7)
+				robot.reach()
 				if target == "valve_v3":
 					_valve_turn = 2.0
 		return true
@@ -127,7 +128,7 @@ func _refresh(delta: float) -> void:
 	_hint.text = ("%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]) if target != "" else ""
 	if _valve_turn > 0.0:
 		_valve_turn -= delta
-		tunnel.valve_wheel.rotate_x(delta * 3.0)
+		tunnel.valve_wheel.rotation_degrees.x = sin(_valve_turn * 40.0) * 1.5 * minf(_valve_turn, 1.0)
 	if focused:
 		_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	elif _notifier.is_on_screen():

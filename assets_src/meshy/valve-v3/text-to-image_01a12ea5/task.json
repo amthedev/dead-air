@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-4ca9-754b-8c73-f7b8136562d8",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: an industrial water valve on a section of large pipe with bolted flanges, a big red cast-iron handwheel with spokes on top of the valve body.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783948044,
+  "started_at": 1791783948058,
+  "finished_at": 1791783958658,
+  "expires_at": 1792043158658,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-4ca9-754b-8c73-f7b8136562d8_0.png?Expires=1792043158&Signature=TnAjYiXODkCf8lOXob8-oaHEbewUO-W-Cl5JBa-HGXeyxeODs7LEt1r~Yd1u0lwbXsHTi2Wje0Wabsa3WpUlQfjJpS7FF2balQmiEYheSkaT43SptH9f4kYf8Ajw~bwUTLwmepe7b4jQ0bcI-85VuAlzxLJyLjiGP829ySLR-K~PQMLYT0FWOxjrlMUQNaWp2QM7fC8LJhXKTnZc6SKxlIR-lG1kLtm9a1ewLj1kKrpEsgBRTrXGJPF~9mEo1P~PlEznLIjiD8ayjb~3zE-0CjkqBqXLTw1ZSKpJDIODCRCKp1cjagW57J1a4Ea1L26LIc1zZ4n6VYN~mCoZpQ1l7w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

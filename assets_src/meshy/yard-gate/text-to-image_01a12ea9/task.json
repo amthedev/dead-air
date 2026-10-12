@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-cd86-7357-b35c-94c7e4b10a0e",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a chain-link fence gate for a rail yard, about 3 m wide: steel pipe frame with chain-link mesh, a heavy chain wrapped several times around the two gate leaves and locked with a big padlock.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784243060,
+  "started_at": 1791784243066,
+  "finished_at": 1791784265597,
+  "expires_at": 1792043465597,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-cd86-7357-b35c-94c7e4b10a0e_0.png?Expires=1792043465&Signature=R3BTKKKJrpeDSRUjnBTnkGRQkD~VCUd1Ml-puQttONIBN7YRnZOXHK02OItQXCtI5Xt5Ox3XzNd76dozKpBxCZroIUw9xC-jljqcFuDE-J2pD9dm9SzGRM2CS2W9LsPIhs4B70ORxaFi6WpMEWYznlIaiQ7dmIJbQxnnt86er1DONaZYAuE2J2E4n0vEfU4rnODr~BaUOhZCEs~0q8y7sj-Mu4Zn37WBHlboS-8xhH3TSuHZ8nbbYrqaZ1emetwzZ5j3bEwvb5X83hh53HMazj1RngJTlSUXGueesPxoFXb8oaJU0Hg6hOIC1qrLeCFKwZ90vyxhGMlIw8AzuzYfgg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

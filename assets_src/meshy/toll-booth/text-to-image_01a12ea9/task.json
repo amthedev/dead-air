@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-9e38-707b-83ae-d4a4d69517b9",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a small concrete and steel toll booth for a bridge road, about 2.5 m tall: a cabin with wide grimy windows on all sides, a flat overhanging roof, a narrow door, a barrier arm housing on one side, a broken lamp on the roof.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784231048,
+  "started_at": 1791784231055,
+  "finished_at": 1791784243743,
+  "expires_at": 1792043443743,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-9e38-707b-83ae-d4a4d69517b9_0.png?Expires=1792043443&Signature=MwBURLCvcH8ZqMvkxvRDLsYi8M63NtqLpG0xEU6s8E4PMja4OCYWRFyhVpD3qxlKzPSuEssMuDmXJea120E-6IdWhWiH-2~lusu541ZSpD3UvbVLnBtPDOb1b9Snuvn9rkzqKl9LXlaJcs7iwe0IAW8aydQh0p1kUU0ea-IjL01WhZtUxI~e9KhpDyNNjH2a~B4X2ZZ9b4iq8h9wV0RQP~9G~Br8~LKYC4RhhCL9e~2BmE41BhkC~Zd4OCzcbd92jg2qkSD5zRN~n8PqATOv2OsaonQmL6s2mnpMwM-2ZKdpyaIWE12ZvRQEHTl-X8YQxEK8XFg1i8-deIchgOwtmw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

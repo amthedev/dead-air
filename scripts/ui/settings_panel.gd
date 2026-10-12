@@ -1,30 +1,130 @@
 class_name SettingsPanel
 extends VBoxContainer
-## Minimal settings for the prototype (TECH_DESIGN §11): volumes, mouse, language, subtitles,
-## reduced effects, fullscreen, FOV. Every row writes straight to Settings.
+## Settings (TECH_DESIGN §11): video, audio, controls (remappable), language, subtitles and
+## accessibility, in tabs. Every row writes straight to Settings.
 
 signal closed
+
+const REMAPPABLE := ["move_forward", "move_back", "move_left", "move_right", "sprint", "interact",
+	"focus_exit", "flashlight", "wait_time", "robot_light", "robot_return", "quick_save", "quick_load"]
+
+var _waiting_action: String = ""
+var _waiting_button: Button
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	add_child(_title(tr("settings.title")))
-	add_child(_slider("settings.master", "audio/Master", 0.0, 1.0, 0.05))
-	add_child(_slider("settings.radio", "audio/Radio", 0.0, 1.0, 0.05))
-	add_child(_slider("settings.ambience", "audio/Ambience", 0.0, 1.0, 0.05))
-	add_child(_slider("settings.mouse", "controls/mouse_sensitivity", 0.0008, 0.006, 0.0002))
-	add_child(_slider("settings.fov", "video/fov", 50.0, 80.0, 1.0))
-	add_child(_toggle("settings.invert_y", "controls/invert_y"))
-	add_child(_choice("settings.language", "game/language", ["pt_BR", "en"], ["Português (Brasil)", "English"]))
-	add_child(_toggle("settings.subtitles", "game/subtitles"))
-	add_child(_choice("settings.subtitle_size", "game/subtitle_size", [0, 1, 2, 3], [tr("settings.size.s"), tr("settings.size.m"), tr("settings.size.l"), tr("settings.size.xl")]))
-	add_child(_toggle("settings.subtitle_bg", "game/subtitle_background"))
-	add_child(_toggle("settings.reduce_effects", "access/reduce_effects"))
-	add_child(_toggle("settings.fullscreen", "video/fullscreen"))
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(760, 560)
+	add_child(tabs)
+	var general := _page(tabs, tr("settings.tab.general"))
+	var video := _page(tabs, tr("settings.tab.video"))
+	var controls := _page(tabs, tr("settings.tab.controls"))
+	video.add_child(_choice("settings.quality", "video/quality", ["low", "medium", "high"], [tr("settings.quality.low"), tr("settings.quality.medium"), tr("settings.quality.high")]))
+	video.add_child(_slider("settings.fov", "video/fov", 50.0, 80.0, 1.0))
+	video.add_child(_slider("settings.render_scale", "video/render_scale", 0.5, 1.0, 0.05))
+	video.add_child(_toggle("settings.fullscreen", "video/fullscreen"))
+	video.add_child(_toggle("settings.vsync", "video/vsync"))
+	video.add_child(_toggle("settings.reduce_effects", "access/reduce_effects"))
+	controls.add_child(_slider("settings.mouse", "controls/mouse_sensitivity", 0.0008, 0.006, 0.0002))
+	controls.add_child(_slider("settings.stick", "controls/stick_sensitivity", 1.0, 5.0, 0.1))
+	controls.add_child(_toggle("settings.invert_y", "controls/invert_y"))
+	for action in REMAPPABLE:
+		controls.add_child(_remap_row(action))
+	var reset := Button.new()
+	reset.text = tr("settings.reset_controls")
+	reset.pressed.connect(func() -> void:
+		Settings.reset_controls()
+		for b in controls.find_children("*", "Button", true, false):
+			if b.has_meta("action"):
+				b.text = _binding_text(str(b.get_meta("action"))))
+	controls.add_child(reset)
+	_build_general(general)
 	var back := Button.new()
 	back.text = tr("ui.back")
 	back.pressed.connect(func() -> void: closed.emit())
 	add_child(back)
+
+
+func _page(tabs: TabContainer, title: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = title
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	return box
+
+
+func _remap_row(action: String) -> HBoxContainer:
+	var row := _row("action.%s" % action)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(300, 0)
+	b.text = _binding_text(action)
+	b.set_meta("action", action)
+	b.pressed.connect(func() -> void:
+		_waiting_action = action
+		_waiting_button = b
+		b.text = tr("settings.press_key"))
+	row.add_child(b)
+	return row
+
+
+func _binding_text(action: String) -> String:
+	var parts: Array[String] = []
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			parts.append(OS.get_keycode_string(e.physical_keycode))
+		elif e is InputEventMouseButton:
+			parts.append(tr("settings.mouse_button") % e.button_index)
+		elif e is InputEventJoypadButton:
+			parts.append(str(InputHints.PAD_NAMES.get(e.button_index, "Pad %d" % e.button_index)))
+	return " / ".join(parts)
+
+
+## Captures the next key or mouse button for the action being remapped. Keeps the controller
+## bindings (remapping here changes the keyboard/mouse side only). Esc cancels.
+func _input(event: InputEvent) -> void:
+	if _waiting_action == "":
+		return
+	if not (event is InputEventKey or event is InputEventMouseButton) or not event.pressed:
+		return
+	get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE:
+		_waiting_button.text = _binding_text(_waiting_action)
+		_waiting_action = ""
+		return
+	var events: Array[InputEvent] = []
+	var fresh: InputEvent
+	if event is InputEventKey:
+		var k := InputEventKey.new()
+		k.physical_keycode = event.physical_keycode
+		fresh = k
+	else:
+		var m := InputEventMouseButton.new()
+		m.button_index = event.button_index
+		fresh = m
+	events.append(fresh)
+	for e in InputMap.action_get_events(_waiting_action):
+		if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+			events.append(e)
+	Settings.remap_action(_waiting_action, events)
+	_waiting_button.text = _binding_text(_waiting_action)
+	_waiting_action = ""
+
+
+func _build_general(page: VBoxContainer) -> void:
+	page.add_child(_choice("settings.language", "game/language", ["pt_BR", "en"], ["Português (Brasil)", "English"]))
+	page.add_child(_slider("settings.master", "audio/Master", 0.0, 1.0, 0.05))
+	page.add_child(_slider("settings.radio", "audio/Radio", 0.0, 1.0, 0.05))
+	page.add_child(_slider("settings.ambience", "audio/Ambience", 0.0, 1.0, 0.05))
+	page.add_child(_slider("settings.sfx", "audio/SFX", 0.0, 1.0, 0.05))
+	page.add_child(_toggle("settings.subtitles", "game/subtitles"))
+	page.add_child(_choice("settings.subtitle_size", "game/subtitle_size", [0, 1, 2, 3], [tr("settings.size.s"), tr("settings.size.m"), tr("settings.size.l"), tr("settings.size.xl")]))
+	page.add_child(_toggle("settings.subtitle_bg", "game/subtitle_background"))
 
 
 func _title(text: String) -> Label:

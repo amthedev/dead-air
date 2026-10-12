@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-be0f-748a-9d04-39e4fdb05e29",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a civil defense road barrier gate across a road, about 4 m wide: a heavy swinging steel tube barrier with red-white striped panels, a motorised post with a padlocked control box and a warning lamp on top.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784239171,
+  "started_at": 1791784239177,
+  "finished_at": 1791784253977,
+  "expires_at": 1792043453977,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-be0f-748a-9d04-39e4fdb05e29_0.png?Expires=1792043453&Signature=F59BAnv0aSR-sMfP6-yfEGsDAvzBVDHCvBSHsIvr0nhT7cN8y9id4gV8ofQOoQUANlO~vPe5z6CVevwkk2FMQlkGrnkl0A8L5u9zQTHE3IXAlEpw-LJD3vMzqsDRxdElEC9bX6V3X7l49wn0DoPIFYyGNlJEKs3hUL1Ia2nHLC0E8Q57kirya1pd-WuIaDhPv-mtgVJpQosjIR5cVXRJlTY42Le0cj~0g25uQLHIoPKsubc~7K4F1yVuBq-S5evW9RWC5hLrz7aV41Q6FIPLm95S8v3Uo-iJMD6Od57VYyurZClIvx6i5BP5lISPP59IpPZyGXpU7CNN0SJsMS1S3g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

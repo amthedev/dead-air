@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-546e-7019-b822-af311b49f9fa",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a wall-mounted electrical junction box about 40 cm tall: grey-green steel case with a hinged lid held by latches, cable glands with thick cables entering from below, a small amber status lamp, a stenciled warning plate without text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783950038,
+  "started_at": 1791783950054,
+  "finished_at": 1791783963662,
+  "expires_at": 1792043163662,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-546e-7019-b822-af311b49f9fa_0.png?Expires=1792043163&Signature=LpPEoHOxWeq-fp0sK9sDFMxmpKyF0ABMx2W-A~wF9AybrYyxD4lqKrY8oFrrvgZrhyngg7kDXNHxHD7Q1Jj0M31VvvdQDcphWfk02vcJNikyu9iMcf24VR8qieu9oRjRF8gixWCYBHfkFNqP06Xe3JbEgiAQnyCln-GIkln-DkydT21sctovtBEH9YliO80-J3ESiDl04QcEExODvx0trkwPYlx0uzNDGolOyXctQZhGoZCTzY0oawcg8ZxQ~UHsK0i-BoVpULssvJHXlL2qmHPOu6Hu4YZbQ0mF~f2zfRtdTn8oT3Soy4-OfdVH7eRk8KyiK-mTuEwBzOHtILKmvw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

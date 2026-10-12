@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea5-3cd9-73ed-8b96-20f285408d9d",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian engineering. Worn ochre-yellow and grey-green enamel paint with chipped edges, scratches, mud and grime, bolted steel panels, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a compact robot camera head on a short pan-tilt neck mount: a boxy armoured housing with one large camera lens with a lens hood in front, a round headlight next to the lens, a small whip antenna on top, cable loop at the back.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791783943397,
+  "started_at": 1791783943410,
+  "finished_at": 1791783976358,
+  "expires_at": 1792043176358,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea5-3cd9-73ed-8b96-20f285408d9d_0.png?Expires=1792043176&Signature=cnmHR6NB3w-J9nTYH5LTSyevJpV3nfRM22j~xdDRHtGBG~x1FwcZkAqZnXyKQ7lj0-ZwNvQOIwpY17nFEQ61mqEsGZsQ77~FsQl2EDVozKtgPodPobzohv3OqBLi8rgXMLc~OUaqoPZ7UjSEljpjEAcb7U3phrhqiW2xT2pydoN45CSpApZRc5CfY6bxpkxiE7krKnIu6aNEIPfdAbRzz3Wd9v0oFebnruiH48vJJFuvRye5h~N55G5ZzbRXUyXRGXyFkR5Zy-XJV9QR0XKSIe2JpHGB-W9rHusvy4rcjWw-jdAL8vVcfBoXwCgzzXC54q56v4078CQLJYZ0NrdE4A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

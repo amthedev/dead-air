@@ -26,6 +26,7 @@ var _ending: EndingCard
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _tube: OmniLight3D
+var _dock_robot: Node3D
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 
 
@@ -156,7 +157,8 @@ func _build_lights() -> void:
 		_room_lights.append(b.bulb(self, pos))
 	# Corridor: bulkhead lamps on alternating walls, leaving pools of dark between them.
 	for spec in [[Vector3(-10.0, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(-2.7, 2.2, 1.13), Vector3(0, 0, -1)],
-			[Vector3(3.5, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(10.0, 2.2, 1.13), Vector3(0, 0, -1)]]:
+			[Vector3(3.5, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(10.0, 2.2, 1.13), Vector3(0, 0, -1)],
+			[Vector3(3.88, 2.25, -2.6), Vector3(-1, 0, 0)]]:   # last one: over the bridge sensors
 		_room_lights.append(b.wall_lamp(self, spec[0], spec[1]))
 	# Workshop: a cold fluorescent tube over the bench.
 	_tube = b.tube_light(self, Vector3(8.6, 2.6, 4.6))
@@ -230,8 +232,8 @@ func _dress() -> void:
 func _build_consoles() -> void:
 	_add_console("radio", RadioConsole.new(), Vector3(0, 0, -7.98), 0.0)
 	_add_console("cameras", CameraBank.new(), Vector3(-3.5, 0, -5.4), 90.0)
-	_add_console("board", SignalBoard.new(), Vector3(3.55, 0, -5.4), -90.0)
-	_add_console("sensors", SensorPanel.new(), Vector3(3.7, 0, -2.7), -90.0)
+	_add_console("board", SignalBoard.new(), Vector3(3.45, 0, -5.4), -90.0)
+	_add_console("sensors", SensorPanel.new(), Vector3(3.78, 0, -2.6), -90.0)
 	_add_console("map", MapTable.new(), Vector3(-0.2, 0, -3.6), 0.0)
 	_add_console("field", FieldControl.new(), Vector3(-3.6, 0, -2.6), 90.0)
 	_add_console("power", PowerConsole.new(), Vector3(-10.6, 0, 3.6), 90.0)
@@ -384,6 +386,22 @@ func _build_props() -> void:
 	door_note.position = Vector3(11.8, 1.0, 0)
 	add_child(door_note)
 	door_note.used.connect(func(_p: Node) -> void: _subtitles.show_note(tr("station.blast_door.locked")))
+	# The robot on its dock while it is home (it leaves for the tunnel through the hatch).
+	_dock_robot = Node3D.new()
+	_dock_robot.position = Vector3(8.4, 0.01, 6.3)
+	_dock_robot.rotation_degrees.y = 180.0
+	add_child(_dock_robot)
+	var chassis := RobotBody.CHASSIS.instantiate() as Node3D
+	chassis.rotation_degrees.y = 90.0
+	_dock_robot.add_child(chassis)
+	var dock_head := RobotBody.HEAD.instantiate() as Node3D
+	dock_head.position = Vector3(0, 0.41, -0.04)
+	dock_head.rotation_degrees.y = 180.0
+	_dock_robot.add_child(dock_head)
+	var dock_arm := RobotBody.ARM.instantiate() as Node3D
+	dock_arm.position = Vector3(0.14, 0.38, 0.18)
+	dock_arm.rotation_degrees.y = -90.0
+	_dock_robot.add_child(dock_arm)
 	# Service hatch in the workshop.
 	b.box(self, Vector3(1.0, 1.6, 0.08), Vector3(9.6, 0.8, 7.36), b.paint(Color(0.25, 0.27, 0.25), 0.5, 0.5))
 	# Sector map in the energy room: the clue that sector N2 has no power.
@@ -427,6 +445,7 @@ func _process(delta: float) -> void:
 		if light.has_meta("tube"):
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
+	_dock_robot.visible = sim.robot.docked
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
 	_hum.pitch_scale = 0.9 + 0.2 * load if sim.power.breaker_ok else 0.6
 	_hum.volume_db = -8.0 + 6.0 * load if sim.power.breaker_ok else -30.0

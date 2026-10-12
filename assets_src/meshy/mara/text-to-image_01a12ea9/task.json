@@ -1,0 +1,16 @@
+{
+  "id": "01a12ea9-9685-770e-bc6c-fb8bad2e8fac",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game character concept, full body, A-pose, arms slightly away from the body, standing straight, facing the camera. 2049, survivor of an evacuated city at night in the rain. Woman in her early thirties, maintenance engineer of the city power grid: short dark hair tied back, tired determined face, practical layered clothing, worn dark olive utility jacket with reflective tape strips, grey cargo trousers, work boots, a small backpack with a handheld radio clipped to the strap, wet and dirty from the rain. Neutral expression, plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791784228495,
+  "started_at": 1791784228501,
+  "finished_at": 1791784267892,
+  "expires_at": 1792043467892,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12ea9-9685-770e-bc6c-fb8bad2e8fac_0.png?Expires=1792043467&Signature=lxTj7kg3H17pmRAiHqriyrTv7m6FTovZoT9GSq-0CUg0cuXGgjq7m4Tiskxjm~kTRwInU9uXJALaDmjQbPEyc82PqaoZcBmXAXOh4zLDT5KiZHzR-DGLF2-iCox6~nCk3M4QgbTfuDBZ8TcusYFO4HxxjQlrS5bP0~waszKIm8Vk5a7v75oTL-JIHvS2lWBwoyz1OOI0olUZ2hVFrJkPsX2Po4MPXlRG6lyoIUgvtCB1gTqKcFGO~jLUcaFF1~yox8zqUNkULao5KQ6M9858k7YhzicZLhb5iTyqUZZZUZv~2s8mFci~VHrE0EhuQBY6fuLdARWwtujDXS3v2-~QPA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
