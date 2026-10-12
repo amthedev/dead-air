@@ -119,51 +119,67 @@ func add_tv(pos: Vector3, resolution: Vector2i = Vector2i(640, 480)) -> ScreenSu
 	return screen
 
 
-## A live meter over one printed on the model (Gauge): a flat glass laid on the front-most point
-## of the model inside the meter's window (console-local `center`, `size`), so it can neither sink
-## behind the face nor stick out of a tilted bezel. `verts` = _local_vertices(model), once.
-## `on_face`: for a meter recessed in a tilted panel, sit on the dial face itself (median depth at
-## its top and bottom) instead of in front of the bezel.
-func add_gauge(verts: PackedVector3Array, center: Vector2, size: Vector2, style: Gauge.Style, on_face: bool = false) -> Gauge:
-	var g := Gauge.new(style, size)
-	if on_face:
-		var top := _median_z(verts, center.x, center.y + size.y * 0.3, size.x * 0.25)
-		var bottom := _median_z(verts, center.x, center.y - size.y * 0.3, size.x * 0.25)
-		var tilt := atan2(bottom - top, size.y * 0.6)
-		g.transform = Transform3D(Basis(Vector3.RIGHT, -tilt), Vector3(center.x, center.y, (top + bottom) * 0.5 + 0.003))
-	else:
-		var front := -INF
-		for v in verts:
-			if absf(v.x - center.x) <= size.x * 0.5 and absf(v.y - center.y) <= size.y * 0.5:
-				front = maxf(front, v.z)
-		g.position = Vector3(center.x, center.y, front + 0.0015)
+# ---------------------------------------------------------------- fitted overlays
+
+## Measured placements of the live parts over each model (dev/fit_overlays → data/console_fits.json):
+## position, plane axes, true size and the relief of the face, in the model's own space.
+static var _fits: Dictionary = {}
+static var _import_xforms: Dictionary = {}   # model path -> the root transform the import gives it
+
+
+static func fit_data(model_path: String, part: String) -> Dictionary:
+	if _fits.is_empty():
+		_fits = JSON.parse_string(FileAccess.get_file_as_string("res://data/console_fits.json"))
+	return (_fits.get(model_path, {}) as Dictionary).get(part, {})
+
+
+## Console-local transform of a measured part on `model` (wherever the console moved it).
+func fit_transform(model: Node3D, part: String) -> Transform3D:
+	var path := model.scene_file_path
+	var fit := fit_data(path, part)
+	assert(not fit.is_empty(), "no fit for %s %s: run dev/fit_overlays.tscn" % [path, part])
+	if not _import_xforms.has(path):
+		var fresh := (load(path) as PackedScene).instantiate() as Node3D
+		_import_xforms[path] = fresh.transform
+		fresh.free()
+	var basis := Basis(_v3(fit["x"]), _v3(fit["y"]), _v3(fit["z"]))
+	var local := Transform3D(basis, _v3(fit["origin"]))
+	return model.transform * (_import_xforms[path] as Transform3D).affine_inverse() * local
+
+
+static func _v3(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+## A live meter seated on the printed one: same outline, following the face's relief.
+func add_fitted_gauge(model: Node3D, part: String, style: Gauge.Style) -> Gauge:
+	var fit := fit_data(model.scene_file_path, part)
+	# 3% larger than the printed face, so its edge tucks under the bezel instead of leaving a sliver.
+	var size := Vector2(float(fit["size"][0]), float(fit["size"][1])) * 1.03
+	var g := Gauge.new(style, size, fit.get("relief", []), float(fit.get("clearance", 0.0008)))
+	g.transform = fit_transform(model, part)
 	add_child(g)
 	return g
 
 
-func _median_z(verts: PackedVector3Array, x: float, y: float, r: float) -> float:
-	var zs: Array[float] = []
-	for v in verts:
-		if absf(v.x - x) < r and absf(v.y - y) < 0.012:
-			zs.append(v.z)
-	if zs.is_empty():
-		return _surface_z(verts, x, y, r)
-	zs.sort()
-	return zs[zs.size() / 2]
-
-
-## A small indicator lamp on the model's surface (console-local x, y); returns its material so the
-## console can light it.
-func add_lamp(verts: PackedVector3Array, at: Vector2, color: Color, radius: float = 0.011) -> StandardMaterial3D:
+## A lamp cap seated on a printed lamp's dome (base on the panel, top just over the dome's top);
+## returns its material so the console can light it.
+func add_fitted_lamp(model: Node3D, part: String, color: Color) -> StandardMaterial3D:
+	var fit := fit_data(model.scene_file_path, part)
+	var r := maxf(float(fit["size"][0]), float(fit["size"][1])) * 0.5
+	var height := maxf(float(fit.get("top", 0.0)), 0.002) + 0.0008
 	var lamp := MeshInstance3D.new()
 	var dome := SphereMesh.new()
-	dome.radius = radius
-	dome.height = radius * 1.2
+	dome.radius = r
+	dome.height = r * 2.0
+	dome.is_hemisphere = true
 	lamp.mesh = dome
 	var mat := StationBuilder.emissive(color, 0.0)
 	lamp.material_override = mat
 	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lamp.position = Vector3(at.x, at.y, _surface_z(verts, at.x, at.y, radius) + radius * 0.2)
+	var xf := fit_transform(model, part)
+	# The hemisphere's flat side lies on the panel plane; scale its height to the measured dome.
+	lamp.transform = xf * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)).scaled(Vector3(1.0, 1.0, height / r)), Vector3.ZERO)
 	add_child(lamp)
 	return mat
 

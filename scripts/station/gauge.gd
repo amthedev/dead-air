@@ -9,7 +9,7 @@ extends Node3D
 
 enum Style { ROUND, VU }
 
-const FACE := Color(0.86, 0.82, 0.66)
+const FACE := Color(0.82, 0.76, 0.58)   # aged ivory, like the printed faces it replaces
 const INK := Color(0.1, 0.09, 0.08)
 const RED := Color(0.72, 0.12, 0.08)
 
@@ -26,17 +26,18 @@ var lit: bool = true:
 	set(on):
 		lit = on
 		if _face_mat:
-			_face_mat.emission_energy_multiplier = 0.22 if on else 0.0
+			_face_mat.emission_energy_multiplier = 0.08 if on else 0.0
 
 static var _faces: Dictionary = {}   # Style -> ImageTexture
 
 
-func _init(style: Style, size: Vector2) -> void:
+## `relief` (rows × cols of heights along the face normal, from dev/fit_overlays) makes the face
+## a grid that follows the real, slightly dented panel, `clearance` above it; without relief it is
+## a flat card.
+func _init(style: Style, size: Vector2, relief: Array = [], clearance: float = 0.0) -> void:
 	sweep_deg = 100.0 if style == Style.ROUND else 90.0
 	var face := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = size
-	face.mesh = quad
+	face.mesh = _face_mesh(size, relief, clearance)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = _face_texture(style)
 	mat.roughness = 0.45
@@ -49,11 +50,16 @@ func _init(style: Style, size: Vector2) -> void:
 	face.material_override = mat
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(face)
+	# The needle rides just over the highest point of the face.
+	var top := clearance
+	for row in relief:
+		for h in row:
+			top = maxf(top, float(h) + clearance)
 	# Pivot: the dial's centre, or just below a VU window.
 	var pivot_y := 0.0 if style == Style.ROUND else -size.y * 0.42
 	var length := minf(size.x, size.y) * 0.42 if style == Style.ROUND else size.y * 0.78
 	_needle = Node3D.new()
-	_needle.position = Vector3(0, pivot_y, 0.0012)
+	_needle.position = Vector3(0, pivot_y, top + 0.0008)
 	add_child(_needle)
 	var needle := MeshInstance3D.new()
 	var bar := BoxMesh.new()
@@ -71,11 +77,40 @@ func _init(style: Style, size: Vector2) -> void:
 		disc.height = 0.002
 		cap.mesh = disc
 		cap.rotation_degrees.x = 90.0
-		cap.position = Vector3(0, 0, 0.0018)
+		cap.position = Vector3(0, 0, top + 0.0014)
 		cap.material_override = StationBuilder.paint(INK, 0.4, 0.6)
 		add_child(cap)
 	_needle.rotation.z = deg_to_rad(sweep_deg * 0.5)
 	lit = true
+
+
+## The face: a flat card, or a grid lifted by the measured relief.
+static func _face_mesh(size: Vector2, relief: Array, clearance: float) -> Mesh:
+	if relief.is_empty():
+		var quad := QuadMesh.new()
+		quad.size = size
+		return quad
+	var rows := relief.size()
+	var cols := (relief[0] as Array).size()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for gy in rows:
+		for gx in cols:
+			var fx := gx / float(cols - 1)
+			var fy := gy / float(rows - 1)
+			st.set_uv(Vector2(fx, 1.0 - fy))
+			st.add_vertex(Vector3(size.x * (fx - 0.5), size.y * (fy - 0.5), float(relief[gy][gx]) + clearance))
+	for gy in rows - 1:
+		for gx in cols - 1:
+			var i := gy * cols + gx   # clockwise seen from the front (Godot's front faces)
+			st.add_index(i)
+			st.add_index(i + cols)
+			st.add_index(i + 1)
+			st.add_index(i + 1)
+			st.add_index(i + cols)
+			st.add_index(i + cols + 1)
+	st.generate_normals()
+	return st.commit()
 
 
 func _process(delta: float) -> void:

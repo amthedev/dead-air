@@ -47,11 +47,8 @@ func _build() -> void:
 	_notifier.aabb = AABB(Vector3(-0.6, 0, -0.4), Vector3(1.2, 1.5, 0.8))
 	add_child(_notifier)
 	# One live signal meter over each screen, two on the desk (feeds up, station load).
-	var verts := _local_vertices(model)
-	for x in [-0.326, 0.008, 0.324]:
-		_meters.append(add_gauge(verts, Vector2(x, 1.307), Vector2(0.086, 0.052), Gauge.Style.VU))
-	for x in [-0.331, -0.001]:
-		_meters.append(add_gauge(verts, Vector2(x, 0.768), Vector2(0.086, 0.052), Gauge.Style.VU))
+	for part in ["feed_0", "feed_1", "feed_2", "feeds_up", "load"]:
+		_meters.append(add_fitted_gauge(model, part, Gauge.Style.VU))
 
 
 func _make_overlay(viewport: SubViewport, def: Dictionary, index: int) -> Dictionary:

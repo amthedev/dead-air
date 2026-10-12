@@ -49,6 +49,15 @@ $GODOT --path . res://dev/capture.tscn -- --model=assets_src/meshy/<slug>/<pasta
 python3 tools/meshy/meshy.py --help
 ```
 
+```bash
+# Encaixar com precisão as peças vivas sobre os consoles (mostradores, lâmpadas, ponteiros).
+# Rode de novo sempre que trocar o modelo de um console ou acrescentar uma peça em data/console_overlays.json
+$GODOT --path . res://dev/fit_overlays.tscn
+
+# Inspeção de cenários: objetos flutuando, atravessando ou com faces piscando (também roda nos testes)
+$GODOT --headless --path . res://dev/qa_world.tscn -- --target=bridge|yard|metro|tunnel|station [--mission=m02] --nomerge
+```
+
 **Olhe as capturas.** Abra o PNG com a ferramenta Read e avalie a imagem. Nunca diga que algo "ficou bonito" ou "funciona" sem ter capturado e olhado.
 
 ## Pipeline do Meshy (regras obrigatórias)

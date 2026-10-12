@@ -66,6 +66,25 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 12/10/2026 — Ferramenta de encaixe preciso das peças vivas (pedido do Allan: "tem que ficar bem coladinho")
+
+- **Ferramenta** `dev/fit_overlays.tscn`. Roda em cerca de 1,5 min, com uma janelinha sempre por cima, e mede cada peça de `data/console_overlays.json`. Para cada máquina, ela:
+  1. renderiza a máquina de frente, sem luz, a 2048 px;
+  2. acha a peça pintada pela cor (face marfim, lâmpada âmbar, anel da sintonia), atravessando os riscos finos da escala;
+  3. lança raios na malha real e ajusta o plano da face (mínimos quadrados centrado, em 64 bits; em 32 bits ficava 5 mm fora);
+  4. mede o contorno verdadeiro nesse plano, incluindo a inclinação (os VU do rádio têm 22°);
+  5. grava um mapa de relevo 33×25 só com pontos da face (moldura e botões não contam);
+  6. confere a folga entre os pontos medidos.
+  - Saída: `data/console_fits.json` e `dev/out/fit_<modelo>.png`, com os contornos encontrados.
+- **No jogo** (`Console.add_fitted_gauge`, `add_fitted_lamp`, `fit_transform`):
+  - a face do mostrador é uma malha que acompanha o relevo da face real, a 0,8 mm acima, e 3% maior para entrar sob a moldura;
+  - a lâmpada é uma calota do tamanho da cúpula pintada;
+  - o ponteiro da sintonia corre sobre o anel;
+  - no painel de sensores, onde o ponteiro antigo é modelado, a face fica lisa logo acima dele.
+- **Resultado:** 32 peças com folga de 0,8–0,9 mm (p95) e nada atravessando. As exceções são os dois mostradores grandes dos sensores: 9 mm acima da face, para cobrir o ponteiro modelado, mas ainda dentro da moldura cromada.
+- Teste `tests/data/test_console_fits.gd`: toda peça tem medida, com tamanho coerente e encontrada onde foi procurada.
+- **Quando trocar um modelo de console:** rode a ferramenta de novo e confira o PNG.
+
 ### 12/10/2026 — O que se usa, se mexe (animação por código, sem créditos)
 
 - **Mostradores vivos** (`scripts/station/gauge.gd`): um mostrador com luz de fundo e ponteiro com mola (passa um pouco do ponto e assenta) sobre os mostradores pintados dos modelos.

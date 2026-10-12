@@ -68,17 +68,30 @@ func _build() -> void:
 	_static.position = Vector3(0.3, 1.0, 0.2)
 	_voice = AudioDirector.loop_3d("babble", self, "Voice", -80.0)
 	_voice.position = _static.position
-	_call_lamp = StationBuilder.box(self, Vector3(0.016, 0.016, 0.01), Vector3(-0.302, 1.15, 0.0), StationBuilder.emissive(UiTheme.AMBER, 0.0))
-	_call_lamp.position.z = _surface_front(model, -0.302, 1.15)
-	_call_lamp.rotation = _left.rotation
+	var lamp_fit := fit_data(model.scene_file_path, "call_lamp")
+	var lamp_relief: Array = lamp_fit["relief"]
+	var lamp_base := float(lamp_relief[lamp_relief.size() / 2][(lamp_relief[0] as Array).size() / 2])
+	_call_lamp = StationBuilder.box(self, Vector3(0.016, 0.016, 0.006), Vector3.ZERO, StationBuilder.emissive(UiTheme.AMBER, 0.0))
+	_call_lamp.transform = fit_transform(model, "call_lamp") * Transform3D(Basis(), Vector3(0, 0, lamp_base + 0.003))
 	# Live meters (signal, audio, transmitter, supply) and a pointer on the tuning dial.
-	var verts := _local_vertices(model)
-	for x in [0.056, 0.201, 0.346, 0.491]:
-		_vu.append(add_gauge(verts, Vector2(x, 1.119), Vector2(0.118, 0.08), Gauge.Style.VU))
+	# Seated exactly on the printed parts (dev/fit_overlays → data/console_fits.json).
+	for part in ["vu_signal", "vu_audio", "vu_tx", "vu_supply"]:
+		_vu.append(add_fitted_gauge(model, part, Gauge.Style.VU))
 	_dial = Node3D.new()
-	_dial.position = Vector3(0.107, 0.876, _surface_z(verts, 0.107, 0.79, 0.02) + 0.004)
+	_dial.transform = fit_transform(model, "tuning")
 	add_child(_dial)
-	var pointer := StationBuilder.box(_dial, Vector3(0.004, 0.026, 0.002), Vector3(0, 0.088, 0), StationBuilder.emissive(UiTheme.ALERT, 0.6))
+	var ring := fit_data(model.scene_file_path, "tuning")
+	var ring_r := float(ring["size"][0]) * 0.5
+	var ring_top := 0.0   # the pointer sweeps the scale ring: ride over its highest point
+	var rows: Array = ring["relief"]
+	for gy in rows.size():
+		var row: Array = rows[gy]
+		for gx in row.size():
+			var r := Vector2(gx / float(row.size() - 1) - 0.5, gy / float(rows.size() - 1) - 0.5).length()
+			if r > 0.33 and r < 0.47:
+				ring_top = maxf(ring_top, float(row[gx]))
+	ring_top += float(ring["clearance"]) + 0.0006
+	var pointer := StationBuilder.box(_dial, Vector3(0.003, ring_r * 0.22, 0.0012), Vector3(0, ring_r * 0.8, ring_top), StationBuilder.emissive(UiTheme.ALERT, 0.6))
 	pointer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Sim.line.connect(_on_line)
 

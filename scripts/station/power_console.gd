@@ -26,14 +26,12 @@ var _focus_time: float = 0.0
 func _build() -> void:
 	var panel := instance_model(MODEL)
 	add_blocker(Vector3(1.22, 1.8, 0.54), Vector3(0, 0.9, 0))
-	# Live dials and the lamps over the switches (raw model measured with dev/capture --front,
-	# imported at ×1.5): the lamps show which loads are fed, the dials the generator.
-	var verts := _local_vertices(panel)
-	for x in [-0.30, -0.182, -0.056, 0.059, 0.183, 0.308]:
-		_dials.append(add_gauge(verts, Vector2(x * 1.5, 1.329), Vector2(0.125, 0.125), Gauge.Style.ROUND))
-	for y in [0.688, 0.453]:
-		for x in [-0.334, -0.240, -0.147, -0.053, 0.041]:
-			_lamps.append(add_lamp(verts, Vector2(x * 1.5, y * 1.5), UiTheme.AMBER, 0.014))
+	# Live dials and the lamps over the switches, seated on the printed ones (dev/fit_overlays):
+	# the lamps show which loads are fed, the dials the generator.
+	for part in ["volts", "amps", "panel", "hertz", "feeder_a", "feeder_b"]:
+		_dials.append(add_fitted_gauge(panel, part, Gauge.Style.ROUND))
+	for i in 10:
+		_lamps.append(add_fitted_lamp(panel, "lamp_%d" % i, UiTheme.AMBER))
 	# Control monitor on a narrow electrical cabinet beside the panel (CC0, Poly Haven).
 	var cabinet := Kit.scene("utility_box_01").instantiate() as Node3D
 	add_child(cabinet)
