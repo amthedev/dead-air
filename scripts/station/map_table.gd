@@ -29,18 +29,28 @@ func _build() -> void:
 	add_child(_map)
 	screens.append(_map)
 	# Desk things: a lamp bent over the map, notepads, a mug, a ruler and a grease pencil.
-	var lamp := Kit.place(self, "desk_lamp_arm_01", Vector3(-0.58, TOP_Y, -0.3), 35.0)
+	# Clamp lamp gripping the desk's left edge, clear of the map (its clamp is at the model's
+	# origin with the jaw's spine 4 cm behind; the shade hangs 0.16–0.3 m out towards the model's
+	# −Z), turned so the shade leans in over the map and lights its middle.
+	var lamp := Kit.scene("desk_lamp_arm_01").instantiate() as Node3D
+	add_child(lamp)
+	var edge_x := -DESK.x * 2.0 * 0.5
+	var clamp := Vector3(edge_x + 0.035, TOP_Y, -0.16)
+	var aim := Vector3(0.05, TOP_Y, -0.02)            # the middle of the map
+	var to_map := (aim - clamp) * Vector3(1, 0, 1)
+	lamp.position = clamp
+	lamp.rotation.y = atan2(-to_map.x, -to_map.z)     # model −Z towards the map
 	for mi in lamp.find_children("*", "MeshInstance3D", true, false):
 		mi.set_meta("qa_attach", desk)
 	var spot := SpotLight3D.new()
 	spot.light_color = Color(1.0, 0.85, 0.62)
 	spot.light_energy = 3.2
-	spot.spot_range = 1.0      # the desk only: a longer reach put a coarse shadow on the floor
-	spot.spot_angle = 40.0
+	spot.spot_range = 1.2      # the desk only: a longer reach put a coarse shadow on the floor
+	spot.spot_angle = 42.0
 	spot.shadow_enabled = true
 	add_child(spot)
-	spot.position = Vector3(-0.42, TOP_Y + 0.5, -0.22)
-	spot.look_at_from_position(spot.position, Vector3(0.1, TOP_Y, 0.0), Vector3.UP)
+	spot.position = clamp + lamp.basis * Vector3(-0.026, 0.69, -0.17)   # inside the shade
+	spot.look_at_from_position(spot.position, aim, Vector3.UP)
 	var b := StationBuilder
 	var mug := b.cylinder(self, 0.04, 0.09, Vector3(0.6, TOP_Y + 0.045, -0.28), Vector3.ZERO, b.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1))
 	mug.set_meta("qa_attach", desk)
