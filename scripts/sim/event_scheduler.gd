@@ -1,0 +1,50 @@
+class_name EventScheduler
+extends RefCounted
+## Mission events from events.json (TECH_DESIGN §5.3).
+##   {"at": "03:24", "when": cond?}  fires once when the clock crosses `at` (skipped if `when` is false then)
+##   {"when": cond}                  fires once, the first step `when` holds
+## Firing sets the flag "event.<id>" so other conditions can refer to it.
+
+var _events: Array[Dictionary] = []
+var _fired: Dictionary = {}
+
+
+func setup(data: Dictionary) -> void:
+	for e in data["events"]:
+		var ev := (e as Dictionary).duplicate(true)
+		if ev.has("at"):
+			ev["_at_s"] = MissionClock.parse(str(ev["at"]))
+		_events.append(ev)
+
+
+## Events due in (from_t, to_t] whose conditions hold, in data order. Marks them fired.
+func collect(from_t: float, to_t: float, sim: Simulation) -> Array[Dictionary]:
+	var due: Array[Dictionary] = []
+	for ev in _events:
+		var id := str(ev["id"])
+		if _fired.has(id):
+			continue
+		if ev.has("_at_s"):
+			var at := float(ev["_at_s"])
+			if at > from_t and at <= to_t:
+				_fired[id] = true
+				if Condition.evaluate(ev.get("when", {}), sim):
+					due.append(ev)
+		elif Condition.evaluate(ev.get("when", {}), sim):
+			_fired[id] = true
+			due.append(ev)
+	return due
+
+
+func has_fired(id: String) -> bool:
+	return _fired.has(id)
+
+
+func to_dict() -> Dictionary:
+	return {"fired": _fired.keys()}
+
+
+func from_dict(d: Dictionary) -> void:
+	_fired = {}
+	for id in d.get("fired", []):
+		_fired[str(id)] = true

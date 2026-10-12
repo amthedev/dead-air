@@ -12,6 +12,8 @@ func _post_import(scene: Node) -> Object:
 		print("meshy_post_import: generated normals on %d surface(s) in %s" % [fixed, get_source_file()])
 	var fixes := _fixes_for(get_source_file())
 	if not fixes.is_empty():
+		if fixes.has("scale") and scene is Node3D:
+			(scene as Node3D).scale *= float(fixes["scale"])
 		var changed := MeshFixes.apply_material_fixes(scene, fixes)
 		print("meshy_post_import: applied material fixes to %d material(s) in %s" % [changed, get_source_file()])
 	return scene

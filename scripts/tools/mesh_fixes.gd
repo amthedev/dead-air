@@ -33,7 +33,8 @@ static func ensure_normals(root: Node) -> int:
 
 ## Meshy's PBR maps often make painted surfaces read as bare chrome. Godot multiplies the texture
 ## channels by the scalar values, so "metallic" and "roughness" below 1.0 scale the maps down.
-## Keys: metallic, roughness, specular, normal_scale (floats). Returns how many materials were changed.
+## Keys: metallic, roughness, specular, normal_scale (floats). "scale" is applied by the import
+## script to the scene root. Returns how many materials were changed.
 static func apply_material_fixes(root: Node, fixes: Dictionary) -> int:
 	var changed := 0
 	for node in root.find_children("*", "MeshInstance3D", true, false):

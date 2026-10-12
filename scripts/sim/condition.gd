@@ -1,0 +1,99 @@
+class_name Condition
+extends RefCounted
+## Evaluates the JSON condition language used by mission data (TECH_DESIGN §5.3).
+## An empty condition is true. Unknown operators fail loudly in debug and evaluate to false.
+##
+##   {"all": [...]}  {"any": [...]}  {"not": {...}}
+##   {"fact": id, "eq"|"neq"|"gte"|"lte": value}   (no operator = truthy)
+##   {"flag": id}  or  {"flag": id, "eq": value}
+##   {"clock_after": "03:24"}  {"clock_before": "04:12"}
+##   {"power_on": load}  {"power_ready": load}  {"discovered": signal}
+##   {"trust_gte": n}  {"trust_lt": n}  {"mara_state": state}  {"mara_route": route}
+
+const OPERATORS := ["eq", "neq", "gte", "lte"]
+
+
+static func evaluate(cond: Variant, sim: Simulation) -> bool:
+	if cond == null or cond is bool:
+		return cond != false
+	if not cond is Dictionary:
+		push_error("Condition: expected a Dictionary, got %s" % [cond])
+		return false
+	var c := cond as Dictionary
+	if c.is_empty():
+		return true
+	if c.has("all"):
+		for sub in c["all"]:
+			if not evaluate(sub, sim):
+				return false
+		return true
+	if c.has("any"):
+		for sub in c["any"]:
+			if evaluate(sub, sim):
+				return true
+		return false
+	if c.has("not"):
+		return not evaluate(c["not"], sim)
+	if c.has("fact"):
+		return _compare(sim.world.fact(str(c["fact"])), c)
+	if c.has("flag"):
+		return _compare(sim.world.flag(str(c["flag"])), c)
+	if c.has("clock_after"):
+		return sim.clock.time_s >= MissionClock.parse(str(c["clock_after"]))
+	if c.has("clock_before"):
+		return sim.clock.time_s < MissionClock.parse(str(c["clock_before"]))
+	if c.has("power_on"):
+		return sim.power.is_powered(str(c["power_on"]))
+	if c.has("power_ready"):
+		return sim.power.is_ready(str(c["power_ready"]))
+	if c.has("discovered"):
+		return sim.signals.is_discovered(str(c["discovered"]))
+	if c.has("trust_gte"):
+		return sim.world.trust >= int(c["trust_gte"])
+	if c.has("trust_lt"):
+		return sim.world.trust < int(c["trust_lt"])
+	if c.has("mara_state"):
+		return sim.mara.state == str(c["mara_state"])
+	if c.has("mara_route"):
+		return sim.mara.route_id == str(c["mara_route"])
+	push_error("Condition: unknown operator in %s" % [c])
+	return false
+
+
+## Keys a condition may use; the data validation test rejects anything else.
+static func known_keys() -> Array[String]:
+	return ["all", "any", "not", "fact", "flag", "eq", "neq", "gte", "lte", "clock_after",
+		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
+		"mara_state", "mara_route"]
+
+
+static func _compare(value: Variant, c: Dictionary) -> bool:
+	if c.has("eq"):
+		return _same(value, c["eq"])
+	if c.has("neq"):
+		return not _same(value, c["neq"])
+	if c.has("gte"):
+		return value != null and float(value) >= float(c["gte"])
+	if c.has("lte"):
+		return value != null and float(value) <= float(c["lte"])
+	return _truthy(value)
+
+
+static func _truthy(value: Variant) -> bool:
+	if value == null:
+		return false
+	if value is bool:
+		return value
+	if value is String or value is StringName:
+		return str(value) != ""
+	if value is int or value is float:
+		return value != 0
+	return true
+
+
+static func _same(a: Variant, b: Variant) -> bool:
+	if (a is int or a is float) and (b is int or b is float):
+		return is_equal_approx(float(a), float(b))
+	if typeof(a) != typeof(b):
+		return false
+	return a == b

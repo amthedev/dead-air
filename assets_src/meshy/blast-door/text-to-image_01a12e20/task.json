@@ -1,0 +1,16 @@
+{
+  "id": "01a12e20-4e4b-7775-a34f-f01e532baf69",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: the door leaf only of a heavy underground bunker blast door, without the frame, standing upright: thick riveted steel slab about 2.1 m tall and 1.1 m wide with rounded corners, a large central locking handwheel, three massive hinge knuckles on the left edge, locking bolts on the right edge, rubber seal around the border, painted diagonal hazard stripes near the bottom edge.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791775231574,
+  "started_at": 1791775231581,
+  "finished_at": 1791775260830,
+  "expires_at": 1792034460830,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e20-4e4b-7775-a34f-f01e532baf69_0.png?Expires=1792034460&Signature=S49bvs7oyPPxi7M8PGFMPNtqa~5jln8PHO9I-KlODbQ6eXsZC9l8z1YAnwZ9JRPMfTfinnTXVmgZSGjrXNj76iAXrbtwpNEmXm4cDK2DhqcLNrEaDwkmeNbtTGOs~EavA-JXdJQxLMBX4~mA-CagJKp6wMMFRM6zqHNYhDpzxrlYlSA0NU~S3hlbmQJy1fbFvaIQV5v-i2-m74RmvOlcx7z1pLbp2-P9pOPUVzZSgKVZKwmbIilCW9ARdVxEMLh-k5999wicgWec0QOXOIp~F7EuksUB06SPM5r2FKhSoIHeQ8SWZK2gDCqFbCN53vjc-OhH4xINP97f~cgItXArWQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

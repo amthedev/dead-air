@@ -1,0 +1,16 @@
+{
+  "id": "01a12e20-2f24-77a2-86ef-526e8ecab432",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a floor-standing electrical power distribution cabinet about 1.8 m tall and 1.4 m wide. Top row of large round analog ammeters and voltmeters. Below them two rows of big lever switches with black bakelite handles, a small indicator lamp above each lever. A large main breaker lever on the right side. Conduit pipes entering from the top.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791775223602,
+  "started_at": 1791775223609,
+  "finished_at": 1791775251596,
+  "expires_at": 1792034451596,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e20-2f24-77a2-86ef-526e8ecab432_0.png?Expires=1792034451&Signature=e-jZfSLHmbXZ4ZGoM382l0ggi4j8v9aNihNnKtDs1q6mcLTwMW1ieu-Pr0c~h6AVk6hF4N-D8uoOt1VqCgNBBSHDJTY492Gl~kjJYsm0m5wTDt526SAkcT3bvf6oq7ZuvydiyYu6bXxf7poS54jc90HYEqQTbuW1hOnnrCmIkSM7Ks5bAPTJPDYJZWZ9OparWZMtDChNHzmoJt3BL6Zn3aEY8sW-NZEZB6WDg1UzS8h12dMk-yC4ao8MW7e0N0eyZwqfGaW6zYIsAuNeSQUbtJCPD93BjLqdD1FFHYprbtWScpB5sk2AppJUeGuyZzxkw3f82tcokbqGN1mD2vz5Cw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

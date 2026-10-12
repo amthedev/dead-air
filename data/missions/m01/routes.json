@@ -1,0 +1,67 @@
+{
+	"routes": {
+		"deck": {
+			"outcome": "travessia",
+			"segments": [
+				{"id": "deck_gate", "minutes": 0, "outdoor": true, "requires": {"fact": "ponte.portao_pista", "eq": "aberto"}},
+				{"id": "deck_span", "minutes": 6, "outdoor": true,
+					"hazard": {"when": {"fact": "ponte.pista", "eq": "comprometida"}, "at": 0.5,
+						"do": [{"mara_injure": true}, {"mara_say": "m01.mara.collapse"}, {"emit": "dead_air"}, {"mara_route": "after_collapse"}]}},
+				{"id": "west_to_metro", "minutes": 6, "outdoor": true},
+				{"id": "elevator_wait", "minutes": 0, "outdoor": true, "requires": {"power_on": "elevator"}},
+				{"id": "elevator_ride", "minutes": 3, "outdoor": false, "progress_when": {"power_on": "elevator"}}
+			]
+		},
+		"after_collapse": {
+			"outcome": "ferida",
+			"segments": [
+				{"id": "dead_air", "minutes": 0.67, "outdoor": true},
+				{"id": "canal_crawl", "minutes": 10, "outdoor": true},
+				{"id": "west_to_metro", "minutes": 8, "outdoor": true},
+				{"id": "elevator_wait", "minutes": 0, "outdoor": true, "requires": {"power_on": "elevator"}},
+				{"id": "elevator_ride", "minutes": 3, "outdoor": false, "progress_when": {"power_on": "elevator"}}
+			]
+		},
+		"walkway": {
+			"outcome": "travessia",
+			"segments": [
+				{"id": "walkway_gate", "minutes": 0, "outdoor": true, "requires": {"fact": "ponte.portao_passarela", "eq": "aberto"}},
+				{"id": "walkway_span", "minutes": 8, "outdoor": true, "start_line": "m01.mara.walkway_go"},
+				{"id": "west_to_metro", "minutes": 6, "outdoor": true},
+				{"id": "elevator_wait", "minutes": 0, "outdoor": true, "requires": {"power_on": "elevator"}},
+				{"id": "elevator_ride", "minutes": 3, "outdoor": false, "progress_when": {"power_on": "elevator"}}
+			]
+		},
+		"tunnel": {
+			"outcome": "travessia",
+			"segments": [
+				{"id": "tunnel_stairs", "minutes": 2, "outdoor": true, "requires": {"fact": "tunel.servico", "eq": "drenado"}},
+				{"id": "tunnel_walk", "minutes": 12, "outdoor": false, "start_line": "m01.mara.tunnel_go"}
+			]
+		},
+		"long": {
+			"outcome": "rota_longa",
+			"segments": [
+				{"id": "yard_street", "minutes": 12, "outdoor": true},
+				{"id": "yard_cross", "minutes": 8, "outdoor": true, "extra_minutes": 10, "extra_unless": {"flag": "mara.knows_overpass"},
+					"start_line": "m01.mara.followed"},
+				{"id": "rail_bridge", "minutes": 6, "outdoor": true},
+				{"id": "rail_to_metro", "minutes": 4, "outdoor": true},
+				{"id": "elevator_wait", "minutes": 0, "outdoor": true, "requires": {"power_on": "elevator"}},
+				{"id": "elevator_ride", "minutes": 3, "outdoor": false, "progress_when": {"power_on": "elevator"}}
+			]
+		}
+	},
+	"persuasion": {
+		"deck": {"evidence": ["S01", "S02"], "always": true, "trust_me_min": 0},
+		"walkway": {"evidence": ["S04", "S10", "S11", "S12"], "trust_me_min": 60, "refuse_line": "m01.mara.map_says"},
+		"tunnel": {"evidence": ["S06"], "accept_when": {"power_on": "pump"}, "trust_me_min": 40, "refuse_line": "m01.mara.tunnel_water"},
+		"long": {"evidence": ["S07"], "trust_me_min": 0}
+	},
+	"trust": {
+		"evidence_accepted": 5,
+		"trust_me": -10,
+		"refused": -5,
+		"arrived_safe": 10
+	}
+}

@@ -28,6 +28,9 @@ Jogo de investigação sistêmica com suspense psicológico, feito em **Godot 4.
 # Importar/reimportar assets e atualizar o cache do projeto (headless)
 $GODOT --headless --path . --editor --quit
 
+# Rodar todos os testes (GUT, headless). Código de saída 0 = tudo passou
+tools/run_tests.sh
+
 # Checar a sintaxe de um script
 $GODOT --headless --path . --check-only --script res://caminho/script.gd
 

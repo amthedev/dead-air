@@ -1,0 +1,16 @@
+{
+  "id": "01a12e20-27a0-7300-88db-3b9c11cfe79e",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a surveillance monitor rack, a heavy steel floor cabinet about 1.5 m tall and 1.2 m wide. Upper section holds three rounded-corner CRT monitors side by side, each with a small row of push buttons and a channel selector knob beneath it. Below, a sloped control shelf with toggle switches, a small joystick and a mechanical counter. Ventilation slots on the sides, bolted service panels.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791775221678,
+  "started_at": 1791775221687,
+  "finished_at": 1791775250535,
+  "expires_at": 1792034450535,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e20-27a0-7300-88db-3b9c11cfe79e_0.png?Expires=1792034450&Signature=VAPoAvN7hnopGun-IuaOrki~GG47ACQrTA4Iv5JBBJlrFCTGt7ivMsBgFzvlOZ-M1SUF1I-rJ6eVKFVv4TLMHhq5YB6X0SPj79R4NfYZI0OZPsMRne1Ce4vkRauor9pw~Awrgo82GB9dPnZg3VqiKxQaIxOGO3mvlaPdJvqyqDTeKsBLRF1jaV8yV4blfB0b0xoMANvYuF0QPIpkrGrf-OyeexsIEAoROF7zJLPgVxCwFncJ3E~vB99QjvklbR7MUmqpUxzgxZ~sutolhOz1nLFmMDfKK5g8tLTFARtm5FTqe1~~l-2uYMbbIw0YUTfLFAk2HvP4CgKgpv13grObEQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

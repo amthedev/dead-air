@@ -1,0 +1,16 @@
+{
+  "id": "01a12e20-3ea7-74f0-bf7d-8002d7bd4a3c",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, rounded CRT glass, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a remote vehicle control station, a steel operator desk about desk height. On its sloped panel: one larger rounded CRT monitor in the center, two control levers on the work surface, a battery level needle meter and a signal strength needle meter, a row of toggle switches and a small keypad. Utilitarian, bolted side panels.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791775227572,
+  "started_at": 1791775227579,
+  "finished_at": 1791775284451,
+  "expires_at": 1792034484451,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e20-3ea7-74f0-bf7d-8002d7bd4a3c_0.png?Expires=1792034484&Signature=bSlzjFMLPwnp1MtVRSNJY18wf8KzRYXZdfNIVIGncUVErFkTsN1uYrL38vL6cUrDP0bXyF1vMY7Z~BaeH-V-BkTBzLv7wSBmNz7vtR4Lk1Xf51nQlU2kI7iMtYY93yslhKEzlHHJk2G4Zw3SynfG51nSj9OvXRKpyem8rV5PJ3kvQXFW4szS~ZIPvEPDwYF2gJcB0~m8nPB6SoqStv9mgyYelV9IBQmPaxikhePxSLe9eM3ROl1YhSayCw9LttsX7SrTQZO24nuwhA0T0-NTKVnINOKG3-Dsmvp8Xilib-rpIvxMQ6LIbAi9oX4coYnMNKwzrVDHBtocVjb8ByrajQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

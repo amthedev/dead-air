@@ -1,0 +1,44 @@
+{
+	"id": "m01",
+	"title_key": "m01.title",
+	"day": 3,
+	"start": "03:00",
+	"eco_at": "04:12",
+	"end_after_eco_seconds": 180,
+	"time_scale": 2.0,
+	"trust_start": 50,
+	"recorder_trust_min": 60,
+	"facts": {
+		"ponte.pista": "comprometida",
+		"ponte.passarela": "integra",
+		"ponte.portao_pista": "fechado",
+		"ponte.portao_passarela": "fechado",
+		"cam01.feed": "congelado",
+		"setor_n2.energia": "desligado",
+		"tunel.servico": "alagado",
+		"tunel.valvula_v3": "fechada",
+		"patio.portao_oeste": "acorrentado",
+		"patio.vagao": "tombado",
+		"linha_norte.elevador": "sem_energia",
+		"clima": "chuva"
+	},
+	"accumulators": [
+		{
+			"id": "tunnel_drain",
+			"gain_when": {"all": [{"power_on": "pump"}, {"fact": "tunel.valvula_v3", "eq": "aberta"}]},
+			"gain_rate": 1.0,
+			"loss_rate": 0.5,
+			"target": 720,
+			"on_complete": [{"set_fact": {"tunel.servico": "drenado"}}, {"emit": "tunnel_drained"}]
+		}
+	],
+	"tapes": {
+		"cam01_d1": {"minutes": 6, "requires": {"power_on": "tape_deck"}, "do": [{"set_flag": {"tape.cam01_d1": true}}, {"discover": "S08"}]},
+		"tx_d4": {"minutes": 4, "requires": {"power_on": "tape_deck"}, "do": [{"set_flag": {"tape.tx_d4": true}}, {"discover": "S12"}]}
+	},
+	"robot_targets": {
+		"valve_v3": {"do": [{"set_fact": {"tunel.valvula_v3": "aberta"}}, {"emit": "valve_opened"}]},
+		"junction_vs_n1": {"do": [{"set_flag": {"robot.junction": true}}, {"discover": "S09"}]},
+		"inspection_port": {"do": [{"set_flag": {"robot.inspection": true}}, {"discover": "S10"}]}
+	}
+}

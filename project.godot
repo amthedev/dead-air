@@ -30,3 +30,11 @@ anti_aliasing/quality/screen_space_aa=1
 scene={
 "import_script/path": "res://scripts/tools/meshy_post_import.gd"
 }
+
+[autoload]
+
+DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/gut/plugin.cfg")

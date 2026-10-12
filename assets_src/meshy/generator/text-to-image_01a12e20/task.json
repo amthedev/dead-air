@@ -1,0 +1,16 @@
+{
+  "id": "01a12e20-36ea-72d2-a57f-262f4d3b3e6b",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn grey-green enamel paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: an old diesel electric generator set on a steel skid, about 2.4 m long and 1.4 m tall: big engine block with an exhaust pipe and air filter, cylindrical alternator, a small control box with analog gauges and a start lever, fuel lines, oil stains, heavy bolted feet.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791775225588,
+  "started_at": 1791775225594,
+  "finished_at": 1791775252572,
+  "expires_at": 1792034452572,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a12e20-36ea-72d2-a57f-262f4d3b3e6b_0.png?Expires=1792034452&Signature=RNXRdNE7Ysa2ra66POEEKzVgaSvf6v81UY75x8EyxlEyZUtsYsnZSqTjaXHpZ47RjlOtYMqw9f-XDdFXfgPXn4ozYZV-u0iHzSDxzSyF8JPKDYyOdKSjE6qp1z9Nd5eW7L2CvHnAslP2wW5AVg0c3Fx75vCDesYZh7oCSi52aUSzYC~bm8yg8ovoyea9C1kaCNtj69CPHc645FSyC0RAGlCB6rlr2FUyrwE42T9gilLLnRku0C2rg~XrhGZhUhuWbwCMNRzGg4~iQHX80KHApYjSudvjxBM~6QNIZquHRcRKSOenSL1xJPOcjso3wd8nyXvIJXndHSdw~PF5jiVH8w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
