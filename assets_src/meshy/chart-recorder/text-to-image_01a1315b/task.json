@@ -1,0 +1,16 @@
+{
+  "id": "01a1315b-9ce7-70af-935c-2b0531f3e3af",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic product photo of a vintage 1970s two-channel analog strip chart recorder used for bridge structural monitoring. Sturdy grey-green enamel steel case with rounded edges and visible screws, a large front glass window showing a roll of white graph paper with fine grid lines and a red and a blue ink pen drawing jagged lines, two small round analog meters, four chunky black rotary knobs and two toggle switches on a control strip below the window, a paper output slot at the bottom with a curl of printed chart paper hanging out, worn paint, scratches, fingerprints, aged industrial equipment. Three-quarter front view, whole object visible, plain neutral background, soft studio light.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791829449972,
+  "started_at": 1791829449987,
+  "finished_at": 1791829473391,
+  "expires_at": 1792088673391,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1315b-9ce7-70af-935c-2b0531f3e3af_0.png?Expires=1792088673&Signature=UyPBxGwAt3s0bsyGkXGoM4DE1hIUy5GI5bo7WCIk7Rz4jjtIcg3eO46HxfkxyB1g39DmwiFcgOHHCb-xO59Gw9UDB6ki3YnAa1lCxCz0kwKAZlrbpqMBok7CXAou6dWcaupMSJokpKTlqpMCBbhbQZcixUENe5Njnymg3ytmn8Q4nI1ysEfzBaYBsSnCvOvRqNhLkxR1fkuv4D6JGqgpC565vOrlE3ajzCgkWBDZCSurEQwsu0ZXQcsD4EchglAWXbuxlIjGMMX5hyeOy8W3bcgaFEPImWzb~lJsu1SsuIGGG~ptWunefQrdHFWUUH1QWtI6s1Nk2OSxfEqHUpaPVg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

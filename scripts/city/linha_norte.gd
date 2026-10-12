@@ -59,8 +59,11 @@ func sync(sim: Simulation) -> void:
 	if sim.world.is_flag("cam03.anomaly") or at_elevator:
 		m.visible = true
 		m.position = Vector3(-1.5, 0, -1.6)
-		m.rotation_degrees.y = 0.0   # facing the elevator door, back to the camera
-		play_mara("Short_Breathe_and_Look_Around")
+		# Facing the elevator door, back to the camera; while the car has no power she turns to the
+		# camera now and then and waves for help (she knows someone is watching).
+		var waving := not sim.power.is_powered("elevator") and fmod(Time.get_ticks_msec() / 1000.0, 14.0) < 5.0
+		m.rotation_degrees.y = 216.9 if waving else 0.0
+		play_mara("y/Wave_for_Help" if waving else "Short_Breathe_and_Look_Around")
 	elif sim.mara.state == MaraAgent.EN_ROUTE and seg_id in ["west_to_metro", "rail_to_metro"]:
 		var minutes := float(sim.mara.current_segment().get("minutes", 1.0))
 		var progress := sim.mara.segment_elapsed / (minutes * 60.0)

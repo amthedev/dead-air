@@ -18,6 +18,11 @@ var _mesh: MeshInstance3D
 ## lies on the curved CRT glass instead of a flat card in front of it.
 var relief: Array = []
 var clearance: float = 0.0
+## Paper instead of a CRT (the cork board): the picture is printed matter lit by the room, no glow,
+## no scanlines, and it does not go dark without power.
+var paper: bool = false
+var _paper_mat: StandardMaterial3D   # baked (mipmapped) picture
+var _live_mat: ShaderMaterial        # the live viewport, filtered when small (paper_live.gdshader)
 
 
 ## A feed with `p_shared_world` renders the world it sits in (its own Camera3D somewhere in it)
@@ -52,6 +57,17 @@ func _ready() -> void:
 	material.set_shader_parameter("screen_tex", viewport.get_texture())
 	material.set_shader_parameter("feed", is_feed)
 	_mesh.material_override = material
+	if paper:
+		_paper_mat = StandardMaterial3D.new()
+		_paper_mat.roughness = 0.88
+		_paper_mat.metallic_specular = 0.25
+		_paper_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_live_mat = ShaderMaterial.new()
+		_live_mat.shader = preload("res://assets/shaders/paper_live.gdshader")
+		_live_mat.set_shader_parameter("tex", viewport.get_texture())
+		_live_mat.set_shader_parameter("tex_size", Vector2(resolution))
+		_mesh.material_override = _live_mat
+		_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
 	area = Area3D.new()
 	area.collision_layer = LAYER_SCREENS
@@ -71,7 +87,38 @@ func _ready() -> void:
 		material.set_shader_parameter("reduce_effects", 1.0 if Settings.get_value("access/reduce_effects") else 0.0)
 
 
+## Paper only: light from inside the machine on the paper (0 = only the room lights it).
+func set_paper_glow(amount: float) -> void:
+	if _live_mat:
+		_live_mat.set_shader_parameter("glow", amount)
+
+
+## Paper only: freezes the current picture into a mipmapped texture (no shimmer on small print
+## seen from across the room); live() goes back to the viewport while someone works on it.
+func bake() -> void:
+	if not paper or _paper_mat == null:
+		return
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree():
+		return
+	var img := viewport.get_texture().get_image()
+	img.generate_mipmaps()
+	_paper_mat.albedo_texture = ImageTexture.create_from_image(img)
+	_mesh.material_override = _paper_mat
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+func live() -> void:
+	if not paper or _paper_mat == null:
+		return
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_mesh.material_override = _live_mat
+
+
 func set_powered(on: bool) -> void:
+	if paper:
+		return
 	material.set_shader_parameter("powered", on)
 	if not is_feed:
 		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if on else SubViewport.UPDATE_DISABLED

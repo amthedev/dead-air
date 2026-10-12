@@ -477,5 +477,51 @@
 				0.26
 			]
 		}
+	},
+	"res://assets/models/station/chart_recorder.glb": {
+		"paper": {
+			"kind": "screen",
+			"seed": [
+				-0.01,
+				0.317
+			],
+			"hint": [
+				0.32,
+				0.19
+			]
+		},
+		"meter_1": {
+			"kind": "face",
+			"seed": [
+				0.167,
+				0.153
+			],
+			"hint": [
+				0.055,
+				0.05
+			]
+		},
+		"meter_2": {
+			"kind": "face",
+			"seed": [
+				0.167,
+				0.077
+			],
+			"hint": [
+				0.055,
+				0.05
+			]
+		},
+		"nameplate": {
+			"kind": "surface",
+			"seed": [
+				-0.115,
+				0.111
+			],
+			"hint": [
+				0.17,
+				0.018
+			]
+		}
 	}
 }

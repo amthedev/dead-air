@@ -11,6 +11,13 @@ func _post_import(scene: Node) -> Object:
 	if fixed > 0:
 		print("meshy_post_import: generated normals on %d surface(s) in %s" % [fixed, get_source_file()])
 	var fixes := _fixes_for(get_source_file())
+	if fixes.has("drop_islands"):   # area fraction: loose flakes (MeshFixes)
+		var n := MeshFixes.drop_islands(scene, float(fixes["drop_islands"]))
+		print("meshy_post_import: dropped %d loose triangle(s) in %s" % [n, get_source_file()])
+	if fixes.has("smooth"):   # [rounds, edge degrees]: Meshy's crumpled shading (MeshFixes)
+		var sm: Array = fixes["smooth"]
+		var n := MeshFixes.smooth_crumples(scene, int(sm[0]), float(sm[1]))
+		print("meshy_post_import: smoothed crumples on %d surface(s) in %s" % [n, get_source_file()])
 	if not fixes.is_empty():
 		if fixes.has("scale") and scene is Node3D:
 			(scene as Node3D).scale *= float(fixes["scale"])

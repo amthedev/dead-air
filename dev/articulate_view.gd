@@ -8,6 +8,29 @@ func _ready() -> void:
 		a[p[0]] = p[1] if p.size() > 1 else "1"
 	var scene := (load(a["art"]) as PackedScene).instantiate() as Node3D
 	add_child(scene)
+	if a.has("smooth"):   # --smooth[=rounds,edge_deg]: MeshFixes.smooth_crumples first
+		var sp := (str(a["smooth"]) if str(a["smooth"]) != "1" else "6,28").split_floats(",")
+		MeshFixes.smooth_crumples(scene, int(sp[0]), sp[1])
+	# --nonormal / --flat / --albedo: switch off the normal map / lighting detail, to see where a
+	# blemish lives (geometry, normal map or colour texture).
+	for mi in scene.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for s in m.mesh.get_surface_count():
+			var mat := m.get_active_material(s) as StandardMaterial3D
+			if mat == null:
+				continue
+			mat = mat.duplicate() as StandardMaterial3D
+			if a.has("nonormal"):
+				mat.normal_enabled = false
+			if a.has("albedo"):
+				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			if a.has("flat"):
+				mat.albedo_texture = null
+				mat.albedo_color = Color(0.6, 0.6, 0.6)
+				mat.normal_enabled = false
+				mat.roughness_texture = null
+				mat.metallic_texture = null
+			m.set_surface_override_material(s, mat)
 	var joints: Dictionary = scene.get_meta("joints", {})
 	for pivot in scene.find_children("pivot_*", "Node3D", true, false):
 		var name := str(pivot.name).trim_prefix("pivot_")

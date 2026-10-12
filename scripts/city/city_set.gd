@@ -288,6 +288,7 @@ func mara_figure() -> Node3D:
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_mara_anim = players[0]
+		MaraActor.add_extra_clips(_mara_anim)
 		for clip in _mara_anim.get_animation_list():
 			_mara_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_mara.visible = false

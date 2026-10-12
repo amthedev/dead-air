@@ -26,6 +26,7 @@ var _lights_on: bool = true
 var _env: Environment
 var _flicker: float = 0.0
 var _subtitles: Subtitles
+var _post: ShaderMaterial
 var _pause: PauseMenu
 var _ending: EndingCard
 var hint: ObjectiveHint
@@ -148,10 +149,14 @@ func _build_environment() -> void:
 	post.set_anchors_preset(Control.PRESET_FULL_RECT)
 	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
+	_post = mat
 	mat.shader = preload("res://assets/shaders/post_station.gdshader")
 	if Settings.get_value("access/reduce_effects"):
-		mat.set_shader_parameter("grain", 0.0)
 		mat.set_shader_parameter("aberration", 0.0)
+	mat.set_shader_parameter("sharpen", 0.5 if Settings.get_value("video/smooth_aa") else 0.0)
+	Settings.changed.connect(func(key: String) -> void:
+		if key == "video/smooth_aa":
+			mat.set_shader_parameter("sharpen", 0.5 if Settings.get_value("video/smooth_aa") else 0.0))
 	post.material = mat
 	layer.add_child(post)
 
@@ -1061,6 +1066,9 @@ func _apply_dev_args() -> void:
 				for f in (consoles["cameras"] as CameraBank)._feeds:
 					if f["set"] is LinhaNorte:
 						(f["set"] as LinhaNorte)._open_until = Time.get_ticks_msec() + int(float(parts[1]) * 1000.0)
+			"hellem":   # dev: hold Hellem in a pose (sit:<clip> | stand:<clip> | fall), chapter 2
+				if _mara:
+					_mara.dev_pose.call_deferred(parts[1])
 			"jolt":   # dev: swing the pendant lamps
 				jolt(float(parts[1]))
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
@@ -1085,6 +1093,33 @@ func _apply_dev_args() -> void:
 							_env.volumetric_fog_enabled = false
 						"ssao":
 							_env.ssao_enabled = false
+						"grain":
+							_post.set_shader_parameter("grain", 0.0)
+						"taa_on":
+							get_viewport().use_taa = true
+						"sharpen":
+							_post.set_shader_parameter("sharpen", 1.0)
+						"sharpen_half":
+							_post.set_shader_parameter("sharpen", 0.5)
+						"fsr2":
+							var vp := get_viewport()
+							vp.msaa_3d = Viewport.MSAA_DISABLED
+							vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+							vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+							vp.scaling_3d_scale = 1.0
+							vp.fsr_sharpness = 0.15
+						"msaa4":
+							get_viewport().msaa_3d = Viewport.MSAA_4X
+						"nofxaa":
+							get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+						"ssil":
+							_env.ssil_enabled = false
+						"sdfgi":
+							_env.sdfgi_enabled = false
+						"glow":
+							_env.glow_enabled = false
+						"ssr":
+							_env.ssr_enabled = false
 			"lights":
 				Sim.intent({"type": "power.switch", "load": "lights", "on": parts[1] != "off"})
 			"intents":

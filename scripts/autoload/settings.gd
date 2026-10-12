@@ -18,6 +18,7 @@ const DEFAULTS := {
 	"access/reduce_effects": false,
 	"video/fullscreen": false, "video/vsync": true, "video/fov": 62.0, "video/render_scale": 1.0,
 	"video/quality": "medium",
+	"video/smooth_aa": true,   # TAA (no shimmer in motion) + a light sharpen in the station's post
 }
 
 var _cfg := ConfigFile.new()
@@ -68,6 +69,11 @@ func _apply(key: String) -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
 	elif key == "video/render_scale":
 		get_tree().root.scaling_3d_scale = float(value)
+	elif key == "video/smooth_aa":
+		# Measured with dev/noise_audit: TAA cuts the shimmer of fine detail in motion ~2.5×; FXAA
+		# then only blurs, so it is off. Without TAA, MSAA 2× + FXAA (sharper, shimmers when turning).
+		get_tree().root.use_taa = bool(value)
+		get_tree().root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if value else Viewport.SCREEN_SPACE_AA_FXAA
 
 
 func _system_language() -> String:

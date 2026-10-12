@@ -143,3 +143,17 @@ func test_hellem_gestures_on_the_intercom() -> void:
 	hellem._at = "panel"
 	hellem.on_line("m02.mara.panel_ready", true)
 	assert_eq(hellem._once, "x/Phone_Call_Gesture", "at the panel she uses her radio")
+
+
+func test_bad_air_knocks_hellem_down_away_from_her_chair() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	hellem._at = "panel"
+	hellem.global_position = MaraActor.SPOTS["panel"]["pos"]
+	Sim.sim.meters["co2"] = 2000.0
+	for i in 40:
+		hellem._process(0.1)
+	assert_eq(hellem._down, "lying", "she collapses where she stands")
+	Sim.sim.meters["co2"] = 400.0
+	for i in 60:
+		hellem._process(0.1)
+	assert_eq(hellem._down, "", "and gets up once the air clears")

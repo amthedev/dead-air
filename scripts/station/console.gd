@@ -162,10 +162,11 @@ func add_fitted_gauge(model: Node3D, part: String, style: Gauge.Style) -> Gauge:
 
 
 ## A screen laid on a model's measured CRT glass: its outline, curvature and rounded corners.
-func add_fitted_screen(model: Node3D, part: String, resolution: Vector2i = Vector2i(640, 480), feed: bool = false, shared_world: bool = false) -> ScreenSurface:
+func add_fitted_screen(model: Node3D, part: String, resolution: Vector2i = Vector2i(640, 480), feed: bool = false, shared_world: bool = false, paper: bool = false) -> ScreenSurface:
 	var fit := fit_data(source_of(model), part)
 	var size := Vector2(float(fit["size"][0]), float(fit["size"][1])) * 1.01
 	var screen := ScreenSurface.new(size, resolution, feed, shared_world)
+	screen.paper = paper
 	screen.relief = fit.get("relief", [])
 	screen.clearance = float(fit.get("clearance", 0.0008))
 	screen.transform = fit_transform(model, part)

@@ -106,3 +106,25 @@ func test_operator_hands_work_the_consoles() -> void:
 	for i in 30:
 		bank._refresh(0.1)
 	assert_almost_eq(float(bank._stick.get_meta("angle")), -CameraBank.STICK_LEAN, 1.0)
+
+
+func test_signal_board_is_a_wall_of_papers() -> void:
+	var board := station.consoles["board"] as SignalBoard
+	for id in ["S01", "S02", "S03"]:
+		Sim.intent({"type": "signal.observe", "id": id})
+	board._refresh(0.1)
+	await wait_frames(1)
+	assert_true(board._card_at.has("S01") and board._card_at.has("S03"), "one pinned card per signal")
+	assert_true(board.screens[0].paper, "printed on paper, not a CRT")
+	assert_eq(board.power_load, "", "paper needs no power")
+
+
+func test_map_is_paper_on_a_desk() -> void:
+	var map := station.consoles["map"] as MapTable
+	assert_true(map.screens[0].paper)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(100, 78 + 30 * 1 + 10) * map._view.scale_to   # second route in the margin
+	map._view._gui_input(click)
+	assert_eq(map._view.selected, MapTable.MapView.ROUTES[1], "the route is gone over in red pencil")

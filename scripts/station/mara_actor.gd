@@ -22,20 +22,29 @@ const LEGS := {
 	"archive": [Vector3(-9.75, 0, -2.4), Vector3(-9.2, 0, -2.2), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],
 }
 const TASK_SPOT := {"follow_cable": "archive"}   # every other errand is at the panel
-## Her extra clips (Meshy, same rig): sitting, dozing, talking, the radio, crouching, alert.
+## Her extra clips (Meshy, same rig), as libraries "x" (sitting, dozing, talking, the radio,
+## crouching, alert) and "y" (torch search, headache, drinking, seated talk, listening, the Eco,
+## waving for help, collapsing). See add_extra_clips().
 const EXTRA := preload("res://assets/animations/hellem_extra.glb")
+const EXTRA2 := preload("res://assets/animations/hellem_extra2.glb")
 const LOOPS := ["Idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
-	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert"]
+	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
+	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help"]
 ## Each Meshy clip keeps its own root offset; these move the model so the hips line up from clip
 ## to clip. Sitting puts the hips over the seat of her chair, 0.30 m behind her spot and 0.60 m up
-## (the school chair's seat is at 0.49 m).
+## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
+## leg IK (FeetOnFloor), whatever height each clip was made for.
 const CLIP_OFFSET := {
 	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.25),
-	"x/Sit_and_Doze_Off": Vector3(0.0, 0.03, -0.32),
+	"x/Sit_and_Doze_Off": Vector3(0.0, 0.06, -0.32),
 	"x/Sit_to_Stand_Transition_F": Vector3(0.0, -0.05, -0.35),
+	"y/Sit_and_Drink": Vector3(0.0, 0.09, -0.36),
+	"y/Sitting_Answering_Questions": Vector3(0.13, -0.08, -0.06),
 }
 const SIT_AFTER := 4.0       # seconds standing idle at home before she sits down
 const SEAT_BACK := 0.37      # her chair, behind the home spot (origin to origin)
+const SIP_EVERY := 28.0      # seconds between sips of water while she sits
+const ANKLE := 0.105         # ankle bone height with the foot flat on the floor
 
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -54,6 +63,12 @@ var _idle_time: float = 0.0
 var _once: String = ""      # a one-shot clip playing (lever, talk, radio, crouch)
 var _clip_left: float = 0.0  # seconds left of the one-shot or sit/stand clip (timed, not polled)
 var _shift: Tween
+var _down: String = ""      # "" | "falling" | "lying" | "rising" (collapsed from the bad air)
+var _eco_seen: bool = false  # looked around dumbfounded at this Eco already
+var _arrivals: int = 0       # times she came home (every other time she drinks before sitting)
+var _sip_timer: float = SIP_EVERY
+var _feet: TwoBoneIK3D
+var _mug: Node3D             # an enamel mug in her right hand while she drinks
 
 
 func _ready() -> void:
@@ -62,10 +77,9 @@ func _ready() -> void:
 	var players := _model.find_children("*", "AnimationPlayer", true, false)
 	_anim = players[0] if not players.is_empty() else null
 	if _anim:
-		var extra := EXTRA.instantiate()
-		var source := extra.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-		_anim.add_animation_library("x", source.get_animation_library(""))
-		extra.free()
+		add_extra_clips(_anim)
+	_feet = _plant_feet()
+	_mug = _make_mug()
 	for clip in LOOPS:
 		if _anim and _anim.has_animation(clip):
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -90,6 +104,90 @@ func _ready() -> void:
 	global_position = SPOTS["home"]["pos"]
 	_face(SPOTS["home"]["face"])
 	_play("Idle")
+
+
+## Adds her extra Meshy clips to an AnimationPlayer of her model (also used by the city cameras).
+static func add_extra_clips(anim: AnimationPlayer) -> void:
+	for spec in [["x", EXTRA], ["y", EXTRA2]]:
+		if anim.has_animation_library(spec[0]):
+			continue
+		var extra := (spec[1] as PackedScene).instantiate()
+		var source := extra.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		anim.add_animation_library(spec[0], source.get_animation_library(""))
+		extra.free()
+
+
+## Leg IK that keeps her feet flat on the floor while she sits (influence 0 otherwise).
+func _plant_feet() -> TwoBoneIK3D:
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return null
+	var sk := skeletons[0] as Skeleton3D
+	var planter := FeetOnFloor.new()
+	sk.add_child(planter)
+	var ik := TwoBoneIK3D.new()
+	sk.add_child(ik)
+	ik.set_setting_count(2)
+	for i in 2:
+		var side: String = ["Left", "Right"][i]
+		var target := Node3D.new()
+		var pole := Node3D.new()
+		add_child(target)
+		add_child(pole)
+		planter.targets.append(target)
+		planter.poles.append(pole)
+		ik.set_root_bone_name(i, side + "UpLeg")
+		ik.set_middle_bone_name(i, side + "Leg")
+		ik.set_end_bone_name(i, side + "Foot")
+		ik.set_target_node(i, ik.get_path_to(target))
+		ik.set_pole_node(i, ik.get_path_to(pole))
+	planter.actor = self
+	ik.influence = 0.0
+	return ik
+
+
+## An enamel camp mug held in the right hand: across the palm, upright when the hand is.
+func _make_mug() -> Node3D:
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return null
+	var sk := skeletons[0] as Skeleton3D
+	var bone := sk.find_bone("RightHand")
+	if bone < 0:
+		return null
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = "RightHand"
+	sk.add_child(attach)
+	# Hand frame from the rest pose (an A-pose, palm towards the thigh: +X for the right hand).
+	var rest := sk.get_bone_global_rest(bone).basis.orthonormalized()
+	var fingers := Vector3.UP
+	var palm := (rest.inverse() * Vector3.RIGHT)
+	palm = (palm - fingers * palm.dot(fingers)).normalized()
+	var thumb := fingers.cross(palm).normalized()
+	var mug := Node3D.new()
+	mug.name = "Mug"
+	attach.add_child(mug)
+	var to_metres := 1.0 / sk.global_transform.basis.get_scale().x if sk.is_inside_tree() else 100.0
+	mug.transform = Transform3D(Basis(palm, thumb, fingers.cross(palm).cross(thumb).normalized() * -1.0).orthonormalized(), (fingers * 0.075 + palm * 0.045) * to_metres)
+	mug.scale = Vector3.ONE * to_metres
+	var body := MeshInstance3D.new()
+	var cup := CylinderMesh.new()
+	cup.top_radius = 0.042
+	cup.bottom_radius = 0.038
+	cup.height = 0.085
+	body.mesh = cup
+	body.material_override = StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1)
+	mug.add_child(body)
+	var rim := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.036
+	ring.outer_radius = 0.044
+	rim.mesh = ring
+	rim.position.y = 0.0425
+	rim.material_override = StationBuilder.paint(Color(0.1, 0.16, 0.3), 0.4, 0.2)
+	mug.add_child(rim)
+	mug.visible = false
+	return mug
 
 
 ## The flashlight rides on her right hand when the rig has one; otherwise at chest height.
@@ -118,15 +216,22 @@ func _process(delta: float) -> void:
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
 	_flashlight.visible = task_id == "follow_cable" or (_going == "archive")
+	if _mug:
+		_mug.visible = _clip.contains("Drink")
+	if _feet:
+		var seated := _sitting == "sat" or (_sitting == "down" and _clip_left < 0.6)
+		_feet.influence = move_toward(_feet.influence, 1.0 if seated else 0.0, delta * 2.5)
+	if not sim.eco_active:
+		_eco_seen = false
 	var want := _at if condition == "asleep" else _wanted_spot(sim, task_id)
 	if _sitting != "":
 		_seated(delta, condition, want, sim.eco_active)
 		return
+	if _down != "" or (condition == "asleep" and not (_at == "home" and _path.is_empty())):
+		_collapsed(delta, condition)
+		return
 	if condition == "asleep":
-		if _at == "home" and _path.is_empty():
-			_sit_down()   # nods off in her chair
-		else:
-			_play("Idle", 0.3)   # dozing on her feet, slow breathing
+		_sit_down()   # nods off in her chair
 		return
 	if _path.is_empty() and want != _at:
 		_start_walk(want)
@@ -138,8 +243,10 @@ func _process(delta: float) -> void:
 		if _clip_left > 0.0:
 			return
 		_once = ""
-	# At a spot: reach for the lever once per errand at the panel, crouch over the cable once in
-	# the archive, look up at the Eco; at home, sit down after a while.
+	# At a spot: reach for the lever once per errand at the panel; in the archive crouch over the
+	# cable once, then search with the torch; the Eco stuns her, then she stays alert; the bad air
+	# gives her a headache; at home she listens when the operator comes to her, drinks every other
+	# time she gets back, then sits down.
 	if _at == "panel" and task_id != "" and task_id != _acted_on:
 		_acted_on = task_id
 		_play_once("open_door")
@@ -148,10 +255,23 @@ func _process(delta: float) -> void:
 			_crouched_for = task_id
 			_play_once("x/Female_Crouch_Pick_Up_Place_Side")
 		else:
-			_play("Short_Breathe_and_Look_Around")
+			_play("y/Torch_Look_Around")
 	elif sim.eco_active:
-		_play("x/Alert")
+		if not _eco_seen:
+			_eco_seen = true
+			_play_once("y/Look_Around_Dumbfounded")
+		else:
+			_play("x/Alert")
+	elif condition == "drowsy":
+		_play("y/Headache_Relief")
 	elif _at == "home":
+		if _operator_close():
+			_play("y/Listening_Gesture")
+			return
+		if _idle_time == 0.0 and _arrivals % 2 == 1:
+			_idle_time = 0.001
+			_play_once("y/Stand_and_Drink")
+			return
 		_idle_time += delta
 		if _idle_time >= SIT_AFTER:
 			_sit_down()
@@ -161,12 +281,60 @@ func _process(delta: float) -> void:
 		_play("Idle")
 
 
+## Dev (--hellem=sit:<clip> | stand:<clip> | fall): holds her in one pose for a capture.
+func dev_pose(spec: String) -> void:
+	var parts := spec.split(":", true, 1)
+	set_process(false)
+	_feet.influence = 1.0 if parts[0] == "sit" else 0.0
+	if _mug:
+		_mug.visible = spec.contains("Drink")
+	if parts[0] == "fall":
+		_play("y/falling_down")
+		return
+	_play(parts[1])
+	_anim.get_animation(parts[1]).loop_mode = Animation.LOOP_LINEAR
+
+
+## The operator standing near her and looking her way (she turns her attention to them).
+func _operator_close() -> bool:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player == null or player.console != null:
+		return false
+	var to_her := global_position + Vector3(0, 1.4, 0) - player.camera.global_position
+	return to_her.length() < 3.0 and (-player.camera.global_transform.basis.z).dot(to_her.normalized()) > 0.85
+
+
+## The bad air knocked her down where she stood: she falls, lies there and gets up once it clears.
+func _collapsed(delta: float, condition: String) -> void:
+	_clip_left -= delta
+	match _down:
+		"":
+			_down = "falling"
+			_path = PackedVector3Array()
+			_going = ""
+			_play_timed("y/falling_down", 1.0)
+		"falling":
+			if _clip_left <= 0.0:
+				_down = "lying"
+		"lying":
+			if condition != "asleep":
+				_down = "rising"
+				_play_timed("y/falling_down", 0.55, true)
+		"rising":
+			if _clip_left <= 0.0:
+				_down = ""
+				_play("Idle")
+
+
 ## Hellem on the intercom (she is in the station): at the panel she answers on the radio clipped
 ## to her jacket; at home, by the player, she talks with her hands.
 func on_line(key: String, _audible: bool) -> void:
-	if key.begins_with("m02.teo") or not _path.is_empty() or _sitting != "" or _once != "":
+	if key.begins_with("m02.teo") or not _path.is_empty() or _once != "" or _down != "":
 		return
-	_play_once("x/Talk_with_Hands_Open" if _at == "home" else "x/Phone_Call_Gesture")
+	if _sitting == "sat":
+		_play_once("y/Sitting_Answering_Questions")   # she answers from her chair
+	elif _sitting == "":
+		_play_once("x/Talk_with_Hands_Open" if _at == "home" else "x/Phone_Call_Gesture")
 
 
 func _sit_down() -> void:
@@ -183,9 +351,18 @@ func _seated(delta: float, condition: String, want: String, eco: bool) -> void:
 		"sat":
 			if want != "home" or (eco and condition == "ok"):
 				_sitting = "up"
+				_once = ""
 				_play_timed("x/Sit_to_Stand_Transition_F", 1.5)
+			elif _once != "" and _clip_left > 0.0:
+				pass   # a seated one-shot (a sip, an answer) plays out
 			else:
-				_play("x/Chair_Sit_Idle_F" if condition == "ok" else "x/Sit_and_Doze_Off")
+				_once = ""
+				_sip_timer -= delta
+				if condition == "ok" and _sip_timer <= 0.0:
+					_sip_timer = SIP_EVERY
+					_play_once("y/Sit_and_Drink")
+				else:
+					_play("x/Chair_Sit_Idle_F" if condition == "ok" else "x/Sit_and_Doze_Off")
 		"up":
 			if _clip_left <= 0.0:
 				_sitting = ""
@@ -247,6 +424,9 @@ func _walk(delta: float, drowsy: bool) -> void:
 		_at = _going
 		_going = ""
 		_face(SPOTS[_at]["face"])
+		if _at == "home":
+			_arrivals += 1
+			_idle_time = 0.0
 		_play("Idle")
 		return
 	_play("Injured_Walk" if drowsy else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman"))
@@ -286,4 +466,33 @@ func _play_once(clip: String) -> void:
 	if _anim and _anim.has_animation(clip):
 		_play_timed(clip)
 		_once = clip
-		_idle_time = 0.0
+		if _sitting == "":
+			_idle_time = 0.001   # talking or drinking puts off sitting down (0 means "just home")
+
+
+## Before the leg IK: each foot's target is under where the clip puts it, flat on the floor, with
+## the knee pointing forward.
+class FeetOnFloor:
+	extends SkeletonModifier3D
+
+	var actor: Node3D
+	var targets: Array[Node3D] = []
+	var poles: Array[Node3D] = []
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		_place()
+
+	func _process_modification() -> void:
+		_place()
+
+	func _place() -> void:
+		var sk := get_skeleton()
+		if sk == null or actor == null or targets.size() < 2:
+			return
+		var forward := actor.global_transform.basis.z.normalized()
+		for i in 2:
+			var side: String = ["Left", "Right"][i]
+			var foot := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "Foot")).origin
+			var knee := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "Leg")).origin
+			targets[i].global_position = Vector3(foot.x, actor.global_position.y + MaraActor.ANKLE, foot.z)
+			poles[i].global_position = knee + forward * 0.6

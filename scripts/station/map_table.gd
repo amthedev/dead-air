@@ -1,27 +1,75 @@
 class_name MapTable
 extends Console
-## The vector map table (MISSION_01 §3, TECH_DESIGN §8). It shows the OFFICIAL map (S05, revised
-## 2048: walkway closed, yard gate open, tunnel dry), the camera positions, the routes with
-## Mara's walking times, and her last reported position — not a GPS dot.
+## The map table (MISSION_01 §3, TECH_DESIGN §8): the OFFICIAL map (S05, revised 2048: walkway
+## closed, yard gate open, tunnel dry) printed on paper and spread on a steel desk under a lamp
+## (Allan: equipment should not all be panels). The camera positions are printed on it; the routes
+## with Hellem's walking times are in the margin, and the one being discussed is gone over in red
+## grease pencil; her last reported position is a red pin — not a GPS dot.
 
-const MODEL := preload("res://assets/models/station/map_console.glb")
+const DESK := Vector3(0.7, 1.0, 0.85)    # the CC0 steel desk, narrowed to fit the radio room
+const TOP_Y := 0.79                      # its top
+const MAP_SIZE := Vector2(1.1, 0.712)
+const MAP_RES := Vector2i(1632, 1056)
 
 var _view: MapView
+var _map: ScreenSurface
+var _baked_sig: String = ""
 
 
 func _build() -> void:
-	power_load = "board"
-	var model := instance_model(MODEL)
-	var o := align_model(model, -0.62)
-	add_blocker(Vector3(1.08, 1.38, 1.23), Vector3(0, 0.69, 0.0))
-	add_interactable("console.map", Vector3(1.1, 0.5, 0.5), Vector3(0, 1.0, 0.45))
-	var screen := add_fitted_screen(model, "screen", Vector2i(1088, 704))
-	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.78).looking_at(screen.position, Vector3.UP)
-	var root := UiTheme.screen_root(screens[0].viewport)
+	power_load = ""   # paper: readable without power (the lamp is on the station lights)
+	var desk := Kit.place(self, "metal_office_desk", Vector3.ZERO, 0.0)
+	desk.scale = DESK
+	add_blocker(Vector3(1.42, 0.8, 0.82), Vector3(0, 0.4, 0.0))
+	add_interactable("console.map", Vector3(1.3, 0.3, 0.8), Vector3(0, 0.95, 0.0))
+	# The map, flat on the desk and a little askew; north (its top) towards the radio desk (−Z).
+	_map = ScreenSurface.new(MAP_SIZE, MAP_RES)
+	_map.paper = true
+	_map.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-2.0)) * Basis(Vector3.RIGHT, deg_to_rad(-90.0)), Vector3(0.02, TOP_Y + 0.0025, -0.03))
+	add_child(_map)
+	screens.append(_map)
+	# Desk things: a lamp bent over the map, notepads, a mug, a ruler and a grease pencil.
+	var lamp := Kit.place(self, "desk_lamp_arm_01", Vector3(-0.58, TOP_Y, -0.3), 35.0)
+	for mi in lamp.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("qa_attach", desk)
+	var spot := SpotLight3D.new()
+	spot.light_color = Color(1.0, 0.85, 0.62)
+	spot.light_energy = 3.2
+	spot.spot_range = 2.2
+	spot.spot_angle = 50.0
+	spot.shadow_enabled = true
+	add_child(spot)
+	spot.position = Vector3(-0.42, TOP_Y + 0.5, -0.22)
+	spot.look_at_from_position(spot.position, Vector3(0.1, TOP_Y, 0.0), Vector3.UP)
+	var b := StationBuilder
+	var mug := b.cylinder(self, 0.04, 0.09, Vector3(0.6, TOP_Y + 0.045, -0.28), Vector3.ZERO, b.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1))
+	mug.set_meta("qa_attach", desk)
+	var rim := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.035
+	ring.outer_radius = 0.043
+	rim.mesh = ring
+	rim.material_override = b.paint(Color(0.1, 0.16, 0.3), 0.4, 0.2)
+	rim.position = Vector3(0.6, TOP_Y + 0.09, -0.28)
+	rim.set_meta("qa_attach", desk)
+	add_child(rim)
+	var ruler := b.box(self, Vector3(0.3, 0.003, 0.032), Vector3(0.38, TOP_Y + 0.0045, 0.3), b.paint(Color(0.78, 0.7, 0.45), 0.6))
+	ruler.rotation_degrees.y = 18.0
+	ruler.set_meta("qa_attach", desk)
+	var pencil := b.cylinder(self, 0.005, 0.15, Vector3(-0.38, TOP_Y + 0.008, 0.28), Vector3(0, 0, 90), b.paint(Color(0.7, 0.1, 0.08), 0.5))
+	pencil.rotation_degrees.y = -25.0
+	pencil.set_meta("qa_attach", desk)
+	focus.transform = Transform3D(Basis(), Vector3(0.02, TOP_Y + 0.72, 0.5)).looking_at(Vector3(0.02, TOP_Y, -0.05), Vector3.UP)
+	var root := Control.new()
+	root.size = Vector2(MAP_RES)
+	_map.viewport.add_child(root)
 	_view = MapView.new()
-	_view.size = Vector2(1088, 704)
+	_view.size = Vector2(MAP_RES)
+	_view.scale_to = Vector2(MAP_RES) / Vector2(1088, 704)
 	_view.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(_view)
+	focus_entered.connect(_map.live)
+	focus_exited.connect(func() -> void: _map.bake.call_deferred())
 
 
 func on_focus_entered() -> void:
@@ -32,11 +80,18 @@ func on_focus_entered() -> void:
 
 func _refresh(_delta: float) -> void:
 	_view.queue_redraw()
+	# Out of focus the paper is a baked (mipmapped) picture: redo it when what is drawn changes.
+	if not focused:
+		var sig := "%s|%s|%s" % [_view.selected, MapView.mara_point(Sim.sim), Sim.sim.world.is_flag("mara.contacted")]
+		if sig != _baked_sig:
+			_baked_sig = sig
+			_map.bake.call_deferred()
 
 
 class MapView:
 	extends Control
-	## Draws the area map in phosphor vectors. Coordinates are map units (0..1088 × 0..704).
+	## Draws the printed area map. Coordinates are map units (0..1088 × 0..704), scaled to the
+	## paper's resolution by `scale_to`.
 
 	const ROUTES := ["deck", "walkway", "tunnel", "long"]
 	const PATHS := {
@@ -46,10 +101,11 @@ class MapView:
 		"long": [Vector2(800, 330), Vector2(880, 260), Vector2(880, 200), Vector2(800, 120), Vector2(300, 120), Vector2(250, 300)],
 	}
 	var selected: String = ""
+	var scale_to: Vector2 = Vector2.ONE
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			var pos: Vector2 = event.position
+			var pos: Vector2 = event.position / scale_to
 			if pos.x < 460 and pos.y > 78 and pos.y < 78 + 30 * ROUTES.size():
 				var i := int((pos.y - 78) / 30.0)
 				var r: String = ROUTES[clampi(i, 0, ROUTES.size() - 1)]
@@ -57,17 +113,25 @@ class MapView:
 				AudioDirector.play_sfx("button", -12.0)
 				queue_redraw()
 
-	const C := UiTheme.PHOSPHOR
-	const DIM := UiTheme.PHOSPHOR_DIM
-	const AMBER := UiTheme.AMBER
+	const C := Color(0.13, 0.17, 0.28)        # printed ink (dark blue-black)
+	const DIM := Color(0.38, 0.39, 0.4)       # light print
+	const AMBER := Color(0.74, 0.12, 0.09)    # the operator's red grease pencil
+	const PAPER := Color(0.9, 0.88, 0.8)
 
 	func _draw() -> void:
 		var sim := Sim.sim
-		var font := UiTheme.mono()
-		draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
-		draw_string(font, Vector2(20, 34), tr("map.title"), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, DIM)
+		var font: Font = load("res://assets/fonts/IBMPlexMono-Regular.ttf")
+		draw_rect(Rect2(Vector2.ZERO, size), PAPER)
+		draw_set_transform(Vector2.ZERO, 0.0, scale_to)
+		# Folds: the map was kept folded in three and in half.
+		for x in [363.0, 726.0]:
+			draw_line(Vector2(x, 0), Vector2(x, 704), Color(0, 0, 0, 0.07), 3.0)
+			draw_line(Vector2(x + 2, 0), Vector2(x + 2, 704), Color(1, 1, 1, 0.12), 1.5)
+		draw_line(Vector2(0, 352), Vector2(1088, 352), Color(0, 0, 0, 0.07), 3.0)
+		draw_rect(Rect2(8, 8, 1072, 688), C, false, 2.0)
+		draw_string(font, Vector2(20, 34), tr("map.title"), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, C)
 		# Canal (vertical band) and banks.
-		draw_rect(Rect2(500, 50, 90, 640), Color(0.05, 0.12, 0.08))
+		draw_rect(Rect2(500, 50, 90, 640), Color(0.66, 0.76, 0.82))
 		draw_line(Vector2(500, 50), Vector2(500, 690), C, 2.0)
 		draw_line(Vector2(590, 50), Vector2(590, 690), C, 2.0)
 		draw_string(font, Vector2(470, 690), tr("map.canal"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, DIM)
@@ -113,11 +177,12 @@ class MapView:
 			draw_string(font, Vector2(20, y + 34), tr("map.click_hint"), HORIZONTAL_ALIGNMENT_LEFT, 440, 19, DIM)
 		# Mara's last reported position.
 		if sim.world.is_flag("mara.contacted"):
-			var p := _mara_point(sim)
-			var blink := fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.4
-			if blink:
-				draw_circle(p, 9.0, AMBER)
-			draw_string(font, p + Vector2(14, -10), tr("map.mara_last"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER)
+			var p := mara_point(sim)
+			draw_circle(p + Vector2(3, 4), 10.0, Color(0, 0, 0, 0.3))
+			draw_circle(p, 10.0, AMBER)
+			draw_circle(p + Vector2(-3, -3), 3.0, Color(1, 0.75, 0.7))
+			draw_string(font, p + Vector2(16, -10), tr("map.mara_last"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _dashed(a: Vector2, b: Vector2, color: Color) -> void:
 		var n := int(a.distance_to(b) / 20.0)
@@ -137,7 +202,7 @@ class MapView:
 				_minutes[r] = int(round(total))
 		return int(_minutes.get(route, 0))
 
-	func _mara_point(sim: Simulation) -> Vector2:
+	static func mara_point(sim: Simulation) -> Vector2:
 		if sim.mara.state != MaraAgent.EN_ROUTE:
 			return Vector2(765, 355) if sim.mara.state != MaraAgent.ARRIVED else Vector2(210, 560)
 		match sim.mara.route_id:

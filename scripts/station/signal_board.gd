@@ -1,145 +1,408 @@
 class_name SignalBoard
 extends Console
-## The Signal Board (MISSION_01 §5, TECH_DESIGN §5): every discovered signal with its source,
-## relay chain and timestamps; conflicts listed at the top without a verdict; "open metadata"
-## reveals dependencies (the bulletin only repeats CAM-01) and source notes.
+## The Signal Board (MISSION_01 §5, TECH_DESIGN §5) as an investigation wall (Allan: "aquele
+## negócio que tem uma tela poderia colocar uma parede de papéis"): a cork board on the radio room
+## wall under a clamp lamp. Every discovered signal is an index card pinned to it; a conflict is a
+## sticky note with red and blue yarn to the cards that disagree, and an "analyse" stamp; the
+## selected card's full file (source, relay chain, times, claims, metadata) is the typed sheet on the
+## right. Paper needs no power: the board stays readable when the "board" load is cut.
 
-const MODEL := preload("res://assets/models/station/signal_terminal.glb")
+const BOARD_SIZE := Vector2(2.0, 1.15)
+const BOARD_RES := Vector2i(2048, 1178)
+const BOARD_HEIGHT := 1.52          # centre of the cork above the floor
+const WALL_Z := -0.448              # the radio room wall's inner face (x = 3.9), in console space
+const INK := Color(0.12, 0.11, 0.1)
+const INK_SOFT := Color(0.2, 0.19, 0.17)
+const STAMP_RED := Color(0.7, 0.12, 0.1)
+const YARN := [Color(0.78, 0.1, 0.08), Color(0.12, 0.22, 0.55), Color(0.15, 0.45, 0.2)]
+const CARD := Vector2(236, 132)
+const GRID_ORIGIN := Vector2(44, 128)
+const GRID_STEP := Vector2(266, 162)
+const GRID_COLS := 5
+const NOTES_AT := Vector2(44, 812)    # conflict notes, along the bottom of the cork
+const NOTE_W := 430.0
 
-var _list: VBoxContainer
+var _board: ScreenSurface
+var _root: Control
+var _cards: Control
+var _yarn: Control
 var _detail: RichTextLabel
-var _conflicts: VBoxContainer
+var _conflicts: Control
 var _analysis: Label
 var _header: Label
 var _inspect: Button
 var _relay_log: Button
+var _empty: Label
 var _selected: String = ""
 var _signature: String = ""
+var _card_at: Dictionary = {}       # signal id -> card centre (viewport px)
+var _note_at: Array[Vector2] = []    # conflict note pin points
+var _links: Array = []               # [note index, signal id, colour index]
 
 
 func _build() -> void:
-	power_load = "board"
-	var model := instance_model(MODEL)
-	var o := align_model(model, -0.4)
-	add_blocker(Vector3(0.85, 1.75, 0.8), Vector3(0, 0.875, 0.0))
-	add_interactable("console.board", Vector3(0.9, 0.8, 0.4), Vector3(0, 1.3, 0.45))
-	var screen := add_fitted_screen(model, "screen", Vector2i(800, 600))
-	focus.transform = Transform3D(Basis(), screen.position + screen.transform.basis.z * 0.62).looking_at(screen.position, Vector3.UP)
+	var b := StationBuilder
+	add_blocker(Vector3(1.75, 1.2, 0.12), Vector3(0, BOARD_HEIGHT, WALL_Z + 0.06))
+	add_interactable("console.board", Vector3(1.7, 1.05, 0.3), Vector3(0, BOARD_HEIGHT, WALL_Z + 0.15))
+	# Cork in a varnished pine frame, screwed to the wall.
+	var frame_mat := b.paint(Color(0.42, 0.29, 0.17), 0.55, 0.0)
+	var face_z := WALL_Z + 0.022
+	b.box(self, Vector3(BOARD_SIZE.x + 0.02, BOARD_SIZE.y + 0.02, 0.02), Vector3(0, BOARD_HEIGHT, WALL_Z + 0.01), b.paint(Color(0.45, 0.33, 0.2), 0.95)).set_meta("qa_attach", self)
+	for spec in [[Vector3(BOARD_SIZE.x + 0.12, 0.05, 0.035), Vector3(0, BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.025, 0)],
+			[Vector3(BOARD_SIZE.x + 0.12, 0.05, 0.035), Vector3(0, BOARD_HEIGHT - BOARD_SIZE.y * 0.5 - 0.025, 0)],
+			[Vector3(0.05, BOARD_SIZE.y, 0.035), Vector3(BOARD_SIZE.x * 0.5 + 0.025, BOARD_HEIGHT, 0)],
+			[Vector3(0.05, BOARD_SIZE.y, 0.035), Vector3(-BOARD_SIZE.x * 0.5 - 0.025, BOARD_HEIGHT, 0)]]:
+		var piece := b.box(self, spec[0], spec[1] + Vector3(0, 0, WALL_Z + 0.0175), frame_mat)
+		piece.set_meta("qa_attach", self)
+	# The papers (an interactive picture printed on the cork plane).
+	_board = ScreenSurface.new(BOARD_SIZE, BOARD_RES)
+	_board.paper = true
+	_board.position = Vector3(0, BOARD_HEIGHT, face_z)
+	add_child(_board)
+	screens.append(_board)
+	# Clamp lamp on the frame's top edge, bent over the papers.
+	var lamp := Kit.scene("desk_lamp_arm_01").instantiate() as Node3D
+	add_child(lamp)
+	# Scaled down and turned along the wall (its arm is 0.6 m long), base on the frame's top rail.
+	lamp.scale = Vector3.ONE * 0.6
+	lamp.rotation_degrees = Vector3(0, 90, 0)
+	lamp.position = Vector3(0.7, BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.05 + 0.088 * 0.6, WALL_Z + 0.1)
+	for mi in lamp.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("qa_attach", self)
+	var spot := SpotLight3D.new()
+	spot.light_color = Color(1.0, 0.86, 0.66)
+	spot.light_energy = 4.0
+	spot.spot_range = 3.0
+	spot.spot_angle = 55.0
+	spot.spot_attenuation = 0.6
+	spot.shadow_enabled = true
+	add_child(spot)
+	spot.position = Vector3(0.45, BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.3, WALL_Z + 0.6)
+	spot.look_at_from_position(spot.position, Vector3(-0.1, BOARD_HEIGHT - 0.1, WALL_Z), Vector3.UP)
+	focus.transform = Transform3D(Basis(), Vector3(0, BOARD_HEIGHT, face_z + 1.3)).looking_at(Vector3(0, BOARD_HEIGHT, face_z), Vector3.UP)
 	_build_ui()
+	focus_entered.connect(_board.live)
+	focus_exited.connect(func() -> void: _board.bake.call_deferred())
 
+
+# ---------------------------------------------------------------- the paper layout
 
 func _build_ui() -> void:
-	var root := UiTheme.screen_root(screens[0].viewport)
-	_header = UiTheme.label("", 26, UiTheme.PHOSPHOR_DIM)
-	_header.position = Vector2(16, 8)
-	root.add_child(_header)
-	var conflict_scroll := ScrollContainer.new()
-	conflict_scroll.position = Vector2(12, 40)
-	conflict_scroll.size = Vector2(776, 138)
-	conflict_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(conflict_scroll)
-	_conflicts = VBoxContainer.new()
-	_conflicts.custom_minimum_size = Vector2(760, 0)
-	_conflicts.add_theme_constant_override("separation", 2)
-	conflict_scroll.add_child(_conflicts)
-	_analysis = UiTheme.label("", 20, UiTheme.AMBER)
-	_analysis.position = Vector2(16, 180)
-	_analysis.size = Vector2(768, 24)
+	_root = Control.new()
+	_root.size = Vector2(BOARD_RES)
+	_board.viewport.add_child(_root)
+	var cork := TextureRect.new()
+	cork.texture = _cork_texture()
+	cork.size = Vector2(BOARD_RES)
+	cork.stretch_mode = TextureRect.STRETCH_SCALE
+	cork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(cork)
+	# Title strip, taped on.
+	var title := _paper(Vector2(40, 26), Vector2(700, 66), Color(0.93, 0.9, 0.8), -0.6)
+	_header = _ink_label(title, "", 30, INK, Vector2(22, 11))
+	_tape(title, Vector2(-14, 8), 14.0)
+	_tape(title, Vector2(640, 8), -12.0)
+	# Cards, yarn over them, conflict notes, the dossier.
+	_cards = Control.new()
+	_cards.size = Vector2(BOARD_RES)
+	_root.add_child(_cards)
+	_empty = _ink_label(_cards, tr("board.empty"), 28, Color(0.95, 0.92, 0.82), Vector2(60, 260))
+	_conflicts = Control.new()
+	_conflicts.size = Vector2(BOARD_RES)
+	_conflicts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_conflicts)
+	_analysis = _ink_label(_root, "", 24, STAMP_RED, NOTES_AT + Vector2(0, -44))
+	_analysis.size = Vector2(1300, 34)
 	_analysis.clip_text = true
-	root.add_child(_analysis)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(12, 208)
-	scroll.size = Vector2(300, 380)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.custom_minimum_size = Vector2(284, 0)
-	scroll.add_child(_list)
+	var sheet := _paper(Vector2(1424, 104), Vector2(590, 1040), Color(0.95, 0.94, 0.9), 0.5)
+	_clip(sheet, Vector2(245, -26))
 	_detail = RichTextLabel.new()
 	_detail.bbcode_enabled = true
-	_detail.position = Vector2(326, 208)
-	_detail.size = Vector2(462, 330)
-	_detail.add_theme_font_size_override("normal_font_size", 22)
-	root.add_child(_detail)
-	_inspect = Button.new()
-	_inspect.text = tr("board.open_meta")
-	_inspect.position = Vector2(326, 544)
-	_inspect.add_theme_font_size_override("font_size", 24)
+	_detail.position = Vector2(30, 44)
+	_detail.size = Vector2(530, 860)
+	_detail.add_theme_font_override("normal_font", load("res://assets/fonts/IBMPlexMono-Regular.ttf"))
+	_detail.add_theme_font_override("bold_font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
+	_detail.add_theme_font_size_override("normal_font_size", 21)
+	_detail.add_theme_font_size_override("bold_font_size", 25)
+	_detail.add_theme_color_override("default_color", INK)
+	_detail.scroll_active = true
+	sheet.add_child(_detail)
+	_inspect = _stamp_button(tr("board.open_meta"), 24)
+	_inspect.position = Vector2(30, 950)
 	_inspect.pressed.connect(func() -> void:
 		Sim.intent({"type": "signal.inspect", "id": _selected})
 		AudioDirector.play_sfx("blip", -10.0)
 		_signature = "")
-	root.add_child(_inspect)
-	_relay_log = Button.new()
-	_relay_log.text = tr("board.relay_log")
-	_relay_log.position = Vector2(560, 6)
-	_relay_log.add_theme_font_size_override("font_size", 20)
-	_relay_log.add_theme_color_override("font_color", UiTheme.AMBER)
+	sheet.add_child(_inspect)
+	# The relay log printout, pinned at the top when there is one to read.
+	_relay_log = _stamp_button(tr("board.relay_log"), 22)
+	_relay_log.add_theme_color_override("font_color", INK)
+	var slip := StyleBoxFlat.new()
+	slip.bg_color = Color(0.86, 0.9, 0.84)
+	slip.set_content_margin_all(12)
+	slip.shadow_color = Color(0, 0, 0, 0.35)
+	slip.shadow_size = 6
+	slip.shadow_offset = Vector2(3, 4)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		_relay_log.add_theme_stylebox_override(state, slip)
+	_relay_log.position = Vector2(1500, 24)
+	_relay_log.rotation = deg_to_rad(1.5)
 	_relay_log.pressed.connect(func() -> void:
 		Sim.intent({"type": "signal.observe", "id": "S13"})
 		_selected = "S13"
 		AudioDirector.play_sfx("blip", -10.0))
-	root.add_child(_relay_log)
+	_root.add_child(_relay_log)
+	_yarn = Control.new()
+	_yarn.size = Vector2(BOARD_RES)
+	_yarn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_yarn.draw.connect(_draw_yarn)
+	_root.add_child(_yarn)
 
+
+## Cork: two noise layers (granules and darker blotches) in warm browns.
+func _cork_texture() -> Texture2D:
+	var img := Image.create(BOARD_RES.x / 2, BOARD_RES.y / 2, false, Image.FORMAT_RGB8)
+	var fine := FastNoiseLite.new()
+	fine.noise_type = FastNoiseLite.TYPE_CELLULAR
+	fine.frequency = 0.09
+	fine.seed = 7
+	var blot := FastNoiseLite.new()
+	blot.frequency = 0.012
+	blot.seed = 3
+	for y in img.get_height():
+		for x in img.get_width():
+			var g := fine.get_noise_2d(x, y) * 0.5 + 0.5
+			var b := blot.get_noise_2d(x, y) * 0.5 + 0.5
+			var v := 0.78 + 0.22 * g - 0.16 * b
+			img.set_pixel(x, y, Color(0.74 * v, 0.55 * v, 0.36 * v))
+	return ImageTexture.create_from_image(img)
+
+
+func _paper(pos: Vector2, size: Vector2, color: Color, tilt_deg: float, parent: Control = null) -> Panel:
+	var p := Panel.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.shadow_color = Color(0, 0, 0, 0.38)
+	style.shadow_size = 7
+	style.shadow_offset = Vector2(3, 5)
+	style.anti_aliasing = true
+	p.add_theme_stylebox_override("panel", style)
+	p.position = pos
+	p.size = size
+	p.pivot_offset = size * 0.5
+	p.rotation = deg_to_rad(tilt_deg)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(parent if parent else _root).add_child(p)
+	return p
+
+
+func _ink_label(parent: Control, text: String, size: int, color: Color, pos: Vector2) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	l.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+## A strip of yellowed masking tape.
+func _tape(on: Control, pos: Vector2, tilt_deg: float) -> void:
+	var t := ColorRect.new()
+	t.color = Color(0.92, 0.86, 0.62, 0.78)
+	t.position = pos
+	t.size = Vector2(74, 26)
+	t.rotation = deg_to_rad(tilt_deg)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.add_child(t)
+
+
+## A black binder clip on the top edge of a sheet.
+func _clip(on: Control, pos: Vector2) -> void:
+	var c := Panel.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.08, 0.09)
+	style.set_corner_radius_all(4)
+	c.add_theme_stylebox_override("panel", style)
+	c.position = pos
+	c.size = Vector2(100, 46)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.add_child(c)
+
+
+## A red rubber-stamp button: outlined capitals, no fill.
+func _stamp_button(text: String, size: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_override("font", UiTheme.stencil())
+	b.add_theme_font_size_override("font_size", size)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, STAMP_RED if c != "font_hover_color" else Color(0.45, 0.05, 0.04))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0, 0, 0, 0)
+	normal.border_color = STAMP_RED
+	normal.set_border_width_all(3)
+	normal.set_corner_radius_all(3)
+	normal.set_content_margin_all(8)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(STAMP_RED, 0.12)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", hover)
+	b.add_theme_stylebox_override("focus", normal)
+	return b
+
+
+# ---------------------------------------------------------------- refresh
 
 func _refresh(_delta: float) -> void:
 	var sim := Sim.sim
-	_header.text = "%s   %s 3 · %s" % [tr("board.title"), tr("cam.day"), MissionClock.format(sim.clock.time_s)]
+	_header.text = "%s   %s %d" % [tr("board.title"), tr("cam.day"), int(sim.mission_data().get("day", 3))]
 	_relay_log.visible = sim.world.is_flag("cam03.anomaly_logged") and not sim.signals.is_discovered("S13")
 	var ids := sim.signals.discovered_ids()
-	var sig := "%s|%s|%d" % [",".join(ids), _selected, sim.signals.to_dict()["inspected"].size()]
+	var sig := "%s|%s|%d|%d|%s" % [",".join(ids), _selected, sim.signals.to_dict()["inspected"].size(),
+		sim.signals.conflicts().size(), _relay_log.visible]
 	if sig == _signature:
 		return
 	_signature = sig
 	if _selected == "" and not ids.is_empty():
 		_selected = ids[ids.size() - 1]
-	for c in _list.get_children():
-		c.queue_free()
-	for id in ids:
-		var sid: String = id
-		var b := Button.new()
-		b.text = "%s %s" % [sid, tr("sig.%s.short" % sid)]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 22)
-		b.custom_minimum_size = Vector2(284, 0)
-		b.clip_text = true
-		if sid == _selected:
-			b.add_theme_color_override("font_color", Color.BLACK)
-			b.add_theme_stylebox_override("normal", (UiTheme.screen_theme().get_stylebox("hover", "Button")))
-		b.pressed.connect(func() -> void:
-			_selected = sid
-			AudioDirector.play_sfx("button", -12.0))
-		_list.add_child(b)
-	if ids.is_empty():
-		_list.add_child(UiTheme.label(tr("board.empty"), 22, UiTheme.PHOSPHOR_DIM))
+	_rebuild_cards(ids)
 	_rebuild_conflicts(sim)
 	_detail.text = _detail_text(sim, _selected) if _selected != "" else ""
 	_inspect.visible = _selected != "" and not sim.signals.is_inspected(_selected)
+	_yarn.queue_redraw()
+	if not focused:
+		_board.bake.call_deferred()
+
+
+func _rebuild_cards(ids: Array) -> void:
+	for c in _cards.get_children():
+		if c != _empty:
+			c.queue_free()
+	_card_at.clear()
+	_empty.visible = ids.is_empty()
+	for i in ids.size():
+		var sid: String = ids[i]
+		var cell := Vector2(i % GRID_COLS, i / GRID_COLS)
+		var jitter := Vector2(float(absi(hash(sid + "x")) % 17) - 8.0, float(absi(hash(sid + "y")) % 13) - 6.0)
+		var pos := GRID_ORIGIN + cell * GRID_STEP + jitter
+		var card := Button.new()
+		card.position = pos
+		card.size = CARD
+		card.pivot_offset = CARD * 0.5
+		card.rotation = deg_to_rad(float(absi(hash(sid)) % 7) - 3.0)
+		card.clip_text = true
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.96, 0.94, 0.86) if sid != _selected else Color(0.99, 0.93, 0.62)
+		style.shadow_color = Color(0, 0, 0, 0.4)
+		style.shadow_size = 6
+		style.shadow_offset = Vector2(3, 5)
+		style.border_color = Color(0.8, 0.3, 0.25, 0.7)
+		style.border_width_top = 3   # the red rule of an index card
+		var hover := style.duplicate() as StyleBoxFlat
+		hover.bg_color = style.bg_color.lightened(0.25)
+		for state in ["normal", "focus", "disabled"]:
+			card.add_theme_stylebox_override(state, style)
+		card.add_theme_stylebox_override("hover", hover)
+		card.add_theme_stylebox_override("pressed", hover)
+		card.pressed.connect(func() -> void:
+			_selected = sid
+			AudioDirector.play_sfx("button", -12.0))
+		_cards.add_child(card)
+		var head := _ink_label(card, sid, 30, INK, Vector2(14, 12))
+		head.add_theme_font_override("font", UiTheme.stencil())
+		var body := Label.new()
+		body.text = tr("sig.%s.short" % sid)
+		body.position = Vector2(14, 52)
+		body.size = Vector2(CARD.x - 26, CARD.y - 58)
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-Regular.ttf"))
+		body.add_theme_font_size_override("font_size", 22)
+		body.add_theme_color_override("font_color", INK_SOFT)
+		body.clip_text = true
+		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(body)
+		_card_at[sid] = pos + Vector2(CARD.x * 0.5, 10)
 
 
 func _rebuild_conflicts(sim: Simulation) -> void:
 	for c in _conflicts.get_children():
 		c.queue_free()
+	_note_at.clear()
+	_links.clear()
 	var list := sim.signals.conflicts()
 	if list.is_empty():
-		_conflicts.add_child(UiTheme.label(tr("board.no_conflict"), 20, UiTheme.PHOSPHOR_DIM))
+		var calm := _ink_label(_conflicts, tr("board.no_conflict"), 22, Color(0.2, 0.15, 0.1), NOTES_AT + Vector2(0, 40))
+		calm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		calm.size = Vector2(1300, 0)
 		return
-	for c in list:
+	for n in list.size():
+		var c: Dictionary = list[n]
 		var fact: String = c["fact"]
+		var note := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.98, 0.86, 0.36)
+		style.shadow_color = Color(0, 0, 0, 0.35)
+		style.shadow_size = 6
+		style.shadow_offset = Vector2(3, 4)
+		style.set_content_margin_all(12)
+		style.content_margin_top = 22
+		note.add_theme_stylebox_override("panel", style)
+		note.position = NOTES_AT + Vector2((n % 3) * (NOTE_W + 22), (n / 3) * 182) + Vector2(0, float(absi(hash(fact)) % 9))
+		note.custom_minimum_size = Vector2(NOTE_W, 150)
+		note.size = Vector2(NOTE_W, 150)
+		note.pivot_offset = Vector2(NOTE_W * 0.5, 75)
+		note.rotation = deg_to_rad(float(absi(hash(fact)) % 5) - 2.0)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
+		note.add_child(col)
 		var parts: Array[String] = []
+		var colour := 0
 		for value in c["values"]:
 			parts.append("%s %s" % [tr("val.%s" % value), "/".join(c["values"][value])])
-		var row := HBoxContainer.new()
-		var text := UiTheme.label("%s %s: %s" % [tr("board.conflict"), tr("fact.%s" % fact), "  ×  ".join(parts)], 20, UiTheme.AMBER)
-		text.custom_minimum_size = Vector2(610, 0)
-		text.clip_text = true
-		row.add_child(text)
-		var analyze := Button.new()
-		analyze.text = tr("board.analyze")
-		analyze.add_theme_font_size_override("font_size", 18)
+			for sid in c["values"][value]:
+				_links.append([n, str(sid), colour % YARN.size()])
+			colour += 1
+		var text := Label.new()
+		text.text = "%s · %s\n%s" % [tr("board.conflict"), tr("fact.%s" % fact), "  ×  ".join(parts)]
+		text.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
+		text.add_theme_font_size_override("font_size", 19)
+		text.add_theme_color_override("font_color", INK)
+		text.custom_minimum_size = Vector2(NOTE_W - 24, 0)
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(text)
+		var analyze := _stamp_button(tr("board.analyze"), 20)
+		analyze.size_flags_horizontal = Control.SIZE_SHRINK_END
 		analyze.pressed.connect(func() -> void: _analyze(fact))
-		row.add_child(analyze)
-		_conflicts.add_child(row)
+		col.add_child(analyze)
+		_conflicts.add_child(note)
+		_note_at.append(note.position + Vector2(NOTE_W * 0.5, 12))
+
+
+## Red and blue yarn from each conflict note to the cards on either side of it, with pins.
+func _draw_yarn() -> void:
+	for link in _links:
+		var from: Vector2 = _note_at[link[0]] if link[0] < _note_at.size() else Vector2.ZERO
+		if not _card_at.has(link[1]):
+			continue
+		var to: Vector2 = _card_at[link[1]]
+		var colour: Color = YARN[link[2]]
+		var sag := (from + to) * 0.5 + Vector2(0, 26)
+		var points := PackedVector2Array()
+		for k in 17:
+			var t := k / 16.0
+			points.append(from.lerp(sag, t).lerp(sag.lerp(to, t), t))
+		_yarn.draw_polyline(points, Color(0, 0, 0, 0.3), 4.0, true)
+		_yarn.draw_polyline(points, colour, 2.6, true)
+	var pins: Array = _card_at.values()
+	pins.append_array(_note_at)
+	for pin in pins:
+		_yarn.draw_circle(pin + Vector2(2, 3), 8.0, Color(0, 0, 0, 0.35))
+		_yarn.draw_circle(pin, 8.0, Color(0.72, 0.08, 0.07))
+		_yarn.draw_circle(pin + Vector2(-2.5, -2.5), 2.6, Color(1, 0.75, 0.7))
 
 
 func _analyze(fact: String) -> void:
@@ -155,39 +418,27 @@ func _analyze(fact: String) -> void:
 	_signature = ""
 
 
-func _conflict_text(sim: Simulation) -> String:
-	var lines: Array[String] = []
-	for c in sim.signals.conflicts():
-		var parts: Array[String] = []
-		for value in c["values"]:
-			parts.append("%s %s" % [tr("val.%s" % value), "/".join(c["values"][value])])
-		lines.append("[color=#ffb347]%s[/color] %s: %s" % [tr("board.conflict"), tr("fact.%s" % c["fact"]), "  ×  ".join(parts)])
-	if lines.is_empty():
-		return "[color=#2f6b40]%s[/color]" % tr("board.no_conflict")
-	return "\n".join(lines)
-
-
 func _detail_text(sim: Simulation, id: String) -> String:
 	var def := sim.signals.definition(id)
 	var src: Dictionary = sim.signals.sources.get(def["source"], {})
 	var out: Array[String] = []
-	out.append("[b]%s[/b]  %s" % [id, tr("sig.%s.short" % id)])
+	out.append("[b]%s[/b]  %s\n" % [id, tr("sig.%s.short" % id)])
 	out.append("%s: %s" % [tr("board.source"), tr(str(src.get("label_key", "")))])
 	out.append("%s: %s → RK-7" % [tr("board.chain"), " → ".join(src.get("chain", []))])
 	out.append("%s: %s" % [tr("board.observed"), _time_text(str(def.get("observed_at", "live")), sim)])
 	if def.has("received_at"):
 		out.append("%s: %s" % [tr("board.received"), def["received_at"]])
-	out.append("[color=#73ff9e]%s:[/color]" % tr("board.claims"))
+	out.append("\n[b]%s:[/b]" % tr("board.claims"))
 	for claim in def.get("claims", []):
 		var support := sim.signals.independent_support(claim["fact"], claim["value"])
-		out.append("  • %s: %s  [color=#2f6b40](%s %d)[/color]" % [tr("fact.%s" % claim["fact"]), tr("val.%s" % claim["value"]), tr("board.support"), support])
+		out.append("  • %s: %s  [color=#5b5649](%s %d)[/color]" % [tr("fact.%s" % claim["fact"]), tr("val.%s" % claim["value"]), tr("board.support"), support])
 	if def.get("claims", []).is_empty() or def["source"] == "analysis":
 		out.append("  • %s" % tr("sig.%s.note" % id))
 	if sim.signals.is_inspected(id):
 		var deps := sim.signals.revealed_dependencies(id)
-		out.append("%s: %s" % [tr("board.depends"), ", ".join(deps) if not deps.is_empty() else tr("board.none")])
+		out.append("\n%s: %s" % [tr("board.depends"), ", ".join(deps) if not deps.is_empty() else tr("board.none")])
 		for meta in def.get("meta", []):
-			out.append("[color=#ffb347]› %s[/color]" % tr("meta.%s" % meta))
+			out.append("[color=#a3201a]› %s[/color]" % tr("meta.%s" % meta))
 	return "\n".join(out)
 
 

@@ -7,13 +7,14 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Capítulo 2 "Energia Fantasma" jogável; história completa definida em `docs/HISTORIA.md`.**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 158, conta 2 = 1130, total 1288 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 89, conta 2 = 1130, total 1219 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
-1. **O Allan testar** o que mudou: mãos do operador nos consoles (alavancas do robô, toque nas telas, sintonia), o robô descendo pelo elevador da oficina até o túnel, a Hellem sentando/cochilando/falando no cap. 2, a porta do elevador da CAM-03.
-2. **Pendências da história** (`docs/HISTORIA.md` §9): etiqueta "CICLO 4/7" no rack K (cap. 2); gaveta do turno 214 (cap. 3).
-3. **Capítulo 3 "A Cidade Impossível"**: design em `docs/CHAPTER_03.md` → simulação + testes → estação → capturas.
+1. **O Allan testar** o que mudou: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
+2. **Proposta pendente de aprovação** (créditos): refazer no Meshy, com malha em quadrados, os consoles mais vistos (rádio, câmeras, energia, robô; ~35 cada) e variar mais equipamentos (deck de fitas de rolo, gravador, arquivo). Ver a seção de 12/10 abaixo.
+3. **Pendências da história** (`docs/HISTORIA.md` §9): etiqueta "CICLO 4/7" no rack K (cap. 2); gaveta do turno 214 (cap. 3).
+4. **Capítulo 3 "A Cidade Impossível"**: design em `docs/CHAPTER_03.md` → simulação + testes → estação → capturas.
 
 ## Como rodar
 
@@ -21,7 +22,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 $GODOT --path .                                   # menu principal → Capítulo 1 ou 2
 $GODOT --path . res://scenes/station/station.tscn  # direto na estação (capítulo 1)
 $GODOT --path . res://scenes/station/station.tscn -- --mission=m02   # direto no capítulo 2
-tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 124 testes GUT, headless (~2 min)
+tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 130 testes GUT, headless (~2 min)
 ```
 
 **Argumentos de desenvolvimento da estação** (depois de `--`):
@@ -45,6 +46,8 @@ tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 124 teste
 | `--tune=0.05` | Gira a sintonia do rádio a cada 0,4 s |
 | `--armsdebug` | Pontos vermelhos nas pegadas pedidas pelo console e verdes nos alvos dos pulsos |
 | `--cam03door=<s>` | Segura a porta do elevador da CAM-03 aberta |
+| `--hellem=sit:<clipe>` / `stand:<clipe>` / `fall` | Prende a Hellem numa pose (cap. 2), para captura |
+| `--probe=grain+taa_on+nofxaa+sharpen_half+...` | Liga/desliga efeitos para medir ruído (ver `dev/noise_audit`) |
 
 Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`, `tapes`, `robot`, `works_log`, `shift_notes`; no capítulo 2 também `recorder` e `plan` (e não há `works_log`).
 
@@ -73,6 +76,46 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Sem "amassado", sem ruído, equipamentos variados, mais Hellem
+
+- **Itens "enrugados" (pedido do Allan):** a textura de cor dos modelos do Meshy está limpa; o defeito é a malha. O Meshy reduz os consoles a triângulos longos e finos e dá uma normal suave a cada ponto, aí cada triângulo arrasta a inclinação de um chanfro pelo painel plano e aparece um vinco.
+  - Correção na importação (`MeshFixes.smooth_crumples`, chave `"smooth": [voltas, ângulo]` em `data/asset_fixes.json`): filtro bilateral das normais das faces e normais por canto com corte por ângulo (30°; 40° nas peças redondas). Posições e UV não mudam, então os encaixes medidos continuam valendo.
+  - Medido com `dev/mesh_quality.gd` (índice de "amassado", em graus): consoles de 9–18 para 0,7–3,4; portões e postes de 22–32 para 0,5–9. Personagens ficam de fora.
+  - Todos os 28 modelos do Meshy reimportados e os 6 articulados regerados.
+- **Ruído (pedido do Allan: "conserte qualquer ruído"):** nova ferramenta `dev/noise_audit.tscn` + `tools/noise_report.py`. Ela tira quadros seguidos de 8 vistas paradas ou girando devagar e mede o que muda entre quadros, com mapa de calor.
+  - O granulado de filme do pós-processamento era quase todo o ruído: com a imagem parada, 15–41% dos pixels tremiam. Ele foi tirado.
+  - TAA ligado e FXAA desligado: o "chiado" de detalhes finos com a câmera girando cai 2,5×. O TAA amolece a imagem, então o pós ganhou um realce adaptativo (CAS) em meia força.
+  - Resultado: com a imagem parada, menos de 0,5% dos pixels mudam (variação média de 0,13 a 0,44 em 255). Opção nova em Vídeo: "Suavizar serrilhado em movimento (TAA)".
+- **Equipamentos variados (não só painéis):**
+  - **Quadro de sinais → parede de papéis:** um quadro de cortiça de 2 × 1,15 m na parede da sala do rádio, com luminária de garra.
+    - Cada sinal vira uma ficha alfinetada.
+    - Cada conflito vira uma nota amarela, com barbante vermelho e azul até as fichas que discordam e o carimbo "ANALISAR".
+    - O dossiê datilografado do sinal escolhido fica à direita.
+    - Papel não precisa de energia.
+    - De longe, o quadro vira uma textura com mipmaps, para não cintilar.
+  - **Mapa → mapa de papel sobre uma mesa de aço** (CC0), com dobras, as rotas em lápis de cera vermelho e um alfinete na última posição informada da Hellem. Na mesa ficam ainda luminária, régua, lápis e caneca.
+  - **Sensores → registrador gráfico de papel** (Meshy: conceito + modelo com malha em quadrados, 39 créditos):
+    - fica numa prateleira de parede;
+    - a caneta vermelha desenha a vibração do pilar P2 e a azul a passarela, com a linha de limite e carimbos impressos;
+    - uma luz interna ilumina o papel;
+    - os mostradores do modelo ganharam ponteiros vivos;
+    - uma plaqueta "RK-7 · REGISTRADOR R3" cobre a marca impressa no modelo;
+    - o gráfico já impresso desce da prateleira até o chão.
+  - `MeshFixes.drop_islands` (chave `"drop_islands"`) apaga os fragmentos soltos que o Meshy faz de partes finas, como o rolo de papel.
+- **Hellem: mais 10 animações** (Meshy, 30 créditos):
+  - lanterna procurando no arquivo;
+  - dor de cabeça com o ar ruim;
+  - beber água em pé e sentada (com uma caneca na mão);
+  - responder sentada;
+  - ouvir o operador quando ele chega perto e olha para ela;
+  - ficar atordoada no Eco;
+  - acenar para a CAM-03 pedindo ajuda enquanto o elevador está sem energia;
+  - desmaiar onde está quando o CO₂ passa do limite e levantar quando o ar limpa.
+  - As animações sentadas têm alturas diferentes, então IK nas pernas planta os pés no chão.
+- **Mãos no console:** os braços somem quando não há nada para segurar ou tocar, e a parte do ombro foi cortada (não tapa mais a mesa).
+- **Testes:** suavização (vinco some, quina fica), fragmentos, parede de papéis, mapa de papel, Hellem desmaiando e levantando. **130 passando.**
+- **Proposta para aprovação do Allan (não feita):** refazer no Meshy, com malha em quadrados (`topology quad`), os consoles mais vistos. O registrador mostrou que assim fica bem mais limpo. Seriam ~35 créditos cada, ~140 para rádio, câmeras, energia e robô.
 
 ### 12/10/2026 — Mãos no console, robô por elevador, Hellem viva na estação, história fechada
 

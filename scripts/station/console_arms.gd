@@ -9,6 +9,8 @@ extends Node3D
 ##   • a hand with no target rests on the near edge of the console.
 
 const ARM_BONES := ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]
+const UPPER := ["LeftArm", "RightArm"]   # mostly-upper-arm skin is dropped: the shoulder would block the view
+const IDLE_HIDE := 0.5                   # seconds without anything to hold before the arms drop away
 const EYE_HEIGHT := 1.64        # head bone + eyes, above the model's feet
 const REACH_SPEED := 9.0
 const PALM := 0.08              # wrist (the hand bone) to the middle of the palm
@@ -25,6 +27,7 @@ var _tap_point: Vector3
 var _tap_left: float = 0.0
 var _placed: bool = false
 var _lean: Vector3 = Vector3.ZERO
+var _idle: float = 0.0
 var _arm_len: float = 0.0
 
 
@@ -70,6 +73,7 @@ func _ready() -> void:
 func _arms_only(mi: MeshInstance3D) -> ArrayMesh:
 	var skin := mi.skin
 	var arm_binds := {}
+	var upper_binds := {}
 	if skin:
 		for b in skin.get_bind_count():
 			var name := str(skin.get_bind_name(b))
@@ -77,6 +81,8 @@ func _arms_only(mi: MeshInstance3D) -> ArrayMesh:
 				name = _skeleton.get_bone_name(skin.get_bind_bone(b))
 			if ARM_BONES.has(name):
 				arm_binds[b] = true
+			if UPPER.has(name):
+				upper_binds[b] = true
 	var out := ArrayMesh.new()
 	for s in mi.mesh.get_surface_count():
 		var arrays := mi.mesh.surface_get_arrays(s)
@@ -86,10 +92,13 @@ func _arms_only(mi: MeshInstance3D) -> ArrayMesh:
 		var per := bones.size() / maxi(1, (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		var on_arm := func(v: int) -> bool:
 			var w := 0.0
+			var up := 0.0
 			for k in per:
 				if arm_binds.has(bones[v * per + k]):
 					w += weights[v * per + k]
-			return w >= 0.5
+				if upper_binds.has(bones[v * per + k]):
+					up += weights[v * per + k]
+			return w >= 0.5 and up < 0.55
 		var keep := PackedInt32Array()
 		for t in idx.size() / 3:
 			if on_arm.call(idx[t * 3]) and on_arm.call(idx[t * 3 + 1]) and on_arm.call(idx[t * 3 + 2]):
@@ -129,7 +138,6 @@ func tap(point: Vector3) -> void:
 
 ## Called by the player every frame while focused on `console`, with the camera's transform.
 func follow(console: Console, cam: Transform3D, delta: float) -> void:
-	visible = true
 	# Body under the camera, facing where the camera looks (yaw only), eyes at the camera.
 	var fwd := -cam.basis.z
 	fwd.y = 0.0
@@ -137,15 +145,20 @@ func follow(console: Console, cam: Transform3D, delta: float) -> void:
 	var right := fwd.cross(Vector3.UP).normalized()
 	var base := Transform3D(Basis.looking_at(-fwd, Vector3.UP), cam.origin - Vector3(0, EYE_HEIGHT, 0) - fwd * 0.1)   # model faces +Z
 	var wanted: Dictionary = console.hand_targets(cam)
+	# Nothing to hold or tap for a moment: the arms drop out of sight (resting below the view).
+	var busy := not wanted.is_empty() or _tap_left > 0.0
+	_idle = 0.0 if busy else _idle + delta
+	visible = _idle < IDLE_HIDE
+	var cam_down := -cam.basis.y.normalized()
 	var wrists: Array[Vector3] = []
 	var aims: Array[Vector3] = []
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var key := "left" if i == 0 else "right"
 		var shoulder := cam.origin - Vector3(0, 0.22, 0) + right * side * 0.19 - fwd * 0.14
-		# Resting: on the near edge of the desk, fingers forward and a little down, palm down.
+		# Resting: low, below the bottom of the view, fingers forward.
 		var fingers := (fwd - Vector3(0, 0.35, 0)).normalized()
-		var wrist := cam.origin + fwd * 0.3 - Vector3(0, 0.42, 0) + right * side * 0.2
+		var wrist := cam.origin + fwd * 0.22 + cam_down * 0.5 + right * side * 0.22
 		if i == 1 and _tap_left > 0.0 and not console.is_reaching(key):
 			# A tap: the index finger goes to the clicked point (unless the click flipped a real
 			# switch, which the hand goes to instead).

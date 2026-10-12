@@ -117,6 +117,7 @@ map.linha_norte,LINHA NORTE,LINHA NORTE
 map.routes,HELLEM ON FOOT:,HELLEM A PÉ:
 map.mara_last,HELLEM (last report),HELLEM (último relato)
 sensors.title,BRIDGE SENSORS · R3,SENSORES DA PONTE · R3
+sensors.plate,RK-7 · CHART RECORDER R3,RK-7 · REGISTRADOR R3
 sensors.vs,VS-N1 · PIER P2 (ROAD),VS-N1 · PILAR P2 (PISTA)
 sensors.sg,SG-N2 · WALKWAY,SG-N2 · PASSARELA
 sensors.over_limit,ABOVE LIMIT (2.5 mm/s),"ACIMA DO LIMITE (2,5 mm/s)"
@@ -304,6 +305,7 @@ settings.tab.general,General,Geral
 settings.tab.video,Video,Vídeo
 settings.tab.controls,Controls,Controles
 settings.quality,Graphics quality,Qualidade gráfica
+settings.smooth_aa,Smooth edges in motion (TAA),Suavizar serrilhado em movimento (TAA)
 settings.quality.low,Low,Baixa
 settings.quality.medium,Medium,Média
 settings.quality.high,High,Alta
