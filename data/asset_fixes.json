@@ -271,5 +271,74 @@
 			4,
 			30
 		]
+	},
+	"res://assets/models/station/door_k49.glb": {
+		"metallic": 0.35,
+		"normal_scale": 0.5,
+		"scale": 1.2,
+		"smooth": [
+			4,
+			30
+		]
+	},
+	"res://assets/models/station/k_cells.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.45,
+		"smooth": [
+			4,
+			30
+		]
+	},
+	"res://assets/models/robot/repeater.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.45,
+		"scale": 0.65,
+		"smooth": [
+			4,
+			30
+		]
+	},
+	"res://assets/models/station/projector.glb": {
+		"metallic": 0.25,
+		"normal_scale": 0.45,
+		"scale": 1.3,
+		"smooth": [
+			4,
+			30
+		]
+	},
+	"res://assets/models/props/master_tape.glb": {
+		"metallic": 0.2,
+		"smooth": [
+			4,
+			30
+		]
+	},
+	"res://assets/models/tunnel/metro_grate.glb": {
+		"metallic": 0.35,
+		"normal_scale": 0.5,
+		"scale": 1.0,
+		"smooth": [
+			4,
+			40
+		]
+	},
+	"res://assets/models/tunnel/collapse.glb": {
+		"metallic": 0.0,
+		"normal_scale": 0.6,
+		"scale": 0.6,
+		"smooth": [
+			4,
+			40
+		]
+	},
+	"res://assets/models/station/lab_breaker.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.45,
+		"scale": 1.15,
+		"smooth": [
+			4,
+			30
+		]
 	}
 }

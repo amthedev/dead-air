@@ -1,0 +1,16 @@
+{
+  "id": "01a13213-e6a7-76a8-bac1-a59ac7cd5002",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a 1970s carousel slide projector, about 30 cm wide, 30 cm deep and 18 cm tall without the tray: a beige and dark grey metal body with cooling vents, a lens barrel at the front, and a round rotary slide carousel tray mounted on top, with the plastic slide frames standing in its ring.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791841527485,
+  "started_at": 1791841527488,
+  "finished_at": 1791841547409,
+  "expires_at": 1792100747409,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13213-e6a7-76a8-bac1-a59ac7cd5002_0.png?Expires=1792100747&Signature=Bac0U4o1CkCNumnnwvzL0lxPz-ZmzW3ex208WJB3zH-7oUjq7geFg5v~6ohR-VnMoEE0R0BfkVbIXX7GERCvx8k2IM3X2JpH5AxUE1Q5NpMyZITNxp8hBjS25FFSiz7-U-FXyB86tN7T1gvt4G1kOXFC9S04mvcQLN-DJFmlxraWZdYRrHtADmU1qWe-IoV1YMEaFo83hm8gmbEoR-Lww1trnGq0u1vahAMx~~6U4kac0zlIjYfcyRWf2EPMzXInavV6y55sq8-htUZapmOj-~cQBdp5w-Pud8TaykIIB0oYVltGyaTTuaaKLQP~Z3qmPE2eQZnvcjAkdd46L~Uihg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

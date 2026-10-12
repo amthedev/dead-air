@@ -18,6 +18,7 @@ const PLAYER_START := Vector3(0.0, 0.0, -5.6)
 ## somewhere else"). One robot, one world.
 const DOCK := Vector3(8.4, 0.0, 6.3)
 const TUNNEL_DEPTH := 4.0
+const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
 
 var player: Player
 var consoles: Dictionary = {}       # name -> Console
@@ -182,7 +183,9 @@ func _build_rooms() -> void:
 	b.wall(self, "z", 4.0, -8.5, -1.25, [], 0, "wall_plaster")
 	b.wall(self, "x", -8.5, -4.0, 4.0, [], 0, "wall_plaster")
 	# Archive: stained concrete.
-	b.wall(self, "z", -11.0, -6.5, -1.25, [], 0, "wall_stained")
+	# Chapter 4 on: door K-49 opens onto the shaft behind this wall (a doorway behind its frame).
+	var k49: Array = [{"at": -3.3, "width": 1.0, "height": 2.05}] if Sim.sim and Sim.sim.mission_data().has("k_network") else []
+	b.wall(self, "z", -11.0, -6.5, -1.25, k49, 0, "wall_stained")
 	b.wall(self, "z", -5.5, -6.5, -1.25, [], 0, "wall_stained")
 	b.wall(self, "x", -6.5, -11.0, -5.5, [], 0, "wall_stained")
 	# Energy: concrete block, red peeling band (machinery room).
@@ -589,25 +592,32 @@ func _build_chapter2() -> void:
 	door.name = "KDoor"
 	door.position = Vector3(-10.88, 0, -3.3)
 	add_child(door)
-	var steel := b.surface("rust")
-	var frame := b.surface("pipe")
-	# The leaf hangs on its north edge (chapter 4: Hellem cuts the welds and it swings open).
+	# Meshy (realistic, Auto Split): a steel bulkhead door in its concrete frame, the leaf cut out on
+	# its hinges (dev/articulate) and a doorway opened through the block's back. The frame's back sits
+	# in the archive's west wall; the leaf's hinges are on its south edge. "Leaf" turns about them
+	# (−105° opens it into the archive); "Welds" are the fresh beads Hellem cuts.
+	var block := K_DOOR_MODEL.instantiate() as Node3D
+	door.set_meta("qa_embed_ok", true)   # the frame's back is set into the wall
+	block.position = Vector3(-0.025, 0, 0.054)
+	block.rotation_degrees.y = 90.0
+	door.add_child(block)
 	var leaf := Node3D.new()
 	leaf.name = "Leaf"
-	leaf.position = Vector3(0, 0, -0.46)
+	leaf.position = Vector3(0.005, 0, 0.496)
 	door.add_child(leaf)
-	b.box(leaf, Vector3(0.05, 2.0, 0.92), Vector3(0.0, 1.0, 0.46), steel).set_meta("dynamic", true)
-	for spec in [[Vector3(0.08, 0.08, 1.08), Vector3(0.03, 2.04, 0)], [Vector3(0.08, 2.08, 0.08), Vector3(0.03, 1.0, -0.5)],
-			[Vector3(0.08, 2.08, 0.08), Vector3(0.03, 1.0, 0.5)]]:
-		b.box(door, spec[0], spec[1], frame).set_meta("dynamic", true)
+	var pivot := Console.joint(block, "leaf")
+	var held := pivot.global_transform
+	pivot.get_parent().remove_child(pivot)
+	leaf.add_child(pivot)
+	pivot.global_transform = held
 	var welds := Node3D.new()
 	welds.name = "Welds"
 	door.add_child(welds)
-	var weld := b.paint(Color(0.16, 0.1, 0.07), 0.45, 0.8)
-	for spec in [[Vector3(0.03, 0.03, 0.92), Vector3(0.035, 1.995, 0)], [Vector3(0.03, 1.96, 0.03), Vector3(0.035, 1.0, -0.455)],
-			[Vector3(0.03, 1.96, 0.03), Vector3(0.035, 1.0, 0.455)]]:
+	var weld := b.paint(Color(0.2, 0.12, 0.08), 0.4, 0.8)
+	for spec in [[Vector3(0.025, 0.025, 1.0), Vector3(0.25, 2.02, 0.0)], [Vector3(0.025, 1.78, 0.025), Vector3(0.25, 1.13, -0.5)],
+			[Vector3(0.025, 1.78, 0.025), Vector3(0.25, 1.13, 0.5)]]:
 		b.box(welds, spec[0], spec[1], weld).set_meta("dynamic", true)
-	var stencil := b.stencil(leaf, "station.k_door", Vector3(0.04, 1.55, 0.46), Vector3(1, 0, 0), 44)
+	var stencil := b.stencil(leaf, "station.k_door", Vector3(0.255, 1.55, -0.496), Vector3(1, 0, 0), 44)
 	stencil.modulate = Color(0.55, 0.16, 0.12, 0.8)
 	if Sim.sim.mission_data().has("k_network"):
 		_build_k_shaft(door)
@@ -1173,6 +1183,9 @@ func _apply_dev_args() -> void:
 			"hellem":   # dev: hold Hellem in a pose (sit:<clip> | stand:<clip> | fall), chapter 2
 				if _mara:
 					_mara.dev_pose.call_deferred(parts[1])
+			"flag":   # dev: set world flags (a,b,...) as if the story got there (e.g. k49.open)
+				for f in parts[1].split(","):
+					Sim.sim.world.set_flag(f, true)
 			"jolt":   # dev: swing the pendant lamps
 				jolt(float(parts[1]))
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)

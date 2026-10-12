@@ -1,0 +1,16 @@
+{
+  "id": "01a13213-ddda-7109-84aa-ca8a0b962b73",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a pile of collapsed concrete tunnel ceiling rubble, about 2.4 m wide and 1.5 m tall: broken reinforced concrete slabs tilted against each other with bent rebar sticking out, chunks of concrete and dust, a broken cable tray hanging in it.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791841525222,
+  "started_at": 1791841525227,
+  "finished_at": 1791841556902,
+  "expires_at": 1792100756902,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13213-ddda-7109-84aa-ca8a0b962b73_0.png?Expires=1792100756&Signature=dvz~1XndaMu7aZ42~GAgAj4m-3uUNhHw3Jw~5oefAXHpFvcAPltL32HZJreuZDPJH-0njRQB3pjRnEaMYgS2mkpA4XNCn7iCyCSbWTszKWSx~Z2-6gD52K3KVu1bfCT25D5OlZ7EgShCMPs90e8mAT8EbCEpe-8Axd3CRFz4j38IpgGNgTcYMgPLQHMMwrp0FbvCZlsby9huAvqautnqNE4S2a8Csm75FdaikKKxAUZcB15D4T~UgG-XYWwcI9z3Et2yVUIyDPqnS7A3svk0ZtmOw9gPCSWDGhNinewRDS5-SEJgmbWO10MN~jMXHd0cfA7VTxM4odXSF-geZmU4pQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

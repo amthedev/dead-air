@@ -1,0 +1,16 @@
+{
+  "id": "01a13213-4950-705b-9caf-8ffd217501bd",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a small portable radio relay repeater box meant to be dropped on the ground by a robot, about 26 cm wide, 18 cm tall and 32 cm long: a rugged steel case with rounded corner guards, a carrying handle on top, a short flexible whip antenna on a spring base at the back corner, a small round status LED on the top front, two toggle switches, bolted rubber feet.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791841487194,
+  "started_at": 1791841487198,
+  "finished_at": 1791841513097,
+  "expires_at": 1792100713097,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13213-4950-705b-9caf-8ffd217501bd_0.png?Expires=1792100713&Signature=drCb2llzXGOvUj9GwPyPZqOHnO~pvoxAHmobXVDHlZI5cCqkrxyhFIrB9mkdl5jgiUfR-rcCVKC7-PyLbNces-tZL0xVCJm82YEIZCVplxw9xARUhFBvCG1kI5z-tQl9D2cqQtjNrMPqEXzvkKsNmAEAGo6kO9LbtghybNp~cAcplt1ioRerW~N2uCH53RSnjw71dnIJS1flQwURY5T3UrDz9VEzwPh1O7nv1Gh7ajdyDROQJrcvmO8PlAkV3nd-Oi3Yq04wrt82oiaOSyG2cczhQTINrTvEqMesdTDe5z-iKiY6b-k-DXkDY-kdZVTSWHzQbrWSXMQFrUO9~q~JGg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

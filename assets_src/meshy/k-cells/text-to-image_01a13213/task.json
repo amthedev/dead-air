@@ -1,0 +1,16 @@
+{
+  "id": "01a13213-382a-726d-a382-995b223b76cf",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a floor-standing military battery bank, about 1.4 m wide, 1.1 m tall and 0.6 m deep: a steel rack holding a row of large rectangular lead-acid battery cells with thick cable straps between their terminals, a control box on the right side with an analog voltmeter, a round amber status lamp and a heavy round charging socket with a hinged protective cap, cable trays on top.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791841482809,
+  "started_at": 1791841482815,
+  "finished_at": 1791841505709,
+  "expires_at": 1792100705709,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13213-382a-726d-a382-995b223b76cf_0.png?Expires=1792100705&Signature=eyekXh0JTyUaiKowsZTrvcUH58Hdxf97jIJdptMp~7sPILfcxFn0H-zLtBBt3eMVCbKfgbl9GTs89eeGpF~M2EGKlJOO8g9JqmfVYqKp28HB6QwDBnlwKzBTT1j9VSS8WTQtf9hXF42T1hT~DgcQhUZoBZ6Q~2UYngb53ePFzCZ9qOOkVPYOhP2XRaZL0kIt6HGBNB4t3G5ygbEqLUer78aOSV05P1fHLssVsvUI-LT93cLteCyYlVuc8BEWpHRjKAU1Ujthxl5kanGvsdPA2wJvRECNN07BJkLGz1Tyt1JpngexESA4O-hyMj64pDAh33y1Rh6Pa8Yivu07QvR5ww__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

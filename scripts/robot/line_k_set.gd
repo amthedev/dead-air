@@ -9,6 +9,15 @@ extends Node3D
 
 const OPERATOR := preload("res://assets/models/characters/operator.glb")
 const RADIO := preload("res://assets/models/articulated/radio_console.scn")
+## Meshy (realistic): the K cells' battery bank, the dropped repeater, the lab's carousel projector
+## (its tray turns slide by slide), the master tape, the Aurora grate and the collapse.
+const K_CELLS := preload("res://assets/models/station/k_cells.glb")
+const REPEATER := preload("res://assets/models/robot/repeater.glb")
+const PROJECTOR := preload("res://assets/models/articulated/projector.scn")
+const MASTER_TAPE := preload("res://assets/models/props/master_tape.glb")
+const GRATE := preload("res://assets/models/tunnel/metro_grate.glb")
+const COLLAPSE := preload("res://assets/models/tunnel/collapse.glb")
+const BREAKER := preload("res://assets/models/articulated/lab_breaker.scn")
 const H := 2.6        # floor to ceiling
 const WALL := 0.2
 const LAB_SIZE := Vector2(10.0, 8.0)   # x, z (the room opens north onto the gallery)
@@ -27,6 +36,7 @@ var _screen: MeshInstance3D
 var _projector_light: SpotLight3D
 var _tape: Node3D
 var _cells_lamp: MeshInstance3D
+var _carousel: Node3D
 
 
 func setup(k: Dictionary) -> void:
@@ -226,38 +236,45 @@ func _dress() -> void:
 	var cells: Dictionary = data.get("cells", {})
 	if _nodes.has(str(cells.get("node", ""))):
 		var p: Vector2 = _nodes[str(cells["node"])]
-		for k in 3:
-			Kit.place(self, "old_military_crate", Vector3(p.x - 0.75, level, p.y - 0.75 + k * 0.75), 90.0)
-		var socket := b.box(self, Vector3(0.12, 0.4, 0.3), Vector3(p.x + 1.1, level + 0.8, p.y), b.paint(Color(0.25, 0.25, 0.22), 0.5, 0.6))
-		socket.set_meta("qa_float_ok", true)
-		_cells_lamp = b.box(self, Vector3(0.05, 0.06, 0.06), Vector3(p.x + 1.04, level + 1.08, p.y), b.emissive(UiTheme.AMBER, 2.0))
-		_cells_lamp.set_meta("qa_float_ok", true)
-		b.stencil(self, "K", Vector3(p.x + 1.18, level + 1.35, p.y), Vector3(-1, 0, 0), 60)
+		# The battery bank against the branch's end wall, its cells facing the robot; the control
+		# box (meter, status lamp, charging socket) on its north end.
+		var bank := K_CELLS.instantiate() as Node3D
+		bank.position = Vector3(p.x - width * 0.5 + 0.295, level, p.y)
+		bank.rotation_degrees.y = 90.0
+		add_child(bank)
+		var lamp_mat := b.emissive(UiTheme.AMBER, 2.0)
+		_cells_lamp = MeshInstance3D.new()
+		var lens := SphereMesh.new()
+		lens.radius = 0.022
+		lens.height = 0.03
+		_cells_lamp.mesh = lens
+		_cells_lamp.material_override = lamp_mat
+		_cells_lamp.rotation_degrees.x = 90.0
+		_cells_lamp.position = bank.position + Vector3(0.0, 0.72, 0.705)
+		_cells_lamp.set_meta("qa_attach", bank)
+		add_child(_cells_lamp)
+		b.stencil(self, "K", Vector3(p.x - width * 0.5 + 0.01, level + 1.6, p.y), Vector3(1, 0, 0), 60)
 	# The collapse at the end of the plan's route: the ceiling came down in slabs.
 	if _nodes.has("N5"):
 		var p: Vector2 = _nodes["N5"]
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 5
-		for k in 9:
-			var size := Vector3(rng.randf_range(0.6, 1.6), rng.randf_range(0.3, 0.8), rng.randf_range(0.5, 1.4))
-			var at := Vector3(p.x + rng.randf_range(-0.9, 0.9), level + size.y * 0.4 + (k / 3) * 0.35, p.y - 0.6 + rng.randf_range(-0.5, 0.3))
-			var slab := b.box(self, size, at, b.surface("concrete_old"), k < 3)
-			slab.rotation_degrees = Vector3(rng.randf_range(-25, 25), rng.randf_range(0, 180), rng.randf_range(-20, 20))
-			slab.set_meta("qa_embed_ok", true)
+		var rubble := COLLAPSE.instantiate() as Node3D
+		rubble.position = Vector3(p.x, level, p.y - 0.35)
+		rubble.rotation_degrees.y = 12.0
+		rubble.set_meta("qa_embed_ok", true)   # its slabs run into the walls they fell from
+		add_child(rubble)
+		var heap := b.box(self, Vector3(2.2, 1.2, 1.6), Vector3(p.x, level + 0.6, p.y - 0.35), b.surface("concrete_old"), true)
+		heap.visible = false   # what the robot runs into
 	_build_platform()
 
 
 ## The Aurora metro grate: steel bars across the end of the east branch, and through them the
 ## platform (with Teo's group on it, if they made it there in chapter 3).
 func _grate(at: Vector2, normal: Vector2) -> void:
-	var b := StationBuilder
-	var steel := b.paint(Color(0.18, 0.18, 0.17), 0.45, 0.8)
-	var k := -width * 0.5 + 0.1
-	while k < width * 0.5:
-		b.cylinder(self, 0.025, H, Vector3(at.x, level + H * 0.5, at.y + k), Vector3.ZERO, steel)
-		k += 0.16
-	for y in [0.15, H * 0.5, H - 0.1]:
-		b.box(self, Vector3(0.06, 0.06, width), Vector3(at.x, level + y, at.y), steel)
+	var grate := GRATE.instantiate() as Node3D
+	grate.position = Vector3(at.x, level, at.y)
+	grate.rotation_degrees.y = rad_to_deg(atan2(normal.x, normal.y))   # its face along the tunnel
+	grate.set_meta("qa_embed_ok", true)   # its frame is anchored in the tunnel walls
+	add_child(grate)
 	var blocker := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -346,20 +363,29 @@ func _lab(door: Vector2) -> void:
 	screen_text.pixel_size = 0.0011
 	screen_text.modulate = UiTheme.PHOSPHOR
 	screen_text.outline_size = 0
-	screen_text.position = Vector3(console_at.x, level + 1.12, c.y - hz + 0.83)
+	# On the console's left screen (its measured glass: dev/fit_overlays), tilted with it.
+	screen_text.pixel_size = 0.0007
+	screen_text.position = console.position + Vector3(-0.44, 1.037, -0.064) + Vector3(0.0, 0.383, 0.924) * 0.004
+	screen_text.rotation_degrees.x = -22.5
 	add_child(screen_text)
 	Kit.place(self, "SchoolChair_01", Vector3(console_at.x + 0.15, level, c.y - hz + 1.6), 160.0)
 	var tape_at: Vector3 = _target(targets, "lab_tape", console_at + Vector3(1.2, 0, 0.5))
-	_tape = Kit.place(self, "cassette_player", Vector3(tape_at.x, level + 0.0, tape_at.z), 15.0)
+	_tape = MASTER_TAPE.instantiate() as Node3D
+	_tape.position = Vector3(tape_at.x, level + 0.79, tape_at.z)
+	_tape.rotation_degrees.y = 15.0
+	add_child(_tape)
 	Kit.place(self, "metal_office_desk", Vector3(tape_at.x + 0.2, level, tape_at.z - 0.35), 0.0)
-	_tape.position.y = level + 0.79
 	# Tape racks along the west wall.
 	for z in [c.y - 1.8, c.y + 0.6]:
 		Kit.place(self, "worn_metal_rack", Vector3(c.x - hx + 0.35, level, z), 90.0)
 	# Projector on a cart and the screen on the south wall's east half.
 	var proj_at: Vector3 = _target(targets, "lab_projector", Vector3(c.x + 3.6, level + 1.1, c.y - 3.2))
 	Kit.place(self, "tool_cart", Vector3(proj_at.x, level, c.y + 0.6), 180.0)
-	b.box(self, Vector3(0.36, 0.22, 0.4), Vector3(proj_at.x, level + 1.05, c.y + 0.6), b.paint(Color(0.12, 0.12, 0.13), 0.5, 0.4))
+	var projector := PROJECTOR.instantiate() as Node3D
+	projector.position = Vector3(proj_at.x, level + 0.94, c.y + 0.6)
+	projector.rotation_degrees.y = 180.0   # its lens towards the screen
+	add_child(projector)
+	_carousel = Console.joint(projector, "carousel")
 	_screen = b.box(self, Vector3(2.2, 1.3, 0.03), Vector3(proj_at.x, level + 1.75, c.y - hz + 0.04), b.emissive(Color(0.9, 0.9, 0.86), 0.0))
 	_screen.set_meta("qa_attach", self)
 	_slides = Label3D.new()
@@ -381,6 +407,28 @@ func _lab(door: Vector2) -> void:
 	add_child(_projector_light)
 	_projector_light.position = Vector3(proj_at.x, level + 1.15, c.y + 0.4)
 	_projector_light.look_at(Vector3(proj_at.x, level + 1.75, c.y - hz), Vector3.UP)
+	_lab_breaker(_target(targets, "lab_breaker", Vector3(c.x + hx - 0.4, level + 1.2, c.y + 1.0)), c.x + hx)
+
+
+## The lab's main breaker on its east wall (Meshy, the handle cut out: dev/articulate). "LabBreaker"
+## holds it; turning "Handle" about its X by −60° throws the lever (it hangs down when on).
+func _lab_breaker(at: Vector3, wall_x: float) -> void:
+	var holder := Node3D.new()
+	holder.name = "LabBreaker"
+	holder.position = Vector3(wall_x - 0.115, level + 0.9, at.z)
+	holder.rotation_degrees.y = -90.0   # its door faces into the lab (west)
+	add_child(holder)
+	var model := BREAKER.instantiate() as Node3D
+	holder.add_child(model)
+	var pivot := Console.joint(model, "handle")
+	var handle := Node3D.new()
+	handle.name = "Handle"
+	handle.position = model.transform * pivot.position
+	holder.add_child(handle)
+	var held := pivot.global_transform
+	pivot.get_parent().remove_child(pivot)
+	handle.add_child(pivot)
+	pivot.global_transform = held
 
 
 func _target(targets: Dictionary, id: String, fallback: Vector3) -> Vector3:
@@ -409,6 +457,8 @@ func sync(sim: Simulation) -> void:
 			var left := float(sim.world.flag("lab.play_left")) if sim.world.flag("lab.play_left") != null else 0.0
 			var slide := clampi(int((120.0 - left) / 30.0), 0, 3)
 			_slides.text = StoryText.fill(tr("lab.slide_%d" % slide))
+			if _carousel:   # the tray clicks round one slot per slide
+				Console.drive_joint(_carousel, -9.0 * slide, get_process_delta_time(), 6.0)
 
 
 func _sync_repeaters(sim: Simulation) -> void:
@@ -427,17 +477,23 @@ func _sync_repeaters(sim: Simulation) -> void:
 		_repeaters.append(_repeater_prop(Vector3(p.x, level, p.y)))
 
 
-## A dropped repeater: a small grey case on the floor with a whip antenna and a status LED.
+## A dropped repeater (Meshy model) with its status LED and glow, which _blink drives.
 func _repeater_prop(at: Vector3) -> Node3D:
 	var b := StationBuilder
 	var node := Node3D.new()
 	node.name = "Repeater"
 	node.position = at
 	add_child(node)
-	b.box(node, Vector3(0.26, 0.18, 0.32), Vector3(0, 0.09, 0), b.paint(Color(0.32, 0.34, 0.3), 0.6, 0.3))
-	b.cylinder(node, 0.006, 0.7, Vector3(0.08, 0.53, -0.1), Vector3.ZERO, b.paint(Color(0.1, 0.1, 0.1), 0.5, 0.6))
-	var led := b.box(node, Vector3(0.03, 0.02, 0.03), Vector3(-0.06, 0.19, 0.1), b.emissive(Color(0.3, 1.0, 0.4), 4.0))
+	node.add_child(REPEATER.instantiate())   # Meshy: steel case, meters, whip antenna
+	var led := MeshInstance3D.new()   # over the case's own status lamp, top front
+	var lens := SphereMesh.new()
+	lens.radius = 0.008
+	lens.height = 0.008
+	led.mesh = lens
+	led.material_override = b.emissive(Color(0.3, 1.0, 0.4), 4.0)
+	led.position = Vector3(0.0, 0.25, 0.096)
 	led.name = "Led"
+	node.add_child(led)
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
 	glow.light_color = Color(0.3, 1.0, 0.4)

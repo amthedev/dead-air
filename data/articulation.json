@@ -231,5 +231,56 @@
                 "joint": "slide_z"
             }
         }
+    },
+    "res://assets/models/station/door_k49.glb": {
+        "split": "assets_src/meshy/door-k49/auto-split_01a13219/model.glb",
+        "out": "res://assets/models/articulated/door_k49.scn",
+        "parts": {
+            "leaf": {
+                "split_parts": "all",
+                "keep": "box(-0.37,0.2,0.46,1.68)",
+                "joint": "hinge_y_left"
+            }
+        },
+        "holes": [
+            [
+                -1.0,
+                -0.5,
+                -1.0,
+                1.0,
+                0.12,
+                -0.16
+            ]
+        ]
+    },
+    "res://assets/models/station/projector.glb": {
+        "split": "assets_src/meshy/projector/auto-split_01a13219/model.glb",
+        "out": "res://assets/models/articulated/projector.scn",
+        "parts": {
+            "carousel": {
+                "split_parts": [
+                    1
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    1,
+                    0
+                ]
+            }
+        }
+    },
+    "res://assets/models/station/lab_breaker.glb": {
+        "split": "assets_src/meshy/lab-breaker/auto-split_01a13228/model.glb",
+        "out": "res://assets/models/articulated/lab_breaker.scn",
+        "parts": {
+            "handle": {
+                "split_parts": [
+                    1,
+                    2
+                ],
+                "joint": "hinge_x"
+            }
+        }
     }
 }

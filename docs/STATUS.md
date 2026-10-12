@@ -7,7 +7,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Capítulos 1 a 4 jogáveis em código (o 3 com arte do Meshy; o 4, "Fora de Alcance", com regras, galeria, laboratório e testes, arte do Meshy a fazer); história completa em `docs/HISTORIA.md`.**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 32, conta 2 = 951, total 983 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 32, conta 2 = 605, total 637 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
@@ -77,6 +77,25 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Arte do capítulo 4 no Meshy (realista, com peças móveis; aprovado pelo Allan)
+
+- **Porta K-49** (Auto Split): porta de anteparo de aço num bloco de concreto.
+  - A folha gira nas dobradiças quando a Hellem corta as soldas.
+  - O bloco ganhou um vão aberto por trás (nova opção `holes` do `dev/articulate`), e a parede oeste do Arquivo tem uma abertura a partir do cap. 4: a porta aberta mostra o poço do cabo K.
+- **Galeria K:**
+  - **banco de baterias das células K**, com a lâmpada de estado que pisca ao carregar;
+  - **repetidor** do robô, com o LED que o código pisca;
+  - **grade do metrô** na ponta leste;
+  - **entulho do desabamento**.
+- **Laboratório 49/K:**
+  - **projetor de slides** com o carrossel que gira um slide por vez (Auto Split, eixo vertical: nova chave `axis`);
+  - **fita-mestra** em carretel na mesa;
+  - **disjuntor** na parede leste ("LabBreaker", com a alavanca "Handle", para o cap. 5);
+  - o texto da tela do segundo RK-7 agora fica sobre o vidro medido da tela.
+  - O console é o mesmo modelo do rádio, de propósito: é o "segundo RK-7" da história.
+- QA visual do túnel (cap. 4) e das estações zerada.
+- **Créditos:** 346 (8 conceitos, 8 modelos e 4 cortes). O Allan aprovou "tudo (~330)"; o disjuntor, pedido depois pela sessão do cap. 5, passou 16 do previsto.
 
 ### 12/10/2026 — Fase 4: Capítulo 4 "Fora de Alcance" (só código, sem créditos)
 

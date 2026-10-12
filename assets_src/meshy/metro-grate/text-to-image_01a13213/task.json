@@ -1,0 +1,16 @@
+{
+  "id": "01a13213-c9e7-7047-81a3-f62f4d18ecd3",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a heavy steel security grate closing a tunnel opening, about 2.4 m wide and 2.6 m tall: vertical round iron bars with two horizontal flat bars, set in a rusty angle-iron frame with anchor plates at the corners, a padlocked chain at one side, flaking dark green paint and rust.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791841520115,
+  "started_at": 1791841520119,
+  "finished_at": 1791841545765,
+  "expires_at": 1792100745765,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13213-c9e7-7047-81a3-f62f4d18ecd3_0.png?Expires=1792100745&Signature=aAQ0tMLRTdAVUg4uZqmS8dohyFVjj1ShzLsWjebXlpz1M-IB-4R5-WiwSJPMZzifrJsYmlqVnFRSMmXljWfr0O3-iOHFADkote0s441pIv6vZcmnkW0Cz6eJCagMERmmZYhYwVDzwjmhCrYfrXV~v9zlBVQhTz3rCfSrK6A1duAUyqqHIhh9gMdMl~z2a0iomh0kvJuu5RTe4MdNkDptmpgwjRcugHG7bDkidpU-aeW2SW2G8MXhiTpDvIuxI06qhDqK5Dbt2DWAEvfdculfCWHahNV1zQ5LL0aZg2pC9v8dSMIUSJL2CfMx9LzsGgmbSDXi4WcriTtm3L-vCEAbNQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a13213-d282-7391-add7-0b57f4755d9d",
+  "type": "text-to-image",
+  "ai_model": "nano-banana",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism, Cold War era utilitarian design. Worn paint with chipped edges, dust and grime, no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, plain light grey background. Subject: a professional quarter-inch open reel magnetic tape on a 7-inch metal reel, lying flat inside its open grey cardboard box with a blank paper label, a strip of masking tape on the box lid.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791841522848,
+  "started_at": 1791841522851,
+  "finished_at": 1791841550799,
+  "expires_at": 1792100750799,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13213-d282-7391-add7-0b57f4755d9d_0.png?Expires=1792100750&Signature=HL~Yhkw6okrTdW9vhHRXzSoTz3lqm-vc2pfhKslthDuvI1UjSG~bFyCc~maCFKNMVhCdwtf0KbptSD~QML1eQYwLgmM2A9~Tt8IIxWrqeZ6hHec6G71JllXZm1SKbwIxg9tbXLGdx0bkD4QlXhKjsHdMZk93A1XnSRbxBGpX378Zz2OV7AHSWq1v-bBbgrIA8-vNj0HLS3IXsfyWfqISNW5Iiq56sIZDPousGA6LH2wlYIIu3Q6u7LnHRxrFCdDI4fBHiO9wocCnLM-tNKmnIXN-RnT-kqOL-nq-gtxxWJjNmywwE4BUtin57PIoAtDw9QC2T~Y1PMfHKKnWdYht0Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 3
+}

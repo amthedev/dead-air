@@ -111,6 +111,8 @@ func _articulate(path: String, spec: Dictionary) -> void:
 			for t in tris:
 				lowest = minf(lowest, t[3].y)
 			joints[name]["pivot"] = Vector3(joints[name]["pivot"].x, lowest, joints[name]["pivot"].z)
+		if ps.has("axis"):   # given outright, e.g. [0, 1, 0] for a carousel lying flat on top
+			joints[name]["axis"] = Vector3(ps["axis"][0], ps["axis"][1], ps["axis"][2])
 		if ps.has("axis_from_fit"):   # the panel's own facing, measured by dev/fit_overlays
 			var fit := Console.fit_data(path, str(ps["axis_from_fit"]))
 			joints[name]["axis"] = Vector3(fit["z"][0], fit["z"][1], fit["z"][2])
@@ -121,6 +123,24 @@ func _articulate(path: String, spec: Dictionary) -> void:
 	for name in parts:
 		for tri in parts[name]:
 			taken["%d/%d/%d" % [tri[0], tri[1], tri[2]]] = name
+	# "holes": [[x0, y0, z0, x1, y1, z1], ...] (raw model metres): body triangles centred inside are
+	# dropped (a doorway opened through the back of a door block, a plate cut back).
+	for hb in spec.get("holes", []):
+		var box := AABB(Vector3(hb[0], hb[1], hb[2]), Vector3(hb[3] - hb[0], hb[4] - hb[1], hb[5] - hb[2]))
+		for m in src_meshes.size():
+			var mi := src_meshes[m]
+			var xf := _to_root(mi, src)
+			for s in mi.mesh.get_surface_count():
+				var arrays := mi.mesh.surface_get_arrays(s)
+				var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				for t in idx.size() / 3:
+					var key := "%d/%d/%d" % [m, s, t]
+					if taken.has(key):
+						continue
+					var centre: Vector3 = xf * ((verts[idx[t * 3]] + verts[idx[t * 3 + 1]] + verts[idx[t * 3 + 2]]) / 3.0)
+					if box.has_point(centre):
+						taken[key] = "(hole)"
 	var root := Node3D.new()
 	root.name = path.get_file().get_basename()
 	root.transform = src.transform

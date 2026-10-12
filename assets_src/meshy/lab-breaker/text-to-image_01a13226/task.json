@@ -1,0 +1,16 @@
+{
+  "id": "01a13226-3da1-74e1-afc4-2ef8f2b353a3",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. Grey-green enamel-painted steel with chipped worn edges, scratches, dust and grime, black bakelite knobs, chrome toggle switches, analog needle meters with yellowed faces, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Subject: a wall-mounted heavy industrial main breaker box, about 0.5 m wide, 0.7 m tall and 0.25 m deep: a steel cabinet with a closed front door, and on its right side a big knife-switch style handle lever with a red bakelite grip pointing up (ON position), a small analog ammeter and a red indicator lamp on the door, thick conduit pipe going up from the top.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791842729392,
+  "started_at": 1791842729399,
+  "finished_at": 1791842782310,
+  "expires_at": 1792101982310,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13226-3da1-74e1-afc4-2ef8f2b353a3_0.png?Expires=1792101982&Signature=PI7Ni~-a-3zJufBXZjpPJIIaegmGAr3t2oPeD20OOt~GAZTdhL3XWKeUSRQFdcODDNDVvGb~Gr~BSYjVfhaA52II8G~Otcqw4cY5NFWEHTOM-NI-w5bvYe1~4JER2Lr5a4a4knO6oLvubZ1hg0y-Ss~lH2FZeXZ0-IJGiFeow7-UgXmSTXx~4keJGSyJvL02ZqIOGFCJLy0c-fa~JO38rqO2d1qJaHK4CiUQ6nd~sd5~wF~QrcXBt-cUTOUhe6Ntbyf8hTtvrUZky~OAmzskBF0vHwnh3KJt7Wve~NmsWBAJrlY-fhEwtn4Ao4FbOt5XP3f7ziUe36~QY2N6GaOE4g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

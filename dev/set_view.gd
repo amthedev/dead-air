@@ -31,3 +31,9 @@ func _ready() -> void:
 	cam.position = Vector3(c[0], c[1], c[2])
 	cam.look_at(Vector3(t[0], t[1], t[2]))
 	cam.make_current()
+	if a.has("lamp"):   # --lamp: a work light at the camera (dark places: the K gallery)
+		var lamp := OmniLight3D.new()
+		lamp.omni_range = 9.0
+		lamp.light_energy = float(a["lamp"]) if str(a["lamp"]) != "1" else 1.5
+		lamp.shadow_enabled = true
+		cam.add_child(lamp)
