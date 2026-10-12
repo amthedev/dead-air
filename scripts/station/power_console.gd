@@ -18,15 +18,15 @@ var _lever: Interactable
 func _build() -> void:
 	instance_model(MODEL)
 	add_blocker(Vector3(1.22, 1.8, 0.54), Vector3(0, 0.9, 0))
-	var b := StationBuilder
-	var steel := b.surface("furniture")
-	b.box(self, Vector3(0.7, 1.0, 0.5), Vector3(1.05, 0.5, 0.1), steel)
-	b.box(self, Vector3(0.66, 0.5, 0.14), Vector3(1.05, 1.25, -0.02), steel)
-	add_blocker(Vector3(0.7, 1.5, 0.5), Vector3(1.05, 0.75, 0.1))
-	var t := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), Vector3(1.05, 1.25, 0.11))
-	add_screen(Vector2(0.56, 0.42), t, Vector2i(640, 480))
-	add_interactable("console.power", Vector3(0.7, 0.6, 0.4), Vector3(1.05, 1.2, 0.25))
-	focus.transform = Transform3D(Basis(), Vector3(1.02, 1.4, 0.66)).looking_at(Vector3(1.05, 1.25, 0.11), Vector3.UP)
+	# Control monitor on a narrow electrical cabinet beside the panel (CC0, Poly Haven).
+	var cabinet := Kit.scene("utility_box_01").instantiate() as Node3D
+	add_child(cabinet)
+	align_model(cabinet, -0.2, 0.0)
+	cabinet.position.x += 1.05
+	var screen := add_tv(Vector3(1.05, 1.12, -0.12))
+	add_blocker(Vector3(0.55, 1.55, 0.45), Vector3(1.05, 0.77, 0.0))
+	add_interactable("console.power", Vector3(0.6, 0.6, 0.4), Vector3(1.05, 1.25, 0.2))
+	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.03, 0.42)).looking_at(screen.position, Vector3.UP)
 	_lever = Interactable.new("console.breaker", Vector3(0.35, 0.5, 0.3))
 	_lever.position = Vector3(0.38, 1.2, 0.35)
 	add_child(_lever)

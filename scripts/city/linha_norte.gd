@@ -11,14 +11,19 @@ var _door: Node3D
 func _build() -> void:
 	camera.position = Vector3(4.5, 4.2, 6.5)
 	camera.look_at(Vector3(-0.5, 1.2, -2.0), Vector3.UP)
-	block(Vector3(30, 0.2, 30), Vector3(0, -0.1, 0), Color(0.12, 0.12, 0.12))
-	block(Vector3(10, 5.0, 0.4), Vector3(0, 2.5, -3.2), Color(0.3, 0.3, 0.28))            # facade
+	slab(Vector3(30, 0.2, 30), Vector3(0, -0.1, 0), "sidewalk")
+	# Station building: CC0 apartment facade around the maintenance elevator.
+	var plain := ["wall_standard_standard_01"]
+	var windows := ["wall_window_centered_large_01", "wall_window_offset_small_01", "wall_window_centered_double_01"]
+	building(Vector3(-9.6, 0, -3.0), 2, 3, "modular_urban_apartments_facade", plain, windows, 0.0, 6.0)
+	building(Vector3(0.0, 0, -3.0), 3, 3, "modular_urban_apartments_facade", ["wall_door_window_small_01", "wall_standard_standard_01"], windows, 0.0, 6.0)
+	slab(Vector3(3.6, 3.0, 0.6), Vector3(-1.8, 1.5, -3.5), "concrete_old")       # elevator wall
+	building(Vector3(-3.6, 3.0, -3.0), 1, 2, "modular_urban_apartments_facade", windows, windows, 0.0, 6.0)
 	_door = _prop("res://assets/models/city/elevator_door.glb", Vector3(-1.5, 0, -3.0), 0.0)
 	_lamp = StationBuilder.box(self, Vector3(0.12, 0.12, 0.05), Vector3(-0.85, 0.72, -2.73), StationBuilder.emissive(Color(1.0, 0.6, 0.2), 0.0))
-	block(Vector3(3.0, 0.2, 2.0), Vector3(2.6, 3.4, -2.2), Color(0.25, 0.25, 0.24))         # stair canopy
-	for i in 6:
-		block(Vector3(2.6, 0.2, 0.5), Vector3(2.6, -0.1 - i * 0.2, -1.6 - i * 0.5), Color(0.18, 0.18, 0.18))
-	block(Vector3(0.6, 0.9, 0.6), Vector3(-4.2, 0.45, 1.5), Color(0.2, 0.25, 0.22))         # bin
+	cc0("metal_trash_can", Vector3(-4.2, 0, 1.5), 15.0)
+	cc0("concrete_road_barrier", Vector3(3.2, 0, 1.2), -20.0)
+	cc0("utility_box_01", Vector3(1.4, 0, -2.6), 0.0)
 	var light := lamp_post(Vector3(-4.5, 0, 0.5), 5.0, 90.0)
 	light.light_energy = 1.2
 	var over := OmniLight3D.new()

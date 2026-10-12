@@ -44,3 +44,65 @@ Arquivos e licenças em `assets/fonts/`.
 |---|---|---|
 | GUT 9.6.1 | MIT | Só desenvolvimento, fora do build |
 | Dialogue Manager 3.10.4 | MIT | Instalado, ainda sem uso na Missão 1 |
+
+## Poly Haven (CC0)
+
+Fonte: [polyhaven.com](https://polyhaven.com), licença CC0 1.0.
+
+| Asset | Tipo | Uso |
+|---|---|---|
+| modular_industrial_pipes_01 | Poly Haven (modelo) | canos do teto |
+| modular_airduct_rectangular_01 | Poly Haven (modelo) | dutos de ventilação |
+| modular_electric_cables | Poly Haven (modelo) | cabos |
+| steel_frame_shelves_01 | Poly Haven (modelo) | estantes do arquivo |
+| steel_frame_shelves_02 | Poly Haven (modelo) | estantes |
+| cardboard_box_01 | Poly Haven (modelo) | caixas |
+| binder_notebook | Poly Haven (modelo) | pastas |
+| office_notepads | Poly Haven (modelo) | blocos |
+| clipboard | Poly Haven (modelo) | prancheta |
+| metal_office_desk | Poly Haven (modelo) | mesa de metal |
+| SchoolChair_01 | Poly Haven (modelo) | cadeira |
+| metal_tool_chest | Poly Haven (modelo) | armário de ferramentas |
+| tool_cart | Poly Haven (modelo) | carrinho de ferramentas |
+| bench_vice_01 | Poly Haven (modelo) | morsa |
+| industrial_storage_cart | Poly Haven (modelo) | carrinho |
+| power_box_01 | Poly Haven (modelo) | caixa de força |
+| utility_box_01 | Poly Haven (modelo) | caixa elétrica |
+| utility_box_02 | Poly Haven (modelo) | caixa elétrica |
+| korean_fire_extinguisher_01 | Poly Haven (modelo) | extintor |
+| wall_clock | Poly Haven (modelo) | relógio |
+| Barrel_01 | Poly Haven (modelo) | barril |
+| old_military_crate | Poly Haven (modelo) | caixote militar |
+| metal_jerrycan_green | Poly Haven (modelo) | galão |
+| desk_lamp_arm_01 | Poly Haven (modelo) | luminária de mesa |
+| old_military_compressor | Poly Haven (modelo) | compressor |
+| metal_trash_can | Poly Haven (modelo) | lixeira |
+| modular_factory_facade | Poly Haven (modelo) | fachadas da cidade |
+| modular_urban_apartments_facade | Poly Haven (modelo) | fachadas da cidade |
+| street_lamp_01 | Poly Haven (modelo) | poste de rua |
+| concrete_road_barrier | Poly Haven (modelo) | barreira |
+| concrete_road_barrier_02 | Poly Haven (modelo) | barreira |
+| modular_chainlink_fence | Poly Haven (modelo) | cerca |
+| covered_car | Poly Haven (modelo) | carro coberto |
+| old_tyre | Poly Haven (modelo) | pneu |
+| water_manhole_cover | Poly Haven (modelo) | bueiro |
+| security_camera_01 | Poly Haven (modelo) | câmera de segurança |
+| modular_electricity_poles | Poly Haven (modelo) | postes de energia |
+| preconcrete_wall_001 | Poly Haven (textura) | paredes da estação (concreto pré-moldado) |
+| peeling_painted_wall | Poly Haven (textura) | faixa pintada descascando |
+| concrete_block_wall | Poly Haven (textura) | paredes da sala de energia |
+| concrete_floor_worn_001 | Poly Haven (textura) | piso gasto |
+| concrete_floor_painted | Poly Haven (textura) | piso pintado da sala de rádio |
+| anti_slip_concrete | Poly Haven (textura) | piso da oficina |
+| metal_grate_rusty | Poly Haven (textura) | grelhas de drenagem |
+| rebar_reinforced_concrete | Poly Haven (textura) | teto danificado |
+| brushed_concrete | Poly Haven (textura) | teto |
+| green_metal_rust | Poly Haven (textura) | portas e chapas |
+| rusty_painted_metal | Poly Haven (textura) | móveis de aço |
+| asphalt_02 | Poly Haven (textura) | asfalto da ponte |
+| road_damaged | Poly Haven (textura) | rua do pátio |
+| concrete_tiles | Poly Haven (textura) | calçada |
+| concrete_wall_003 | Poly Haven (textura) | muros do canal |
+| concrete_floor_damaged_01 | Poly Haven (textura) | túnel |
+| Television_01 | Poly Haven (modelo) | monitor de reprodução do arquivo |
+| television_02 | Poly Haven (modelo) | monitor de reprodução do arquivo |

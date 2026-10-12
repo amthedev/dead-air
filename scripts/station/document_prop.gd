@@ -16,10 +16,17 @@ func _init(p_signal_id: String = "", p_title_key: String = "", p_body_key: Strin
 
 
 func _build() -> void:
-	var b := StationBuilder
-	var y := 0.76 if position.y < 0.5 else 0.005
-	b.box(self, Vector3(0.24, 0.025, 0.32), Vector3(0, y, 0), b.paint(Color(0.18, 0.2, 0.17), 0.8))
-	b.box(self, Vector3(0.21, 0.004, 0.29), Vector3(0, y + 0.015, 0), b.paint(UiTheme.PAPER, 0.9))
+	# A clipboard with a sheet on it (CC0 clipboard + a paper sheet), lying on its desk.
+	var y := 0.005
+	var board := Kit.place(self, "clipboard", Vector3(0, y, 0), 0.0, 1.0, "console_part")
+	var sheet := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.2, 0.27)
+	sheet.mesh = quad
+	sheet.material_override = StationBuilder.paint(UiTheme.PAPER, 0.95)
+	sheet.rotation_degrees.x = -90.0
+	sheet.position = Vector3(0, y + 0.012, 0.02)
+	add_child(sheet)
 	add_interactable("console.read", Vector3(0.4, 0.3, 0.45), Vector3(0, y + 0.1, 0))
 
 

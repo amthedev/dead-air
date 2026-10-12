@@ -15,8 +15,9 @@ func _build() -> void:
 	camera.position = Vector3(7.5, 6.0, 9.0)
 	camera.look_at(Vector3(-1.5, 0.5, -28.0), Vector3.UP)
 	# Bridgehead ground, toll booth and gates.
-	_wet = mat(Color(0.12, 0.12, 0.13), 0.9)
+	_wet = StationBuilder.surface("asphalt")
 	StationBuilder.box(self, Vector3(30, 0.4, 16), Vector3(0, -0.2, 4), _wet)
+	slab(Vector3(4.0, 0.25, 16), Vector3(8.5, 0.0, 4), "sidewalk")
 	_prop("res://assets/models/city/toll_booth.glb", Vector3(5.2, 0, -1.5), -90.0)
 	_prop("res://assets/models/city/deck_gate.glb", Vector3(1.6, 0, -4.0), 0.0)
 	_prop("res://assets/models/city/walkway_gate.glb", Vector3(-6.0, 0, -4.0), 0.0)
@@ -24,30 +25,37 @@ func _build() -> void:
 	var water := mat(Color(0.03, 0.04, 0.05), 0.15, 0.2)
 	StationBuilder.box(self, Vector3(80, 0.1, 80), Vector3(0, -9.0, -40), water)
 	# Road deck in two spans: bridgehead → P1 (fixed), P1 → P2 (the one that fails).
-	block(Vector3(7.0, 0.6, 22.0), Vector3(-0.8, -0.3, -15.0), Color(0.22, 0.22, 0.22))
+	slab(Vector3(7.0, 0.6, 22.0), Vector3(-0.8, -0.3, -15.0), "asphalt")
 	_span = Node3D.new()
 	_span.position = Vector3(-0.8, 0.0, -26.0)   # hinge at P1
 	add_child(_span)
-	StationBuilder.box(_span, Vector3(7.0, 0.6, 24.0), Vector3(0, -0.3, -12.0), mat(Color(0.22, 0.22, 0.22)))
+	StationBuilder.box(_span, Vector3(7.0, 0.6, 24.0), Vector3(0, -0.3, -12.0), StationBuilder.surface("asphalt"))
 	for side in [-3.6, 3.6]:
-		block(Vector3(0.12, 1.0, 22.0), Vector3(-0.8 + side, 0.5, -15.0), Color(0.3, 0.3, 0.3))
-		StationBuilder.box(_span, Vector3(0.12, 1.0, 24.0), Vector3(side, 0.5, -12.0), mat(Color(0.3, 0.3, 0.3)))
+		slab(Vector3(0.12, 1.0, 22.0), Vector3(-0.8 + side, 0.5, -15.0), "rust")
+		StationBuilder.box(_span, Vector3(0.12, 1.0, 24.0), Vector3(side, 0.5, -12.0), StationBuilder.surface("rust"))
 	for z in [-26.0, -50.0]:
-		block(Vector3(2.0, 9.0, 2.0), Vector3(-0.8, -4.8, z), Color(0.28, 0.28, 0.27))
+		slab(Vector3(2.0, 9.0, 2.0), Vector3(-0.8, -4.8, z), "concrete_old")
 	# Pedestrian walkway on its own piers (W1, W2), to the left.
-	block(Vector3(2.2, 0.3, 48.0), Vector3(-6.0, -0.15, -27.0), Color(0.25, 0.26, 0.25))
-	block(Vector3(0.08, 1.1, 48.0), Vector3(-7.1, 0.55, -27.0), Color(0.3, 0.3, 0.3))
+	slab(Vector3(2.2, 0.3, 48.0), Vector3(-6.0, -0.15, -27.0), "sidewalk")
+	slab(Vector3(0.08, 1.1, 48.0), Vector3(-7.1, 0.55, -27.0), "rust")
 	for z in [-20.0, -38.0]:
-		block(Vector3(0.9, 9.0, 0.9), Vector3(-6.0, -4.6, z), Color(0.28, 0.28, 0.27))
+		slab(Vector3(0.9, 9.0, 0.9), Vector3(-6.0, -4.6, z), "concrete_old")
 	# Lamps along the deck.
 	for z in [-6.0, -18.0, -30.0, -42.0]:
 		_lamps.append(lamp_post(Vector3(3.2, 0, z), 6.0, 90.0))
 		_lamps.append(lamp_post(Vector3(-4.4, 0, z - 6.0), 6.0, -90.0))
 	# The far bank and its buildings, barely visible.
-	block(Vector3(80, 0.4, 30), Vector3(0, -0.2, -66), Color(0.1, 0.1, 0.1))   # west bank
-	for i in 6:
-		var h := 8.0 + i % 3 * 4.0
-		block(Vector3(6, h, 6), Vector3(-18 + i * 7, h * 0.5, -66), Color(0.1, 0.1, 0.11))
+	slab(Vector3(80, 0.4, 30), Vector3(0, -0.2, -68), "ground")   # west bank
+	# The west bank: old factory blocks (CC0 modular facades), dark windows.
+	var factory_ground := ["wall_door_recessed_large_01", "wall_standard_standard_01", "wall_window_centered_large_01"]
+	var factory_upper := ["wall_window_tall_large_01", "wall_window_tall_large_03", "wall_window_centered_large_02", "wall_window_tall_small_01"]
+	for i in 5:
+		building(Vector3(-24.0 + i * 10.0, 0.0, -56.0), 3, 3 + i % 3, "modular_factory_facade", factory_ground, factory_upper)
+	# Bridgehead clutter.
+	for k in 3:
+		cc0("concrete_road_barrier", Vector3(-3.6 + k * 1.6, 0, -5.4), 0.0)
+	cc0("covered_car", Vector3(9.2, 0.12, -1.5), 8.0)
+	cc0("metal_trash_can", Vector3(7.4, 0.12, 2.6), 30.0)
 	# A plastic bag caught mid-air in the frozen frame.
 	_bag = MeshInstance3D.new()
 	var quad := QuadMesh.new()

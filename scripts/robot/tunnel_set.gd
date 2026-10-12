@@ -34,8 +34,8 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 	var b := StationBuilder
-	var wet := b.concrete(true)
-	var wall := b.concrete(false)
+	var wet := b.surface("floor_oily")
+	var wall := b.surface("concrete_old")
 	# Segment A along −Z (x −1.5..1.5), segment B along +X (z −41.5..−38.5).
 	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, -0.1, -20.0), wet, true)
 	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, 2.6, -20.0), wall, true)

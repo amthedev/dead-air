@@ -21,15 +21,29 @@ static var tag: String = ""
 ##   wall: dark board-formed concrete · floor: worn concrete · ceiling: smooth concrete
 ##   band: cracked plaster painted grey-green · pipe: dark steel · hazard: striped plate · plate: diamond plate
 const SURFACES := {
+	# Station shell (ambientCG + Poly Haven, all CC0). metres = real-world size of one tile.
 	"wall": {"set": "concrete031", "metres": 2.4, "tint": Color(0.78, 0.8, 0.8)},
-	"floor": {"set": "concrete044d", "metres": 2.0, "tint": Color(0.62, 0.6, 0.57), "roughness": 0.92},
-	"floor_wet": {"set": "concrete044d", "metres": 2.0, "tint": Color(0.5, 0.49, 0.47), "roughness": 0.55},
-	"ceiling": {"set": "concrete034", "metres": 2.5, "tint": Color(0.55, 0.55, 0.53)},
+	"wall_stained": {"set": "concrete_wall_003", "metres": 3.0, "tint": Color(0.62, 0.64, 0.63)},
+	"wall_plaster": {"set": "preconcrete_wall_001", "metres": 4.0, "tint": Color(0.68, 0.72, 0.72)},
+	"wall_block": {"set": "concrete_block_wall", "metres": 2.0, "tint": Color(1.1, 1.1, 1.08)},
+	"floor": {"set": "concrete_floor_worn_001", "metres": 3.0, "tint": Color(0.8, 0.79, 0.76), "roughness": 0.92},
+	"floor_wet": {"set": "concrete_floor_worn_001", "metres": 3.0, "tint": Color(0.66, 0.65, 0.63), "roughness": 0.5},
+	"floor_painted": {"set": "concrete_floor_painted", "metres": 3.5, "tint": Color(0.6, 0.62, 0.6)},
+	"floor_oily": {"set": "concrete_floor_damaged_01", "metres": 5.0, "tint": Color(0.75, 0.74, 0.72), "roughness": 0.7},
+	"floor_workshop": {"set": "anti_slip_concrete", "metres": 2.5, "tint": Color(0.8, 0.8, 0.78)},
+	"ceiling": {"set": "brushed_concrete", "metres": 2.5, "tint": Color(0.55, 0.55, 0.54)},
 	"band": {"set": "paintedplaster017", "metres": 1.6, "tint": Color(0.33, 0.43, 0.39)},
+	"band_red": {"set": "peeling_painted_wall", "metres": 1.8, "tint": Color(0.75, 0.62, 0.6)},
 	"pipe": {"set": "metal027", "metres": 1.0, "tint": Color(0.75, 0.78, 0.76)},
 	"hazard": {"set": "paintedmetal016", "metres": 0.8, "tint": Color(0.9, 0.88, 0.8)},
 	"plate": {"set": "diamondplate008c", "metres": 1.2, "tint": Color(0.7, 0.7, 0.68)},
-	"furniture": {"set": "metal027", "metres": 0.9, "tint": Color(0.55, 0.63, 0.58), "roughness": 0.9, "metallic": 0.25},
+	"furniture": {"set": "green_metal_rust", "metres": 1.0, "tint": Color(0.72, 0.8, 0.75), "roughness": 0.85},
+	"rust": {"set": "rusty_painted_metal", "metres": 2.2, "tint": Color(0.8, 0.78, 0.75)},
+	# City
+	"asphalt": {"set": "asphalt_02", "metres": 3.0, "tint": Color(0.7, 0.7, 0.7), "roughness": 0.6},
+	"ground": {"set": "road_damaged", "metres": 2.2, "tint": Color(0.75, 0.73, 0.7), "roughness": 0.6},
+	"sidewalk": {"set": "concrete_tiles", "metres": 1.85, "tint": Color(0.8, 0.8, 0.78)},
+	"concrete_old": {"set": "concrete_wall_003", "metres": 3.0, "tint": Color(0.55, 0.56, 0.55)},
 }
 
 
@@ -126,16 +140,17 @@ static func cylinder(parent: Node, radius: float, length: float, pos: Vector3, r
 
 
 ## Floor and ceiling slabs for a rectangle (x0, z0, x1, z1).
-static func room_shell(parent: Node, rect: Rect2, height: float = HEIGHT, wet_floor: bool = false) -> void:
+static func room_shell(parent: Node, rect: Rect2, height: float = HEIGHT, wet_floor: bool = false, floor_kind: String = "") -> void:
 	var center := rect.get_center()
-	box(parent, Vector3(rect.size.x, 0.2, rect.size.y), Vector3(center.x, -0.1, center.y), surface("floor_wet" if wet_floor else "floor"), true)
+	var kind := floor_kind if floor_kind != "" else ("floor_wet" if wet_floor else "floor")
+	box(parent, Vector3(rect.size.x, 0.2, rect.size.y), Vector3(center.x, -0.1, center.y), surface(kind), true)
 	box(parent, Vector3(rect.size.x, 0.2, rect.size.y), Vector3(center.x, height + 0.1, center.y), surface("ceiling"), true)
 
 
 ## A straight wall. axis "x": runs along X at z = `fixed`; axis "z": runs along Z at x = `fixed`.
 ## doors: [{"at": center, "width": w, "height": h}]. `band_side` (+1/−1/0) paints the lower band
 ## on that side of the wall (0 = both).
-static func wall(parent: Node, axis: String, fixed: float, from: float, to: float, doors: Array = [], band_side: int = 0) -> void:
+static func wall(parent: Node, axis: String, fixed: float, from: float, to: float, doors: Array = [], band_side: int = 0, kind: String = "wall", band_kind: String = "band") -> void:
 	tag = "wall"
 	var cuts: Array = []
 	for d in doors:
@@ -157,13 +172,13 @@ static func wall(parent: Node, axis: String, fixed: float, from: float, to: floa
 		var y: float = p[2] + h * 0.5
 		var size := Vector3(length, h, WALL_T) if axis == "x" else Vector3(WALL_T, h, length)
 		var pos := Vector3(mid, y, fixed) if axis == "x" else Vector3(fixed, y, mid)
-		box(parent, size, pos, surface("wall"), true)
+		box(parent, size, pos, surface(kind), true)
 		if p[2] <= 0.0:
 			for side in ([-1, 1] if band_side == 0 else [band_side]):
 				var off: float = (WALL_T * 0.5 + 0.005) * side
 				var bsize := Vector3(length, BAND, 0.01) if axis == "x" else Vector3(0.01, BAND, length)
 				var bpos := Vector3(mid, BAND * 0.5, fixed + off) if axis == "x" else Vector3(fixed + off, BAND * 0.5, mid)
-				box(parent, bsize, bpos, surface("band"))
+				box(parent, bsize, bpos, surface(band_kind))
 	tag = ""
 
 

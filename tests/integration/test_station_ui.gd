@@ -248,3 +248,25 @@ func test_settings_remaps_a_key_and_keeps_the_controller() -> void:
 	assert_true(has_g, "G now toggles the flashlight")
 	assert_true(has_pad, "controller binding kept")
 	Settings.reset_controls()
+
+
+func test_player_has_a_body_that_walks_and_runs() -> void:
+	var body := station.player.body
+	assert_not_null(body)
+	body.drive(Vector3.ZERO, 0.1)
+	assert_eq(body._clip, PlayerBody.IDLE)
+	body.drive(Vector3(0, 0, -1.5), 0.1)
+	assert_eq(body._clip, PlayerBody.WALK)
+	body.drive(Vector3(0, 0, -3.4), 0.1)
+	assert_eq(body._clip, PlayerBody.RUN)
+	body.drive(Vector3(0, 0, 1.5), 0.1)
+	assert_lt(body._players[0].speed_scale, 0.0, "walking backwards plays the walk in reverse")
+
+
+func test_mara_walks_in_through_the_blast_door() -> void:
+	var arrival := station._arrival
+	arrival.arrive("walkway", false)
+	await wait_seconds(4.5)
+	assert_gt(arrival.door_pivot.rotation_degrees.y, 80.0, "door swung open")
+	await wait_seconds(2.0)
+	assert_lt(arrival._mara.position.x, MaraArrival.VESTIBULE_FROM.x - 0.5, "she is walking in")

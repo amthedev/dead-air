@@ -134,6 +134,36 @@ static func _find_head(model: Node3D) -> Vector3:
 	return sum / maxf(n, 1)
 
 
+## A textured slab/box (CC0 surfaces from StationBuilder.SURFACES: asphalt, ground, sidewalk,
+## concrete_old, rust...).
+func slab(size: Vector3, pos: Vector3, kind: String, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := StationBuilder.box(self, size, pos, StationBuilder.surface(kind))
+	mi.rotation_degrees = rot_deg
+	return mi
+
+
+## A building front from the CC0 modular facade kits: `cols` × `floors` pieces of 3 m, front facing
+## +Z (rotated by `yaw_deg`), with a dark concrete mass behind so windows have depth.
+func building(origin: Vector3, cols: int, floors: int, kit: String, ground: Array, upper: Array, yaw_deg: float = 0.0, depth: float = 8.0) -> void:
+	var root := Node3D.new()
+	root.position = origin
+	root.rotation_degrees.y = yaw_deg
+	add_child(root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(origin.x * 13.0 + origin.z * 7.0)
+	for f in floors:
+		for c in cols:
+			var options: Array = ground if f == 0 else upper
+			var piece: String = options[rng.randi() % options.size()]
+			Kit.piece(root, kit, piece, Vector3(3.0 * (c + 1), 3.0 * f, 0.0), 0.0, "city")
+	StationBuilder.box(root, Vector3(3.0 * cols - 0.1, 3.0 * floors, depth), Vector3(1.5 * cols, 1.5 * floors, -depth * 0.5 - 0.25), StationBuilder.surface("concrete_old"))
+
+
+## Places a CC0 model from Poly Haven standing on the ground.
+func cc0(id: String, pos: Vector3, yaw_deg: float = 0.0, scale: float = 1.0) -> Node3D:
+	return Kit.place(self, id, pos, yaw_deg, scale, "city")
+
+
 ## Places a Meshy prop (city scale) standing on the ground.
 func _prop(path: String, pos: Vector3, yaw_deg: float) -> Node3D:
 	var node := (load(path) as PackedScene).instantiate() as Node3D

@@ -15,6 +15,7 @@ const FOCUS_TIME := 0.45
 const CURSOR_SPEED := 900.0
 
 var head: Node3D
+var body: PlayerBody
 var camera: Camera3D
 var flashlight: SpotLight3D
 var console: Console = null           # focused console
@@ -38,6 +39,8 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = 0.875
 	add_child(shape)
+	body = PlayerBody.new()
+	add_child(body)
 	head = Node3D.new()
 	head.position.y = EYE_HEIGHT
 	add_child(head)
@@ -174,6 +177,8 @@ func _physics_process(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, target.x, ACCEL * delta)
 	velocity.z = lerpf(velocity.z, target.z, ACCEL * delta)
 	move_and_slide()
+	body.drive(global_transform.basis.inverse() * velocity, delta)
+	_follow_head(delta)
 	_footsteps(delta, input.length() > 0.1 and is_on_floor())
 	if console == null:
 		_update_hover()
@@ -181,19 +186,25 @@ func _physics_process(delta: float) -> void:
 		_move_virtual_cursor(delta)
 
 
+## The eyes ride on the body's head bone (the animation provides the natural bob), a little in
+## front of it so looking down shows the chest, legs and feet instead of the inside of the neck.
+## With "reduce effects" the bob is flattened to a steady height.
+func _follow_head(delta: float) -> void:
+	var eye := to_local(body.head_position()) + Vector3(0, 0.07, -0.13)
+	if Settings.get_value("access/reduce_effects"):
+		eye.y = EYE_HEIGHT
+	head.position = head.position.lerp(eye, minf(1.0, 18.0 * delta))
+
+
 func _footsteps(delta: float, moving: bool) -> void:
 	if not moving:
 		_step_timer = 0.0
-		head.position.y = lerpf(head.position.y, EYE_HEIGHT, 10.0 * delta)
 		return
 	var sprinting := Input.is_action_pressed("sprint")
 	_step_timer -= delta
 	if _step_timer <= 0.0:
 		_step_timer = 0.36 if sprinting else 0.52
 		AudioDirector.play_sfx("step", -14.0, randf_range(0.9, 1.1))
-	if not Settings.get_value("access/reduce_effects"):
-		_bob += delta * (11.0 if sprinting else 8.0)
-		head.position.y = EYE_HEIGHT + sin(_bob) * 0.018
 
 
 func _look(yaw: float, pitch: float) -> void:

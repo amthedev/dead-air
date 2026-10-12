@@ -101,6 +101,24 @@ func fit_screen_flat(model: Node3D, center: Vector2, size_m: Vector2, resolution
 	return add_screen(size_m, Transform3D(Basis(), Vector3(center.x, center.y, front + 0.003)), resolution)
 
 
+## A CRT monitor (Poly Haven "television_02", CC0) standing at `pos` (console-local, its base),
+## facing +Z, with a screen fitted to its glass (0.31 × 0.233 m).
+func add_tv(pos: Vector3, resolution: Vector2i = Vector2i(640, 480)) -> ScreenSurface:
+	var tv := Kit.scene("television_02").instantiate() as Node3D
+	tv.position = pos
+	add_child(tv)
+	for mi in tv.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("qa", "console_part")
+	var center := Vector2(pos.x - 0.003, pos.y + 0.2575)
+	var front := -INF
+	for v in _local_vertices(tv):
+		if absf(v.x - center.x) <= 0.12 and absf(v.y - center.y) <= 0.09:
+			front = maxf(front, v.z)
+	var screen := add_screen(Vector2(0.31, 0.233), Transform3D(Basis(), Vector3(center.x, center.y, front + 0.004)), resolution)
+	screen.set_corner_radius(0.06)
+	return screen
+
+
 func _local_vertices(model: Node3D) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var to_local := global_transform.affine_inverse()

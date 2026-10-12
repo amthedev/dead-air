@@ -27,6 +27,7 @@ var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _tube: OmniLight3D
 var _dock_robot: Node3D
+var _arrival: MaraArrival
 var _vent: AudioStreamPlayer3D
 var _drip_timer: float = 2.0
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_build_rooms()
 	_dress()
 	_build_lights()
+	_build_reflections()
 	_build_consoles()
 	_build_props()
 	if not OS.get_cmdline_user_args().has("--nomerge"):   # dev A/B switch
@@ -129,35 +131,38 @@ func _build_environment() -> void:
 
 func _build_rooms() -> void:
 	var b := StationBuilder
-	for rect in [RADIO_ROOM, ARCHIVE, ENERGY, WORKSHOP, CORRIDOR]:
-		b.room_shell(self, rect, b.HEIGHT, rect == ENERGY or rect == CORRIDOR)
+	b.room_shell(self, RADIO_ROOM, b.HEIGHT, false, "floor")
+	b.room_shell(self, ARCHIVE, b.HEIGHT, false, "floor_painted")
+	b.room_shell(self, ENERGY, b.HEIGHT, false, "floor_oily")
+	b.room_shell(self, WORKSHOP, b.HEIGHT, false, "floor_workshop")
+	b.room_shell(self, CORRIDOR, b.HEIGHT, true)
 	# Corridor walls: north (to radio room and archive), south (to energy and workshop), ends.
 	b.wall(self, "x", -1.25, -12.0, 12.0, [{"at": -8.25, "width": 1.1}, {"at": 0.0, "width": 1.3}])
 	b.wall(self, "x", 1.25, -12.0, 12.0, [{"at": -7.75, "width": 1.2}, {"at": 7.75, "width": 1.2}])
 	b.wall(self, "z", -12.0, -1.25, 1.25)
 	b.wall(self, "z", 12.0, -1.25, 1.25, [{"at": 0.0, "width": 1.4, "height": 2.25}])
-	# Radio room.
-	b.wall(self, "z", -4.0, -8.5, -1.25)
-	b.wall(self, "z", 4.0, -8.5, -1.25)
-	b.wall(self, "x", -8.5, -4.0, 4.0)
-	# Archive.
-	b.wall(self, "z", -11.0, -6.5, -1.25)
-	b.wall(self, "z", -5.5, -6.5, -1.25)
-	b.wall(self, "x", -6.5, -11.0, -5.5)
-	# Energy.
-	b.wall(self, "z", -11.0, 1.25, 7.5)
-	b.wall(self, "z", -4.5, 1.25, 7.5)
-	b.wall(self, "x", 7.5, -11.0, -4.5)
-	# Workshop (service tunnel hatch in the south wall).
+	# Radio room: plastered concrete, grey-green band.
+	b.wall(self, "z", -4.0, -8.5, -1.25, [], 0, "wall_plaster")
+	b.wall(self, "z", 4.0, -8.5, -1.25, [], 0, "wall_plaster")
+	b.wall(self, "x", -8.5, -4.0, 4.0, [], 0, "wall_plaster")
+	# Archive: stained concrete.
+	b.wall(self, "z", -11.0, -6.5, -1.25, [], 0, "wall_stained")
+	b.wall(self, "z", -5.5, -6.5, -1.25, [], 0, "wall_stained")
+	b.wall(self, "x", -6.5, -11.0, -5.5, [], 0, "wall_stained")
+	# Energy: concrete block, red peeling band (machinery room).
+	b.wall(self, "z", -11.0, 1.25, 7.5, [], 0, "wall_block", "band_red")
+	b.wall(self, "z", -4.5, 1.25, 7.5, [], 0, "wall_block", "band_red")
+	b.wall(self, "x", 7.5, -11.0, -4.5, [], 0, "wall_block", "band_red")
+	# Workshop: board-formed concrete (service tunnel hatch is in the floor).
 	b.wall(self, "z", 4.5, 1.25, 7.5)
 	b.wall(self, "z", 11.0, 1.25, 7.5)
-	b.wall(self, "x", 7.5, 4.5, 11.0, [{"at": 9.6, "width": 1.0, "height": 1.6}])
+	b.wall(self, "x", 7.5, 4.5, 11.0)
 	# Door signs.
 	b.stencil(self, "station.sign.radio", Vector3(0, 2.45, -1.14), Vector3(0, 0, 1))
 	b.stencil(self, "station.sign.archive", Vector3(-8.25, 2.45, -1.14), Vector3(0, 0, 1))
 	b.stencil(self, "station.sign.energy", Vector3(-7.75, 2.45, 1.14), Vector3(0, 0, -1))
 	b.stencil(self, "station.sign.workshop", Vector3(7.75, 2.45, 1.14), Vector3(0, 0, -1))
-	b.stencil(self, "station.sign.tunnel", Vector3(9.6, 1.85, 7.39), Vector3(0, 0, -1), 48)
+	b.stencil(self, "station.sign.tunnel", Vector3(9.9, 1.6, 7.39), Vector3(0, 0, -1), 48)
 
 
 func _build_lights() -> void:
@@ -169,7 +174,9 @@ func _build_lights() -> void:
 	# Corridor: bulkhead lamps on alternating walls, leaving pools of dark between them.
 	for spec in [[Vector3(-10.0, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(-2.7, 2.2, 1.13), Vector3(0, 0, -1)],
 			[Vector3(3.5, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(10.0, 2.2, 1.13), Vector3(0, 0, -1)],
-			[Vector3(3.88, 2.25, -2.6), Vector3(-1, 0, 0)]]:   # last one: over the bridge sensors
+			[Vector3(3.88, 2.25, -2.6), Vector3(-1, 0, 0)],    # over the bridge sensors
+			[Vector3(-10.88, 2.3, 4.7), Vector3(1, 0, 0)],     # over the power panel
+			[Vector3(-9.4, 2.3, 1.37), Vector3(0, 0, 1)]]:     # archive-side energy wall
 		_room_lights.append(b.wall_lamp(self, spec[0], spec[1]))
 	# Workshop: a cold fluorescent tube over the bench.
 	_tube = b.tube_light(self, Vector3(8.6, 2.6, 4.6))
@@ -208,9 +215,11 @@ func _dress() -> void:
 	# Ceiling services run under the beams (bottom at 2.65 m).
 	b.pipe(self, Vector3(-12.0, 2.52, -0.82), Vector3(12.0, 2.52, -0.82), 0.07)
 	b.pipe(self, Vector3(-12.0, 2.42, -0.62), Vector3(12.0, 2.42, -0.62), 0.045)
-	b.box(self, Vector3(24.0, 0.04, 0.3), Vector3(0, 2.55, 0.8), b.surface("furniture"))
-	for i in 3:
-		b.pipe(self, Vector3(-12.0, 2.59, 0.72 + i * 0.07), Vector3(12.0, 2.59, 0.72 + i * 0.07), 0.016)
+	# Ventilation duct along the south side (CC0 modular duct, Poly Haven).
+	var duct_x := -11.2
+	while duct_x < 9.6:
+		Kit.piece(self, "modular_airduct_rectangular_01", "modular_airduct_rectangular_01_tripple_01", Vector3(duct_x, 2.36, 0.45), 90.0, "pipe")
+		duct_x += 1.8
 	b.door_frame(self, "x", -1.25, 0.0, 1.3)
 	b.door_frame(self, "x", -1.25, -8.25, 1.1)
 	b.door_frame(self, "x", 1.25, -7.75, 1.2)
@@ -249,7 +258,7 @@ func _build_consoles() -> void:
 	_add_console("field", FieldControl.new(), Vector3(-3.6, 0, -2.6), 90.0)
 	_add_console("power", PowerConsole.new(), Vector3(-10.6, 0, 3.6), 90.0)
 	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
-	_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.3, 0, -2.6), -90.0)
+	_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
 	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", "doc.shift_notes.body"), Vector3(-0.55, 0.72, -7.75), 0.0)
 	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
 
@@ -326,6 +335,11 @@ func apply_quality(level: String) -> void:
 	var low := level == "low"
 	_env.sdfgi_enabled = high
 	_env.ssil_enabled = high
+	_env.ssr_enabled = not low
+	_env.ssr_max_steps = 64 if high else 40
+	_env.ssr_fade_in = 0.15
+	_env.ssr_fade_out = 2.0
+	_env.ssr_depth_tolerance = 0.25
 	_env.ssao_enabled = true
 	_env.volumetric_fog_enabled = true
 	# Measured (playtest 1, 1080p-equivalent on the M4): SSAO ~5 ms and volumetric fog ~3.5 ms were
@@ -374,6 +388,104 @@ func _connect_sim(sim: Simulation) -> void:
 		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
 
 
+## One box-projected reflection probe per room (wet floors, steel, CRT glass reflect the room they
+## are in, not a generic sky) plus screen-space reflections on medium/high.
+func _build_reflections() -> void:
+	for rect in [RADIO_ROOM, ARCHIVE, ENERGY, WORKSHOP, CORRIDOR]:
+		var r: Rect2 = rect
+		var probe := ReflectionProbe.new()
+		probe.size = Vector3(r.size.x, StationBuilder.HEIGHT, r.size.y)
+		probe.position = Vector3(r.get_center().x, StationBuilder.HEIGHT * 0.5, r.get_center().y)
+		probe.box_projection = true
+		probe.interior = true
+		probe.enable_shadows = true
+		probe.update_mode = ReflectionProbe.UPDATE_ONCE
+		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		probe.max_distance = 30.0
+		probe.blend_distance = 0.6
+		probe.origin_offset = Vector3(0, -0.6, 0)   # capture from eye height
+		add_child(probe)
+
+
+## Furniture and clutter from Poly Haven (CC0), room by room. Every piece is a real model; the
+## positions were set by eye in captures. Collision boxes only where the player could walk into it.
+func _dress_cc0() -> void:
+	# --- Radio room
+	Kit.place(self, "SchoolChair_01", Vector3(0.1, 0, -6.85), 172.0)
+	_place_on_wall("wall_clock", Vector3(-1.15, 2.05, -8.38), 0.0)
+	Kit.place(self, "korean_fire_extinguisher_01", Vector3(3.62, 0, -7.95), -30.0)
+	Kit.place(self, "cardboard_box_01", Vector3(-3.55, 0, -1.65), 8.0)
+	Kit.place(self, "cardboard_box_01", Vector3(-3.5, 0.34, -1.7), -14.0)
+	Kit.place(self, "security_camera_01", Vector3(3.6, 2.45, -1.55), -135.0).position.y = 2.45
+	# --- Corridor
+	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-1.75, 0, 1.0), 180.0)
+	_place_on_wall("wall_clock", Vector3(-6.1, 2.05, -1.12), 0.0)
+	Kit.place(self, "old_military_crate", Vector3(10.4, 0, 0.75), 90.0)
+	Kit.place(self, "cardboard_box_01", Vector3(10.9, 0, -0.85), 20.0)
+	Kit.place(self, "metal_trash_can", Vector3(-11.4, 0, 0.82), 0.0)
+	# --- Archive
+	for i in 3:
+		var z := -5.9 + i * 1.3
+		Kit.place(self, "steel_frame_shelves_01", Vector3(-10.62, 0, z), 90.0, 0.1, "shelf")
+		_stock_shelf(Vector3(-10.62, 0, z), 31 + i)
+		StationBuilder.box(self, Vector3(0.5, 2.1, 1.1), Vector3(-10.62, 1.05, z), StationBuilder.surface("furniture"), true).visible = false
+	Kit.place(self, "metal_office_desk", Vector3(-6.08, 0, -4.0), -90.0, 1.0, "desk")
+	StationBuilder.box(self, Vector3(0.95, 0.8, 2.0), Vector3(-6.08, 0.4, -4.0), StationBuilder.surface("furniture"), true).visible = false
+	Kit.place(self, "desk_lamp_arm_01", Vector3(-5.95, 0.79, -4.75), -120.0)
+	Kit.place(self, "office_notepads", Vector3(-6.15, 0.79, -4.2), -90.0)
+	Kit.place(self, "cardboard_box_01", Vector3(-9.6, 0, -6.05), 4.0)
+	# --- Energy room
+	Kit.place(self, "utility_box_02", Vector3(-4.85, 0, 3.2), -90.0)
+	Kit.place(self, "utility_box_01", Vector3(-4.85, 0, 4.4), -90.0)
+	Kit.place(self, "old_military_compressor", Vector3(-5.35, 0, 6.3), 180.0)
+	Kit.place(self, "Barrel_01", Vector3(-10.45, 0, 6.95), 0.0)
+	Kit.place(self, "Barrel_01", Vector3(-10.4, 0, 6.3), 40.0)
+	Kit.place(self, "metal_jerrycan_green", Vector3(-6.9, 0, 7.15), 12.0)
+	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-7.0, 0, 1.55), 0.0)
+	for spec in [[Vector3(-4.85, 0.7, 3.8), Vector3(0.95, 1.4, 2.0)], [Vector3(-5.35, 0.6, 6.3), Vector3(0.7, 1.2, 1.7)], [Vector3(-10.42, 0.45, 6.6), Vector3(0.6, 0.9, 1.3)]]:
+		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
+	# --- Workshop
+	Kit.place(self, "industrial_storage_cart", Vector3(6.4, 0, 6.85), 180.0)
+	Kit.place(self, "metal_tool_chest", Vector3(6.0, 1.36, 6.95), 180.0)
+	Kit.place(self, "bench_vice_01", Vector3(6.9, 1.36, 6.7), 180.0)
+	Kit.place(self, "tool_cart", Vector3(4.95, 0, 4.2), 90.0)
+	Kit.place(self, "metal_jerrycan_green", Vector3(5.0, 0, 2.0), 80.0)
+	Kit.place(self, "Barrel_01", Vector3(4.95, 0, 1.75), 0.0)
+	Kit.place(self, "old_tyre", Vector3(10.6, 0, 1.75), 0.0)
+	for spec in [[Vector3(6.4, 0.7, 6.85), Vector3(1.6, 1.4, 1.1)], [Vector3(4.95, 0.5, 4.2), Vector3(0.75, 1.0, 1.3)]]:
+		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
+
+
+## Wall-hung CC0 model: `pos` is where its back touches the wall; yaw turns its face.
+func _place_on_wall(id: String, pos: Vector3, yaw: float) -> void:
+	var node := Kit.scene(id).instantiate() as Node3D
+	node.rotation_degrees.y = yaw
+	add_child(node)
+	node.position = pos
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("qa", "prop")
+
+
+## Fills one steel shelf (plank tops at 0.12, 0.62, 1.13, 1.63 m) with archive boxes and binders.
+func _stock_shelf(base: Vector3, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for level in [0.12, 0.62, 1.13, 1.63]:
+		var z := base.z - 0.42
+		while z < base.z + 0.36:
+			if rng.randf() < 0.55:
+				var box := Kit.place(self, "cardboard_box_01", Vector3(base.x + 0.02, level, z + 0.17), 90.0 + rng.randf_range(-5.0, 5.0), 0.85, "shelf")
+				box.position.y = level + 0.002
+				z += 0.36
+			else:
+				for k in rng.randi_range(4, 9):
+					var b := Kit.place(self, "binder_notebook", Vector3(base.x, level + 0.12, z), 90.0, 1.0, "shelf")
+					b.rotation_degrees = Vector3(0, 90.0, 90.0 + rng.randf_range(-8.0, 8.0))
+					b.position.y = level + 0.1
+					z += 0.035
+				z += 0.06
+
+
 ## Occlusion culling: the station's walls hide whole rooms (and their lights and screens).
 ## Uses the solid full-height wall pieces (not room boxes, which would cover the door gaps).
 func _build_occluders() -> void:
@@ -411,6 +523,15 @@ func _build_props() -> void:
 	add_child(door)
 	door.position = Vector3(11.95, 0.1, 0)
 	door.rotation_degrees.y = -90.0
+	var door_blocker := StaticBody3D.new()
+	var door_shape := CollisionShape3D.new()
+	var door_box := BoxShape3D.new()
+	door_box.size = Vector3(0.3, 2.2, 1.4)
+	door_shape.shape = door_box
+	door_blocker.add_child(door_shape)
+	door_blocker.position = Vector3(11.95, 1.1, 0)
+	door_blocker.name = "DoorBlocker"
+	add_child(door_blocker)
 	var door_note := Interactable.new("station.blast_door", Vector3(0.3, 2.0, 1.4))
 	door_note.position = Vector3(11.8, 1.0, 0)
 	add_child(door_note)
@@ -431,17 +552,14 @@ func _build_props() -> void:
 	dock_arm.position = Vector3(0.14, 0.38, 0.18)
 	dock_arm.rotation_degrees.y = -90.0
 	_dock_robot.add_child(dock_arm)
-	# Service hatch in the workshop.
-	b.box(self, Vector3(1.0, 1.6, 0.08), Vector3(9.6, 0.8, 7.36), b.paint(Color(0.25, 0.27, 0.25), 0.5, 0.5))
+	# Service hatch: a manhole in the workshop floor, next to the dock.
+	var hatch := Kit.place(self, "water_manhole_cover", Vector3(9.9, -0.05, 6.75))
+	_arrival = MaraArrival.new()
+	add_child(_arrival)
+	_arrival.setup(door, hatch)
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
-	# Archive shelves (greybox) and the radio-room chair.
-	var shelf := b.surface("furniture")
-	for i in 3:
-		b.shelf_unit(self, Vector3(-10.68, 0, -5.6 + i * 1.6), 90.0, 11 + i)
-		b.box(self, Vector3(0.45, 2.0, 1.0), Vector3(-10.68, 1.0, -5.6 + i * 1.6), shelf, true).visible = false
-	b.box(self, Vector3(1.2, 0.75, 0.6), Vector3(-6.1, 0.375, -2.6), shelf, true)
-	b.box(self, Vector3(1.6, 0.9, 0.7), Vector3(6.6, 0.45, 6.9), shelf, true)
+	_dress_cc0()
 
 
 func _process(delta: float) -> void:
@@ -528,6 +646,12 @@ func _on_sim_event(event_name: String) -> void:
 			_flicker = 3.0
 			AudioDirector.play_sfx("thunk", 0.0, 0.5)
 			AudioDirector.play_sfx("eco", -2.0, 1.0, "Ambience")
+		"mara_arrived":
+			var sim := Sim.sim
+			_arrival.arrive(sim.mara.route_id, sim.mara.injured)
+			if sim.mara.route_id != "tunnel":
+				get_node("DoorBlocker").queue_free.call_deferred()
+			note(tr("note.mara_here_tunnel" if sim.mara.route_id == "tunnel" else "note.mara_here_door"), 6.0)
 		"skip_to_eco":
 			note(tr("m01.mara.safe"), 6.0)
 		"travel_started":
@@ -576,11 +700,23 @@ func _apply_dev_args() -> void:
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			"quality":
 				apply_quality(parts[1])
+			"arrive":   # dev: play Mara's arrival (door | tunnel | injured)
+				var route := "tunnel" if parts[1] == "tunnel" else "walkway"
+				_arrival.arrive.call_deferred(route, parts[1] == "injured")
 			"tape":   # dev: start a tape on the archive deck (cam01_d1 | cam02_d3 | tx_d4)
 				var deck := consoles["tapes"] as TapeDeckConsole
 				if parts[1] == "cam02_d3":
 					deck._show_set(deck._yard_set)
 					deck._set_mode.call_deferred("yard")
+			"orbit":   # dev: external camera at x,y,z looking at the player (checks the body and shadow)
+				var v := parts[1].split_floats(",")
+				var cam := Camera3D.new()
+				add_child(cam)
+				cam.global_position = Vector3(v[0], v[1], v[2])
+				cam.look_at.call_deferred(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+				cam.make_current.call_deferred()
+				for mi in player.body.find_children("*", "MeshInstance3D", true, false):
+					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
 				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":

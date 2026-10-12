@@ -323,3 +323,5 @@ action.robot_light,Robot headlight,Farol do robô
 action.robot_return,Robot: return,Robô: retornar
 action.quick_save,Quick save,Salvar rápido
 action.quick_load,Quick load,Carregar rápido
+note.mara_here_door,The blast door is opening. Mara is in the corridor.,A porta blindada está abrindo. Mara está no corredor.
+note.mara_here_tunnel,The workshop hatch moves. Mara came up from the tunnel.,A tampa da oficina se mexe. Mara subiu pelo túnel.

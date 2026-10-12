@@ -41,13 +41,15 @@ func _build() -> void:
 		b.box(reel, Vector3(0.2, 0.017, 0.03), Vector3.ZERO, b.paint(Color(0.2, 0.2, 0.2), 0.5, 0.6))
 		_reels.append(reel)
 	# Playback monitor on a small cabinet to the right.
-	var steel := b.surface("furniture")
-	b.box(self, Vector3(0.55, 0.9, 0.5), Vector3(0.72, 0.45, 0.05), steel)
-	b.box(self, Vector3(0.52, 0.42, 0.4), Vector3(0.72, 1.12, 0.0), b.surface("furniture"))
-	add_blocker(Vector3(0.55, 1.35, 0.5), Vector3(0.72, 0.67, 0.05))
-	add_screen(Vector2(0.44, 0.33), Transform3D(Basis(), Vector3(0.72, 1.12, 0.202)), Vector2i(640, 480))
-	add_interactable("console.tapes", Vector3(1.3, 0.6, 0.4), Vector3(0.35, 1.1, 0.3))
-	focus.transform = Transform3D(Basis(), Vector3(0.45, 1.42, 0.82)).looking_at(Vector3(0.55, 1.12, 0.0), Vector3.UP)
+	# Playback monitor on a workshop trolley (both CC0, Poly Haven).
+	var cart := Kit.scene("tool_cart").instantiate() as Node3D
+	add_child(cart)
+	align_model(cart, -0.4, 0.0)
+	cart.position.x += 1.15
+	add_tv(Vector3(1.0, 0.96, -0.2))
+	add_blocker(Vector3(1.27, 1.4, 0.75), Vector3(1.15, 0.7, -0.03))
+	add_interactable("console.tapes", Vector3(1.6, 0.6, 0.4), Vector3(0.5, 1.1, 0.35))
+	focus.transform = Transform3D(Basis(), Vector3(0.82, 1.36, 0.36)).looking_at(Vector3(0.9, 1.17, -0.12), Vector3.UP)
 	_tape_audio = AudioDirector.loop_3d("tape", self, "SFX", -80.0)
 	_tape_audio.position = Vector3(0, 1.2, 0)
 	_build_ui()

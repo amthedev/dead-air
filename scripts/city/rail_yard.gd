@@ -13,23 +13,38 @@ func _build() -> void:
 	camera.position = Vector3(6.5, 4.4, 7.0)
 	camera.fov = 54.0
 	camera.look_at(Vector3(-3.0, 0.4, -0.5), Vector3.UP)
-	block(Vector3(40, 0.2, 40), Vector3(0, -0.1, -6), Color(0.13, 0.12, 0.11))
+	slab(Vector3(40, 0.2, 40), Vector3(0, -0.1, -6), "ground")
 	for x in [-3.0, 3.0]:
 		for rail in [-0.7, 0.7]:
-			block(Vector3(0.1, 0.12, 40), Vector3(x + rail, 0.06, -6), Color(0.35, 0.33, 0.3))
+			slab(Vector3(0.1, 0.12, 40), Vector3(x + rail, 0.06, -6), "rust")
 	for z in range(-24, 14, 1):
 		for x in [-3.0, 3.0]:
-			block(Vector3(2.0, 0.08, 0.22), Vector3(x, 0.03, z), Color(0.2, 0.17, 0.14))
+			slab(Vector3(2.0, 0.08, 0.22), Vector3(x, 0.03, z), "concrete_old")
 	# Freight car tipped on its side across the main track.
 	var car := _prop("res://assets/models/city/freight_car.glb", Vector3(0.0, 1.45, -4.0), 28.0)
 	car.rotation_degrees.x = 82.0   # tipped onto its side
 	# West gate: fence and a chained gate.
-	block(Vector3(0.1, 2.2, 14.0), Vector3(-9.0, 1.1, -12.0), Color(0.3, 0.32, 0.3))
+	# West fence: CC0 chain-link panels along x = −9 (the chained gate is the Meshy model).
+	var fz := -19.0
+	while fz < -5.0:
+		if absf(fz + 8.5) > 1.6:
+			Kit.piece(self, "modular_chainlink_fence", "modular_chainlink_fence_double", Vector3(-9.0, 0, fz), 90.0, "city")
+			Kit.piece(self, "modular_chainlink_fence", "modular_chainlink_fence_post", Vector3(-9.0, 0, fz), 0.0, "city")
+		fz += 1.95
 	_prop("res://assets/models/city/yard_gate.glb", Vector3(-9.0, 0, -8.5), 90.0)
 	# Overpass (the way around).
-	block(Vector3(3.0, 0.4, 18.0), Vector3(2.0, 3.6, -11.0), Color(0.25, 0.25, 0.24), Vector3(0, 70, 0))
+	slab(Vector3(3.0, 0.4, 18.0), Vector3(2.0, 3.6, -11.0), "concrete_old", Vector3(0, 70, 0))
 	for p in [Vector3(6.0, 1.8, -8.0), Vector3(-2.0, 1.8, -13.5)]:
-		block(Vector3(0.6, 3.6, 0.6), p, Color(0.25, 0.25, 0.24))
+		slab(Vector3(0.6, 3.6, 0.6), p, "concrete_old")
+	# Yard clutter and the catenary poles.
+	cc0("covered_car", Vector3(8.5, 0, -11.5), 75.0)
+	cc0("Barrel_01", Vector3(-6.5, 0, 5.5), 0.0)
+	cc0("Barrel_01", Vector3(-7.1, 0, 5.1), 40.0)
+	cc0("old_tyre", Vector3(4.2, 0, 6.2), 0.0)
+	cc0("metal_trash_can", Vector3(-7.6, 0, -1.0), 70.0)
+	cc0("concrete_road_barrier_02", Vector3(1.5, 0, 8.6), 10.0)
+	for z in [-16.0, -4.0]:
+		Kit.piece(self, "modular_electricity_poles", "preset_01_pole", Vector3(5.2, 0, z), 0.0, "city")
 	# One sodium yard light still working.
 	var light := lamp_post(Vector3(8.5, 0, -4.0), 8.0, 180.0)
 	light.light_color = Color(1.0, 0.55, 0.25)

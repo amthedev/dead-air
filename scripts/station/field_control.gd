@@ -13,15 +13,14 @@ var _breaker: Label
 
 
 func _build() -> void:
-	var b := StationBuilder
-	var steel := b.surface("furniture")
-	b.box(self, Vector3(0.75, 1.05, 0.45), Vector3(0, 0.525, 0), steel)
-	b.box(self, Vector3(0.7, 0.55, 0.16), Vector3(0, 1.32, -0.12), steel)
-	add_blocker(Vector3(0.75, 1.6, 0.45), Vector3(0, 0.8, 0))
-	var t := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-10.0)), Vector3(0, 1.33, -0.02))
-	add_screen(Vector2(0.58, 0.435), t, Vector2i(640, 480))
-	add_interactable("console.field", Vector3(0.75, 0.6, 0.4), Vector3(0, 1.3, 0.15))
-	focus.transform = Transform3D(Basis(), Vector3(0, 1.48, 0.55)).looking_at(Vector3(0, 1.32, 0.0), Vector3.UP)
+	# A monitor on top of an electrical cabinet (both CC0, Poly Haven).
+	var cabinet := Kit.scene("utility_box_02").instantiate() as Node3D
+	add_child(cabinet)
+	align_model(cabinet, -0.22, 0.0)
+	var screen := add_tv(Vector3(0, 1.12, -0.12))
+	add_blocker(Vector3(0.92, 1.55, 0.45), Vector3(0, 0.77, 0))
+	add_interactable("console.field", Vector3(0.9, 0.6, 0.4), Vector3(0, 1.25, 0.2))
+	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.03, 0.42)).looking_at(screen.position, Vector3.UP)
 	var root := UiTheme.screen_root(screens[0].viewport)
 	var title := UiTheme.label(tr("field.title"), 24, UiTheme.PHOSPHOR_DIM)
 	title.position = Vector2(14, 6)
