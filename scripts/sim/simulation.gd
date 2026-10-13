@@ -220,6 +220,7 @@ func apply(intent: Dictionary) -> Dictionary:
 		"robot.state":
 			robot.moving = bool(intent.get("moving", robot.moving))
 			robot.light = bool(intent.get("light", robot.light))
+			robot.infrared = bool(intent.get("infrared", robot.infrared))
 			robot.docked = bool(intent.get("docked", robot.docked))
 			return {"ok": true}
 		"robot.at":   # where the robot is, in the tunnel's x/z metres (sent by the robot console)

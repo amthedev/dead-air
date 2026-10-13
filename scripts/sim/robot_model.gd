@@ -5,6 +5,7 @@ extends RefCounted
 
 const DRAIN_MOVING := 100.0 / 1440.0    # % per game second: ~12 real minutes of driving
 const DRAIN_LIGHT := 0.5 * DRAIN_MOVING
+const DRAIN_INFRARED := 0.15 * DRAIN_MOVING   # the infrared LEDs: a weak wash, cheap to run
 const DRAIN_IDLE := 0.05 * DRAIN_MOVING
 const CHARGE_RATE := 100.0 / 600.0      # % per game second on the dock
 const MAX_RANGE_M := 140.0
@@ -14,6 +15,7 @@ const MAX_LATENCY := 0.8                # real seconds at the edge of the signal
 var battery: float = 100.0
 var moving: bool = false
 var light: bool = false
+var infrared: bool = false
 var docked: bool = true
 ## Chapter 4: the Line K gallery is cold and wet; the Simulation scales the drain while it is there.
 var drain_scale: float = 1.0
@@ -29,6 +31,8 @@ func update(dt: float, charger_powered: bool) -> void:
 		drain += DRAIN_MOVING
 	if light:
 		drain += DRAIN_LIGHT
+	elif infrared:
+		drain += DRAIN_INFRARED
 	battery = maxf(0.0, battery - drain * drain_scale * dt)
 
 
@@ -49,11 +53,12 @@ static func latency(strength: float) -> float:
 
 
 func to_dict() -> Dictionary:
-	return {"battery": battery, "moving": moving, "light": light, "docked": docked}
+	return {"battery": battery, "moving": moving, "light": light, "infrared": infrared, "docked": docked}
 
 
 func from_dict(d: Dictionary) -> void:
 	battery = float(d["battery"])
 	moving = bool(d["moving"])
 	light = bool(d["light"])
+	infrared = bool(d.get("infrared", false))
 	docked = bool(d["docked"])

@@ -27,3 +27,25 @@ func test_signal_falls_with_distance_bends_and_eco() -> void:
 func test_latency_grows_as_signal_drops() -> void:
 	assert_eq(RobotModel.latency(1.0), 0.0)
 	assert_almost_eq(RobotModel.latency(0.0), RobotModel.MAX_LATENCY, 0.001)
+
+
+func test_infrared_costs_less_than_the_headlight_and_is_saved() -> void:
+	var drained := {}
+	for mode in ["off", "lamp", "ir"]:
+		var robot := RobotModel.new()
+		robot.docked = false
+		robot.light = mode == "lamp"
+		robot.infrared = mode == "ir"
+		robot.update(600.0, false)
+		drained[mode] = 100.0 - robot.battery
+	assert_lt(drained["off"], drained["ir"], "the infrared LEDs draw something")
+	assert_lt(drained["ir"], drained["lamp"], "but less than the white headlight")
+	var saved := RobotModel.new()
+	saved.infrared = true
+	var back := RobotModel.new()
+	back.from_dict(saved.to_dict())
+	assert_true(back.infrared)
+	var old := saved.to_dict()
+	old.erase("infrared")   # saves from before the infrared mode
+	back.from_dict(old)
+	assert_false(back.infrared)

@@ -151,7 +151,7 @@ func _console() -> void:
 		var screen := ScreenSurface.new(Vector2(float(fit["size"][0]), float(fit["size"][1])) * 1.01, Vector2i(400, 300))
 		screen.relief = fit.get("relief", [])
 		screen.clearance = float(fit.get("clearance", 0.0008))
-		screen.transform = _fit_xf(console, fit)
+		screen.transform = Console.part_transform(console, part)
 		add_child(screen)
 		screen.set_corner_radius.call_deferred(clampf(float(fit.get("corner", 0.0)), 0.0, 0.3))
 		_screens.append(screen)
@@ -178,17 +178,6 @@ func _console() -> void:
 	add_child(headset)
 	var notes := Kit.place(self, CLIPBOARD, CONSOLE_AT + Vector3(-0.42, top, 0.28), 12.0)
 	notes.set_meta("qa_float_ok", true)
-
-
-## A fit (origin and axes in the model's space) as a transform in this node's space; the same
-## sum as Console.fit_transform (the import's own root transform taken back out).
-func _fit_xf(model: Node3D, fit: Dictionary) -> Transform3D:
-	var fresh := (load(model.scene_file_path) as PackedScene).instantiate() as Node3D
-	var import_xf := fresh.transform
-	fresh.free()
-	var o := Vector3(fit["origin"][0], fit["origin"][1], fit["origin"][2])
-	var basis := Basis(Vector3(fit["x"][0], fit["x"][1], fit["x"][2]), Vector3(fit["y"][0], fit["y"][1], fit["y"][2]), Vector3(fit["z"][0], fit["z"][1], fit["z"][2]))
-	return model.transform * import_xf.affine_inverse() * Transform3D(basis, o)
 
 
 ## The operator's chair, pushed back and turned away from the desk; its seat turns by itself.

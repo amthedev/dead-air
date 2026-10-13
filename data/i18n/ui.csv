@@ -325,7 +325,7 @@ action.interact,Use,Usar
 action.focus_exit,Leave console,Sair do console
 action.flashlight,Flashlight,Lanterna
 action.wait_time,Wait (radio),Aguardar (rádio)
-action.robot_light,Robot headlight,Farol do robô
+action.robot_light,Robot lamp (headlight / night vision),Lâmpada do robô (farol / visão noturna)
 action.robot_return,Robot: return,Robô: retornar
 action.quick_save,Quick save,Salvar rápido
 action.quick_load,Quick load,Carregar rápido
@@ -503,8 +503,8 @@ Acima de 12 U o disjuntor geral desarma e a estação apaga. Espere o bloqueio d
 O painel de campo (sala de rádio) aciona relés na cidade: portões da ponte, elevador e bomba. Os relés dos portões ficam energizados por um minuto.
 A ventilação tem prioridade: desligada por muito tempo, ela religa sozinha."
 book.robot.title,5. Maintenance robot,5. Robô de manutenção
-book.robot.body,"It waits on its dock in the workshop and leaves through the service tunnel hatch. Drive it from the workshop console: W A S D move, L the headlight, {interact} works the arm on whatever is in front, R sends it home along its own trail.
-Its radio fades with distance and with every bend of the tunnel. The battery recharges on the dock (the charger must be on).","Ele fica na doca da oficina e sai pela escotilha do túnel de serviço. Controle pelo console da oficina: W A S D movem, L acende o farol, {interact} aciona o braço no que estiver à frente e R manda ele voltar pelo próprio caminho.
+book.robot.body,"It waits on its dock in the workshop and leaves through the service tunnel hatch. Drive it from the workshop console: W A S D move, L the lamp beside its lens (headlight, then night vision: wider and cheaper on the battery, but short and grainy, then off), {interact} works the arm on whatever is in front, R sends it home along its own trail.
+Its radio fades with distance and with every bend of the tunnel. The battery recharges on the dock (the charger must be on).","Ele fica na doca da oficina e sai pela escotilha do túnel de serviço. Controle pelo console da oficina: W A S D movem, L troca a lâmpada ao lado da lente (farol, depois visão noturna — mais larga e gasta menos bateria, mas curta e granulada —, depois apagada), {interact} aciona o braço no que estiver à frente e R manda ele voltar pelo próprio caminho.
 O rádio do robô enfraquece com a distância e com cada curva do túnel. A bateria recarrega na doca (o carregador precisa estar ligado)."
 book.archive.title,6. Archive,6. Arquivo
 book.archive.body,"The tape deck plays the recordings of the cameras and the radio. It needs its power load on. Damaged tapes need tracking (◄ ►) until the picture holds.

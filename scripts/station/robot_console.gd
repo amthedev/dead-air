@@ -1,7 +1,8 @@
 class_name RobotConsole
 extends Console
 ## Remote control of the maintenance robot (MISSION_01 §8). The CRT shows the robot's camera in
-## the service tunnel; while focused, WASD/left stick drive it, L toggles the headlight, E acts on
+## the service tunnel; while focused, WASD/left stick drive it, L cycles the lamp beside its lens
+## (headlight, infrared with the feed in night vision, off), E acts on
 ## what is in front, R sends it back along its trail. Signal and battery come from RobotModel.
 
 const MODEL := preload("res://assets/models/articulated/robot_console.scn")   # drive levers move (dev/articulate)
@@ -158,14 +159,14 @@ func _turn_beacon(beacon: Node3D) -> void:
 	(glass.material_override as StandardMaterial3D).emission_energy_multiplier = 0.4 + 5.0 * sweep if moving else 0.0
 
 
-## Save/load: where the robot is, its trail home and its headlight.
+## Save/load: where the robot is, its trail home and its lamp.
 func get_state() -> Dictionary:
 	var r := tunnel.robot
 	var trail: Array = []
 	for p in r._trail:
 		trail.append([p.x, p.y, p.z])
 	return {"pos": [r.global_position.x, r.global_position.y, r.global_position.z], "yaw": r.rotation.y,
-		"light": r.headlight.visible, "trail": trail, "lift": "down" if lift_state in ["down", "lowering"] else "up"}
+		"light": r.light_mode == "lamp", "light_mode": r.light_mode, "trail": trail, "lift": "down" if lift_state in ["down", "lowering"] else "up"}
 
 
 func set_state(state: Dictionary) -> void:
@@ -177,7 +178,7 @@ func set_state(state: Dictionary) -> void:
 	r.returning = false
 	r.global_position = Vector3(p[0], p[1], p[2])
 	r.rotation.y = float(state["yaw"])
-	r.headlight.visible = bool(state.get("light", false))
+	r.set_light(str(state.get("light_mode", "lamp" if state.get("light", false) else "off")))
 	lift_state = str(state.get("lift", "up"))
 	r.carried = false
 	if lift:
@@ -186,7 +187,7 @@ func set_state(state: Dictionary) -> void:
 	r._trail = PackedVector3Array()
 	for t in state.get("trail", []):
 		r._trail.append(Vector3(t[0], t[1], t[2]))
-	Sim.intent({"type": "robot.state", "light": r.headlight.visible, "moving": false})
+	Sim.intent({"type": "robot.state", "light": r.light_mode == "lamp", "infrared": r.light_mode == "ir", "moving": false})
 
 
 # ---------------------------------------------------------------- chapter 4: the Line K gallery
@@ -287,8 +288,9 @@ func wants_movement_input() -> bool:
 func focus_input(event: InputEvent) -> bool:
 	var robot := tunnel.robot
 	if event.is_action_pressed("robot_light"):
-		robot.headlight.visible = not robot.headlight.visible
-		Sim.intent({"type": "robot.state", "light": robot.headlight.visible})
+		# Headlight → infrared (night vision on the feed) → off.
+		robot.set_light({"off": "lamp", "lamp": "ir", "ir": "off"}[robot.light_mode])
+		Sim.intent({"type": "robot.state", "light": robot.light_mode == "lamp", "infrared": robot.light_mode == "ir"})
 		AudioDirector.play_sfx("click", -10.0)
 		return true
 	if event.is_action_pressed("robot_return"):
@@ -347,6 +349,7 @@ func _refresh(delta: float) -> void:
 		_feed_cam.global_transform = robot.camera.global_transform
 		var underground := robot.global_position.y < -1.0
 		_feed_cam.environment = tunnel.environment if underground else null
+		_feed.material.set_shader_parameter("night", robot.light_mode == "ir")
 	if dead or _strength <= 0.05:
 		robot.stop()
 	var moving := robot.is_moving()

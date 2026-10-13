@@ -3,12 +3,19 @@ extends CharacterBody3D
 ## The maintenance robot (greybox until the Meshy parts arrive in Phase 3): tracked chassis, a
 ## head with camera and headlight. Tank controls; commands arrive late when the signal is weak;
 ## it stalls in deep water and when the battery or signal dies.
+## The little round lamp beside the lens is the light (Allan): off, the white headlight, or the
+## infrared illuminator (it glows a dull red and the feed goes to night vision).
 
 const SPEED := 1.4
 const TURN := 1.6
 
 var camera: Camera3D
 var headlight: SpotLight3D
+var infrared: SpotLight3D
+## "off", "lamp" (white headlight) or "ir" (infrared: the robot console shows night vision).
+var light_mode: String = "off"
+var _lamp_cap: MeshInstance3D
+var _lamp_mat: StandardMaterial3D
 var head: Node3D
 var _queue: Array = []        # [{t, drive, turn}]
 var _drive: float = 0.0
@@ -26,6 +33,12 @@ var _scan_t: float = 0.0
 const CHASSIS := preload("res://assets/models/robot/chassis.glb")
 const HEAD := preload("res://assets/models/robot/head.glb")
 const ARM := preload("res://assets/models/robot/arm.glb")
+## Measured on head.glb (bright texels on the front; head space, the model turned to face −Z):
+## the round lamp beside the lens, its radius and how far its glass stands out; the lens centre.
+const LAMP_AT := Vector3(-0.0303, 0.162, -0.0788)
+const LAMP_R := 0.0116
+const LAMP_DOME := 0.0042
+const LENS_AT := Vector3(0.0151, 0.1441, -0.0806)
 
 var arm: Node3D
 
@@ -56,18 +69,63 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = 70.0
 	camera.near = 0.05
-	camera.position = Vector3(0, 0.21, -0.12)
+	camera.position = LENS_AT + Vector3(0, 0, -0.025)   # in the lens, just ahead of its hood
 	camera.current = false   # the robot console's feed renders through its own camera at this mount
 	head.add_child(camera)
+	# The lamp's glass: a shallow cap over the printed lamp, lit when the lamp is on.
+	_lamp_cap = MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = LAMP_R
+	dome.height = LAMP_R * 2.0
+	dome.is_hemisphere = true
+	dome.radial_segments = 24
+	dome.rings = 8
+	_lamp_cap.mesh = dome
+	_lamp_cap.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-90.0)).scaled(Vector3(1.0, 1.0, LAMP_DOME / LAMP_R)), LAMP_AT)
+	_lamp_cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lamp_mat = StandardMaterial3D.new()
+	_lamp_mat.albedo_color = Color(0.85, 0.86, 0.84)
+	_lamp_mat.roughness = 0.25
+	_lamp_mat.emission_enabled = true
+	_lamp_cap.material_override = _lamp_mat
+	head.add_child(_lamp_cap)
+	var beam_at := LAMP_AT + Vector3(0, 0, -LAMP_DOME - 0.004)
 	headlight = SpotLight3D.new()
 	headlight.light_color = Color(0.95, 0.97, 1.0)
 	headlight.light_energy = 4.5
 	headlight.spot_range = 12.0
 	headlight.spot_angle = 32.0
 	headlight.shadow_enabled = true
-	headlight.position = Vector3(0.06, 0.21, -0.13)
-	headlight.visible = false
+	headlight.position = beam_at
 	head.add_child(headlight)
+	# Infrared: a wide, weak wash (a dull red to the eye; the robot console amplifies it).
+	infrared = SpotLight3D.new()
+	infrared.light_color = Color(1.0, 0.42, 0.36)
+	infrared.light_energy = 0.9
+	infrared.spot_range = 8.0
+	infrared.spot_angle = 52.0
+	infrared.spot_attenuation = 0.6
+	infrared.shadow_enabled = true
+	infrared.position = beam_at
+	head.add_child(infrared)
+	set_light("off")
+
+
+## Off, the white headlight, or the infrared illuminator; the lamp's glass shows which.
+func set_light(mode: String) -> void:
+	light_mode = mode if mode in ["off", "lamp", "ir"] else "off"
+	headlight.visible = light_mode == "lamp"
+	infrared.visible = light_mode == "ir"
+	match light_mode:
+		"lamp":
+			_lamp_mat.emission = Color(0.95, 0.97, 1.0)
+			_lamp_mat.emission_energy_multiplier = 9.0
+		"ir":
+			_lamp_mat.emission = Color(0.55, 0.04, 0.03)
+			_lamp_mat.emission_energy_multiplier = 1.6
+		_:
+			_lamp_mat.emission = Color.BLACK
+			_lamp_mat.emission_energy_multiplier = 0.0
 
 
 ## Short arm gesture when the robot works something (valve, junction, inspection port).

@@ -7,7 +7,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 32, conta 2 = 316, total 348 (12/10/2026; renovam em 11/11/2026). Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 32, conta 2 = 277, total 309 (12/10/2026; renovam em 11/11/2026). **Perto de 300: qualquer gasto abaixo disso precisa do Allan.** Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
 
 ## Próxima tarefa
 
@@ -78,6 +78,29 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Lâmpada da câmera do robô e o quadro da rede novo (pedidos do Allan)
+
+- **Robô:** a lampadinha redonda ao lado da lente agora é a luz.
+  - Medi o vidro e a lente na malha da cabeça. O vidro acende por cima da lâmpada do modelo, e o facho sai dela.
+  - A câmera do robô desceu 6,6 cm, para dentro da lente.
+  - A tecla **L** alterna entre três estados:
+    - **farol:** facho branco, alcance de 12 m;
+    - **visão noturna:** a lâmpada brilha vermelho fraco e a tela fica verde, mais larga, porém curta (8 m) e granulada; gasta 15% em vez de 50%;
+    - **apagada.**
+  - O estado vai para a simulação (`robot.infrared`) e para o save; saves antigos continuam valendo.
+  - Para captura: `--robot=x,z,yaw,0|1|2`.
+- **Quadro "REDE DA CIDADE · ESTADO"** (sala de energia): era uma placa lisa e virou um modelo realista do Meshy.
+  - São 5 lâmpadas piloto com plaquinhas, o diagrama da rede, um voltímetro e um botão de teste vermelho com aro.
+  - As lentes acendem: verde nos setores com energia, vermelho no N2 e no L1, com um pouco de luz no painel.
+  - As plaquinhas, medidas com `dev/fit_overlays`, mostram o setor e o estado.
+  - Uma fita de etiquetadora colada ao lado do N2 diz "SEM ENERGIA desde D1 23:48".
+  - **Ao usar o quadro, o botão afunda e as cinco lâmpadas acendem brancas** (as lâmpadas estão boas); depois o N2 e o L1 voltam ao vermelho.
+  - Lentes e botão foram medidos por perfis de profundidade na malha.
+  - Para captura: `--lamptest`.
+- `Console.part_transform` (estático) serve para encaixar peças em qualquer nó, e o menu passou a usá-lo.
+- Capturas: `dev/out/grid_board_room.png`, `grid_board_test.png`, `robot_feed_1.png` (farol) e `robot_feed_2.png` (visão noturna).
+- **229 testes passando.** Créditos: 39 (conceito 9 + modelo 30). Saldo: 309.
 
 ### 12/10/2026 — Tela inicial nova e a história seguindo sozinha (pedido do Allan)
 

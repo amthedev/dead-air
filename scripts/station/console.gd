@@ -134,6 +134,12 @@ static func source_of(model: Node3D) -> String:
 
 ## Console-local transform of a measured part on `model` (wherever the console moved it).
 func fit_transform(model: Node3D, part: String) -> Transform3D:
+	return part_transform(model, part)
+
+
+## The same for any node holding a fitted model (the title screen's radio, the grid board): the
+## part in the space of `model`'s parent.
+static func part_transform(model: Node3D, part: String) -> Transform3D:
 	var path := model.scene_file_path
 	var fit := fit_data(source_of(model), part)
 	assert(not fit.is_empty(), "no fit for %s %s: run dev/fit_overlays.tscn" % [path, part])

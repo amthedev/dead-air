@@ -345,5 +345,12 @@
 			4,
 			35
 		]
+	},
+	"res://assets/models/station/grid_board.glb": {
+		"scale": 2.6,
+		"smooth": [
+			4,
+			30
+		]
 	}
 }

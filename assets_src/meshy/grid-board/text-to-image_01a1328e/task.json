@@ -1,0 +1,16 @@
+{
+  "id": "01a1328e-e259-76bf-befb-639f1e774a6f",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. A wall-mounted city power grid status board: one wide, shallow grey-green enamel-painted steel panel, about twice as wide as it is tall, with a raised folded rim and four corner bolts. On its face, a faded painted mimic diagram of power lines and substations (thin off-white lines and small squares, no text). Down the left third, a single vertical column of five round indicator lamps with thick clear glass domes in chrome bezels, evenly spaced, each followed to its right by a long blank cream-coloured label plate. In the top right corner one analog needle meter with a yellowed face; in the bottom right corner one large red push button inside a raised steel guard ring. Chipped worn edges, scratches, dust and grime, rivets, stenciled markings with no legible text. Single isolated object, centered, straight front view from very slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791849587301,
+  "started_at": 1791849587307,
+  "finished_at": 1791849620069,
+  "expires_at": 1792108820069,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a1328e-e259-76bf-befb-639f1e774a6f_0.png?Expires=1792108820&Signature=DR9v8s57-EiJ5aRGZFHad3Kl10fCewcLdgGrSbV8jQZTubf1~x5Lnt15djKSAGJ3fgrUq3jQ953HawJoGljxNcOTWR6mdRy5K1UiMAjDid1VeIoYz711Y6ZSX0EdQBsNvdbe~zhc4vG~G5f3EJK94Wc~~0oQm0-3rs8RpAWaePIBTt1KQV~FRPSsdr4ovyNjr995xDrpo0Zz8t58~n7OItjwN3EIUaoKsrgE86sahHK9QROg2pFKusupW--mMS3o9Ixszdfty26hxQFknM9srvSCEks37PIz5Wfq4MRMoj~UJ89r2QSuNuTpsrO4MXCOWMhGCSNrcuEQ5SBsqjjqaA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

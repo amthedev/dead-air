@@ -9,6 +9,9 @@ uniform bool powered = true;
 uniform bool feed = false;
 uniform vec3 phosphor : source_color = vec3(0.45, 1.0, 0.62);
 uniform vec3 feed_tint : source_color = vec3(0.86, 0.95, 0.9);
+// The robot's infrared lamp: a much stronger gain, phosphor green, heavier grain.
+uniform bool night = false;
+uniform vec3 night_tint : source_color = vec3(0.42, 1.0, 0.48);
 uniform float brightness = 1.7;
 uniform float signal_quality : hint_range(0.0, 1.0) = 1.0;
 uniform float scanlines = 240.0;
@@ -55,8 +58,9 @@ void fragment() {
 		float n = hash(uv * 640.0 + fract(TIME * 13.0));
 		if (feed) {
 			// Night-vision gain: the city cameras amplify whatever light there is.
-			float lum = pow(clamp(dot(src, vec3(0.299, 0.587, 0.114)) * 2.2, 0.0, 1.0), 0.8);
-			col = feed_tint * lum + (n - 0.5) * (0.05 + bad * 0.28) * fx;
+			float luma = dot(src, vec3(0.299, 0.587, 0.114));
+			float lum = pow(clamp(luma * (night ? 5.0 : 2.2), 0.0, 1.0), night ? 0.65 : 0.8);
+			col = (night ? night_tint : feed_tint) * lum + (n - 0.5) * ((night ? 0.17 : 0.05) + bad * 0.28) * fx;
 			float lost = smoothstep(0.08, 0.0, signal_quality);
 			col = mix(col, vec3(n * 0.8), lost);
 		} else {
