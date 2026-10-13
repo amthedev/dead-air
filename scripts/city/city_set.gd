@@ -9,11 +9,13 @@ const NIGHT_FOG := Color(0.55, 0.6, 0.62)
 var camera: Camera3D
 var frozen: bool = false          # a stuck relay re-sends one frame: nothing moves
 var _rain: Node3D
+var env: Environment
+var _rain_materials: Array[ShaderMaterial] = []   # surfaces that show the rain landing on them
 var _mara: Node3D
 
 
 func _ready() -> void:
-	var env := Environment.new()
+	env = Environment.new()
 	# A night sky, not a void: near-black overhead, the city's faint glow at the horizon.
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.006, 0.007, 0.009)
@@ -305,6 +307,24 @@ func set_rain(on: bool) -> void:
 		_rain.visible = on
 		for plane: Node3D in _rain.get_meta("ripples", []):
 			plane.visible = on
+	for m in _rain_materials:
+		m.set_shader_parameter("rain", 1.0 if on else 0.0)
+
+
+## Open water (assets/shaders/canal_water.gdshader) on `mesh`: almost a mirror, with screen-space
+## reflections turned on for this set so its lamps lie on the water. Returns its material (its
+## `flow` stops the water in a frozen frame).
+func water(mesh: MeshInstance3D) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/shaders/canal_water.gdshader")
+	mesh.material_override = m
+	_rain_materials.append(m)
+	env.ssr_enabled = true
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.1
+	env.ssr_fade_out = 2.0
+	env.ssr_depth_tolerance = 0.4
+	return m
 
 
 const MARA := preload("res://assets/models/characters/mara.glb")

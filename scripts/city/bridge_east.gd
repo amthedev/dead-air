@@ -9,6 +9,7 @@ var _span: Node3D
 var _flash: OmniLight3D
 var _bag: MeshInstance3D
 var _wet: StandardMaterial3D
+var _water: ShaderMaterial
 var _moving_since: float = -1.0   # chapter 5: when the frozen frame started moving again
 
 
@@ -22,8 +23,7 @@ func _build() -> void:
 	slab(Vector3(W, 1.0, 100.0), Vector3(0, -0.52, -104.0), "ground")         # far bank, z −54..−154
 	slab(Vector3(W, 9.4, 1.2), Vector3(0, -4.72, -4.6), "concrete_old")       # near quay wall (top just under the road)
 	slab(Vector3(W, 9.4, 1.2), Vector3(0, -4.72, -53.4), "concrete_old")      # far quay wall
-	var water := mat(Color(0.02, 0.028, 0.032), 0.08, 0.1)
-	StationBuilder.box(self, Vector3(W, 0.2, 48.0), Vector3(0, -9.0, -29.0), water)
+	_water = water(StationBuilder.box(self, Vector3(W, 0.2, 48.0), Vector3(0, -9.0, -29.0), mat(Color(0.02, 0.028, 0.032))))
 	# Quayside streets on both banks: kerb, pavement and asphalt.
 	_wet = StationBuilder.surface("asphalt")
 	StationBuilder.box(self, Vector3(W, 0.4, 9.0), Vector3(0, -0.19, 1.5), _wet)         # near street
@@ -128,6 +128,7 @@ func sync(sim: Simulation) -> void:
 		_bag.position = Vector3(1.4 + t * 0.6, 2.1 - t * t * 0.35, -3.0 + t * 0.3)
 		_bag.rotation_degrees += Vector3(3, 5, 2)
 		set_rain(t > 1.0)
+		_water.set_shader_parameter("flow", 1.0)   # the canal moves again
 		return
 	# The relay only ever sends the D1 23:46 frame: lamps lit, dry, no rain, no Mara.
 	pose_recording("cam01_d1", 0.0)
@@ -136,6 +137,7 @@ func sync(sim: Simulation) -> void:
 ## Recording timeline (seconds): 0–8 the frozen frame, 8 flash, 9–14 the span sags, 16 lamps die.
 func pose_recording(_recording: String, t: float) -> void:
 	set_rain(false)
+	_water.set_shader_parameter("flow", 1.0 if t >= 8.0 else 0.0)   # still while the frame is stuck
 	var lamps_on := t < 16.0 or (t < 17.5 and fmod(t * 7.0, 1.0) < 0.5)
 	for l in _lamps:
 		set_lamp(l, lamps_on)
