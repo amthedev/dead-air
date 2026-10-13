@@ -56,7 +56,13 @@ func _build() -> void:
 	headset.position = Vector3(-0.2, 0.735, 0.3)
 	headset.rotation_degrees.y = 35.0
 	add_child(headset)
-	add_blocker(Vector3(1.29, 1.2, 0.84), Vector3(0, 0.6, 0))
+	# Collision that hugs the model (measured on radio_console.scn): the desk up to its worktop
+	# (0.74 m) over the whole footprint, and the panel sloping up behind it to 1.2 m. One box up to
+	# the panel's top stood over the worktop and hid the shift notes lying on it from the crosshair.
+	add_blocker(Vector3(1.23, 0.74, 0.86), Vector3(0, 0.37, 0.007))
+	add_profile_blocker(PackedVector2Array([Vector2(-0.423, 0.7), Vector2(-0.423, 1.195), Vector2(-0.125, 1.195),
+			Vector2(-0.085, 1.15), Vector2(-0.05, 1.05), Vector2(-0.025, 0.95), Vector2(0.0, 0.9), Vector2(0.02, 0.85),
+			Vector2(0.035, 0.8), Vector2(0.05, 0.74), Vector2(0.05, 0.7)]), 1.23)
 	# The panel above the worktop, not the worktop: the shift notes lie on it and must be reachable.
 	add_interactable("console.radio", Vector3(1.3, 0.6, 0.16), Vector3(0, 1.06, 0.08))
 	_left = add_fitted_screen(model, "screen_left", Vector2i(400, 300))

@@ -242,6 +242,23 @@ func add_blocker(size: Vector3, local_pos: Vector3) -> void:
 	add_child(body)
 
 
+## Static collision following a console's side outline: convex (z, y) points, console-local,
+## extruded across `width`. A panel that slopes up behind a worktop gets its own outline, so only
+## the worktop's real height stands between the eyes and what lies on it.
+func add_profile_blocker(profile: PackedVector2Array, width: float, center_x: float = 0.0) -> void:
+	var points := PackedVector3Array()
+	for p in profile:
+		for side: float in [-0.5, 0.5]:
+			points.append(Vector3(center_x + width * side, p.y, p.x))
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	var shape := CollisionShape3D.new()
+	shape.shape = hull
+	var body := StaticBody3D.new()
+	body.add_child(shape)
+	add_child(body)
+
+
 ## A joint of an articulated model (dev/articulate): its pivot node and axis, or null.
 static func joint(model: Node3D, name: String) -> Node3D:
 	return model.find_child("pivot_" + name, true, false) as Node3D

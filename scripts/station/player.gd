@@ -275,15 +275,21 @@ func _look(yaw: float, pitch: float) -> void:
 func _update_hover() -> void:
 	var from := camera.global_position
 	var to := from - camera.global_transform.basis.z * REACH
-	var query := PhysicsRayQueryParameters3D.create(from, to, Interactable.LAYER_INTERACT | 1)
-	query.collide_with_areas = true
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	var found: Interactable = null
-	if not hit.is_empty() and hit["collider"] is Interactable and (hit["collider"] as Interactable).enabled:
-		found = hit["collider"]
+	var found := hover_along(get_world_3d().direct_space_state, from, to, [get_rid()])
 	_hover = found
 	_prompt.text = (InputHints.verb("interact") + "  " + found.prompt()) if found else ""
+
+
+## What the crosshair finds on the line from `from` to `to`: the first interactable, unless a wall
+## or a piece of furniture comes before it (null then, or when it is disabled).
+static func hover_along(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID] = []) -> Interactable:
+	var query := PhysicsRayQueryParameters3D.create(from, to, Interactable.LAYER_INTERACT | 1)
+	query.collide_with_areas = true
+	query.exclude = exclude
+	var hit := space.intersect_ray(query)
+	if not hit.is_empty() and hit["collider"] is Interactable and (hit["collider"] as Interactable).enabled:
+		return hit["collider"]
+	return null
 
 
 func _move_virtual_cursor(delta: float) -> void:
