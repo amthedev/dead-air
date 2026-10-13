@@ -518,6 +518,8 @@ func run_effects(effects: Array) -> void:
 					line_requested.emit(str(value), true)   # every speaker in the station, radio on or off
 				"robot_battery":
 					robot.battery = float(value)
+				"stamp_fact":   # a fact set to the time it happened ("se07.reclosed_at": "03:11")
+					world.set_fact(str(value), MissionClock.format(clock.time_s))
 				"trip_breaker":
 					power.trip()
 				_:
@@ -529,7 +531,7 @@ static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
-		"robot_battery", "trip_breaker"]
+		"robot_battery", "trip_breaker", "stamp_fact"]
 
 
 func _say(key: String) -> void:
@@ -550,7 +552,8 @@ func _update_accumulators(dt: float) -> void:
 		else:
 			acc["progress"] = maxf(0.0, float(acc["progress"]) - float(def["loss_rate"]) * dt)
 		if float(acc["progress"]) >= float(def["target"]):
-			acc["done"] = true
+			acc["done"] = not bool(def.get("repeat", false))   # "repeat": it starts counting again
+			acc["progress"] = 0.0 if bool(def.get("repeat", false)) else acc["progress"]
 			run_effects(def.get("on_complete", []))
 
 

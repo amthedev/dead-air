@@ -96,7 +96,7 @@ Na Sala de Rádio, os comandos de campo ganham três relés:
 
 | Relé | Carga | O que faz |
 |---|---|---|
-| SE-07 | 2 U por 60 s | Desarma a subestação 07. Se for a da Rua Aurora, o fio fica morto. |
+| SE-07 | 2 U por 60 s | Desarma a subestação 07. Se for a da Rua Aurora, o fio fica morto. **O ENSAIO a religa 10 min depois** (como às 02:44), até o grupo passar do bonde: o desarme precisa ser na hora em que eles chegam (o Teo sai às 03:30; R2, na montagem, é 03:33). Os comandos de campo mostram a hora em que ela religou. |
 | SE-03 | 2 U por 60 s | Desarma a subestação 03 (Linha Norte, sem efeito hoje) |
 | Portão do pátio (hospital) | 1 U por 60 s | Abre o portão de ambulâncias |
 

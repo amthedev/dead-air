@@ -1259,6 +1259,9 @@ func _on_sim_event(event_name: String) -> void:
 			note(tr("m01.mara.safe"), 6.0)
 		"night_settled":
 			note(tr("note.night_settled"), 6.0)
+		"se07_reclosed":
+			note(tr("note.se07_reclosed"), 5.0)
+			AudioDirector.play_sfx("relay", -4.0, 0.8)
 		"travel_started":
 			note(tr("note.travel"), 4.0)
 		"group_travel_started":

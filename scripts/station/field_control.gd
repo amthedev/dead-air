@@ -66,6 +66,7 @@ func _refresh(_delta: float) -> void:
 	var world := Sim.sim.world
 	if world.fact("tracao.aurora") != null:
 		var live := str(world.fact("tracao.aurora")) == "ligada"
-		_relay_state.text = "%s\n%s" % [tr("field.se07_live") if live else tr("field.se07_dead"),
+		var closed_at := str(world.fact("se07.reclosed_at")) if world.fact("se07.reclosed_at") != null else "02:44"
+		_relay_state.text = "%s\n%s" % [(tr("field.se07_live") % closed_at) if live else tr("field.se07_dead"),
 			tr("field.gate_open") if str(world.fact("hospital.portao_patio")) == "aberto" else tr("field.gate_shut")]
 		_relay_state.add_theme_color_override("font_color", UiTheme.ALERT if live else UiTheme.PHOSPHOR)

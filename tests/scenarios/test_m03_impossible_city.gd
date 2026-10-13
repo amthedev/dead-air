@@ -170,9 +170,26 @@ func test_teo_leaves_even_if_nobody_answers() -> void:
 	assert_eq(sim.outcome, "incendio")
 
 
-func test_tripping_se07_lets_them_through_the_tram() -> void:
+func test_tripping_se07_too_early_does_not_hold() -> void:
+	# The ENSAIO closes SE-07 again ten minutes after a trip (13/10 audit: one pulse at any time
+	# after 02:44 won the night without understanding it).
 	_contact()
 	_until("03:00")
+	_do({"type": "power.switch", "load": "recorder", "on": false})
+	_do({"type": "power.switch", "load": "cam02", "on": false})
+	_do({"type": "power.switch", "load": "relay_se07", "on": true})
+	sim.advance(61.0)
+	assert_eq(sim.world.fact("tracao.aurora"), "desligada")
+	sim.advance(601.0)
+	assert_eq(sim.world.fact("tracao.aurora"), "ligada", "closed itself again")
+	assert_true(str(sim.world.fact("se07.reclosed_at")).begins_with("03:1"), "the field controls show when it closed again")
+	_until("04:15")
+	assert_eq(sim.outcome, "incendio")
+
+
+func test_tripping_se07_lets_them_through_the_tram() -> void:
+	_contact()
+	_until("03:24")   # timed for when they reach the tram (Teo leaves 03:30; R2 03:33)
 	_do({"type": "power.switch", "load": "recorder", "on": false})
 	_do({"type": "power.switch", "load": "cam02", "on": false})
 	_do({"type": "power.switch", "load": "relay_se07", "on": true})

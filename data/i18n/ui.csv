@@ -670,7 +670,7 @@ Turno 211. Dia 3. A cidade está em silêncio há duas noites.
 Turno 001. Dia 3. A cidade está em silêncio há duas noites. Não acredite em nada só porque duas telas concordam.
 
 Todas com a mesma letra. A assinatura borrada em todas."
-field.se07_live,"SE-07: 600 V ON LINE — closed itself at 02:44, no command sent","SE-07: 600 V NA LINHA — religou sozinha às 02:44, sem comando"
+field.se07_live,"SE-07: 600 V ON LINE — closed itself at %s, no command sent","SE-07: 600 V NA LINHA — religou sozinha às %s, sem comando"
 field.se07_dead,SE-07: 0 V,SE-07: 0 V
 field.gate_open,Hospital ambulance gate: OPEN,Portão de ambulâncias do hospital: ABERTO
 field.gate_shut,Hospital ambulance gate: shut,Portão de ambulâncias do hospital: fechado
@@ -679,7 +679,7 @@ obj.m03.wait,Keep the radio near 151.10. Someone called from there last night.,"
 obj.m03.answer,Teo is calling on 151.10. Tune the radio and answer.,"O Teo está chamando em 151,10. Sintonize o rádio e responda."
 obj.m03.watch,"Watch CAM-04 (camera bank, left screen). It does not always show the same street.","Observe a CAM-04 (banco de câmeras, tela da esquerda). Ela nem sempre mostra a mesma rua."
 obj.m03.timeline,"On the timeline wall (radio room, by the door), put CAM-04's frames in order by what causes what. Frames that cannot be tonight go on the bottom string. Then CHECK.","Na parede da linha do tempo (sala de Rádio, junto à porta), ponha os quadros da CAM-04 na ordem do que causa o quê. Os que não podem ser desta noite vão na corda de baixo. Depois, CONFERIR."
-obj.m03.decide,"You know what happens at the tram. Before 03:30: take the wire out of their way (field controls) or talk Teo out of the tram (radio, 151.10).","Você sabe o que acontece no bonde. Antes das 03:30: tire o fio do caminho deles (comandos de campo) ou convença o Teo a não ir pelo bonde (rádio, 151,10)."
+obj.m03.decide,"You know what happens at the tram. Take the wire out of their way when they get there (field controls: SE-07 does not stay down for long), or talk Teo out of the tram (radio, 151.10).","Você sabe o que acontece no bonde. Tire o fio do caminho deles quando eles chegarem lá (comandos de campo: a SE-07 não fica desligada por muito tempo), ou convença o Teo a não ir pelo bonde (rádio, 151,10)."
 obj.m03.follow,Teo's group is out. Follow them on CAM-04.,O grupo do Teo saiu. Acompanhe pela CAM-04.
 obj.m03.done,Nothing more for Teo tonight. The station is yours until 04:12.,Nada mais a fazer pelo Teo esta noite. A estação é sua até as 04:12.
 book.timeline.title,8. The timeline wall,8. A parede da linha do tempo
@@ -959,3 +959,4 @@ end.trust.high,"Hellem trusted you.","A Hellem confiava em você."
 radio.wait_eco,WAIT FOR THE ECHO (nothing left to decide),ESPERAR O ECO (nada mais a decidir)
 note.night_settled,"Nothing left tonight that changes how it ends. On the radio: WAIT FOR THE ECHO.","Nada mais esta noite muda o desfecho. No rádio: ESPERAR O ECO."
 meta.voice_match_open,"Voiceprint: RK-7 OPERATOR, 97%. The file order 49/K had locked opens: it is the same voice as the Eco transmission and the loop tape.","Impressão de voz: OPERADOR RK-7, 97%. O arquivo que a ordem 49/K bloqueava abre: é a mesma voz da transmissão do Eco e da fita do loop."
+note.se07_reclosed,"SE-07 closed itself again. 600 V on Rua Aurora's wire.","A SE-07 religou sozinha de novo. 600 V no fio da Rua Aurora."

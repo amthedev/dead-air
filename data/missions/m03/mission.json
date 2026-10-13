@@ -61,6 +61,16 @@
 	],
 	"analysis_hints": {"aurora.bonde": "m03.hint.timeline", "aurora.grade": "m03.hint.timeline", "aurora.grupo": "m03.hint.timeline"},
 	"accumulators": [
+		{
+			"id": "se07_reclose",
+			"_doc": "The ENSAIO closes SE-07 again ten minutes after it is tripped (as it did by itself at 02:44), until the group is past the tram: a trip only holds if it is timed for when they reach it (R2 03:33 in the montage, Teo's 03:30).",
+			"gain_when": {"all": [{"discovered": "A1"}, {"fact": "tracao.aurora", "eq": "desligada"}, {"not": {"flag": "aurora.diverged"}}]},
+			"gain_rate": 1.0,
+			"loss_rate": 100000.0,
+			"target": 600,
+			"repeat": true,
+			"on_complete": [{"set_fact": {"tracao.aurora": "ligada"}}, {"stamp_fact": "se07.reclosed_at"}, {"emit": "se07_reclosed"}]
+		},
 		{"id": "tram_burn", "gain_when": {"fact": "aurora.bonde", "eq": "em_chamas"}, "gain_rate": 1.0, "loss_rate": 0.0, "target": 600,
 			"on_complete": [{"set_fact": {"aurora.bonde": "queimado"}}]}
 	],
