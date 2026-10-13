@@ -294,3 +294,13 @@ func test_save_and_load_keep_the_chain() -> void:
 	assert_eq(copy.repeaters_left, 2)
 	assert_true(copy.robot_in_k)
 	assert_almost_eq(copy.k_signal(), sim.k_signal(), 0.001)
+
+
+func test_cutting_k_on_night_2_weakens_the_gallery() -> void:
+	# 13/10 audit: the Sala K rack still relayed at 0.82 after its fuse was pulled on night 2.
+	var cut := Simulation.create("m04")
+	cut.apply_carry({"outcome": "aurora", "trust": 60, "k_cut": true})
+	assert_true(cut.world.is_flag("k.cut"))
+	assert_almost_eq(float(cut.k_base()["q"]), 0.5, 0.001, "its rack is dead: a weaker line")
+	cut.world.set_flag("k.antenna", true)
+	assert_almost_eq(float(cut.k_base()["q"]), 0.95, 0.001, "the antenna down the K-49 shaft makes up for it")

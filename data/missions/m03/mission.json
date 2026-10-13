@@ -81,6 +81,7 @@
 		{"when": {"group_route": "viaduto"}, "outcome": "viaduto"},
 		{"when": {}, "outcome": "ficaram"}
 	],
-	"result_flags": {"group_safe": "group.safe", "drawer_214": "found.drawer214", "saw_double": "hellem.saw_double",
+	"result_flags": {
+		"k_cut": "k.cut","group_safe": "group.safe", "drawer_214": "found.drawer214", "saw_double": "hellem.saw_double",
 		"montage": "timeline.aurora.ok", "teo_contacted": "teo.contacted", "plan": "group.plan"}
 }

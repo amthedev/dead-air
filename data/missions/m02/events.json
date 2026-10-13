@@ -11,7 +11,7 @@
 		{"id": "teo_3", "at": "03:20", "do": [{"set_flag": {"radio.on_air": "teo.t3"}}, {"radio_say": "m02.teo.t3"}]},
 		{"id": "teo_3_off", "at": "03:21", "do": [{"set_flag": {"radio.on_air": ""}}]},
 		{"id": "mara_drowsy", "when": {"mara_condition": "drowsy"}, "do": [{"mara_say": "m02.mara.air"}]},
-		{"id": "generator_trap", "when": {"generator_on": false}, "do": [{"trust": -15}, {"mara_say": "m02.mara.generator"}, {"set_flag": {"trap.generator": true}}]},
+		{"id": "generator_trap", "when": {"generator_on": false}, "do": [{"trust": -15}, {"mara_say": "m02.mara.generator"}, {"set_flag": {"trap.generator": true}}, {"blackout": 300}]},
 		{"id": "k_isolated", "when": {"k_on_bus": false}, "do": [{"set_flag": {"k.isolated": true}}, {"mara_say": "m02.mara.isolated"}]},
 		{"id": "k_cut_line", "when": {"flag": "k.cut"}, "do": [{"mara_say": "m02.mara.cut"}]},
 		{"id": "eco", "at": "04:12", "do": [{"eco": true}]}

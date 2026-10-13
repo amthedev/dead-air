@@ -1,5 +1,6 @@
 {
 	"events": [
+		{"id": "k_dead", "at": "02:51", "when": {"flag": "k.cut"}, "do": [{"mara_say": "m04.mara.k_dead"}]},
 		{"id": "start_line", "at": "02:50:30", "do": [{"mara_say": "m04.mara.start"}]},
 		{"id": "plan", "at": "02:50:10", "do": [{"discover": "P1"}]},
 		{"id": "teo_call", "at": "03:05",

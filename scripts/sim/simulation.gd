@@ -522,6 +522,9 @@ func run_effects(effects: Array) -> void:
 					world.set_fact(str(value), MissionClock.format(clock.time_s))
 				"trip_breaker":
 					power.trip()
+				"blackout":   # the breaker out and locked for this many seconds (the generator trap)
+					power.trip()
+					power.lockout_left = maxf(power.lockout_left, float(value))
 				_:
 					push_error("Simulation: unknown effect %s" % key)
 
@@ -531,7 +534,7 @@ static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
-		"robot_battery", "trip_breaker", "stamp_fact"]
+		"robot_battery", "trip_breaker", "stamp_fact", "blackout"]
 
 
 func _say(key: String) -> void:
@@ -886,7 +889,10 @@ func _robot_at(p: Vector2) -> Dictionary:
 ## lowered down the K-49 shaft.
 func k_base() -> Dictionary:
 	var spec: Dictionary = _k.get("antenna", {}) if world.is_flag("k.antenna") else _k.get("base", {})
-	return {"pos": knet.nodes.get(str(spec.get("node", "")), Vector2.ZERO), "q": float(spec.get("q", 0.0))}
+	var q := float(spec.get("q", 0.0))
+	if not world.is_flag("k.antenna") and world.is_flag("k.cut") and spec.has("q_if_cut"):
+		q = float(spec["q_if_cut"])   # its fuse pulled on night 2: Sala K's rack no longer relays
+	return {"pos": knet.nodes.get(str(spec.get("node", "")), Vector2.ZERO), "q": q}
 
 
 ## The robot's link while it is in the gallery (−1 outside it: the station's own radio covers the

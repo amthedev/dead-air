@@ -179,3 +179,11 @@ func test_save_load_round_trip() -> void:
 	var loaded := Simulation.create("m02")
 	loaded.from_dict(saved)
 	assert_eq(JSON.stringify(loaded.to_dict()), JSON.stringify(sim.to_dict()))
+
+
+func test_the_generator_trap_leaves_the_station_dark() -> void:
+	# CHAPTER_02 §4: "a estação fica 5 min no escuro" (13/10 audit: it was only a trust penalty).
+	_do({"type": "power.generator", "on": false})
+	sim.advance(1.0)
+	assert_false(sim.power.breaker_ok)
+	assert_gt(sim.power.lockout_left, 290.0, "five minutes before the breaker can be reset")

@@ -446,7 +446,7 @@ obj.m02.ammeter,The generator draws more than the panel adds up. Read the ammete
 obj.m02.feeders,"Where does the extra power go? Watch the recorder (radio room), read the electrical plan (archive desk), then ANALYZE the conflict on the Board.","Para onde vai a energia a mais? Observe o registrador (sala de Rádio), leia a planta elétrica (mesa do Arquivo) e depois ANALISE o conflito no Quadro."
 obj.m02.experiment,"Two-person test: on the intercom, ask Hellem to hold feeder B open, and watch the cameras.","Teste a dois: pelo interfone, peça à Hellem para segurar o alimentador B desligado e observe as câmeras."
 obj.m02.follow_k,"Follow line K: the cable tag in the corridor, the archive shelves and, with the robot, the tunnel.","Siga a linha K: a etiqueta do cabo no corredor, as estantes do Arquivo e, com o robô, o túnel."
-obj.m02.decide,"You found Sala K. Decide before 04:12: cut line K (fuse, by robot), isolate it (switch S-49, power panel) or leave it.","Você achou a Sala K. Decida até as 04:12: cortar a linha K (fusível, com o robô), isolar (chave S-49, no painel de Energia) ou deixar como está."
+obj.m02.decide,"You found Sala K. Decide before 04:12: cut line K (its fuse, by robot), isolate it (switch S-49 on the power panel, once the experiment has shown K is not on our feeders) or leave it.","Você achou a Sala K. Decida até as 04:12: cortar a linha K (o fusível, pelo robô), isolá-la (chave S-49 no painel de energia, depois que o experimento mostrar que K não está nos nossos alimentadores) ou deixar como está."
 obj.m02.asleep,Hellem fell asleep: the air is bad. Switch the ventilation back on at the panel.,A Hellem dormiu: o ar está ruim. Religue a ventilação no painel.
 obj.m02.teo,Someone is transmitting near 151 MHz. Tune the radio.,Tem alguém transmitindo perto de 151 MHz. Sintonize o rádio.
 settings.objective,Show current objective (help),Mostrar objetivo atual (ajuda)
@@ -922,7 +922,7 @@ end.corte.other,Switch S-49 on the power panel isolates line K from the station 
 end.isolado.decided,Switch S-49 cut line K off from the station.,A chave S-49 separou a Linha K da estação.
 end.isolado.other,"Pulling the fuse in Sala K would stop the relay itself, and blind CAM-03.","Puxar o fusível na Sala K pararia o próprio retransmissor, e cegaria a CAM-03."
 end.ignorado.decided,The phantom load stayed on the station.,A carga fantasma continuou ligada à estação.
-end.ignorado.other,Ask Hellem to follow cable K along the corridor ceiling: its tag leads to door K-49 and to switch S-49.,Peça à Hellem para seguir o cabo K pelo teto do corredor: a etiqueta leva à porta K-49 e à chave S-49.
+end.ignorado.other,"Hellem can follow cable K to door K-49; holding feeder B open with her while you watch CAM-03 shows K is not ours, and switch S-49 appears on the panel.","A Hellem pode seguir o cabo K até a porta K-49; segurar o alimentador B aberto com ela enquanto você olha a CAM-03 mostra que K não é nosso, e a chave S-49 aparece no painel."
 end.aurora.decided,The tram's wire was dead when they reached it (relay SE-07).,O fio do bonde estava morto quando eles chegaram (relé SE-07).
 end.aurora.other,"The timeline on the wall shows why the fire starts at the wire, not at the tram.","A linha do tempo na parede mostra por que o fogo começa no fio, não no bonde."
 end.viaduto.decided,"Teo took his people round by the overpass, away from the tram.","O Teo levou o grupo pelo viaduto, longe do bonde."

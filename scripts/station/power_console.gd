@@ -164,7 +164,9 @@ func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
 		if id == "B" and p.reclose_left.has("B"):
 			label += " %d" % int(ceil(float(p.reclose_left["B"])))
 		b.text = "%s %s" % ["[■]" if states[id] else "[ ]", label]
-	(_feeder_buttons["k"] as Button).visible = sim.signals.is_discovered("K4") or sim.signals.is_discovered("K6") \
+	# S-49 isolates line K: it shows once the two-person experiment proved K is not on the station's
+	# feeders (K8; 13/10 audit: the 90-second cable errand used to give it away).
+	(_feeder_buttons["k"] as Button).visible = sim.signals.is_discovered("K8") \
 		or not p.k_on_bus or bool(sim.mission_data().get("s49_visible", false))
 	var co2 := float(sim.meters.get("co2", 0.0))
 	_air.text = tr("power.air") % int(800.0 + co2 * 3.0)

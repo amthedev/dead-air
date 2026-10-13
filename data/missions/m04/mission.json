@@ -16,6 +16,7 @@
 		"trust_from": "trust",
 		"trust_offsets": {},
 		"flags": {
+			"k_cut": "k.cut",
 			"outcome": "carry.m03",
 			"drawer_214": "carry.drawer_214",
 			"saw_double": "carry.saw_double"
@@ -284,7 +285,8 @@
 		"connect_min": 0.25,
 		"base": {
 			"node": "SK",
-			"q": 0.82
+			"q": 0.82,
+			"q_if_cut": 0.5
 		},
 		"antenna": {
 			"node": "N0",

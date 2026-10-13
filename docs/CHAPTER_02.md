@@ -69,8 +69,8 @@ Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à S
 
 | Escolha | Exige | Consequência imediata | Carrega para o capítulo 3 |
 |---|---|---|---|
-| **Cortar K** | Robô em Sala K, puxando o fusível (ou Hellem, se a porta for aberta) | A carga fantasma some. **A CAM-03 morre.** O Eco às 04:12 vem mais forte. | Sem o canal do futuro; a estação fica "limpa" |
-| **Isolar K** | Saber que K não passa pelo gerador (K8) e passar a estação para o alimentador B | Mantém o canal do futuro. Ventilação e câmeras em rodízio até 04:12. | O canal do futuro continua |
+| **Cortar K** | Robô em Sala K, puxando o fusível (ou Hellem, se a porta for aberta) | A carga fantasma some. **A CAM-03 morre.** O Eco às 04:12 vem mais forte. **Na noite 4 o rack da Sala K está morto: o robô fica numa ligação bem mais fraca (0,5 em vez de 0,82) até a antena descer pelo poço da K-49.** | Sem o canal do futuro; a estação fica "limpa" |
+| **Isolar K** | Saber que K não passa pelo gerador (K8): **a chave S-49 só aparece no painel depois do experimento** (13/10) | Mantém o canal do futuro. Ventilação e câmeras em rodízio até 04:12. | O canal do futuro continua |
 | **Ignorar** | Nada | A cada degrau da carga fantasma (02:20, 03:10, 03:50) o disjuntor desarma se o jogador não cortar consumo. Para manter rádio e ar, ele vai desligando câmeras e luz | Teo perdido se o rádio cair nas transmissões |
 | **Armadilha: desligar o gerador para "zerar"** | Hellem ou o jogador na sala de Energia | A carga fantasma **continua** (K não vem do gerador), e a estação fica 5 min no escuro | Confiança −15 ("você não sabe o que está fazendo") |
 
