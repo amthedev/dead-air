@@ -358,6 +358,7 @@ func _lab(door: Vector2) -> void:
 	var console := RADIO.instantiate() as Node3D
 	console.position = Vector3(console_at.x, level, c.y - hz + 0.45)
 	add_child(console)
+	_solid(console)
 	var screen_text := Label3D.new()
 	screen_text.text = StoryText.fill(tr("lab.console_screen"))
 	screen_text.font = UiTheme.mono()
@@ -370,19 +371,19 @@ func _lab(door: Vector2) -> void:
 	screen_text.position = console.position + Vector3(-0.433, 1.065, -0.082) + Vector3(0.0, 0.283, 0.959) * 0.004
 	screen_text.rotation_degrees.x = -16.4
 	add_child(screen_text)
-	Kit.place(self, "SchoolChair_01", Vector3(console_at.x + 0.15, level, c.y - hz + 1.6), 160.0)
+	_solid(Kit.place(self, "SchoolChair_01", Vector3(console_at.x - 0.8, level, c.y - hz + 1.4), 125.0))   # pushed back from the console
 	var tape_at: Vector3 = _target(targets, "lab_tape", console_at + Vector3(1.2, 0, 0.5))
 	_tape = MASTER_TAPE.instantiate() as Node3D
 	_tape.position = Vector3(tape_at.x, level + 0.79, tape_at.z)
 	_tape.rotation_degrees.y = 15.0
 	add_child(_tape)
-	Kit.place(self, "metal_office_desk", Vector3(tape_at.x + 0.2, level, tape_at.z - 0.35), 0.0)
+	_solid(Kit.place(self, "metal_office_desk", Vector3(tape_at.x + 0.2, level, tape_at.z - 0.35), 0.0))
 	# Tape racks along the west wall.
 	for z in [c.y - 1.8, c.y + 0.6]:
-		Kit.place(self, "worn_metal_rack", Vector3(c.x - hx + 0.35, level, z), 90.0)
+		_solid(Kit.place(self, "worn_metal_rack", Vector3(c.x - hx + 0.35, level, z), 90.0))
 	# Projector on a cart and the screen on the south wall's east half.
 	var proj_at: Vector3 = _target(targets, "lab_projector", Vector3(c.x + 3.6, level + 1.1, c.y - 3.2))
-	Kit.place(self, "tool_cart", Vector3(proj_at.x, level, c.y + 0.6), 180.0)
+	_solid(Kit.place(self, "tool_cart", Vector3(proj_at.x, level, c.y + 0.6), 180.0))
 	var projector := PROJECTOR.instantiate() as Node3D
 	projector.position = Vector3(proj_at.x, level + 0.94, c.y + 0.6)
 	projector.rotation_degrees.y = 180.0   # its lens towards the screen
@@ -409,7 +410,33 @@ func _lab(door: Vector2) -> void:
 	add_child(_projector_light)
 	_projector_light.position = Vector3(proj_at.x, level + 1.15, c.y + 0.4)
 	_projector_light.look_at(Vector3(proj_at.x, level + 1.75, c.y - hz), Vector3.UP)
-	_lab_breaker(_target(targets, "lab_breaker", Vector3(c.x + hx - 0.4, level + 1.2, c.y + 1.0)), c.x + hx)
+	_lab_breaker(_target(targets, "lab_breaker", Vector3(c.x + hx - 0.4, level + 1.2, c.y + 2.4)), c.x + hx)   # north of the projector cart
+
+
+## A solid box around a piece of the lab's furniture: the robot bumps into it instead of driving
+## through it (the models carry no collision of their own).
+func _solid(node: Node3D) -> void:
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D()
+		var n: Node = mi
+		while n != self and n is Node3D:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var b := xf * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = box.size
+	shape.shape = bs
+	body.add_child(shape)
+	body.position = box.get_center()
+	add_child(body)
 
 
 ## The lab's main breaker on its east wall (Meshy, the handle cut out: dev/articulate). "LabBreaker"

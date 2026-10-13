@@ -87,6 +87,20 @@ func test_lab_targets_are_reachable_by_the_robot() -> void:
 		var spot := Vector3(float(t[0]), -3.0, float(t[2]) + 1.2)
 		var found := tunnel.target_near(tunnel.to_global(spot), tunnel.global_basis * Vector3(0, 0, -1))
 		assert_eq(found, id, "the robot facing %s from 1.2 m" % id)
+		if str(id).begins_with("lab_"):   # (the cells are reached along their tunnel, not from the north)
+			assert_true(_robot_fits(spot), "room for the robot in front of %s (the lab's furniture is solid)" % id)
+
+
+## True when the robot's body (0.5 x 0.42 x 0.62 m) standing at `spot` touches nothing but the floor.
+func _robot_fits(spot: Vector3) -> bool:
+	var tunnel := station.tunnel
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 0.36, 0.62)
+	query.shape = box
+	query.transform = Transform3D(tunnel.global_basis, tunnel.to_global(spot + Vector3(0, 0.25, 0)))
+	query.exclude = [station.robot.get_rid()]
+	return tunnel.get_world_3d().direct_space_state.intersect_shape(query, 4).is_empty()
 
 
 func test_hellem_opens_door_k49() -> void:

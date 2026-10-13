@@ -117,3 +117,25 @@ func test_without_hellem_the_door_is_still_there() -> void:
 	await wait_frames(2)
 	assert_null(empty.get_node_or_null("Hellem"))
 	assert_not_null(empty.get_node_or_null("KDoor"))
+
+
+func test_the_robot_reaches_the_lab_breaker() -> void:
+	var t: Array = Sim.sim.mission_data()["k_network"]["targets"]["lab_breaker"]
+	var tunnel := station.tunnel
+	var spot := Vector3(float(t[0]) - 1.2, -3.0, float(t[2]))
+	var found := tunnel.target_near(tunnel.to_global(spot), tunnel.global_basis * Vector3(1, 0, 0))
+	assert_eq(found, "lab_breaker", "the robot facing the breaker from 1.2 m")
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.62, 0.36, 0.5)
+	query.shape = box
+	query.transform = Transform3D(tunnel.global_basis, tunnel.to_global(spot + Vector3(0, 0.25, 0)))
+	query.exclude = [station.robot.get_rid()]
+	assert_true(tunnel.get_world_3d().direct_space_state.intersect_shape(query, 4).is_empty(), "room for the robot there")
+	# Nothing between the robot's camera and the breaker on the east wall (the projector cart).
+	var space := tunnel.get_world_3d().direct_space_state
+	var from := tunnel.to_global(spot + Vector3(-0.4, 0.5, 0))
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, tunnel.to_global(Vector3(float(t[0]) + 1.0, -2.5, float(t[2])))))
+	assert_false(hit.is_empty())
+	if not hit.is_empty():
+		assert_gt(tunnel.to_local(hit["position"]).x, float(t[0]) - 0.3, "first thing in the way is the wall the breaker hangs on")
