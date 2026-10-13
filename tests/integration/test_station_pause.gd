@@ -40,3 +40,11 @@ func test_an_ending_card_or_a_document_is_not_covered() -> void:
 	get_tree().paused = true   # what the ending card and the document reader do
 	station._pause.auto_pause()
 	assert_false(station._pause._root.visible, "the night was already paused: nothing opens over it")
+
+
+func test_a_game_left_behind_draws_slowly() -> void:
+	Settings._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_eq(Engine.max_fps, Settings.FPS_BEHIND, "nobody is watching: a few frames a second")
+	Settings._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_eq(Engine.max_fps, Settings._fps_cap(), "back: the player's own rate")
+	assert_eq(Settings._fps_cap(), 0 if Settings.get_value("video/vsync") else Settings.FPS_CAP_NO_VSYNC)

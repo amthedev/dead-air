@@ -73,6 +73,8 @@ func _apply(key: String) -> void:
 				_fit_window.call_deferred()
 	elif key == "video/vsync":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
+		if not PauseMenu.dev_run():
+			Engine.max_fps = _fps_cap()
 	elif key == "video/render_scale":
 		get_tree().root.scaling_3d_scale = float(value)
 	elif key == "video/smooth_aa":
@@ -80,6 +82,26 @@ func _apply(key: String) -> void:
 		# then only blurs, so it is off. Without TAA, MSAA 2× + FXAA (sharper, shimmers when turning).
 		get_tree().root.use_taa = bool(value)
 		get_tree().root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if value else Viewport.SCREEN_SPACE_AA_FXAA
+
+
+## With V-Sync off nothing held the frame rate: the menu and the pause screen ran the GPU flat out
+## (fans, heat, a laptop's battery). And a game left behind (Alt+Tab, minimised: the night is paused
+## by then) drew at full rate for nobody. Dev runs keep their own rate (captures, recordings, --perf).
+const FPS_CAP_NO_VSYNC := 240
+const FPS_BEHIND := 15
+
+
+func _fps_cap() -> int:
+	return 0 if bool(get_value("video/vsync")) else FPS_CAP_NO_VSYNC
+
+
+func _notification(what: int) -> void:
+	if PauseMenu.dev_run():
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		Engine.max_fps = FPS_BEHIND
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Engine.max_fps = _fps_cap()
 
 
 ## A window larger than the screen (1920×1080 on a 1080p laptop at 125% scaling, the usual Windows
