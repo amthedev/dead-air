@@ -29,6 +29,8 @@ func _ready() -> void:
 	_cfg.load(PATH)   # missing file is fine: defaults apply
 	_load_remaps()
 	apply_all()
+	get_tree().root.size_changed.connect(_fit_ui)
+	_fit_ui()
 
 
 func get_value(key: String) -> Variant:
@@ -74,6 +76,14 @@ func _apply(key: String) -> void:
 		# then only blurs, so it is off. Without TAA, MSAA 2× + FXAA (sharper, shimmers when turning).
 		get_tree().root.use_taa = bool(value)
 		get_tree().root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if value else Viewport.SCREEN_SPACE_AA_FXAA
+
+
+## The interface is laid out for 1080p. Above that it grows with the window (1440p ×1.33, 4K ×2)
+## instead of shrinking into a corner; at 1080p and below it keeps its own size, which the Deck's
+## 1280×800 fits (a plain canvas_items stretch shrank its smallest text to ~9 px there).
+func _fit_ui() -> void:
+	var root := get_tree().root
+	root.content_scale_factor = maxf(1.0, minf(root.size.x / 1920.0, root.size.y / 1080.0))
 
 
 func _system_language() -> String:
