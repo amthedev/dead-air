@@ -83,6 +83,21 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 13/10/2026 — Acabamento do capítulo 3
+
+Revisão por captura (em `dev/out/ch3/`), com `qa_world` zerado na estação e na Rua Aurora. Itens:
+- a CAM-04 pulando entre o bonde inteiro e o bonde em chamas, e a pista R1 registrada ao olhar;
+- a rua em cor nos quatro quadros, com o grupo do Teo forçando a porta, o arco, o incêndio, a carcaça e a outra Hellem passando;
+- a parede da linha do tempo;
+- os relés SE-07, SE-03 e portão do pátio, e o quadro de sinais com os conflitos da Rua Aurora;
+- o rádio com o Teo em 151,10;
+- a Hellem forçando a gaveta do turno 214 (a gaveta abre cheia de anotações) e indo olhar a CAM-04;
+- os cinco finais.
+
+Tudo funcionou. Uma correção pequena: a faísca do arco elétrico nascia acesa e só se apagava no primeiro quadro da rua; agora nasce apagada.
+
+**Nota:** o arquivo de aço não é um console com vista própria (abre o documento ao ser usado), e a tarefa "olhar a CAM-04" só existe depois que o Teo dá a localização (`teo.located`). 242 testes passando. Sem créditos.
+
 ### 13/10/2026 — Acabamento do capítulo 2
 
 Revisão por captura do que é próprio do capítulo 2 (em `dev/out/ch2/`), com a inspeção de cenários (`qa_world`) zerada na estação e no túnel:

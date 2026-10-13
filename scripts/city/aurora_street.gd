@@ -356,6 +356,7 @@ func _build_effects() -> void:
 	_arc_spark.material_override = StationBuilder.emissive(Color(0.75, 0.88, 1.0), 14.0)
 	_arc_spark.position = _arc_light.position + Vector3(0, 0.15, 0)
 	_arc_spark.set_meta("qa_float_ok", true)
+	_arc_spark.visible = false   # only the arc frame lights it (it showed until the first frame was posed)
 	add_child(_arc_spark)
 	_sparks = _particles(Vector3(0.3, 0.1, 0.3), _arc_light.position + Vector3(0, 0.2, 0), 60, 0.7, Vector2(3.0, 6.0),
 		Color(0.85, 0.92, 1.0), true, 0.08, -9.8)
