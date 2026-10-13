@@ -21,7 +21,6 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
    - responder o questionário de IA e o de classificação;
    - publicar.
 3. **Fase 5, a minha parte que falta:**
-   - ícones das conquistas (64×64);
    - testar o jogo no PC do amigo (RTX 2050) com a versão de Windows;
    - depois de ter o App ID, gerar as versões com ele.
 

@@ -22,7 +22,7 @@ A Steam só é usada no jogo exportado (marca `steam`). O editor e os testes nun
 1. **Conta Steamworks** (partner.steamgames.com) e a taxa de **US$ 100** por app.
    - O jogo é **gratuito**, então a taxa não volta.
 2. **Criar o app** e mandar o **App ID**. Eu coloco em `data/steam.json` e gero as versões de novo.
-3. **Conquistas:** criar as 14 com os nomes de API exatos da seção 3. Os ícones (64×64, colorido e cinza) eu preparo.
+3. **Conquistas:** criar as 14 com os nomes de API exatos da seção 3. Os ícones já estão prontos, em 64×64: `dev/out/store/achievements/<API>.png` (colorido) e `<API>_locked.png` (cinza).
 4. **Steam Cloud → Auto-Cloud**, sem código:
    - **Windows:** raiz `WinAppDataRoaming`, subpasta `Godot/app_userdata/DEAD AIR`, padrão `*`, recursivo.
    - **Linux / Steam Deck:** raiz `LinuxXdgDataHome`, subpasta `godot/app_userdata/DEAD AIR`.
@@ -72,6 +72,10 @@ Renderizadas do próprio jogo: a sala de rádio às 4 da manhã, com a silhueta 
 | Screenshots (mínimo 5, 1920×1080) | 1920×1080 | `screenshot_*.png` |
 
 O trailer está em `dev/out/trailer` (feito pela outra sessão).
+
+Para refazer as artes:
+- **capas:** `tools/store/capsules.py`, a partir das renderizações de `dev/key_art.tscn`;
+- **ícones das conquistas:** `tools/store/achievement_icons.py`.
 
 ## 5. Textos
 
