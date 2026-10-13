@@ -1,13 +1,7 @@
 extends GutTest
 ## A careless player: valid intents (ids the station's UI can send) in random order at random
-
-
 ## times, eight seeded nights per chapter. Every night must still end, with an outcome the chapter
-
-
 ## defines, and nothing may error (GUT fails a test on any engine or script error). On 13/10/2026,
-
-
 ## 750 such nights ended cleanly; this keeps it so as the chapters change.
 
 const RUNS := 8
