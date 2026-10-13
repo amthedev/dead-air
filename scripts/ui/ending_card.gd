@@ -5,8 +5,10 @@ extends CanvasLayer
 
 var _root: Control
 var _text: RichTextLabel
+var _night: Label
+var _title: Label
 var _mission: String = "m01"
-var _row: HBoxContainer
+var _row: VBoxContainer
 
 
 func _ready() -> void:
@@ -25,17 +27,33 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 24)
+	box.add_theme_constant_override("separation", 14)
 	center.add_child(box)
+	# "NIGHT 1 · 04:12" in phosphor, the outcome in stencil, then what happened.
+	_night = Label.new()
+	_night.add_theme_font_override("font", UiTheme.mono())
+	_night.add_theme_font_size_override("font_size", 22)
+	_night.add_theme_color_override("font_color", Color(UiTheme.PHOSPHOR_DIM, 0.9))
+	box.add_child(_night)
+	_title = Label.new()
+	_title.add_theme_font_override("font", UiTheme.stencil())
+	_title.add_theme_font_size_override("font_size", 92)
+	_title.add_theme_color_override("font_color", MenuTheme.INK)
+	box.add_child(_title)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.fit_content = true
 	_text.custom_minimum_size = Vector2(980, 0)
-	_text.add_theme_font_size_override("normal_font_size", 26)
-	_text.add_theme_font_size_override("bold_font_size", 44)
+	_text.add_theme_font_size_override("normal_font_size", 25)
+	_text.add_theme_font_size_override("italics_font_size", 25)
+	_text.add_theme_constant_override("line_separation", 6)
+	_text.add_theme_color_override("default_color", Color(0.8, 0.79, 0.74))
 	box.add_child(_text)
-	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", 16)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 26)
+	box.add_child(gap)
+	_row = VBoxContainer.new()
+	_row.add_theme_constant_override("separation", 2)
 	box.add_child(_row)
 
 
@@ -45,23 +63,20 @@ func _buttons() -> void:
 	for c in _row.get_children():
 		c.queue_free()
 	var next := SaveSystem.next_chapter()
-	var go := Button.new()
+	var go := MenuTheme.entry_button(tr("end.next_night" if next != "" and next != "end" else "end.new_journey"))
 	if next != "" and next != "end":
-		go.text = tr("end.next_night")
 		go.pressed.connect(func() -> void:
 			get_tree().paused = false
 			Sim.new_game(next)
 			get_tree().reload_current_scene())
 	else:
-		go.text = tr("end.new_journey")
 		go.pressed.connect(func() -> void:
 			get_tree().paused = false
 			SaveSystem.start_over()
 			Sim.new_game(SaveSystem.CHAPTERS[0])
 			get_tree().reload_current_scene())
 	_row.add_child(go)
-	var menu := Button.new()
-	menu.text = tr("end.menu")
+	var menu := MenuTheme.entry_button(tr("end.menu"))
 	menu.pressed.connect(func() -> void:
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
@@ -74,7 +89,9 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	SaveSystem.advance_after(_mission)   # the story goes on: "Continue" now starts the next night
 	_buttons()
 	var lines: Array[String] = []
-	lines.append("[b]%s[/b]" % tr("end.%s.title" % outcome))
+	var n := SaveSystem.CHAPTERS.find(_mission) + 1
+	_night.text = (tr("menu.night") % [n, tr("%s.title" % _mission)]).to_upper() if n > 0 else ""
+	_title.text = tr("end.%s.title" % outcome)
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
 	if results.has("hold"):   # chapter 5: the end

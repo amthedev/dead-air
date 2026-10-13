@@ -74,6 +74,27 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 13/10/2026 — Acabamento do capítulo 1 (pedido do Allan: "começa a revisão pelo capítulo 1")
+
+Revisão por captura de tudo o que o capítulo 1 mostra: as 5 salas e o corredor de dois ângulos, os 11 consoles em foco, as 3 câmeras de perto, o robô em cada alvo do túnel, as 3 chegadas da Hellem e os 4 finais (em `dev/out/ch1/`). A inspeção de cenários (`qa_world`) passou sem problemas na estação, na ponte, no pátio, no metrô e no túnel. Corrigido:
+- **Quadro de sinais:**
+  - os barbantes passavam por cima dos cartões e riscavam o texto; agora passam por trás, com os alfinetes por cima;
+  - o quadro vazio era tinta marrom sobre cortiça marrom; agora são um cartão e um bilhete amarelo presos;
+  - o título não fica mais embaixo da fita;
+  - a folha diz o que fazer antes de escolher um cartão.
+- **Notas de turno:** não dava para ler. A mira na bancada pegava sempre o rádio, que agora só responde sobre o painel.
+- **Painel de energia:** a lista de cargas entrava nas curvas do tubo; ela ficou dentro do vidro e ganhou barra de rolagem em fósforo, que vale para todas as telas.
+- **Deck de fitas:** a vista ficava torta, com o monitor de lado; agora fica de frente para o vidro medido.
+- **Oficina:** o piso antiderrapante formava uma grade de bolinhas no chão inteiro e foi trocado por concreto sujo de óleo. Ela ganhou uma estante de peças, um caixote e uma caixa de força. **Sala de rádio:** uma estante de registros no canto vazio.
+- **Robô (importante):**
+  - perto da parede, o farol estourava a imagem num disco branco, e a válvula V-3, a caixa VS-N1 e a janela do pilar P2 não apareciam;
+  - agora a luz se ajusta à distância, como o íris automático de uma câmera;
+  - a cabeça inclina para enquadrar o alvo próximo.
+- **CAM-01:** o nome aparecia cortado ("PONTE NORTE L") e agora é "PONTE N. LESTE".
+- **Cartão de final:** ganhou o estilo do menu, com "NOITE 1 — A PONTE NORTE", o desfecho grande em stencil e os mesmos botões de texto. O botão do menu virou `MenuTheme.entry_button`.
+- **Ficou para a outra sessão** (ela está mexendo nos sets da cidade): na CAM-02, o vagão do pátio aparece como um bloco branco liso.
+- 236 testes passando. Sem créditos.
+
 ### 12/10/2026 — Trailer das duas sessões (pedido do Allan)
 
 - `~/Downloads/DEAD_AIR_trailer.mp4`: 1min49s, 1080p, 30 fps, H.264 + AAC; volume médio de -23 dB e pico de -2,5 dB.

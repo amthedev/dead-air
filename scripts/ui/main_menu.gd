@@ -8,8 +8,8 @@ extends Control
 ##   • Station manual, Settings, Quit.
 ## The operator's name sits at the foot of the screen; it can be changed there.
 
-const INK := Color(0.86, 0.84, 0.78)
-const DIM := Color(0.5, 0.5, 0.47)
+const INK := MenuTheme.INK
+const DIM := MenuTheme.DIM
 const ENTRY_SIZE := 30
 
 var _main: VBoxContainer
@@ -201,40 +201,10 @@ func _entry(text: String, detail: String, action: Callable) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	_main.add_child(box)
-	var b := Button.new()
-	b.text = text.to_upper()
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.flat = true
-	b.custom_minimum_size = Vector2(520, 50)
-	b.add_theme_font_override("font", UiTheme.stencil())
-	b.add_theme_font_size_override("font_size", ENTRY_SIZE)
-	b.add_theme_color_override("font_color", Color(INK, 0.72))
-	b.add_theme_color_override("font_hover_color", INK)
-	b.add_theme_color_override("font_focus_color", INK)
-	b.add_theme_color_override("font_pressed_color", UiTheme.AMBER)
-	var empty := StyleBoxEmpty.new()
-	empty.content_margin_left = 28
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(state, empty)
-	var mark := ColorRect.new()
-	mark.color = UiTheme.AMBER
-	mark.size = Vector2(4, 30)
-	mark.position = Vector2(4, 10)
-	mark.visible = false
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(mark)
-	var lit := func(on: bool) -> void:
-		mark.visible = on
-		if on:
-			AudioDirector.play_sfx("click", -24.0, randf_range(1.2, 1.5))
-	b.mouse_entered.connect(func() -> void: b.grab_focus())
-	b.focus_entered.connect(lit.bind(true))
-	b.focus_exited.connect(lit.bind(false))
+	var b := MenuTheme.entry_button(text, ENTRY_SIZE)
 	b.pressed.connect(func() -> void:
-		if _leaving:
-			return
-		AudioDirector.play_sfx("relay", -14.0)
-		action.call())
+		if not _leaving:
+			action.call())
 	box.add_child(b)
 	_entries.append(b)
 	if detail != "":
