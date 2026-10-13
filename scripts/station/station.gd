@@ -1399,6 +1399,8 @@ func _apply_dev_args() -> void:
 							_env.ssr_enabled = false
 			"lights":
 				Sim.intent({"type": "power.switch", "load": "lights", "on": parts[1] != "off"})
+			"clean":   # dev: no subtitles or notes on screen (store screenshots)
+				_subtitles.visible = parts[1] == "off"
 			"torch":   # dev: the player's flashlight on (on | off)
 				player.flashlight.visible = parts[1] != "off"
 			"intents":

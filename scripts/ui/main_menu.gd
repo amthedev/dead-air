@@ -380,6 +380,7 @@ func _ask_name(then: Callable, force: bool = false) -> void:
 	field.add_theme_font_override("font", UiTheme.mono())
 	field.add_theme_font_size_override("font_size", 32)
 	box.add_child(field)
+	SteamService.keyboard_for(field)   # the Deck's floating keyboard
 	var ok := Button.new()
 	ok.text = tr("menu.name_ok")
 	ok.custom_minimum_size = Vector2(520, 56)

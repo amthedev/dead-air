@@ -11,10 +11,19 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Próxima tarefa
 
-1. **O Allan testar** a **nova tela inicial** (sala de rádio às 4 da manhã, sem escolha de capítulo) e o que mudou antes: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
-3. **O Allan jogar o capítulo 3** (`--mission=m03`; pelo menu, só seguindo a história) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
-4. **O Allan jogar a campanha inteira em ordem** (1 → 5), porque o capítulo 5 cita as escolhas reais das noites anteriores e o final oculto exige as cinco peças guardadas.
-5. **Fase 5 (lançamento):** builds Windows/Linux, GodotSteam, teste no PC do amigo (RTX 2050).
+1. **O Allan jogar a campanha inteira em ordem** (1 → 5), pelo menu. O capítulo 5 cita as escolhas reais das noites anteriores, e o final oculto exige as cinco peças guardadas. No capítulo 3: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso?
+2. **Fase 5 (lançamento), a parte do Allan** (lista completa em `docs/STEAM.md` §2):
+   - conta Steamworks e o app (US$ 100);
+   - mandar o **App ID**, que eu coloco no jogo;
+   - criar as 14 conquistas;
+   - ligar o Steam Cloud (Auto-Cloud);
+   - subir os depots;
+   - responder o questionário de IA e o de classificação;
+   - publicar.
+3. **Fase 5, a minha parte que falta:**
+   - ícones das conquistas (64×64);
+   - testar o jogo no PC do amigo (RTX 2050) com a versão de Windows;
+   - depois de ter o App ID, gerar as versões com ele.
 
 ## Como rodar
 
@@ -148,6 +157,37 @@ Revisão por captura de tudo o que o capítulo 1 mostra: as 5 salas e o corredor
   - Os testes conferem a borda nos lábios, a inclinação e a caneca de pé.
 - Para captura: `--hellem=sit:<clip>@<segundos>` congela a pose num momento do clipe.
 - **233 testes passando.** Sem créditos.
+
+### 13/10/2026 — Fase 5 começou: versões Windows/Linux, Steam e a loja (pedido do Allan)
+
+- **Meshy:** a conta 1 renovou com 2.000 créditos. A chave nova que o Allan mandou é da conta 1, e substituiu a antiga em `.env` e em `.claude/settings.local.json`. Duas chaves da mesma conta contariam os créditos duas vezes.
+  - Gastos: 136 créditos. Saldo: conta 1 = 1.880, conta 2 = 13.
+  - **Grupo do Teo:** mais 2 sobreviventes, o paciente idoso de sobretudo e pijama e o maqueiro jovem com a bolsa. Agora o grupo é o Teo mais 3 sobreviventes, sem nenhuma cópia do operador.
+  - **Alicate da K-49:** virou modelo realista do Meshy.
+- **Downloads aprovados pelo Allan:**
+  - templates de exportação do Godot 4.6.2 (1,25 GB, hash SHA-512 oficial conferido), instalados em `~/Library/Application Support/Godot/export_templates/4.6.2.stable`;
+  - GodotSteam GDExtension 4.23.1 (17 MB), em `addons/godotsteam`, só com Windows 64, Linux 64 e macOS.
+- **Versões do jogo:** `export_presets.cfg`, com Windows x86_64 e Linux x86_64. Ficam de fora `dev/`, `tests/` e GUT. As duas exportam sem erro, e o pacote rodou sem nada faltando. Saída em `builds/`, que não vai para o git.
+- **Steam** (`SteamService`, autoload):
+  - 14 conquistas em `data/steam.json`, ligadas aos finais reais de cada noite, mais uma para os quatro finais;
+  - status para amigos ("Noite 3 · 03:12");
+  - teclado flutuante do Steam Deck no campo do nome;
+  - só é ativada no jogo exportado. O app ainda é o 480, o de teste da Valve.
+  - Teste novo: `test_steam_achievements`.
+- **Steam Deck:** testado a 1280×800. O menu e os consoles ficam legíveis, e o controle já cobria todas as ações.
+- **Ícone** (`assets/icon.png`): a onda do rádio morrendo numa linha reta, no CRT verde. A abertura do jogo é preta.
+- **Loja** (`docs/STEAM.md`):
+  - textos em PT e EN;
+  - a divulgação de IA;
+  - sugestões para a classificação etária;
+  - requisitos e tags;
+  - as 14 conquistas com nomes PT/EN;
+  - os passos do Steamworks.
+- **Artes** (`dev/out/store/`): todas nos tamanhos oficiais, renderizadas da sala de rádio do menu.
+  - Capas: header, small, main, vertical e da biblioteca.
+  - Fundo da página, hero e logo com transparência.
+  - 7 capturas 1920×1080, sem avisos na tela (opção nova de captura: `--clean=1`).
+- **242 testes passando.**
 
 ### 13/10/2026 — Mão da Hellem, chuva e fogo em shader e acabamentos (pedido do Allan)
 

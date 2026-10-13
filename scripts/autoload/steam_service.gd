@@ -63,6 +63,15 @@ func unlock(id: String) -> void:
 		_steam.call("storeStats")
 
 
+## On a Steam Deck a text field has no keyboard: Steam's floating one opens over it when it takes
+## the focus, and types into it as a keyboard would.
+func keyboard_for(field: LineEdit) -> void:
+	field.focus_entered.connect(func() -> void:
+		if active and bool(_steam.call("isSteamRunningOnSteamDeck")):
+			var r := field.get_global_rect()
+			_steam.call("showFloatingGamepadTextInput", 0, int(r.position.x), int(r.position.y), int(r.size.x), int(r.size.y)))
+
+
 func _unlocked() -> Array[String]:
 	var out: Array[String] = []
 	if active:
