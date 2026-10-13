@@ -134,6 +134,34 @@ Revisão por captura de tudo o que o capítulo 1 mostra: as 5 salas e o corredor
 - Para captura: `--hellem=sit:<clip>@<segundos>` congela a pose num momento do clipe.
 - **233 testes passando.** Sem créditos.
 
+### 13/10/2026 — Mão da Hellem, chuva e fogo em shader e acabamentos (pedido do Allan)
+
+Pedido do Allan: "a mulher que bebe tem que separar a mão dela na hora que ela bebe pra segurar o negócio direito e levar até a boca natural e realista; e fazer o que falta melhorar; a chuva e o fogo por shaders".
+- **Mão da Hellem:** o rig do Meshy não tem dedos (cada mão é um osso só, com os dedos retos do A-pose).
+  - Agora cada mão ganha 3 ossos ao iniciar: os dedos em duas falanges e o polegar, separados dos vértices da mão, com 1 cm de transição em cada junta.
+  - A caneca fica logo abaixo dos nós dos dedos. Os dedos fecham em volta da lateral, e o polegar fica do outro lado, nunca por cima da boca da caneca.
+  - A pegada foi medida pelo `dev/grip_probe`, que testa cada curvatura e giro do polegar e escolhe o que deixa mais pele na superfície da caneca e menos pele dentro dela.
+  - A mão também fecha na lanterna, e em repouso fica levemente curvada.
+  - Teste novo: `test_hellem_hands`.
+- **Chuva em shader** (`rain_layer.gdshader`): camadas presas à câmera de cada cenário (ponte, pátio, Linha Norte), em 5 profundidades.
+  - Os pingos pegam a luz do que está atrás: brilham contra postes e paredes iluminadas e somem no escuro.
+  - O iluminador infravermelho da câmera acende os pingos mais próximos.
+  - A chuva respeita a área de cada cenário.
+  - Anéis de gota no chão molhado da ponte e do pátio (`rain_ripples.gdshader`).
+- **Fogo em shader** (`fire.gdshader`): o bonde da CAM-04 queima em línguas de fogo feitas de ruído turbulento, com cor de corpo quente, cinco trechos ao longo do bonde.
+  - Fumaça em shader (`smoke.gdshader`), iluminada por baixo pelo fogo; cinza, quando só sobra a carcaça.
+- **Desempenho:** nas comparações alternadas no banco de câmeras do cap. 1, a chuva e o fogo em shader ficaram tão rápidos quanto as partículas que substituíram, ou mais.
+- **Água do canal** sob a ponte (`canal_water.gdshader`): quase um espelho, com ondulação, reflexos em espaço de tela e anéis de chuva.
+  - Ela fica parada no quadro congelado da CAM-01 e volta a andar no final oculto.
+  - Custo: cerca de 0,1 ms.
+- **Alicate isolado** (feito no Godot): fica pendurado no poço da K-49, ao lado da caixa do cabo, e cai no chão do arquivo depois do corte.
+- **Inspeção (`qa_world`):** a estação nos caps. 4 e 5 tinha 66 problemas na galeria K e agora tem 0.
+  - Os problemas eram faces de chão e parede no mesmo plano.
+  - Um deles se via: uma faixa piscando no batente do laboratório.
+- **CAM-02:** o vagão tombado era um bloco branco chapado sob o infravermelho. Os vagões do pátio ficaram sujos e foscos, e agora aparecem as nervuras e a ferrugem.
+- `set_view --color=1` tira o brilho de visão noturna das pessoas, para vistas coloridas.
+- **236 testes passando.**
+
 ### 12/10/2026 — Os créditos de outubro até o fim: o que faltava nos capítulos 2, 3 e 5 (pedido do Allan)
 
 Pedido do Allan: "faça tudo até acabar os créditos". Foram 294 créditos, com 6 modelos aproveitados e 1 rejeitado (detalhes em `ASSET_LIST.md`). Capturas em `dev/out/gen/`.
