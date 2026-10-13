@@ -68,6 +68,27 @@ const DRINKS := {
 }
 const MUG_HALF := 0.0425     # half the mug's height (its rim is this far above its centre)
 const MUG_RADIUS := 0.042
+## Her rig has no finger bones: each hand is one bone, fingers straight as in the A-pose (Allan:
+## "separate her hand when she drinks so she holds the thing properly"). At start each hand gets
+## three bones of its own, cut from the hand's vertices: the four fingers in two joints and the
+## thumb. Measured on the rest pose, in the hand bone's space (cm): along the fingers (y), across
+## towards the thumb's side (a) and out of the palm (b): the knuckle line, the middle joint's
+## distance from it, the fingers' middle across and through, the palm's face at the knuckles, the
+## thumb's region (y from, y to, a from, b from) and its base; the mug sits across the fingers'
+## middle, or a little towards the thumb (mug_across: this thumb starts above the rim). The grip round the mug was fitted by
+## dev/grip_probe (every curl and thumb turn tried; the best has the most skin on the mug's side
+## and the least inside it or over its open top): the curl at the knuckle and at the middle joint, and the thumb's turn
+## (about the fingers, the curl axis, the palm's normal).
+const GRIPS := {
+	"Right": {"knuckle": 13.8, "mid": 2.4, "across": 1.6, "mug_across": 3.2, "depth": -0.6, "front": 1.2, "thumb": [9.8, 13.0, 5.4, 0.6], "thumb_base": [10.6, 5.4, 0.8],
+		"curl": [88.0, 82.0], "thumb_turn": [-100.0, 20.0, 50.0]},
+	"Left": {"knuckle": 15.2, "mid": 2.6, "across": -2.5, "mug_across": -1.2, "depth": 0.3, "front": 2.0, "thumb": [9.0, 15.0, 2.0, 1.2], "thumb_base": [10.4, 2.3, 1.4],
+		"curl": [100.0, 46.0], "thumb_turn": [68.0, 2.0, -50.0]},
+}
+## A hand at rest is never quite straight: the knuckle and middle curl, and how much of the grip's
+## thumb turn it keeps.
+const CURL_REST := Vector2(14.0, 18.0)
+const THUMB_REST := 0.12
 
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -101,6 +122,9 @@ var _mug_scale: float = 100.0
 var _cup: CupToLips          # aims the drinking hand at her lips
 var _arm_ik := {}            # "Right"/"Left" -> TwoBoneIK3D bringing that hand there
 var _hand_turn: HandTurn     # and turns it so the mug tilts to her mouth
+var _fingers := {}           # "Right"/"Left" -> [knuckle bone, middle joint bone, thumb bone]
+var _grip := {"Right": 0.0, "Left": 0.0}   # 0 relaxed … 1 closed round the mug (eased)
+var _skel: Skeleton3D
 
 
 func _ready() -> void:
@@ -111,6 +135,7 @@ func _ready() -> void:
 	if _anim:
 		add_extra_clips(_anim)
 	_feet = _plant_feet()
+	_split_fingers()
 	_mug = _make_mug()
 	for clip in LOOPS:
 		if _anim and _anim.has_animation(clip):
@@ -299,7 +324,11 @@ func _make_mug() -> Node3D:
 		palm = (palm - fingers * palm.dot(fingers)).normalized()
 		var thumb := rest.inverse() * Vector3.BACK
 		thumb = (thumb - fingers * thumb.dot(fingers) - palm * thumb.dot(palm)).normalized()
-		_mug_local[side] = Transform3D(Basis(palm, thumb, palm.cross(thumb)).orthonormalized(), (fingers * 0.085 + palm * 0.045) * _mug_scale)
+		# In the closed hand: against the palm's face just under the knuckles, centred across the
+		# fingers, which close round it (the hand's space is in centimetres).
+		var g: Dictionary = GRIPS[side]
+		var centre := thumb * float(g.get("mug_across", g["across"])) + fingers * (float(g["knuckle"]) - 1.2) + palm * (float(g["front"]) + MUG_RADIUS * 100.0)
+		_mug_local[side] = Transform3D(Basis(palm, thumb, palm.cross(thumb)).orthonormalized(), centre * _mug_scale / 100.0)
 	var mug := Node3D.new()
 	mug.name = "Mug"
 	_mug_attach["Right"].add_child(mug)
@@ -346,6 +375,131 @@ func _make_mug() -> Node3D:
 	_hand_turn.influence = 0.0
 	_aim_arm("Right")
 	return mug
+
+
+## The hand's own axes in its bone space (rest pose, an A-pose): fingers, out of the palm, across
+## towards the thumb's side.
+func _hand_axes(sk: Skeleton3D, side: String) -> Array[Vector3]:
+	var rest := sk.get_bone_global_rest(sk.find_bone(side + "Hand")).basis.orthonormalized()
+	var fingers := Vector3.UP
+	var palm := rest.inverse() * (Vector3.RIGHT if side == "Right" else Vector3.LEFT)
+	palm = (palm - fingers * palm.dot(fingers)).normalized()
+	var thumb := rest.inverse() * Vector3.BACK
+	thumb = (thumb - fingers * thumb.dot(fingers) - palm * thumb.dot(palm)).normalized()
+	return [fingers, palm, thumb]
+
+
+## Gives each hand finger and thumb bones (see GRIPS): adds the bones under the hand, binds them in
+## a copy of the skin, and moves the vertices beyond the knuckles (and the thumb's) onto them, with a
+## centimetre of blend at each joint so the skin bends instead of breaking. The mesh and the skin are
+## copies: the other Hellem on the city cameras shares the imported ones.
+func _split_fingers() -> void:
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return
+	var sk := skeletons[0] as Skeleton3D
+	_skel = sk
+	var mi: MeshInstance3D = null
+	for m: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		if m.skin and mi == null:
+			mi = m
+	if mi == null or sk.find_bone("RightHand") < 0:
+		return
+	var skin := mi.skin.duplicate() as Skin
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / verts.size()
+	for side in GRIPS:
+		var g: Dictionary = GRIPS[side]
+		var hand := sk.find_bone(side + "Hand")
+		var hand_bind := -1
+		for i in skin.get_bind_count():
+			if skin.get_bind_name(i) == side + "Hand":
+				hand_bind = i
+		if hand < 0 or hand_bind < 0:
+			continue
+		var axes := _hand_axes(sk, side)
+		var f: Vector3 = axes[0]
+		var p: Vector3 = axes[1]
+		var t: Vector3 = axes[2]
+		var knuckle := t * float(g["across"]) + f * float(g["knuckle"]) + p * float(g["depth"])
+		var tb: Array = g["thumb_base"]
+		var thumb_at := f * float(tb[0]) + t * float(tb[1]) + p * float(tb[2])
+		var ids: Array[int] = []
+		var binds: Array[int] = []
+		for spec in [[side + "Fingers1", hand, knuckle, knuckle], [side + "Fingers2", -1, f * float(g["mid"]), knuckle + f * float(g["mid"])], [side + "Thumb1", hand, thumb_at, thumb_at]]:
+			var id := sk.add_bone(str(spec[0]))
+			sk.set_bone_parent(id, int(spec[1]) if int(spec[1]) >= 0 else ids[0])
+			sk.set_bone_rest(id, Transform3D(Basis(), spec[2]))
+			sk.set_bone_pose_position(id, spec[2])
+			ids.append(id)
+			skin.add_named_bind(str(spec[0]), Transform3D(Basis(), spec[3]).affine_inverse() * skin.get_bind_pose(hand_bind))
+			binds.append(skin.get_bind_count() - 1)
+		var th: Array = g["thumb"]
+		var k := float(g["knuckle"])
+		var mid := k + float(g["mid"])
+		var bind_pose := skin.get_bind_pose(hand_bind)
+		for v in verts.size():
+			var w := 0.0
+			for j in per:
+				if bones[v * per + j] == hand_bind:
+					w += weights[v * per + j]
+			if w < 0.95:
+				continue
+			var at := bind_pose * verts[v]
+			var y := at.dot(f)
+			var a := at.dot(t)
+			var b := at.dot(p)
+			var slots := [[hand_bind, 1.0], [binds[0], 0.0], [binds[1], 0.0], [binds[2], 0.0]]
+			var in_thumb := y >= float(th[0]) and y <= float(th[1])
+			var wt := smoothstep(float(th[2]) - 0.4, float(th[2]) + 0.4, a) * smoothstep(float(th[3]) - 0.5, float(th[3]) + 0.5, b) if in_thumb else 0.0
+			if wt > 0.0:
+				slots[0][1] = 1.0 - wt
+				slots[3][1] = wt
+			else:
+				var w1 := smoothstep(k - 0.5, k + 0.5, y)
+				var w2 := smoothstep(mid - 0.4, mid + 0.4, y)
+				slots[0][1] = 1.0 - w1
+				slots[1][1] = w1 * (1.0 - w2)
+				slots[2][1] = w1 * w2
+			for j in per:
+				bones[v * per + j] = int(slots[j][0]) if j < 4 else hand_bind
+				weights[v * per + j] = float(slots[j][1]) if j < 4 else 0.0
+		_fingers[side] = ids
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mi.mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	mesh.surface_set_material(0, mi.mesh.surface_get_material(0))
+	mi.mesh = mesh
+	mi.skin = skin
+
+
+## The hands follow what they hold: closed round the mug in the hand that drinks, round the torch
+## in the right hand while it is lit, and otherwise relaxed (slightly curled).
+func _hands_update(delta: float) -> void:
+	if _fingers.is_empty():
+		return
+	var skel := _skel
+	var drink: Dictionary = DRINKS.get(_clip, {})
+	for side: String in _fingers:
+		var holding := (not drink.is_empty() and str(drink["hand"]) == side) or (side == "Right" and _flashlight != null and _flashlight.visible)
+		_grip[side] = move_toward(float(_grip[side]), 1.0 if holding else 0.0, delta * 4.0)
+		var g := smoothstep(0.0, 1.0, float(_grip[side]))
+		var ids: Array = _fingers[side]
+		var axes := _hand_axes(skel, side)
+		var f: Vector3 = axes[0]
+		var p: Vector3 = axes[1]
+		var curl_axis := f.cross(p).normalized()   # turns the fingers towards the palm
+		var grip: Dictionary = GRIPS[side]
+		var curl := CURL_REST.lerp(Vector2(grip["curl"][0], grip["curl"][1]), g)
+		skel.set_bone_pose_rotation(int(ids[0]), Quaternion(curl_axis, deg_to_rad(curl.x)))
+		skel.set_bone_pose_rotation(int(ids[1]), Quaternion(curl_axis, deg_to_rad(curl.y)))
+		var turn: Array = grip["thumb_turn"]
+		var closed := Quaternion(Basis(f, deg_to_rad(turn[0])) * Basis(curl_axis, deg_to_rad(turn[1])) * Basis(p, deg_to_rad(turn[2])))
+		skel.set_bone_pose_rotation(int(ids[2]), Quaternion.IDENTITY.slerp(closed, lerpf(THUMB_REST, 1.0, g)))
 
 
 func _hold_mug(mug: Node3D, side: String) -> void:
@@ -409,6 +563,7 @@ func _attach_to_hand(light: Node3D) -> void:
 func _process(delta: float) -> void:
 	if _posed:
 		_drink_update()
+		_hands_update(delta)
 		return
 	var sim := Sim.sim
 	if sim == null:
@@ -423,6 +578,7 @@ func _process(delta: float) -> void:
 	var task_id := str(sim.task.get("id", ""))
 	_flashlight.visible = task_id in ["follow_cable", "find_plan"] or _going in ["archive", "cabinet"]
 	_drink_update()
+	_hands_update(delta)
 	if _feet:
 		var seated := _sitting == "sat" or (_sitting == "down" and _clip_left < 0.6)
 		_feet.influence = move_toward(_feet.influence, 1.0 if seated else 0.0, delta * 2.5)
