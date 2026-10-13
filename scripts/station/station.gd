@@ -610,21 +610,32 @@ func _build_chapter2() -> void:
 		Vector3(-10.85, 2.66, -2.55), Vector3(-10.85, 2.2, -2.55)]
 	for i in run.size() - 1:
 		b.pipe(self, run[i], run[i + 1], 0.028)
-	# Its tag, hanging under the cable in the corridor.
-	var tag := b.box(self, Vector3(0.005, 0.07, 0.16), Vector3(-9.3, 2.55, -0.3), b.paint(Color(0.72, 0.62, 0.2), 0.8))
+	# Its tag: a brass plate on a short wire under the cable in the corridor, stamped on both faces
+	# (it was a 16 cm sliver seen edge-on, its text spilling onto the beam beside it).
+	var plate_y := 2.5
+	var brass := b.paint(Color(0.66, 0.53, 0.26), 0.42, 0.85)
+	var wire := b.box(self, Vector3(0.004, 2.632 - (plate_y + 0.06), 0.004), Vector3(-9.3, (2.632 + plate_y + 0.06) * 0.5, -0.3), b.paint(Color(0.3, 0.3, 0.3), 0.5, 0.8))
+	wire.set_meta("dynamic", true)
+	var tag := b.box(self, Vector3(0.006, 0.12, 0.32), Vector3(-9.3, plate_y, -0.3), brass)
 	tag.set_meta("dynamic", true)
-	var text := Label3D.new()
-	text.text = tr("station.k_tag")
-	text.font = UiTheme.stencil()
-	text.font_size = 18
-	text.pixel_size = 0.0012
-	text.modulate = Color(0.12, 0.1, 0.08)
-	text.outline_size = 0
-	text.position = Vector3(-9.296, 2.55, -0.3)
-	text.rotation_degrees.y = 90.0
-	add_child(text)
+	tag.set_meta("qa_attach", wire)   # it hangs from its wire (QA: one object)
+	for side in [-1.0, 1.0]:
+		var text := Label3D.new()
+		text.text = tr("station.k_tag")
+		text.font = UiTheme.stencil()
+		text.font_size = 26
+		text.pixel_size = 0.001
+		text.width = 280.0
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.modulate = Color(0.16, 0.12, 0.06)
+		text.outline_size = 0
+		text.double_sided = false
+		text.shaded = true
+		text.position = Vector3(-9.3 + side * 0.0035, plate_y, -0.3)
+		text.rotation_degrees.y = 90.0 * side   # each face read from its own end of the corridor
+		add_child(text)
 	var tag_use := Interactable.new("station.k_tag.read", Vector3(0.5, 0.5, 0.6))
-	tag_use.position = Vector3(-9.3, 2.35, -0.3)
+	tag_use.position = Vector3(-9.3, 2.3, -0.3)
 	add_child(tag_use)
 	tag_use.used.connect(func(_p: Node) -> void:
 		Sim.intent({"type": "signal.observe", "id": "K4"})

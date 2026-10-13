@@ -74,6 +74,21 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 13/10/2026 — Acabamento do capítulo 2
+
+Revisão por captura do que é próprio do capítulo 2 (em `dev/out/ch2/`), com a inspeção de cenários (`qa_world`) zerada na estação e no túnel:
+- a Hellem em casa, sentada (inclinada sobre os joelhos, sem atravessar a cadeira), segurando o alimentador B no painel e seguindo o cabo K com a lanterna;
+- a porta K-49;
+- o registrador de carga e o painel com os alimentadores;
+- a Sala K pela câmera do robô (duto, rack e fusível);
+- os três finais.
+
+Corrigido:
+- **Etiqueta do cabo K (pista K4):** era uma tirinha de 16 × 7 cm vista de lado, e o texto, com letras de 2 cm, transbordava para a viga ao lado. Agora é uma **plaqueta de latão de 32 × 12 cm pendurada num arame**, gravada dos dois lados, que se lê do corredor.
+- **Robô na Sala K:** a cabeça mirava a 1,2 m, onde ninguém via o fusível, que fica na parede sul entre 0,7 e 1,26 m. Agora ela enquadra a caixa com o rótulo "FUSÍVEL K".
+- **Capturas:** com `--view`, o mouse do Allan mexe na câmera do jogador quando a janela de captura está em foco, e um Esc chegou a abrir a pausa. Para cenas, usar `--cam` (fixa).
+- 242 testes passando. Sem créditos.
+
 ### 13/10/2026 — Acabamento do capítulo 1 (pedido do Allan: "começa a revisão pelo capítulo 1")
 
 Revisão por captura de tudo o que o capítulo 1 mostra: as 5 salas e o corredor de dois ângulos, os 11 consoles em foco, as 3 câmeras de perto, o robô em cada alvo do túnel, as 3 chegadas da Hellem e os 4 finais (em `dev/out/ch1/`). A inspeção de cenários (`qa_world`) passou sem problemas na estação, na ponte, no pátio, no metrô e no túnel. Corrigido:

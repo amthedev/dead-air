@@ -417,8 +417,8 @@ func _target_point(id: String) -> Vector3:
 			return TunnelSet.PORT
 		"sala_k_rack":
 			return TunnelSet.K_RACK
-		"sala_k_fuse":
-			return TunnelSet.K_FUSE
+		"sala_k_fuse":   # the fuse box on Sala K's south wall (0.7–1.26 m), not the interaction point
+			return Vector3(TunnelSet.K_FUSE.x, 0.98, -14.8)
 	if tunnel.line_k:
 		var t: Array = (tunnel.line_k.data.get("targets", {}) as Dictionary).get(id, [])
 		if t.size() == 3:
