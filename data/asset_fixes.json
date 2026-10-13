@@ -398,5 +398,23 @@
 			4,
 			30
 		]
+	},
+	"res://assets/models/props/cutting_torch.glb": {
+		"metallic": 0.6,
+		"normal_scale": 0.5,
+		"scale": 0.85,
+		"smooth": [
+			4,
+			35
+		]
+	},
+	"res://assets/models/props/flashlight.glb": {
+		"metallic": 0.5,
+		"normal_scale": 0.5,
+		"scale": 0.4,
+		"smooth": [
+			4,
+			40
+		]
 	}
 }

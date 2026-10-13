@@ -20,7 +20,11 @@ const DOCK := Vector3(8.4, 0.0, 6.3)
 const TUNNEL_DEPTH := 4.0
 ## The K cable's junction box in the K-49 shaft: the height of its foot (the box itself at chest height).
 const RISER_Y := 0.8
-const CUTTERS_Z := -0.02  # their hook in the K-49 shaft, between the cable box and the ladder (the door's space)
+const CUTTERS_Z := -0.02  # their hook in the K-49 shaft, on its back wall over the pit
+## The K-49 shaft's pit (door-local): the ladder down it is on its near side, under the doorway, so
+## Hellem climbs down with her back to the pit (MaraActor; chapter 5).
+const K_PIT := 2.6
+const K_LADDER_X := -0.32
 const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
 const K_RISER_MODEL := preload("res://assets/models/articulated/k_riser.scn")   # the K cable's junction box in the shaft
 const CUTTERS_MODEL := preload("res://assets/models/props/cable_cutters.glb")
@@ -709,8 +713,21 @@ func _build_k_shaft(door: Node3D) -> void:
 	for spec in [[Vector3(0.1, 2.6, 1.2), Vector3(-1.3, 1.3, 0)], [Vector3(1.2, 2.6, 0.1), Vector3(-0.7, 1.3, -0.6)],
 			[Vector3(1.2, 2.6, 0.1), Vector3(-0.7, 1.3, 0.6)], [Vector3(1.2, 0.1, 1.2), Vector3(-0.7, 2.65, 0)]]:
 		b.box(shaft, spec[0], spec[1], dark).set_meta("qa", "wall")
-	var hole := b.box(shaft, Vector3(1.1, 0.02, 1.1), Vector3(-0.7, 0.01, 0), b.paint(Color(0.0, 0.0, 0.0), 1.0))
-	hole.set_meta("qa", "wall")
+	# The pit under it, down to line K's level, and its ladder under the doorway: steel stiles that
+	# rise a metre above the sill to hold on to, rungs every 30 cm, on brackets off the pit's wall.
+	var pit := b.paint(Color(0.035, 0.035, 0.035), 0.95)
+	for spec in [[Vector3(1.1, K_PIT, 0.05), Vector3(-0.7, -K_PIT * 0.5, -0.575)], [Vector3(1.1, K_PIT, 0.05), Vector3(-0.7, -K_PIT * 0.5, 0.575)],
+			[Vector3(0.05, K_PIT, 1.1), Vector3(-0.125, -K_PIT * 0.5, 0)], [Vector3(0.05, K_PIT, 1.1), Vector3(-1.275, -K_PIT * 0.5, 0)],
+			[Vector3(1.1, 0.05, 1.1), Vector3(-0.7, -K_PIT, 0)]]:
+		b.box(shaft, spec[0], spec[1], pit).set_meta("qa", "wall")
+	for z in [-0.21, 0.21]:
+		b.pipe(shaft, Vector3(K_LADDER_X, -K_PIT, z), Vector3(K_LADDER_X, 1.0, z), 0.022)
+		for y in [-0.15, -1.6]:
+			b.pipe(shaft, Vector3(K_LADDER_X, y, z), Vector3(-0.15, y, z), 0.015)
+	var rung := -K_PIT + 0.3
+	while rung < 0.0:
+		b.pipe(shaft, Vector3(K_LADDER_X, rung, -0.21), Vector3(K_LADDER_X, rung, 0.21), 0.014)
+		rung += 0.3
 	# The K cable going down the west wall, through a cast-iron junction box at chest height (Meshy;
 	# the cable under the box is its own part: it is the one that drops when the cable is cut).
 	var riser := K_RISER_MODEL.instantiate() as Node3D
@@ -722,8 +739,8 @@ func _build_k_shaft(door: Node3D) -> void:
 	b.pipe(shaft, Vector3(-1.19, RISER_Y + 1.0, -0.3), Vector3(-1.19, 2.6, -0.3), 0.04)
 	_riser_run = Node3D.new()
 	shaft.add_child(_riser_run)
-	b.pipe(_riser_run, Vector3(-1.19, -1.0, -0.3), Vector3(-1.19, RISER_Y + 0.01, -0.3), 0.04)
-	# Insulated cable cutters on a hook on the shaft's back wall, between the box and the ladder:
+	b.pipe(_riser_run, Vector3(-1.19, -K_PIT + 0.1, -0.3), Vector3(-1.19, RISER_Y + 0.01, -0.3), 0.04)
+	# Insulated cable cutters on a hook on the shaft's back wall, beside the cable box:
 	# seen through the doorway with the cable they are for. Their own object, not part of the door.
 	var hook := Node3D.new()
 	hook.name = "K49Cutters"
@@ -734,8 +751,6 @@ func _build_k_shaft(door: Node3D) -> void:
 	_cutters.position = Vector3(-1.225, 1.81, CUTTERS_Z)
 	_cutters.rotation_degrees.y = 90.0   # flat against the wall, its face to the doorway
 	hook.add_child(_cutters)
-	for y in [0.3, 0.6, 0.9, 1.2, 1.5, 1.8]:
-		b.box(shaft, Vector3(0.04, 0.03, 0.4), Vector3(-1.2, y, 0.3), b.surface("pipe")).set_meta("qa", "wall")
 	# Line K keeps its own lamp down the shaft, red, like Sala K's: the cable and the ladder show.
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.25, 0.18)
@@ -743,23 +758,41 @@ func _build_k_shaft(door: Node3D) -> void:
 	glow.omni_range = 2.6
 	glow.position = Vector3(-0.75, 0.5, 0)
 	shaft.add_child(glow)
+	var deep := OmniLight3D.new()   # and one down in the pit, by the ladder's foot
+	deep.light_color = glow.light_color
+	deep.light_energy = 0.45
+	deep.omni_range = 2.0
+	deep.position = Vector3(-0.9, -K_PIT + 0.6, 0.3)
+	shaft.add_child(deep)
+	# Cutting sparks: thin streaks along their flight, white-hot to orange, gone in half a second.
 	_k_sparks = GPUParticles3D.new()
-	_k_sparks.amount = 60
-	_k_sparks.lifetime = 0.6
+	_k_sparks.amount = 90
+	_k_sparks.lifetime = 0.5
 	_k_sparks.emitting = false
+	_k_sparks.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 	var pm := ParticleProcessMaterial.new()
-	pm.direction = Vector3(1, 0.4, 0)
-	pm.spread = 50.0
-	pm.initial_velocity_min = 1.5
-	pm.initial_velocity_max = 3.5
+	pm.direction = Vector3(1, 0.3, 0)
+	pm.spread = 55.0
+	pm.initial_velocity_min = 1.0
+	pm.initial_velocity_max = 2.8
 	pm.gravity = Vector3(0, -9.8, 0)
+	pm.damping_min = 0.5
+	pm.damping_max = 1.5
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1.0, 0.95, 0.8))
+	fade.set_color(1, Color(1.0, 0.35, 0.05, 0.0))
+	fade.add_point(0.4, Color(1.0, 0.7, 0.3))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
 	_k_sparks.process_material = pm
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.015, 0.05)
+	quad.size = Vector2(0.004, 0.035)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.albedo_color = Color(1.0, 0.75, 0.35)
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.vertex_color_use_as_albedo = true
+	sm.albedo_color = Color(1.6, 1.3, 0.9)   # over-bright: the glow catches them
 	quad.material = sm
 	_k_sparks.draw_pass_1 = quad
 	_k_sparks.position = Vector3(0.06, 1.2, 0.45)
@@ -789,6 +822,10 @@ func _update_k_door(sim: Simulation) -> void:
 	var cutting := str(sim.task.get("id", "")) == "cut_k49" and _mara and _mara._at == "k49" and _mara._path.is_empty()
 	_spark_hold = maxf(0.0, _spark_hold - get_process_delta_time())
 	_k_sparks.emitting = cutting or _spark_hold > 0.0
+	var flame := _mara.torch_flame() if cutting else Vector3.INF
+	if flame != Vector3.INF:   # at her torch's tip, on the weld it is cutting
+		_k_sparks.global_position = flame
+		_k_flash.global_position = flame + Vector3(0.04, 0.05, 0)   # the flame lights the door and her front
 	_k_flash.light_energy = (1.4 if Settings.get_value("access/reduce_effects") else randf_range(0.6, 2.4)) if cutting else 0.0
 	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
 		_cut_riser(door)
@@ -1407,6 +1444,8 @@ func _apply_dev_args() -> void:
 			"hellem":   # dev: hold Hellem in a pose (sit:<clip> | stand:<clip> | fall), chapter 2
 				if _mara:
 					_mara.dev_pose.call_deferred(parts[1])
+			"trust":   # dev: Hellem's trust (some errands need it: chapter 5's descent wants 70)
+				Sim.sim.world.add_trust(int(parts[1]) - Sim.sim.world.trust)
 			"flag":   # dev: set world flags (a,b,...) as if the story got there (e.g. k49.open)
 				for f in parts[1].split(","):
 					Sim.sim.world.set_flag(f, true)

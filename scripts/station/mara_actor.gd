@@ -39,14 +39,25 @@ const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam
 ## waving for help, collapsing). See add_extra_clips().
 const EXTRA := preload("res://assets/animations/hellem_extra.glb")
 const EXTRA2 := preload("res://assets/animations/hellem_extra2.glb")
+const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.glb"], ["lower", "res://assets/animations/hellem_lower.glb"],
+	["point", "res://assets/animations/hellem_point.glb"], ["ladder", "res://assets/animations/hellem_ladder.glb"]]
+## Chapter 5, down the K-49 shaft (station.gd: door K-49 at (−10.88, 0, −3.3), its ladder at
+## Station.K_LADDER_X): the sill she turns round on, and where she hangs on the ladder.
+const SHAFT_SILL := Vector3(-10.95, 0, -3.3)
+const SHAFT_LADDER := Vector3(-10.88 + Station.K_LADDER_X - 0.3, 0, -3.3)
+const SHAFT_GONE := 1.9      # this far down she is out of sight below the sill
+const TORCH_MODEL := preload("res://assets/models/props/cutting_torch.glb")
+const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight.glb")
 const LOOPS := ["Idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
 	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
-	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help"]
+	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help",
+	"z/weld", "z/lower", "z/point", "z/Ladder_Climb"]
 ## Each Meshy clip keeps its own root offset; these move the model so the hips line up from clip
 ## to clip. Sitting puts the hips over the seat of her chair, 0.30 m behind her spot and 0.60 m up
 ## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
 ## leg IK (FeetOnFloor), whatever height each clip was made for.
 const CLIP_OFFSET := {
+	"z/weld": Vector3(0.0, 0.0, 0.14),   # kneeling close to door K-49: the torch's tip on the weld
 	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.315),
 	"x/Sit_and_Doze_Off": Vector3(0.0, 0.06, -0.23),
 	"x/Sit_to_Stand_Transition_F": Vector3(0.0, -0.05, -0.24),
@@ -115,6 +126,11 @@ var _arrivals: int = 0       # times she came home (every other time she drinks 
 var _sip_timer: float = SIP_EVERY
 var _feet: TwoBoneIK3D
 var _mug: Node3D             # an enamel mug in her hand while she drinks
+var _torch: Node3D           # the cutting torch, in her right hand at door K-49
+var _lamp: Node3D            # the flashlight she carries (its beam is _flashlight)
+var _shaft := ""             # chapter 5 in the K-49 shaft: "" | in | turn | down | below | up | out
+var _shaft_t: float = 0.0
+var _climb_speed: float = 0.27   # m/s up or down the ladder (the climb clip's own pace)
 var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
 var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
 var _mug_local := {}         # "Right"/"Left" -> the mug in that hand's bone space (unscaled)
@@ -137,6 +153,9 @@ func _ready() -> void:
 	_feet = _plant_feet()
 	_split_fingers()
 	_mug = _make_mug()
+	_torch = _held(TORCH_MODEL, 0.15)
+	if _anim and _anim.has_animation("z/Ladder"):
+		_climb_speed = float(_anim.get_animation("z/Ladder").get_meta("climb", 27.0)) / _mug_scale
 	for clip in LOOPS:
 		if _anim and _anim.has_animation(clip):
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -157,7 +176,15 @@ func _ready() -> void:
 	_flashlight.spot_angle = 22.0
 	_flashlight.shadow_enabled = true
 	_flashlight.visible = false
-	_attach_to_hand(_flashlight)
+	_lamp = _held(FLASHLIGHT_MODEL, 0.1)
+	if _lamp:
+		var lens := _lamp.get_meta("tip") as Vector3
+		_flashlight.position = lens
+		_flashlight.rotation_degrees = Vector3(0, 90, 0)   # its beam out of the lens (the model's −X)
+		(_lamp.get_child(0) as Node3D).add_child(_flashlight)
+		_lamp.visible = false
+	else:
+		_attach_to_hand(_flashlight)
 	global_position = SPOTS["home"]["pos"]
 	_face(SPOTS["home"]["face"])
 	_play("Idle")
@@ -172,6 +199,30 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 		var source := extra.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 		anim.add_animation_library(spec[0], source.get_animation_library(""))
 		extra.free()
+	# "z": her work at the K-49 shaft and at the cameras (Meshy text-to-motion on her rig, 13/10) and
+	# the shaft's ladder; one clip per file, renamed for what she does.
+	if not anim.has_animation_library("z"):
+		var lib := AnimationLibrary.new()
+		for spec in WORK_CLIPS:
+			var file := (load(str(spec[1])) as PackedScene).instantiate()
+			var source := file.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+			for clip in source.get_animation_list():
+				var name := str(spec[0]) if str(clip) == "retarget_clip" else str(clip)
+				lib.add_animation(name, source.get_animation(clip))
+			file.free()
+		# Climbing in place: the climb's rise (and its creep towards the ladder) taken out of the
+		# hips, so it loops on the spot and the actor moves at that pace ("climb": cm per second).
+		var climb := (lib.get_animation("Ladder_Climb") as Animation).duplicate(true) as Animation
+		for t in climb.get_track_count():
+			if climb.track_get_type(t) == Animation.TYPE_POSITION_3D and str(climb.track_get_path(t)).to_lower().ends_with("hips"):
+				var drift := climb.position_track_interpolate(t, climb.length) - climb.position_track_interpolate(t, 0.0)
+				for k in climb.track_get_key_count(t):
+					var at := climb.track_get_key_time(t, k)
+					climb.track_set_key_value(t, k, (climb.track_get_key_value(t, k) as Vector3) - drift * (at / climb.length))
+				climb.set_meta("climb", drift.y / climb.length)
+		climb.loop_mode = Animation.LOOP_LINEAR
+		lib.add_animation("Ladder", climb)
+		anim.add_animation_library("z", lib)
 
 
 ## Leg IK that keeps her feet flat on the floor while she sits (influence 0 otherwise).
@@ -485,7 +536,8 @@ func _hands_update(delta: float) -> void:
 	var skel := _skel
 	var drink: Dictionary = DRINKS.get(_clip, {})
 	for side: String in _fingers:
-		var holding := (not drink.is_empty() and str(drink["hand"]) == side) or (side == "Right" and _flashlight != null and _flashlight.visible)
+		var holding := (not drink.is_empty() and str(drink["hand"]) == side) or (side == "Right" and _flashlight != null and _flashlight.visible) \
+			or (side == "Right" and _torch != null and _torch.visible)
 		_grip[side] = move_toward(float(_grip[side]), 1.0 if holding else 0.0, delta * 4.0)
 		var g := smoothstep(0.0, 1.0, float(_grip[side]))
 		var ids: Array = _fingers[side]
@@ -500,6 +552,37 @@ func _hands_update(delta: float) -> void:
 		var turn: Array = grip["thumb_turn"]
 		var closed := Quaternion(Basis(f, deg_to_rad(turn[0])) * Basis(curl_axis, deg_to_rad(turn[1])) * Basis(p, deg_to_rad(turn[2])))
 		skel.set_bone_pose_rotation(int(ids[2]), Quaternion.IDENTITY.slerp(closed, lerpf(THUMB_REST, 1.0, g)))
+
+
+## A tool held in the right hand like a handle: across the palm (along the thumb's direction), its
+## working end (the model's −X: the torch's tip, the flashlight's lens) out on the thumb's side,
+## gripped `grip` of its length behind its middle. In the closed hand's frame (the mug's, a handle's
+## radius in from it). The holder's meta "tip" is the working end in the model node's own space.
+func _held(scene: PackedScene, grip: float) -> Node3D:
+	if not _mug_attach.has("Right"):
+		return null
+	var model := scene.instantiate() as Node3D
+	var scale := model.scale
+	var box := Kit._local_aabb(model)
+	var frame: Transform3D = _mug_local["Right"]
+	frame.origin -= frame.basis.x * (MUG_RADIUS - 0.017) * _mug_scale   # a handle is thinner than the mug
+	var holder := Node3D.new()
+	holder.transform = frame.scaled_local(Vector3.ONE * _mug_scale)
+	_mug_attach["Right"].add_child(holder)
+	var b := Basis(Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1))   # model X along the hand, its −X to the thumb
+	var at := Vector3(box.get_center().x + box.size.x * grip, box.get_center().y, box.get_center().z) * scale
+	model.transform = Transform3D(b * Basis.from_scale(scale), -(b * at))
+	holder.add_child(model)
+	holder.set_meta("tip", Vector3(box.position.x, box.get_center().y, box.get_center().z))
+	holder.visible = false
+	return holder
+
+
+## Where the cutting torch's flame is, in the world (Vector3.INF while she is not holding it).
+func torch_flame() -> Vector3:
+	if _torch == null or not _torch.is_visible_in_tree():
+		return Vector3.INF
+	return (_torch.get_child(0) as Node3D).global_transform * (_torch.get_meta("tip") as Vector3)
 
 
 func _hold_mug(mug: Node3D, side: String) -> void:
@@ -573,10 +656,14 @@ func _process(delta: float) -> void:
 	# Chapter 5: down the K-49 shaft to the lab (gone from the archive while she is down there), and
 	# gone for good if the Eco caught her in line K.
 	if _at != "exit":
-		visible = not sim.world.is_flag("hellem.lost_k") and not (str(sim.task.get("id", "")) == "descend_k" and _at == "k49" and _path.is_empty())
+		visible = not sim.world.is_flag("hellem.lost_k") and _shaft != "below"
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
 	_flashlight.visible = task_id in ["follow_cable", "find_plan"] or _going in ["archive", "cabinet"]
+	if _lamp:
+		_lamp.visible = _flashlight.visible
+	if _torch:
+		_torch.visible = task_id == "cut_k49" and _at == "k49" and _path.is_empty()
 	_drink_update()
 	_hands_update(delta)
 	if _feet:
@@ -585,6 +672,9 @@ func _process(delta: float) -> void:
 	if not sim.eco_active:
 		_eco_seen = false
 	var want := _at if condition == "asleep" else _wanted_spot(sim, task_id)
+	if _shaft != "" or (_at == "k49" and _path.is_empty() and task_id == "descend_k"):
+		_climb(delta, task_id == "descend_k")
+		return
 	if _sitting != "":
 		_seated(delta, condition, want, sim.eco_active)
 		return
@@ -619,7 +709,9 @@ func _process(delta: float) -> void:
 			_body.process_mode = Node.PROCESS_MODE_DISABLED
 			AudioDirector.play_at("thunk", global_position + Vector3(1, 1, 0), get_parent(), -2.0, 0.6)
 	elif _at == "k49" and task_id in ["cut_k49", "lower_antenna"]:
-		_play("open_door" if task_id == "cut_k49" else "y/Torch_Look_Around")
+		_play("z/weld" if task_id == "cut_k49" else "z/lower")   # the torch at the seam; the antenna cable hand over hand
+	elif _at == "cameras" and task_id == "look_cam04":
+		_play("z/point")
 	elif _at in ["archive", "cabinet"] and task_id in ["follow_cable", "find_plan"]:
 		if _crouched_for != task_id:
 			_crouched_for = task_id
@@ -651,6 +743,57 @@ func _process(delta: float) -> void:
 		_play("Idle")
 
 
+## Chapter 5, the K-49 shaft: from in front of door K-49 she steps onto the sill, turns her back to
+## the pit and climbs down the ladder under the doorway, out of sight below the floor; with her errand
+## done (and the Eco not on her down there) she climbs back up and steps out onto the sill.
+func _climb(delta: float, going_down: bool) -> void:
+	_shaft_t += delta
+	match _shaft:
+		"":
+			_shaft = "in"
+			_shaft_t = 0.0
+		"in":
+			var to := SHAFT_SILL - global_position
+			to.y = 0.0
+			if to.length() > 0.03:
+				global_position += to.limit_length(WALK_SPEED * 0.6 * delta)
+				_face(to)
+				_play("Walking_Woman", 0.6)
+			else:
+				_shaft = "turn"
+				_play("Idle")
+		"turn":   # round to face the doorway: her back to the pit
+			rotation.y = rotate_toward(rotation.y, PI * 0.5, 3.0 * delta)
+			if absf(angle_difference(rotation.y, PI * 0.5)) < 0.02:
+				_shaft = "down"
+				_shaft_t = 0.0
+		"down":
+			_play("z/Ladder", 1.0, true)
+			var flat := SHAFT_SILL.lerp(SHAFT_LADDER, clampf(_shaft_t / 0.9, 0.0, 1.0))
+			global_position = Vector3(flat.x, global_position.y - _climb_speed * delta, flat.z)
+			if global_position.y < -SHAFT_GONE:
+				_shaft = "below"
+				visible = false
+			elif not going_down:
+				_shaft = "up"
+		"below":
+			if not going_down:
+				_shaft = "up"
+		"up":
+			visible = true
+			_play("z/Ladder")
+			global_position.x = SHAFT_LADDER.x
+			global_position.y = minf(global_position.y + _climb_speed * delta, 0.0)
+			if global_position.y >= 0.0:
+				_shaft = "out"
+				_shaft_t = 0.0
+		"out":   # off the ladder onto the sill, then on her way
+			global_position = SHAFT_LADDER.lerp(SHAFT_SILL, clampf(_shaft_t / 0.9, 0.0, 1.0))
+			_play("Idle")
+			if _shaft_t >= 0.9:
+				_shaft = ""
+
+
 ## Dev (--hellem=sit:<clip>[@seconds] | stand:<clip>[@seconds] | fall): holds her in one pose for a
 ## capture (frozen at that moment of the clip when a time is given).
 func dev_pose(spec: String) -> void:
@@ -668,6 +811,11 @@ func dev_pose(spec: String) -> void:
 		return
 	_play(parts[1])
 	_anim.get_animation(parts[1]).loop_mode = Animation.LOOP_LINEAR
+	if _torch:
+		_torch.visible = parts[1] == "z/weld"
+	if _lamp:
+		_lamp.visible = parts[1].contains("Torch")
+		_flashlight.visible = _lamp.visible
 	if at >= 0.0:   # no cross-fade: a frozen blend would never finish
 		_anim.play(parts[1], 0.0)
 		_anim.seek(at, true)

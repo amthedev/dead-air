@@ -1,0 +1,16 @@
+{
+  "id": "01a134d9-e6ae-72f6-a9f9-af4aa6847219",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: worn industrial equipment. A heavy military-style aluminium flashlight, about 25 cm long, dark olive anodised body with knurled grip, a wide head with a thick glass lens, a rubber push button on the side, a short lanyard loop at the tail. Scuffed edges where the paint wore to bare metal. Single isolated object, centered, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Side view.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791888058046,
+  "started_at": 1791888058052,
+  "finished_at": 1791888090930,
+  "expires_at": 1792147290930,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a134d9-e6ae-72f6-a9f9-af4aa6847219_0.png?Expires=1792147290&Signature=OcEWQlNxtuUnmN-P9doWhdOaZbV0G7qP~0lB52jmbskKyy-qqmFzeiop-DooFzy0loKRB6cPwe2KRp4UP010XVLT9ieWkeKddz-MR3l7NQDBwjii2HZN3rcvmGXgYjdgTvumpa~fo0x~Y0X96CD2lZ1O8YBQOz9B2rtxCgHGRcyJ5ZOBU7B7mAvSEEFdAAfiKr58W4nCpUEqPKjA1B6Y0-yzkHKhNYVtWCUviXa4bHx9EPVrn9YSAj~e5yK4EYbBe3UKvY1opS1wq-DRtGFU2Q40V5Ewvqwp16S2-1wgVyA9U8YT46BWz6RkmX97-eMr2BYNxTXN9i73dOhsZl2Mfw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

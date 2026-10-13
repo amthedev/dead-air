@@ -362,6 +362,40 @@ func play_mara(clip: String) -> void:
 		return
 	_mara_clip = clip
 	_mara_anim.play(clip, 0.3)
+	_mara_anim.speed_scale = _pace if WALK_PACE.has(clip) else 1.0
+
+
+## The ground each walk covers at its own speed (m/s). On a feed a walker moves as fast as the
+## night's clock says, sped up while she travels: the clip is matched to that pace, so her feet
+## neither slide nor tread on the spot.
+const WALK_PACE := {"Walking_Woman": 1.1, "Injured_Walk": 0.55, "Walk_Slowly_and_Look_Around": 0.7,
+	"Casual_Walk": 1.2, "Run_02": 3.4}
+var _pace: float = 1.0
+var _pace_at := Vector3.INF
+var _pace_ms: int = 0
+
+
+## How fast a figure covers the ground, from where it was the last time this was asked (smoothed).
+static func ground_speed(at: Vector3, last: Vector3, ms: int, now: int) -> float:
+	if last == Vector3.INF or now <= ms or now - ms > 500:
+		return -1.0
+	return Vector2(at.x - last.x, at.z - last.z).length() / (float(now - ms) / 1000.0)
+
+
+## The speed scale that makes `clip` cover `speed` m/s (a little slower or faster, never frozen).
+static func pace_for(clip: String, speed: float) -> float:
+	return clampf(speed / float(WALK_PACE.get(clip, 1.1)), 0.35, 1.8)
+
+
+func _match_pace(at: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	var speed := ground_speed(at, _pace_at, _pace_ms, now)
+	if speed >= 0.0:
+		_pace = lerpf(_pace, pace_for(_mara_clip, speed), 0.1)
+		if WALK_PACE.has(_mara_clip):
+			_mara_anim.speed_scale = _pace
+	_pace_at = at
+	_pace_ms = now
 
 
 ## Adds the infrared "reflective tape and skin glow" pass to every mesh under `root`.
@@ -407,6 +441,8 @@ func place_on_path(points: PackedVector3Array, progress: float) -> void:
 			var p := points[i].lerp(points[i + 1], clampf(target / maxf(seg, 0.001), 0.0, 1.0))
 			m.position = p
 			play_mara("Injured_Walk" if Sim.sim and Sim.sim.mara.injured else "Walking_Woman")
+			if _mara_anim:
+				_match_pace(p)
 			var dir := points[i + 1] - points[i]
 			if dir.length() > 0.01:
 				m.look_at(m.position + Vector3(dir.x, 0, dir.z), Vector3.UP)

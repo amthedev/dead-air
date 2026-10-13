@@ -503,7 +503,7 @@ func pose_frame(id: String) -> void:
 			_pose(1, NEAR_DOOR + Vector3(0.4, 0, -0.45), 90.0, "Step_Forward_and_Push", 1.1)
 			for i in range(2, GROUP_SIZE):
 				var at := NEAR_DOOR + Vector3(1.1 + (i % 3) * 0.7, 0, 1.4 - (i / 3) * 1.1)
-				_pose(i, at, 60.0 + i * 9.0, "Idle" if i % 2 == 0 else "Long_Breathe_and_Look_Around", 0.3 * i)
+				_pose(i, at, 60.0 + i * 9.0, "Long_Breathe_and_Look_Around", 0.9 * i)   # waiting, not on guard
 		"R3":   # the arc: blue-white over the roof, people thrown back
 			_set_tram("intacto", true, true)
 			_set_shutter(false)
@@ -595,6 +595,10 @@ func _pose(i: int, at: Vector3, yaw: float, clip: String, t: float) -> void:
 		_clips[i] = ""
 
 
+var _group_pace: float = 1.0
+var _group_ms: int = 0
+
+
 ## Plays a clip on a figure (live feed) unless it is already playing.
 func _play(i: int, clip: String) -> void:
 	var anim := _anims[i]
@@ -648,7 +652,9 @@ func _live_group(sim: Simulation) -> void:
 			var spot := NEAR_DOOR + Vector3(0.35 + (i / 2) * 0.75 * float(i > 1), 0, 0.3 - (i % 2) * 0.7 + float(i > 1) * 0.6)
 			p.position = spot
 			p.rotation_degrees.y = 90.0   # facing the car
-			_play(i, "Step_Forward_and_Push" if i < 2 else "Idle")
+			_play(i, "Step_Forward_and_Push" if i < 2 else "Long_Breathe_and_Look_Around")
+			if _anims[i]:
+				_anims[i].speed_scale = 1.0
 			continue
 		# Spread the file out behind the leader; the last ones are still back where they started.
 		var lag := float(i) * 0.06
@@ -659,10 +665,18 @@ func _live_group(sim: Simulation) -> void:
 			var down := clampf((METRO.z + 1.5 - pos.z) / 2.6, 0.0, 1.0) * 1.05
 			pos.y -= down
 			ahead.y = pos.y
+		if i == 0:   # the file's pace, from its leader
+			var now := Time.get_ticks_msec()
+			var speed := ground_speed(pos, p.position, _group_ms, now)
+			if speed >= 0.0:
+				_group_pace = lerpf(_group_pace, pace_for(clip, speed), 0.1)
+			_group_ms = now
 		p.position = pos
 		if ahead.distance_to(pos) > 0.01:
 			p.look_at(Vector3(ahead.x, pos.y, ahead.z), Vector3.UP)   # the holder's −Z is the model's front
-		_play(i, clip if t < 1.0 else "Idle")
+		_play(i, clip if t < 1.0 else "Long_Breathe_and_Look_Around")
+		if _anims[i]:
+			_anims[i].speed_scale = _group_pace if t < 1.0 else 1.0
 		p.visible = not (seg == "aurora_stairs" and t >= 0.9)
 
 

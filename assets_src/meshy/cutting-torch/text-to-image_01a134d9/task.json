@@ -1,0 +1,16 @@
+{
+  "id": "01a134d9-d89d-73f4-a325-b3a5dcdea9a0",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: worn industrial equipment. An oxy-acetylene cutting torch, the hand tool only: a straight brass handle about 25 cm long with two small knurled valve knobs near its back end, a long copper cutting tip bent at 90 degrees at the front, a cutting oxygen lever along the top of the handle, two short rubber hoses (one red, one green) coming out of the back end and cut short. Scratched brass, soot on the tip. Single isolated object, centered, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Side view.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791888054441,
+  "started_at": 1791888054451,
+  "finished_at": 1791888086015,
+  "expires_at": 1792147286015,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a134d9-d89d-73f4-a325-b3a5dcdea9a0_0.png?Expires=1792147286&Signature=Ch9gi-Fk5N-17ou3~TXsqQEOvVrBx9JVYk~QuAySJ7Z1GBSjLoBaZkgbX-30zB4smy1knugoCYRiU3ggtkScl74-AUH31STcp1uplkKuuf5Fm9gKk9NTKkkoUV9vV1mOhNhrT-iWcQAubzno4olhJxDin6LIBi~5WYwPBbaVR4IG2~DjxAY6zqVgg-u1yregNBm3txLQhp~83iINy6PRsPpBpo79lmXaLhMa7P5PNhknTP7BBZmNS7KF6U8MwrADC-6RPGdt2MRy0rM1t~NspQaf72e3rMoNM6QOr73O2krVgGoPDcBUGT0qwRXZT10fQpYSraqiIhuICb3lzGrpzQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

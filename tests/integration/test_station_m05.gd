@@ -139,3 +139,33 @@ func test_the_robot_reaches_the_lab_breaker() -> void:
 	assert_false(hit.is_empty())
 	if not hit.is_empty():
 		assert_gt(tunnel.to_local(hit["position"]).x, float(t[0]) - 0.3, "first thing in the way is the wall the breaker hangs on")
+
+
+func test_hellem_climbs_down_the_shaft_and_back_up() -> void:
+	# She used to vanish at door K-49 (13/10 animation audit): she climbs down its ladder now, out
+	# of sight below the sill, and back up when her errand is done.
+	Sim.sim.world.add_trust(80 - Sim.sim.world.trust)
+	for f in ["k49.open", "robot.lost"]:
+		Sim.sim.world.set_flag(f, true)
+	Sim.intent({"type": "mara.task", "task": "descend_k"})
+	assert_eq(str(Sim.sim.task.get("id", "")), "descend_k")
+	var hellem := station.get_node("Hellem") as MaraActor
+	hellem.global_position = MaraActor.SPOTS["k49"]["pos"]
+	hellem._at = "k49"
+	hellem._path = PackedVector3Array()
+	for i in 300:
+		hellem._process(0.1)
+		if hellem._shaft == "below":
+			break
+	assert_eq(hellem._shaft, "below", "down the ladder")
+	assert_false(hellem.visible, "out of sight below the sill")
+	assert_lt(hellem.global_position.x, -11.1, "in the pit beyond the doorway")
+	Sim.sim.advance(1501.0)
+	assert_ne(str(Sim.sim.task.get("id", "")), "descend_k", "errand done")
+	for i in 300:
+		hellem._process(0.1)
+		if hellem._shaft == "":
+			break
+	assert_eq(hellem._shaft, "", "up and out")
+	assert_true(hellem.visible)
+	assert_almost_eq(hellem.global_position.y, 0.0, 0.001, "back on the floor")
