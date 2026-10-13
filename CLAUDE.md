@@ -133,7 +133,7 @@ python3 tools/meshy/meshy.py library walk injured   # busca nas 678 animações 
 1. **Gerar.** Os resultados ficam em `assets_src/meshy/<slug>/<endpoint>_<id8>/`. Essa pasta é ignorada pelo Godot e versionada no git LFS.
 2. **Inspecionar** com `dev/capture.tscn --model=...`, comparando com o `ART_BIBLE.md`, a escala em metros e o número de triângulos. Um asset ruim ganha **no máximo uma nova tentativa** com o mesmo prompt. Depois disso, repense o prompt ou a abordagem.
 3. **Promover:** copie o GLB aprovado para `assets/models/<categoria>/<nome>.glb`. A importação roda `scripts/tools/meshy_post_import.gd` automaticamente, que gera as normais que faltam. Os GLBs sem textura do Meshy (como os do `meshy-t2`) vêm **sem normais**.
-4. Depois de promover, rode a importação headless e capture o asset numa cena do jogo.
+4. Depois de promover, rode a importação headless e capture o asset numa cena do jogo. As texturas do modelo precisam ir comprimidas para a GPU: `tools/run_tests.sh` já roda `python3 tools/compress_textures.py` antes do import; se for só importar, rode-o antes (sem ele, cada textura 2K ocupa 21 MB de memória de vídeo em vez de 3–5 MB).
 5. Correções de escala e material ficam em `data/asset_fixes.json`. Todo modelo "duro" do Meshy leva `"smooth": [4, 30]` (40 nas peças redondas), que tira o sombreamento amassado; `"drop_islands": 0.004` apaga fragmentos soltos. **Depois de editar esse arquivo, rode `tools/reimport_fixes.sh`**: o Godot só reimporta um modelo quando o próprio `.glb` muda.
 
 ### Regra de estilo (Allan)

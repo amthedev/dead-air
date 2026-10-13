@@ -86,6 +86,24 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 13/10/2026 — Pontos cegos: memória de vídeo, save, Steam Cloud, .exe, telas grandes, jogador aleatório (pedido do Allan)
+
+- **Memória de vídeo (o mais grave):**
+  - as 483 texturas estavam importadas **sem compressão de GPU**: o `detect_3d` do Godot nunca roda em import headless;
+  - as 292 texturas CC0 (paredes, pisos, props) estavam **sem mipmaps**, e por isso cintilavam em movimento;
+  - medido com a estação rodando: **6.862 MB no cap. 1**, mais que os 4 GB da RTX 2050 do teste de Windows (é também por isso que 4 janelas travavam o Mac);
+  - agora: VRAM Compressed + mipmaps (BC1/BC3, BC5 nos mapas de normais, BC7 nos mapas `_arm_`): **2.625 MB** no Mac, cerca de 2 GB esperados em 1080p;
+  - texturas dos materiais: de 4,4 GB para 0,87 GB; PSNR médio de 37 dB; as capturas de antes e depois batem;
+  - `tools/compress_textures.py` corrige; o `tools/run_tests.sh` o roda antes do import, e o teste `tests/data/test_texture_imports.gd` falha se uma textura 3D entrar sem compressão.
+- **Save seguro:** grava num `.tmp`, confere, guarda o anterior como `.bak` e só então troca. Antes, um travamento no meio da gravação apagava a campanha inteira (as noites anteriores e o final oculto). Três testes.
+- **Steam Cloud (`docs/STEAM.md`):** o `*` recursivo mandaria `shader_cache/`, `vulkan/` e `logs/` (~200 arquivos, cota de 100). Agora são três caminhos exatos, com o Root Override para o Deck.
+- **.exe do Windows:** tinha o ícone e o nome "Godot Engine". Agora tem o ícone e o nome do DEAD AIR, versão 1.0.0.0 (conferido no .exe exportado).
+- **Telas grandes:** a interface não escalava; em 1440p ocupava um canto e em 4K ficaria com metade do tamanho. Agora cresce acima de 1080p (×1,33 em 1440p, ×2 em 4K). Em 1080p ou menos, inclusive no Deck, fica igual ao que já foi revisado. O clique nas telas dos consoles continua certo.
+- **Build exportado:** o `.pck` novo roda os cinco capítulos sem erro (testado com o binário do Mac).
+- **Jogador aleatório:** 750 noites com ações válidas em ordem e horários quaisquer, nenhuma travada e nenhum erro. O teste `tests/scenarios/test_fuzz_nights.gd` mantém 40 delas (~10 s).
+- **Conferido e sem problema:** tradução completa (nenhuma chave vazia em EN/PT, nenhuma usada sem texto).
+- **Aberto:** desempenho e memória no PC (RTX 2050) e no Steam Deck de verdade. Os builds em `builds/` foram regerados às 11:07 com as texturas novas.
+
 ### 13/10/2026 — Desfecho jogável, a Hellem trabalhando com as mãos e a lanterna na mão (pedido do Allan: "melhorar a jogabilidade, animações, modelagem, experiência do usuário, desfecho")
 
 - **Finais jogáveis do capítulo 5** (`scripts/station/epilogue.gd`, passos em `data/epilogues.json`): antes do cartão, um a dois minutos na estação, com o jogador andando.
