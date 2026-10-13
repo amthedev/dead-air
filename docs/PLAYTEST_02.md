@@ -1,0 +1,68 @@
+# PLAYTEST 02 — primeiro jogador humano e uma partida "como pessoa"
+
+_13/10/2026. Duas fontes:_
+- **O Allan jogou de verdade** as noites 1 e 2 (registros do `PlaytestLog`, lidos com `tools/playtest_report.py`).
+- **O Claude jogou a noite 1 como um jogador novo**, pelo `dev/human_play.gd`: teclado e mouse simulados pelo mesmo caminho do jogador, em velocidade humana, decidindo só pelo que estava na tela. Isso ocorreu numa cópia do projeto com pasta de dados própria (sem nome, sem campanha, sem dicas vistas), com todo quadro gravado (15.380 quadros, 512 s de jogo) e analisado.
+
+## O que o Allan viveu
+
+**Noite 1** (19 min): atendeu às 03:07. Propôs a rota longa com o mapa, contestou com o relato da Hellem, propôs a passarela com "confie em mim"; nada a convenceu. Às 03:15 **propôs a pista usando o sensor que diz que a pista está comprometida** e abriu o portão. A Hellem atravessou e chegou **ferida** (pior desfecho). Perdeu o evento da CAM-03 por segundos.
+
+**Noite 2** (35 min, largada às 02:35):
+- achou K0, K1, K5 e K8, mas não o K3 (a planta elétrica no arquivo);
+- clicou ANALISAR 4 vezes em 1 s e de novo 4 vezes em 3 s, sem resposta visível;
+- tentou religar o disjuntor 4 vezes seguidas enquanto ele estava bloqueado, sem aviso;
+- ligou e desligou gerador, alimentadores e K várias vezes;
+- dirigiu o robô até a janela de inspeção e a VS-N1, repetindo interações;
+- **saiu para o menu** sem fechar a noite.
+
+**Bug que só o registro revelou:** 2.991 intenções `signal.observe` recusadas ("unknown_signal") na noite 2, uma a cada ~1,4 s: o painel de sensores pedia S03/S04, que são da noite 1.
+
+## O que a partida "como pessoa" achou (noite 1, desfecho A ROTA LONGA)
+
+### Enigma e clareza (o mais importante)
+1. **A marca "✗ (já tentou)" engana na jogada certa.** Depois de uma contestação recusada com o sensor S03, o menu de argumentos o marca como tentado e o apaga. Ao abrir os metadados do boletim (S01 depende de S02/S05, a câmera), o S03 **passa a vencer** (`routes.json` exige `inspected: S01`), mas a marca continua dizendo que falhou. Foi aí, provavelmente, que o Allan desistiu.
+2. **As listas do rádio mudam de lugar.** Quando uma marca quebra em duas linhas, todos os itens abaixo descem. Quando "A PISTA NÃO É SEGURA" some, "PROPOR" sobe e o clique antigo cai em "AGUARDAR" (tempo 12×). Foram 3 cliques errados e −9 de confiança.
+3. **"(independente 1)"** no quadro é um jargão nunca explicado, e é dele que depende a regra "dois contra um".
+4. **A Hellem nunca diz por onde pretende ir**; só a opção "A PISTA NÃO É SEGURA" sugere que é pela pista.
+5. **O mapa oficial não vale como prova para a rota longa**, embora diga que o portão do pátio está aberto. A recusa ("você está vendo alguma coisa?") aponta para a câmera; é justo, mas estranho. "Confie em mim" sempre funciona para a rota longa, e isso é impossível de descobrir.
+6. **Ao aceitar uma rota com prova, a Hellem fica muda.** Só "confie em mim" tem fala de aceite.
+7. **O botão "AVISAR: PORTÃO ACORRENTADO"** entrega uma descoberta que, em 720p, não se vê na CAM-02.
+8. **A sintonia não importa:** as falas da Hellem chegam com o rádio em 149,30, "SINAL ........".
+
+### Ritmo
+9. **O evento da CAM-03** (o carimbo do futuro, ponto alto da noite) dura 20 s de jogo às 03:24, com a Hellem andando e o tempo a 4×: são **~2,5 s reais**, sem aviso. O Allan e o Claude o perderam. A rede de segurança ("LOG R5: 1 ALERTA" no quadro) funciona, mas é uma etiqueta pequena.
+10. **Depois do Eco**, o objetivo continua "Espere o Eco às 04:12" e os 3 min finais (~90 s reais) só aceleram dentro de um console.
+
+### Bugs
+11. **Anotações de turno ilegíveis em frente ao rádio:** a colisão do rádio ficava 46 cm acima da bancada. **Corrigido** (8771c8f); as telas do rádio também respondiam mal pelo mesmo motivo.
+12. **Pausa automática disparava nas gravações** (`--write-movie` não aparece em `get_cmdline_args`). **Corrigido** (41f926b, `OS.has_feature("movie")`).
+13. **Lanterna contra a parede:** a 0,3 m, a tela ficava preta (a lente atravessava a parede). **Corrigido** pela outra sessão.
+14. **Um quadro cinza liso** pisca entre o menu e a cartela do capítulo (cor de fundo padrão 0,3). Correção: `default_clear_color` preto.
+15. **Relatório do fim errado:** "rota_longa" serve tanto para "você a convenceu e guiou" quanto para "ela desistiu e foi sozinha", e o relatório sempre diz a segunda.
+16. **O fone sobre a bancada encosta na prancheta** e deve atravessá-la quando ela é levantada.
+
+### Interface em 1280×720 (perto do Steam Deck)
+17. **Os avisos do centro** ("NOVO SINAL", "CONFLITO") se desenham **por cima do objetivo**: as letras se cruzam e nenhum dos dois se lê.
+18. **O objetivo do canto se desenha por cima da folha** de documento.
+19. **Os carimbos de hora nas imagens das câmeras** só se leem com zoom (o clique na tela amplia; isso funciona).
+20. **Na mesa do mapa, os rótulos se sobrepõem** perto da cabeceira leste.
+21. **Na diálogo de objetivo do primeiro início**, o botão já selecionado é "Não, obrigado".
+
+### Arte
+22. **O gráfico do registrador:** as barras duplas, vermelha e azul, saem do papel para a moldura.
+23. **A lanterna acesa no modo de foco** faz um clarão no meio do quadro de sinais.
+24. **No canto da sala de energia**, as faixas de pintura das duas paredes ficam em alturas diferentes.
+25. **As áreas de interação são pequenas:** o registrador só responde mirando na tela dele.
+
+### O que funcionou
+- **O quadro de sinais** com fios e conflitos, os metadados ("Depende de: S02, S05") e a fala "se o boletim só repete a câmera, é o seu sensor contra uma foto". **É o coração do jogo e funciona.**
+- **A mesa do mapa:** clicar numa rota mostra o que ela exige.
+- **O zoom das câmeras com um clique.**
+- **A tela de energia** diz claramente onde cortar carga.
+- **As falas da Hellem no caminho** ("passos que param quando eu paro").
+- **O gancho do fim** ("alguém que andava exatamente como ela").
+
+## Ferramenta
+
+`dev/human_play.gd` (ver o cabeçalho): roda o jogo sem argumentos (como para um jogador), espera lotes de ações em `res://dev/out/play/cmd_<n>.txt` e devolve `step_<n>.png` + `done_<n>.json` (posição, console, objetivo, falas, sinais). Para não tocar nos saves do Allan, rode numa cópia por clonagem APFS com `override.cfg` (`application/config/use_custom_user_dir=true`, `custom_user_dir_name="DEAD AIR humanplay"`). O vídeo (`--write-movie`) pode ser varrido com o script de quadros (preto, saltos, um quadro diferente dos vizinhos).
