@@ -175,7 +175,7 @@ class MapView:
 			draw_string(font, cam[1] + Vector2(12, 8), cam[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C)
 		# Route times (Hellem on foot, from the route data), on an index card taped over the map's
 		# west corner; the route being discussed is gone over in red pencil, on top of everything.
-		var lines := 6 if selected != "" else 3
+		var lines := 7 if selected != "" else 4
 		var card := Rect2(14, 46, 452, 136 + lines * 24)
 		draw_rect(Rect2(card.position + Vector2(3, 4), card.size), Color(0, 0, 0, 0.18))
 		draw_rect(card, Color(0.97, 0.95, 0.88))
@@ -184,10 +184,18 @@ class MapView:
 			draw_rect(Rect2(card.position + k, Vector2(60, 20)), Color(0.92, 0.86, 0.62, 0.8))
 		var y := 74.0
 		draw_string(font, Vector2(26, y), tr("map.routes"), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, DIM)
+		var to_eco := sim.seconds_to_eco() / 60.0
 		for r in ROUTES:
 			y += 28.0
 			var color := AMBER if r == selected else C
-			draw_string(font, Vector2(26, y), "%s %s ~%d min" % ["▶" if r == selected else "·", tr("route.%s" % r), _route_minutes(sim, r)], HORIZONTAL_ALIGNMENT_LEFT, 430, 20, color)
+			# Leaving now: the route as it would take tonight, and when she would be in (red past the Eco).
+			var minutes := sim.mara.route_minutes(r, sim) if sim.mara.has_routes() else float(_route_minutes(sim, r))
+			var late := minutes > to_eco
+			draw_string(font, Vector2(26, y), "%s %s" % ["▶" if r == selected else "·", tr("map.r.%s" % r)], HORIZONTAL_ALIGNMENT_LEFT, 230, 20, color)
+			draw_string(font, Vector2(250, y), "%d min" % int(round(minutes)), HORIZONTAL_ALIGNMENT_RIGHT, 100, 20, color)
+			draw_string(font, Vector2(362, y), "→ %s" % MissionClock.format(sim.clock.time_s + minutes * 60.0), HORIZONTAL_ALIGNMENT_LEFT, 100, 20, Color(0.8, 0.2, 0.15) if late else DIM)
+		y += 28.0
+		draw_string(font, Vector2(26, y), tr("map.eco") % [MissionClock.format(sim.clock.time_s + to_eco * 60.0), int(ceil(to_eco))], HORIZONTAL_ALIGNMENT_LEFT, 430, 19, Color(0.8, 0.2, 0.15))
 		if selected != "":
 			draw_multiline_string(font, Vector2(26, y + 30), tr("map.req.%s" % selected), HORIZONTAL_ALIGNMENT_LEFT, 430, 18, -1, AMBER)
 			var pts: Array = PATHS[selected]

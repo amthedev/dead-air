@@ -69,7 +69,7 @@ func setup(data: MissionData) -> void:
 	clock.time_s = MissionClock.parse(str(_mission["start"]))
 	clock.scale = float(_mission.get("time_scale", 2.0))
 	world.facts = (_mission["facts"] as Dictionary).duplicate(true)
-	world.trust = int(_mission.get("trust_start", 50))
+	world.trust = int(_mission.get("trust_start", 50))   # (set, not added: no "trust changed" at the start)
 	if _mission.has("debate"):
 		world.set_flag("ensaio.hold", int(_mission["debate"].get("hold_start", 5)))
 	power.setup(data.power)
@@ -172,6 +172,13 @@ func advance(game_dt: float) -> void:
 
 func time_until(hhmm: String) -> float:
 	return MissionClock.parse(hhmm) - clock.time_s
+
+
+## Game seconds left before tonight's Eco (mission.json "eco_at"); 0 once it has begun.
+func seconds_to_eco() -> float:
+	if eco_active or ended:
+		return 0.0
+	return maxf(0.0, time_until(str(_mission.get("eco_at", "04:12"))))
 
 
 # ---------------------------------------------------------------- intents
@@ -351,6 +358,7 @@ func _contest_deck(evidence: String) -> Dictionary:
 		line = str(_contest.get("refuse_line", "m01.mara.how_know"))
 	if line != "":
 		_say(line)
+	world.set_flag("tried.contest.%s" % (evidence if evidence != "" else "none"), "ok" if accepted else "no")
 	if accepted:
 		world.set_flag("mara.doubts_deck", true)
 		if mara.route_id == "deck":
@@ -403,6 +411,7 @@ func _propose(route: String, evidence: String) -> Dictionary:
 			line = str(rule.get("refuse_line", "m01.mara.how_know"))
 	if line != "":
 		_say(line)
+	world.set_flag("tried.%s.%s" % [route, evidence if evidence != "" else "none"], "ok" if accepted else "no")
 	if accepted:
 		mara.start_route(route)
 	return {"ok": true, "accepted": accepted, "line": line}

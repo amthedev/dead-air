@@ -95,6 +95,15 @@ func is_waiting() -> bool:
 
 
 ## Minutes left on the current route, assuming every requirement is met right away.
+## A whole route from its start, as it would take tonight (detours included: extra_minutes unless
+## their condition holds).
+func route_minutes(id: String, sim: Simulation) -> float:
+	var total := 0.0
+	for seg in (_routes.get(id, {}) as Dictionary).get("segments", []):
+		total += _segment_minutes(seg, sim)
+	return total
+
+
 func minutes_left(sim: Simulation) -> float:
 	if state != EN_ROUTE:
 		return 0.0

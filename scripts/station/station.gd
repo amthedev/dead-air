@@ -474,6 +474,10 @@ func _connect_sim(sim: Simulation) -> void:
 		jolt(0.6))
 	sim.power.load_shed.connect(func(id: String) -> void:
 		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
+	# Her trust is never a number on screen: it shows as how she takes what you say.
+	sim.world.trust_changed.connect(func(delta: int) -> void:
+		if sim.world.is_flag("mara.contacted") or sim.world.is_flag("mara.in_station"):
+			note(tr("note.trust_up" if delta > 0 else "note.trust_down"), 2.5))
 
 
 ## One box-projected reflection probe per room (wet floors, steel, CRT glass reflect the room they
@@ -933,6 +937,50 @@ func _place_on_wall(id: String, pos: Vector3, yaw: float) -> void:
 	node.position = pos
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		mi.set_meta("qa", "prop")
+	if id == "wall_clock":
+		_clock_hands(node)
+
+
+## The wall clocks keep the mission's time (the player reads the hour, and how close the Eco is,
+## off the wall): the CC0 clock's three hands turned about the dial's centre, facing +Z.
+var _clocks: Array[Dictionary] = []   # {hour, minute, second: Node3D pivots}
+
+
+func _clock_hands(clock: Node3D) -> void:
+	var body := clock.find_child("wall_clock", true, false) as MeshInstance3D
+	if body == null:
+		return
+	var centre := body.transform * body.get_aabb().get_center()
+	var hands := {}
+	for part in ["hours", "minute", "second"]:
+		var hand := clock.find_child("wall_clock_%s_hand" % part, true, false) as Node3D
+		if hand == null:
+			return
+		var pivot := Node3D.new()
+		pivot.position = Vector3(centre.x, centre.y, 0.0)
+		hand.get_parent().add_child(pivot)
+		var held := hand.transform
+		hand.get_parent().remove_child(hand)
+		pivot.add_child(hand)
+		hand.transform = Transform3D(Basis(), -pivot.position) * held
+		# Its tip in the model (the clock ships showing 10:10): the angle clockwise from 12 to undo.
+		var tip := Vector3.ZERO
+		for v in (hand as MeshInstance3D).mesh.get_faces():
+			var q := hand.transform * v
+			if Vector2(q.x, q.y).length() > Vector2(tip.x, tip.y).length():
+				tip = q
+		pivot.set_meta("rest", atan2(tip.x, tip.y))
+		hands[part] = pivot
+	_clocks.append(hands)
+
+
+func _update_clocks(sim: Simulation) -> void:
+	var t := fmod(sim.clock.time_s, 43200.0)
+	for c in _clocks:
+		for part: String in c:
+			var turn: float = {"second": fmod(t, 60.0) / 60.0, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
+			var pivot := c[part] as Node3D
+			pivot.rotation.z = float(pivot.get_meta("rest")) - TAU * turn   # +z turns it anticlockwise, seen from the front
 
 
 ## Fills one steel shelf (plank tops at 0.12, 0.62, 1.13, 1.63 m) with archive boxes and binders,
@@ -1123,6 +1171,7 @@ func _process(delta: float) -> void:
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
 	_animate_machines(sim, delta)
+	_update_clocks(sim)
 	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
 		_reveal_k_door()
 	_update_k_door(sim)

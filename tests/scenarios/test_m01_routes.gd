@@ -170,7 +170,8 @@ func test_doing_nothing_mara_leaves_and_the_eco_catches_her() -> void:
 	assert_eq(sim.outcome, Simulation.OUTCOME_SILENCE)
 
 
-func test_low_trust_mara_leaves_at_0335() -> void:
+func test_one_weak_argument_is_forgiven() -> void:
+	# (13/10 audit: patience at trust 50 = the starting trust, so one weak argument lost the night.)
 	_contact()
 	_do({"type": "signal.observe", "id": "S02"})
 	var refused := _do({"type": "radio.contest", "evidence": "S02"})
@@ -178,8 +179,26 @@ func test_low_trust_mara_leaves_at_0335() -> void:
 	assert_eq(refused["line"], "m01.mara.not_proof")
 	assert_eq(sim.world.trust, 47)
 	_until("03:36")
+	assert_true(lines.has("m01.mara.extend"), "she gives you until 03:45")
+	assert_false(lines.has("m01.mara.leaves"))
+
+
+func test_low_trust_mara_leaves_at_0335() -> void:
+	_contact()
+	_do({"type": "signal.observe", "id": "S02"})
+	for i in 4:   # four arguments that prove nothing: 50 − 4×3 = 38
+		_do({"type": "radio.contest", "evidence": "S02"})
+	assert_lt(sim.world.trust, 40)
+	_until("03:36")
 	assert_true(lines.has("m01.mara.leaves"))
 	assert_eq(sim.mara.route_id, "long")
+
+
+func test_tried_evidence_is_remembered() -> void:
+	_contact()
+	_do({"type": "signal.observe", "id": "S02"})
+	_do({"type": "radio.contest", "evidence": "S02"})
+	assert_eq(str(sim.world.flags.get("tried.contest.S02", "")), "no")
 
 
 func test_long_route_unguided_takes_ten_minutes_more() -> void:

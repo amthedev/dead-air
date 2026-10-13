@@ -893,3 +893,13 @@ end.new_journey,Begin the week again,Começar a semana de novo
 board.pick,"Pick a card to see where the signal came from: its source, its chain and what it claims.","Escolha um cartão para ver de onde veio o sinal: a fonte, a cadeia e o que ele afirma."
 presence.menu,In the menu,No menu
 presence.night,"Night %d · %s","Noite %d · %s"
+radio.eco_in,ECHO IN %d MIN,ECO EM %d MIN
+radio.eco_now,ECHO,ECO
+map.eco,"Echo %s (in %d min)","Eco %s (em %d min)"
+map.r.deck,Bridge road,Pista da ponte
+map.r.walkway,Walkway,Passarela
+map.r.tunnel,Service tunnel,Túnel de serviço
+map.r.long,Rail yard (long),Pátio (longa)
+radio.tried,(tried),(já tentou)
+note.trust_down,Hellem hesitates.,A Hellem hesita.
+note.trust_up,Hellem trusts you a little more.,A Hellem confia um pouco mais em você.

@@ -4,6 +4,8 @@ extends RefCounted
 ## Facts are what really is; the player only ever sees signals about them.
 
 signal fact_changed(id: String, value: Variant)
+## Hellem's trust moved (the station shows it in the fiction: she hesitates, she trusts you more).
+signal trust_changed(delta: int)
 
 var facts: Dictionary = {}
 var flags: Dictionary = {}
@@ -36,7 +38,10 @@ func set_flag(id: String, value: Variant) -> void:
 
 
 func add_trust(delta: int) -> void:
+	var before := trust
 	trust = clampi(trust + delta, 0, 100)
+	if trust != before:
+		trust_changed.emit(trust - before)
 
 
 func to_dict() -> Dictionary:

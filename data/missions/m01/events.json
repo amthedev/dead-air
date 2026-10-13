@@ -14,7 +14,7 @@
 		{"id": "cam03_anomaly_off", "at": "03:24:20", "do": [{"set_flag": {"cam03.anomaly": false}}, {"emit": "cam03_anomaly_end"}]},
 		{"id": "impatient", "at": "03:25", "when": {"mara_at_start": true}, "do": [{"mara_say": "m01.mara.impatient"}]},
 		{"id": "patience", "at": "03:35", "when": {"mara_at_start": true},
-			"do": [{"if": {"trust_gte": 50},
+			"do": [{"if": {"trust_gte": 40},
 				"then": [{"mara_say": "m01.mara.extend"}],
 				"else": [{"mara_say": "m01.mara.leaves"}, {"mara_route": "long"}]}]},
 		{"id": "patience_final", "at": "03:45", "when": {"mara_at_start": true},

@@ -206,7 +206,9 @@ func _refresh(delta: float) -> void:
 	var sim := Sim.sim
 	var on := sim.can_talk()
 	_freq_label.text = "%06.2f MHz" % frequency
-	_head.text = "%s · %s%s" % [tr("radio.title"), MissionClock.format(sim.clock.time_s), "  ▶▶" if Sim.fast_forward else ""]
+	var to_eco := int(ceil(sim.seconds_to_eco() / 60.0))
+	var eco := (tr("radio.eco_in") % to_eco) if to_eco > 0 else tr("radio.eco_now")
+	_head.text = "%s · %s · %s%s" % [tr("radio.title"), MissionClock.format(sim.clock.time_s), eco, "  ▶▶" if Sim.fast_forward else ""]
 	var strength := _strength()
 	var bars := int(round(strength * 8.0))
 	_meter.text = tr("radio.signal") + " " + "|".repeat(bars) + ".".repeat(8 - bars)
@@ -373,14 +375,14 @@ func _rebuild_menu_if_needed() -> void:
 			_menu.add_child(_wrapped(tr("radio.contest_q")))
 			for id in sim.signals.discovered_ids():
 				var sid: String = id
-				_button("%s  %s" % [sid, tr("sig.%s.short" % sid)], func() -> void: _contest(sid))
+				_evidence_button(sid, "contest", func() -> void: _contest(sid))
 			_button(tr("radio.trust_me"), func() -> void: _contest("trust"))
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 		"evidence":
 			_menu.add_child(_wrapped(tr("radio.argument") % tr("route.%s" % _menu_route)))
 			for id in sim.signals.discovered_ids():
 				var sid: String = id
-				_button("%s  %s" % [sid, tr("sig.%s.short" % sid)], func() -> void: _propose(sid))
+				_evidence_button(sid, _menu_route, func() -> void: _propose(sid))
 			_button(tr("radio.trust_me"), func() -> void: _propose("trust"))
 			_button(tr("radio.no_argument"), func() -> void: _propose(""))
 			_button(tr("ui.back"), func() -> void: _menu_state = "route")
@@ -584,6 +586,17 @@ func _propose(evidence: String) -> void:
 	Sim.intent({"type": "radio.propose", "route": _menu_route, "evidence": evidence})
 	AudioDirector.play_sfx("blip", -10.0)
 	_menu_state = "root"
+
+
+## A piece of evidence in the argument menus: tried already here, it says so (and how it went), so
+## the player does not pay for the same refusal twice without meaning to.
+func _evidence_button(id: String, context: String, action: Callable) -> Button:
+	var tried := str(Sim.sim.world.flags.get("tried.%s.%s" % [context, id], ""))
+	var mark := "" if tried == "" else ("  ✓" if tried == "ok" else "  ✗ " + tr("radio.tried"))
+	var b := _button("%s  %s%s" % [id, tr("sig.%s.short" % id), mark], action)
+	if tried == "no":
+		b.modulate = Color(1, 1, 1, 0.55)
+	return b
 
 
 func _button(text: String, action: Callable) -> Button:
