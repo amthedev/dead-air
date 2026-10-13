@@ -7,7 +7,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 32, conta 2 = 277, total 309 (12/10/2026; renovam em 11/11/2026). **Perto de 300: qualquer gasto abaixo disso precisa do Allan.** Lotes acima de 150, ou com o total abaixo de 300, precisam da aprovação do Allan.
+- **Saldo do Meshy:** conta 1 = 2, conta 2 = 13, total 15 (12/10/2026, depois de gastar o saldo a pedido do Allan; renovam em 11/11/2026). Qualquer gasto até lá precisa do Allan.
 
 ## Próxima tarefa
 
@@ -112,6 +112,23 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
   - Os testes conferem a borda nos lábios, a inclinação e a caneca de pé.
 - Para captura: `--hellem=sit:<clip>@<segundos>` congela a pose num momento do clipe.
 - **233 testes passando.** Sem créditos.
+
+### 12/10/2026 — Os créditos de outubro até o fim: o que faltava nos capítulos 2, 3 e 5 (pedido do Allan)
+
+Pedido do Allan: "faça tudo até acabar os créditos". Foram 294 créditos, com 6 modelos aproveitados e 1 rejeitado (detalhes em `ASSET_LIST.md`). Capturas em `dev/out/gen/`.
+- **Cap. 5, poço da K-49:** o cabo K agora desce pela parede através de uma caixa de junção de ferro fundido (Meshy). Quando o jogador corta, saem faíscas e o pedaço de baixo se solta e cai pelo poço. Antes era só um cano, e nada mudava na cena.
+- **Cap. 5, amplificador de antena "AP-49":** fica num suporte de cantoneira ao lado do rádio, com o cabo coaxial subindo pela parede.
+  - O mostrador e as três lâmpadas foram medidos com `dev/fit_overlays`.
+  - Com o amplificador ligado, acende POWER. Com a transmissão no ar, acendem TX e MOD (esta pisca com a voz), e o ponteiro sobe; no Eco, ele luta.
+  - Ligar o amplificador sem apagar a estação derruba o disjuntor (é a regra do jogo); por isso, no ar, a sala só tem a luz dele.
+- **Cap. 3, grupo do Teo:** o Teo (de jaleco, jaqueta e rádio no peito) lidera a fila, e uma sobrevivente de capa vermelha aparece no grupo. Antes eram 8 cópias do operador.
+  - As animações são as do operador (mesmo esqueleto de 24 ossos), com o quadril escalado pela altura de cada corpo, para ninguém andar flutuando.
+- **Cap. 2, Sala K:** o rack do retransmissor com o gravador de rolo (os rolos giram enquanto a Linha K vive e param quando ela é cortada) e a caixa do fusível K, cuja alça sai uns 9 cm quando o K é cortado.
+  - A alça foi separada no Godot, porque a conta não tinha crédito para o corte em partes.
+  - Corrigido: a luminária da Sala K sombreava a própria luz e deixava uma mancha preta e serrilhada no chão. Isso já existia antes.
+- **Rejeitado:** o alicate isolado (text-to-3d) saiu com a forma errada e sem textura, e não havia crédito para outra tentativa. O corte do cabo continua sem ferramenta visível.
+- `dev/tunnel_view` aceita `--flag=`.
+- **233 testes passando.** A inspeção de cenários (`qa_world`) não acha problemas na estação nem no túnel, nos caps. 2, 4 e 5.
 
 ### 12/10/2026 — As capturas que faltavam do capítulo 5 (e o que elas mostraram)
 

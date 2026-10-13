@@ -1,0 +1,16 @@
+{
+  "id": "01a13304-0ab1-703f-8690-ed072df10615",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. A wall-mounted heavy cast-steel high-voltage fuse box for a single line: a square box with a bolted cover, grey-green enamel, and on its front one large pull-out cartridge fuse carrier: a thick black insulated handle with two finger grips standing out horizontally from a white ceramic holder, pulled straight out to break the circuit. A thick armored cable enters the bottom through a brass gland and another leaves the top. A red warning plate with a lightning bolt symbol and no legible text. Chipped worn edges, scratches, rust, dust and grime, rivets, stenciled markings with no legible text. Single isolated object, centered, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Three-quarter view from the front left and slightly above.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791857265350,
+  "started_at": 1791857265370,
+  "finished_at": 1791857305203,
+  "expires_at": 1792116505203,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13304-0ab1-703f-8690-ed072df10615_0.png?Expires=1792116505&Signature=afBcmkJiO0~HtnPgAYmhymAwiyZOH2aKk2mY39M2mhhhr~0JZCLZZzYa~cQGAJRUDMAzkF4ZYQhqRiK1A6gLKzndp2Tk7UprjtjdUVoXc~NTlHjJPVzyX5D9zx8MxGb1OIu0H8Ju50UnBP9W5BCrap0-7U9n-MMjv9SzWAtt6338pICIw8mbQ4ILpdYF5Ik~~-iANPEWphMRF0Ubvt0lfXGKvfRRO8tfrHRDY65OxAC-y8jv39UTmlqNLZ9X5dvGYlV4a4aYnZS0EyDhxj1mtDqu3QUnSJraXKf-Itb~rNtPYPVKyVleyRYYzZy4wPDSvUyioJwBn4qxpMFLfu7HSQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -580,5 +580,51 @@
 				0.05
 			]
 		}
+	},
+	"res://assets/models/station/antenna_amplifier.glb": {
+		"meter": {
+			"kind": "face",
+			"seed": [
+				-0.1117,
+				0.1663
+			],
+			"hint": [
+				0.086,
+				0.056
+			]
+		},
+		"lamp_0": {
+			"kind": "surface",
+			"seed": [
+				-0.158,
+				0.0671
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_1": {
+			"kind": "surface",
+			"seed": [
+				-0.114,
+				0.0671
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		},
+		"lamp_2": {
+			"kind": "surface",
+			"seed": [
+				-0.0688,
+				0.0671
+			],
+			"hint": [
+				0.03,
+				0.03
+			]
+		}
 	}
 }

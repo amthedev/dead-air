@@ -1,6 +1,6 @@
 extends Node3D
 ## Dev: the robot's tunnel world seen from a free camera (checks Sala K and its props).
-##   --mission=m02 --cam=x,y,z --at=x,y,z
+##   --mission=m02 --cam=x,y,z --at=x,y,z [--flag=a,b] (world flags, e.g. k.cut)
 func _ready() -> void:
 	var args := {"mission": "m02", "cam": "-8.0,1.6,-10.0", "at": "-11.5,1.0,-12.0"}
 	for a in OS.get_cmdline_user_args():
@@ -8,6 +8,8 @@ func _ready() -> void:
 		if p.size() > 1:
 			args[p[0]] = p[1]
 	Sim.new_game(args["mission"])
+	for f in str(args.get("flag", "")).split(",", false):
+		Sim.sim.world.set_flag(f, true)
 	var tunnel := TunnelSet.new()
 	add_child(tunnel)
 	tunnel.robot.headlight.visible = false

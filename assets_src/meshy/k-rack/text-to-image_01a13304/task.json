@@ -1,0 +1,16 @@
+{
+  "id": "01a13304-1384-7324-a31c-57c8a0c5e83d",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. A freestanding open steel equipment rack about as tall as a man and half as wide as it is tall, dark grey enamel frame with perforated side rails. Mounted in it from top to bottom: a military radio retransmitter unit with two small analog meters, a row of knobs and a red pilot lamp; a reel-to-reel tape recorder running an endless tape loop, its two exposed tape reels side by side on the front face with brown tape strung between them over a tall guide post; a patch panel with short dangling cables; at the bottom two heavy black battery boxes. A bundle of cables runs down one side to the floor. Chipped worn edges, scratches, rust, dust and grime, rivets, stenciled markings with no legible text. Single isolated object, centered, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Three-quarter view from the front left and slightly above.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791857267604,
+  "started_at": 1791857267621,
+  "finished_at": 1791857301203,
+  "expires_at": 1792116501203,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13304-1384-7324-a31c-57c8a0c5e83d_0.png?Expires=1792116501&Signature=WwdpYWcUDckDpiz2kWZhBaA5mmTKmIek1~Os1te1hg1dmUZmNc~svs51s03D81O3aLOnRraA61vDv2eQhRC62oLyJP-TTlroyQdVMILNBUMmP~rZzleEfCUHHYUSpiRVLECexrqIrg481TduU0aqZUvxonfFKYkF5ZHmeW35N1jXOFXZV981SKlkoZFi7C1IasldfJCIEgtdy4m-Bj1lNjU2kszlJoEVJi0BjzWTNPyJQWZlOCWF-H0ZtESwPXCczzIKp7d5ODc~D9d9moah4jB5y8cb7P~DLU2xQBmzVI25PPDxBz7vLES5vZE0f5lFv3jRqhNdJ2JovllcsUcasA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

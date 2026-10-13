@@ -1,0 +1,16 @@
+{
+  "id": "01a13300-09f1-7792-934f-ed25c40a90f6",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. A wall-mounted vertical cable riser junction box for one heavy power cable: a tall narrow cast-iron box, about three times as tall as it is wide, with a bolted rectangular cover and a small round inspection window of thick glass, painted dull red-oxide primer, two mounting brackets with bolts. One thick black lead-sheathed armored cable comes straight down from above into a brass cable gland on top of the box, and leaves from the bottom through a second brass gland, continuing straight down; below the box the cable is held by two steel saddle clamps. Chipped worn edges, rust streaks, grime, a faded red and white warning stripe with no legible text. Single isolated object, centered, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Straight front view from very slightly above.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791857003009,
+  "started_at": 1791857003042,
+  "finished_at": 1791857033434,
+  "expires_at": 1792116233434,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13300-09f1-7792-934f-ed25c40a90f6_0.png?Expires=1792116233&Signature=AEGufO6ihf5C~qmgxxURLPx-YHGNUzevmiY3cGI4k9xQpuvKVyRASR2kBLF1VlFCtlqwlDu481ItKN9lDbBB86xomkoQ7CHKtkU9kyRm-iwn9fRV~mcbuVEB7ad3INjkoXgDgQ09dDodj3KmFJCbSbaRh6TeHLYeJpiV5gpW6LL4BnOXi2TwBG2YkCMscjY838ur4vCx8Gb75i8wITu7Y0M2urN4kaG0rSIr-KxoW3CDf~cifItuAcm~rz3Ej-2e6VtilMpDovw9h9FF0KFdBpgNH8cTJCBezO-mDFS9JnKS9jHz1YLFs4dDt4UGsL3t0SwgDY9dJh4IS~ZJrsdUgg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

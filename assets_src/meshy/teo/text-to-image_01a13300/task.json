@@ -1,0 +1,16 @@
+{
+  "id": "01a13300-129f-754c-aa32-b6d40b58b655",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game character concept, full body, A-pose, arms slightly away from the body, standing straight, facing the camera. 2049, a survivor who leads a small group out of a dark abandoned city hospital. Man in his early fifties, heavyset with broad shoulders, close-cropped grey hair, short grey beard, weary determined face. Faded blue hospital scrubs under an old padded olive work jacket, a handheld two-way radio clipped to the chest with its antenna up, a small backpack, a flashlight on a strap at the hip, dark trousers tucked into rubber boots splashed with mud. Clothes worn, dirty and wet from rain, no logos. Neutral expression, plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791857005814,
+  "started_at": 1791857005838,
+  "finished_at": 1791857041129,
+  "expires_at": 1792116241129,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13300-129f-754c-aa32-b6d40b58b655_0.png?Expires=1792116241&Signature=LlCh5bsXEXdc5~IeK4gJhujehc-cvgjFFeFGiPeycljTGiyaFO-kSn9kT0RMIMdYmbltH7RxWCJ4skXMVhFC5Ojss-qe3ZxhlSNfy94pkMqfDxGeok1IseMQRXRFNiehSW7-GV2k69mS9cYLhaSUPfq2Hf5SrB4vT-jQLrAmg5V6TaGPFdnp-4IfhC-MafO3SpU~87ZYce54jqBdVu3O1JgYGmXLFEymUSzr3xxHLQ5EwrFofOlixtuKjEHylKW9Z3kKnYDy6NEFhoQFTv~LIo2jS007fBV5prUq5PTIDRSHOnGQQY2GS7DpDjlqbNFz9CAG2a6C-j2pIX~80fcrxA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

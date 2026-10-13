@@ -1,0 +1,16 @@
+{
+  "id": "01a13300-0115-76ee-9c40-d61ccca3c20c",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics. A heavy tabletop military antenna power amplifier in a steel case: a wide box about twice as wide as it is tall and as deep as it is tall, olive-grey enamel paint. On the front panel: two chrome carrying handles at the sides, one large analog output-power meter with a yellowed face and a black needle on the left, a row of three round indicator lamps with clear glass domes under the meter, a big black rotary knob in the middle, and on the right a heavy toggle switch under a flip-up red safety cover. Ventilation louvres on the top and sides, rubber feet, a thick coaxial antenna cable leaving the back. Chipped worn edges, scratches, dust and grime, rivets, stenciled markings with no legible text. Single isolated object, centered, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Three-quarter view from the front left and slightly above.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791857000738,
+  "started_at": 1791857000779,
+  "finished_at": 1791857038408,
+  "expires_at": 1792116238408,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13300-0115-76ee-9c40-d61ccca3c20c_0.png?Expires=1792116238&Signature=LSSrtwtTZ0ykFc3gh7dj1d51me9sTBZvBUFGrRrlQr3Rri1AjHOuvMLZ9sYS61c-Tbvyy9ybPpRBfRQ~zf4Osz7DuO2qb03BS-mapkMpDCLtN2fnUvUd9eFPpWD~JumKITSC1WpUXJ~Eu~OvZQN2OIv2UzA3Iw0jDG1it-7LEjgaKZZgJ3Bjn~nm2AJPWZ72xUJ9kkNjVI8Q9KrWOJf-ywF7f90QtjbZG0zNcgpjxEqts2BRftMMX~R6eFJ1d5CbsweK5BFiZlNH-ulWx5gQabUVdShaAMWUWfgM4DHmgaeeTfapdxJc3GrYgU9XAn~nowdixshYaVslfxslHoDIWQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

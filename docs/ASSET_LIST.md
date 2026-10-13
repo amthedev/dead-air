@@ -91,6 +91,21 @@ _Plano de assets do protótipo (Fase 1) e do vertical slice (Fase 3, Missão 1 c
 | Telas de CRT, ponteiros e mostradores que se mexem | Shader e malhas simples por cima dos modelos do Meshy |
 | Etiquetas e estênceis legíveis | Decals feitos por nós, com fonte OFL |
 
+## Fase 4 — o saldo de outubro até o fim (12/10, pedido do Allan: "faça tudo até acabar os créditos")
+
+Tudo no modo realista (`ai_model: latest`), com conceito `nano-banana-pro`. As peças que se mexem saíram do Auto Split + `dev/articulate`.
+
+| Asset | Cap. | Uso | Créditos | Status |
+|---|---|---|---|---|
+| Caixa de junção do cabo K (`station/k_riser`, articulado: o cabo de baixo) | 5 | Poço da K-49: o cabo que o jogador corta | 49 | ✅ |
+| Amplificador de antena "AP-49" (`station/antenna_amplifier`) | 5 | Ao lado do rádio; ponteiro e 3 lâmpadas vivos (`fit_overlays`) | 39 | ✅ |
+| Teo (`characters/teo`, rig) | 3 | CAM-04: lidera o grupo | 44 | ✅ |
+| Sobrevivente (`characters/survivor_1`, rig) | 3 | CAM-04: no grupo | 44 | ✅ |
+| Rack do retransmissor K com o gravador em loop (`tunnel/k_rack`, articulado: os rolos) | 2 | Sala K | 49 | ✅ |
+| Caixa do fusível K (`tunnel/k_fuse`; o porta-fusível é separado no Godot) | 2 | Sala K | 39 | ✅ |
+| Alicate isolado (text-to-3d) | 5 | Poço da K-49 | 30 | ❌ Rejeitado: forma errada e sem textura; sem crédito para outra tentativa |
+| **Total** | | | **294** | Saldo depois: 15 (conta 1: 2, conta 2: 13) |
+
 ## Orçamento de créditos
 
 | Mês (ciclo do dia 11) | Disponível | Uso planejado |

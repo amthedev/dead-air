@@ -24,6 +24,16 @@ const K_RACK := Vector3(-10.9, 1.0, -12.0)
 const K_FUSE := Vector3(-9.6, 1.2, -14.5)
 var _k_light: OmniLight3D
 var _k_lamp: Node3D
+## Sala K's rack and fuse (Meshy, realistic): the loop recorder's reels turn while line K lives, and
+## the fuse carrier comes out of its holder when K is cut.
+const K_RACK_MODEL := preload("res://assets/models/articulated/k_rack.scn")
+const K_FUSE_MODEL := preload("res://assets/models/tunnel/k_fuse.glb")
+## The carrier in the fuse box's own space (measured: the handle stands 14 cm out of the box's face).
+const FUSE_HANDLE := AABB(Vector3(-0.041, 0.27, -0.008), Vector3(0.082, 0.084, 0.153))
+const FUSE_PULL := 0.09
+var _reels: Array[Node3D] = []
+var _reel_angle: float = 0.0
+var _fuse_handle: Node3D
 ## Chapter 4 (CHAPTER_04): the Line K gallery down the ramp in Sala K's south wall.
 var line_k: LineKSet
 
@@ -153,6 +163,62 @@ func _process(_delta: float) -> void:
 	if _k_light and Sim.sim:
 		var cut := Sim.sim.world.is_flag("k.cut")
 		_k_light.visible = not cut and not (RecorderConsole.pulsing(Sim.sim.power.clock_time) and randf() < 0.5)
+		if not cut:   # the loop never stops while K lives
+			_reel_angle -= 150.0 * _delta
+		for i in _reels.size():
+			Console.drive_joint(_reels[i], _reel_angle * (1.0 if i == 0 else 0.82), _delta, 30.0)
+		if _fuse_handle:
+			var unit := float(_fuse_handle.get_meta("unit"))
+			var out := float(_fuse_handle.get_meta("rest_z")) + (FUSE_PULL * unit if cut else 0.0)
+			_fuse_handle.position.z = move_toward(_fuse_handle.position.z, out, _delta * 0.25 * unit)
+
+
+## Cuts a moving part out of a one-piece model: the triangles whose centres lie in `box` (the
+## model's own space, as instanced) go to a new mesh beside the body's, and leave the body. For a
+## part that stands clear of the rest (a fuse carrier out of its holder): nothing to close behind it.
+static func _split_part(model: Node3D, box: AABB) -> Node3D:
+	var mi := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var xf := Transform3D()
+	var n: Node = mi
+	while n != null and n is Node3D:
+		xf = (n as Node3D).transform * xf
+		if n == model:
+			break
+		n = n.get_parent()
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if index.is_empty():
+		index.resize(verts.size())
+		for i in verts.size():
+			index[i] = i
+	var body := PackedInt32Array()
+	var part := PackedInt32Array()
+	for t in range(0, index.size(), 3):
+		var c := xf * ((verts[index[t]] + verts[index[t + 1]] + verts[index[t + 2]]) / 3.0)
+		(part if box.has_point(c) else body).append_array([index[t], index[t + 1], index[t + 2]])
+	var material := mi.get_active_material(0)
+	var pieces: Array[ArrayMesh] = []
+	for list in [body, part]:
+		var a := arrays.duplicate()
+		a[Mesh.ARRAY_INDEX] = list
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.surface_set_material(0, material)
+		pieces.append(m)
+	mi.mesh = pieces[0]
+	var handle := MeshInstance3D.new()
+	handle.name = "Part"
+	handle.mesh = pieces[1]
+	handle.material_override = mi.material_override
+	var holder := Node3D.new()   # slides along the model's own +Z (its front)
+	holder.transform = model.transform.affine_inverse() * xf * mi.transform.affine_inverse()
+	holder.set_meta("rest_z", holder.position.z)
+	holder.set_meta("unit", 1.0 / model.transform.basis.get_scale().z)   # metres -> the model's units
+	model.add_child(holder)
+	handle.transform = mi.transform
+	holder.add_child(handle)
+	return holder
 
 
 func _has_sala_k() -> bool:
@@ -196,11 +262,16 @@ func _build_sala_k() -> void:
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -13.775), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -10.225), wall, true)
 	b.box(self, Vector3(0.2, 1.2, 1.1), Vector3(-7.5, 1.9, K_DUCT_Z), wall, true)
-	# Rack with the retransmitter and the loop recorder (CC0, Poly Haven).
-	var rack := Kit.place(self, "worn_metal_rack", Vector3(-11.6, 0, K_DUCT_Z), 90.0)
+	# The rack: the retransmitter, the loop recorder (its reels turn) and its batteries.
+	var rack := K_RACK_MODEL.instantiate() as Node3D
 	rack.name = "KRack"
-	Kit.place(self, "vintage_radio_transceiver", Vector3(-11.6, 0.95, K_DUCT_Z), 90.0)
-	Kit.place(self, "cassette_player", Vector3(-11.6, 1.4, K_DUCT_Z + 0.25), 90.0)
+	rack.position = Vector3(-11.64, 0, K_DUCT_Z)
+	rack.rotation_degrees.y = 90.0   # its front into the room
+	add_child(rack)
+	for reel in ["reel_left", "reel_right"]:
+		var pivot := Console.joint(rack, reel)
+		if pivot:
+			_reels.append(pivot)
 	b.stencil(self, "tunnel.k_rack", Vector3(-11.98, 2.2, K_DUCT_Z), Vector3(1, 0, 0), 40)
 	# The counter nobody explains (HISTORIA §2): one step per night, seven in all.
 	var cycle := b.stencil(self, "tunnel.k_cycle", Vector3(-11.98, 1.98, K_DUCT_Z), Vector3(1, 0, 0), 28)
@@ -211,19 +282,23 @@ func _build_sala_k() -> void:
 	Kit.place(self, "old_military_crate", Vector3(-11.32, 0, -14.0), 90.0)
 	Kit.place(self, "old_military_crate", Vector3(-10.25, 0, -14.0), 90.0)
 	Kit.place(self, "old_military_crate", Vector3(-11.32, 0, -10.15), 90.0)
-	b.pipe(self, Vector3(-11.3, 0.026, -13.05), Vector3(-11.4, 0.026, -12.52), 0.025)   # on the floor, cells to rack
+	b.pipe(self, Vector3(-11.3, 0.026, -13.05), Vector3(-11.35, 0.026, -12.66), 0.025)   # on the floor, cells to the rack's side
 	b.pipe(self, Vector3(-11.9, 1.9, -12.6), Vector3(-11.9, 2.4, -12.6), 0.03)
 	b.pipe(self, Vector3(-11.9, 2.35, -12.6), Vector3(-7.6, 2.35, -12.6), 0.03)
 	# Someone sat here, facing the rack, listening.
 	Kit.place(self, "SchoolChair_01", Vector3(-10.3, 0, -11.3), -100.0)
 	Kit.place(self, "office_notepads", Vector3(-11.3, 0.301, -14.2), 70.0).position.y = 0.301
 	# Fuse box on the north wall: pulling K's fuse is the "cut" ending.
-	var fuse := Kit.place(self, "power_box_01", Vector3(K_FUSE.x, 0.8, -14.95), 0.0)
-	fuse.position.y = 0.8
+	var fuse := K_FUSE_MODEL.instantiate() as Node3D
+	_fuse_handle = _split_part(fuse, FUSE_HANDLE)
+	fuse.position = Vector3(K_FUSE.x, 0.7, -14.865)
+	add_child(fuse)
 	b.stencil(self, "tunnel.k_fuse", K_FUSE + Vector3(0, 0.75, -0.4), Vector3(0, 0, 1), 32)
 	# K has its own power: a caged lamp still burns, red.
 	_k_lamp = Kit.place(self, "caged_hanging_light", Vector3(-9.4, 1.6, -12.9), 0.0)   # along the room: clear of the robot's view
 	_k_lamp.position.y = 2.4   # its origin is the top of the chains: hung from the ceiling
+	for mi in _k_lamp.find_children("*", "MeshInstance3D", true, false):   # its housing would shade its own light off the floor
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_k_light = OmniLight3D.new()
 	_k_light.light_color = Color(1.0, 0.25, 0.18)
 	_k_light.light_energy = 0.9

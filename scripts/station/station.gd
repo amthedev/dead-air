@@ -18,7 +18,10 @@ const PLAYER_START := Vector3(0.0, 0.0, -5.6)
 ## somewhere else"). One robot, one world.
 const DOCK := Vector3(8.4, 0.0, 6.3)
 const TUNNEL_DEPTH := 4.0
+## The K cable's junction box in the K-49 shaft: the height of its foot (the box itself at chest height).
+const RISER_Y := 0.8
 const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
+const K_RISER_MODEL := preload("res://assets/models/articulated/k_riser.scn")   # the K cable's junction box in the shaft
 
 var player: Player
 var consoles: Dictionary = {}       # name -> Console
@@ -50,6 +53,9 @@ var _k_sparks: GPUParticles3D
 var _k_flash: OmniLight3D
 var _k49_open: bool = false
 var _spark_hold: float = 0.0   # chapter 5: the flash when the operator cuts the K cable
+var _riser_cut: bool = false
+var _riser_lower: Node3D        # the cable below the junction box: it drops down the shaft when cut
+var _riser_run: Node3D          # and the rest of the cable under it
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 ## Tests that inspect individual objects (WorldQa) turn the static-geometry merge off.
@@ -325,6 +331,11 @@ func _build_consoles() -> void:
 	if sim.timeline.has_thread("aurora") or sim.mission_data().has("cabinet_signal"):
 		_add_console("cabinet", ArchiveCabinet.new(), Vector3(-5.93, 0, -2.0), -90.0)
 	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
+	if sim.power.ids().has("amplifier"):   # chapter 5: the antenna amplifier, right of the radio
+		var amp := AntennaAmplifier.new()
+		amp.name = "Amplifier"
+		amp.position = Vector3(1.3, 0, -8.02)
+		add_child(amp)
 
 
 func _add_console(id: String, console: Console, pos: Vector3, yaw_deg: float) -> void:
@@ -654,7 +665,18 @@ func _build_k_shaft(door: Node3D) -> void:
 		b.box(shaft, spec[0], spec[1], dark).set_meta("qa", "wall")
 	var hole := b.box(shaft, Vector3(1.1, 0.02, 1.1), Vector3(-0.7, 0.01, 0), b.paint(Color(0.0, 0.0, 0.0), 1.0))
 	hole.set_meta("qa", "wall")
-	b.pipe(shaft, Vector3(-1.2, 2.6, -0.3), Vector3(-1.2, -1.0, -0.3), 0.04)   # the K cable going down
+	# The K cable going down the west wall, through a cast-iron junction box at chest height (Meshy;
+	# the cable under the box is its own part: it is the one that drops when the cable is cut).
+	var riser := K_RISER_MODEL.instantiate() as Node3D
+	riser.name = "KRiser"
+	riser.position = Vector3(-1.174, RISER_Y, -0.3)
+	riser.rotation_degrees.y = 90.0   # its front towards the archive
+	shaft.add_child(riser)
+	_riser_lower = Console.joint(riser, "lower")
+	b.pipe(shaft, Vector3(-1.19, RISER_Y + 1.0, -0.3), Vector3(-1.19, 2.6, -0.3), 0.04)
+	_riser_run = Node3D.new()
+	shaft.add_child(_riser_run)
+	b.pipe(_riser_run, Vector3(-1.19, -1.0, -0.3), Vector3(-1.19, RISER_Y + 0.01, -0.3), 0.04)
 	for y in [0.3, 0.6, 0.9, 1.2, 1.5, 1.8]:
 		b.box(shaft, Vector3(0.04, 0.03, 0.4), Vector3(-1.2, y, 0.25), b.surface("pipe")).set_meta("qa", "wall")
 	# Line K keeps its own lamp down the shaft, red, like Sala K's: the cable and the ladder show.
@@ -693,13 +715,12 @@ func _build_k_shaft(door: Node3D) -> void:
 	door.add_child(_k_flash)
 	if (Sim.sim.mission_data().get("acts", {}) as Dictionary).has("cut_riser"):
 		# Chapter 5: the operator cuts the K cable here himself, insulated cutters off their hook.
-		var riser := Interactable.new("station.k_riser", Vector3(0.9, 1.4, 0.9))
-		riser.position = Vector3(-0.7, 1.3, 0)
-		door.add_child(riser)
-		riser.used.connect(func(_p: Node) -> void:
+		var riser_use := Interactable.new("station.k_riser", Vector3(0.9, 1.4, 0.9))
+		riser_use.position = Vector3(-0.7, 1.3, 0)
+		door.add_child(riser_use)
+		riser_use.used.connect(func(_p: Node) -> void:
 			if Sim.sim.act_available("cut_riser"):
 				Sim.intent({"type": "act", "id": "cut_riser"})
-				_spark_hold = 0.5
 			elif not Sim.sim.world.is_flag("k49.open"):
 				note(tr("station.k49_welded"), 3.0))
 
@@ -712,6 +733,8 @@ func _update_k_door(sim: Simulation) -> void:
 	_spark_hold = maxf(0.0, _spark_hold - get_process_delta_time())
 	_k_sparks.emitting = cutting or _spark_hold > 0.0
 	_k_flash.light_energy = randf_range(0.6, 2.4) if cutting else 0.0
+	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
+		_cut_riser(door)
 	if sim.world.is_flag("k49.open") and not _k49_open:
 		_k49_open = true
 		(door.get_node("Welds") as Node3D).visible = false
@@ -719,6 +742,23 @@ func _update_k_door(sim: Simulation) -> void:
 		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4)
 		AudioDirector.play_at("chair", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.5)
 		note(tr("station.k49_open"), 4.0)
+
+
+## Chapter 5: the K cable is cut under its junction box. A flash and sparks at the cut, and the
+## cable below drops away down the shaft, swinging out from the wall.
+func _cut_riser(door: Node3D) -> void:
+	_riser_cut = true
+	_k_sparks.position = Vector3(-1.12, RISER_Y + 0.28, -0.3)   # under the box's bottom gland
+	_spark_hold = 0.6
+	_flicker = maxf(_flicker, 0.5)
+	AudioDirector.play_at("relay", door.global_position + Vector3(-1.1, RISER_Y + 0.28, -0.3), self, 0.0, 0.6)
+	if _riser_lower:   # (in the model's own units: the import scales it by 2.5)
+		var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(_riser_lower, "position", _riser_lower.position + Vector3(0, -0.05, 0.012), 0.35)
+		t.parallel().tween_property(_riser_lower, "rotation_degrees:x", 8.0, 0.5).set_ease(Tween.EASE_OUT)
+	var drop := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	drop.tween_property(_riser_run, "position:y", -0.12, 0.35)
+	drop.parallel().tween_property(_riser_run, "position:x", 0.05, 0.5)
 
 
 ## The last archive shelf slides out from the wall once the door behind it is known (K5).

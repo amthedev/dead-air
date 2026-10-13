@@ -267,5 +267,36 @@
                 ]
             }
         }
+    },
+    "res://assets/models/station/k_riser.glb": {
+        "split": "assets_src/meshy/k-riser-box/auto-split_01a13303/model.glb",
+        "out": "res://assets/models/articulated/k_riser.scn",
+        "parts": {
+            "lower": {
+                "split_parts": [
+                    2,
+                    3
+                ],
+                "joint": "hinge_x"
+            }
+        }
+    },
+    "res://assets/models/tunnel/k_rack.glb": {
+        "split": "assets_src/meshy/k-rack/auto-split_01a13308/model.glb",
+        "out": "res://assets/models/articulated/k_rack.scn",
+        "parts": {
+            "reel_left": {
+                "split_parts": [
+                    3
+                ],
+                "joint": "spin"
+            },
+            "reel_right": {
+                "split_parts": [
+                    38
+                ],
+                "joint": "spin"
+            }
+        }
     }
 }

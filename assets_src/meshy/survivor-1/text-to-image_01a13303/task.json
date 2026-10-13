@@ -1,0 +1,16 @@
+{
+  "id": "01a13303-e9c9-73a5-aad8-20dcf7a220cb",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game character concept, full body, A-pose, arms slightly away from the body, standing straight, facing the camera. 2049, a survivor in a small group escaping an abandoned city hospital at night. Woman in her late twenties, slim, dark curly hair tied back, tired alert face. Hooded dark red rain jacket over a grey hoodie, a rolled hospital blanket tied across the top of her backpack, olive cargo trousers, worn hiking boots, a bandaged left hand. Clothes worn, dirty and wet from rain, no logos. Neutral expression, plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791857257491,
+  "started_at": 1791857257527,
+  "finished_at": 1791857290141,
+  "expires_at": 1792116490141,
+  "image_urls": [
+    "https://assets.meshy.ai/3e428095-efc1-4d21-966f-12bdfe875e28/uploads/image_01a13303-e9c9-73a5-aad8-20dcf7a220cb_0.png?Expires=1792116490&Signature=WsqWbpF5rcQ0k~O4GiO8YVLvE~Szy2cg9eWR1ihdYvp-pjvTsqLpho5c36zrblXUKMbAzyNR0XQSIYzadStxU8cwYUZHLixcIChTN-A3zMTlFlnaPefWeuEV1wFbiWrOQne3i7xdnWkQGosdLvCFB8Jj9klhnJyiuQg46vqfJjwv1mgwfmxuSmY6QQK9vTmBh3~nkVHmwnuj~9~rRtF8EtMacHaS9~9fu2cK4-oPt4saJaeSkk5xplIVYMCPd~QwDkLYMmi9bT6nKfEZ72vGioIy20sIVMCv3NehLF2cw9T2FkXcSjZfiAR0SzSlEONC2b3IQ3FFmbtT8a2U0PoRxw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

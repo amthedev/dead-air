@@ -7,6 +7,11 @@ extends CitySet
 ## other Hellem), chosen by `Simulation.feed_frame("cam04")`.
 
 const OPERATOR := preload("res://assets/models/characters/operator.glb")
+## Teo and one of his group (Meshy, realistic, rigged); the group's clips are the operator's (the same
+## 24-bone rig), re-scaled at the hips for each body. Teo leads the file.
+const TEO := preload("res://assets/models/characters/teo.glb")
+const SURVIVOR := preload("res://assets/models/characters/survivor_1.glb")
+const CAST: Array[PackedScene] = [TEO, SURVIVOR, OPERATOR, SURVIVOR, OPERATOR, OPERATOR, SURVIVOR, OPERATOR]
 ## Meshy (realistic, Auto Split): the tram with its near door's two leaves as hinged parts, and the
 ## Aurora metro entrance (stairs going down under a canopy). Their placement is measured on the
 ## imported models (scale 1.1 and 1.45 in data/asset_fixes.json).
@@ -252,20 +257,23 @@ func _build_metro() -> void:
 	add_child(glow)
 
 
-## Teo's group (the operator model, varied in height) and the other Hellem.
+## Teo's group (Teo in front, then survivors of varied height) and the other Hellem.
 func _build_people() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	for i in GROUP_SIZE:
 		var holder := Node3D.new()
-		holder.scale = Vector3.ONE * rng.randf_range(0.9, 1.04)
+		var stature := rng.randf_range(0.9, 1.04)
+		holder.scale = Vector3.ONE * (1.0 if i == 0 else stature)
 		add_child(holder)
-		var model := OPERATOR.instantiate() as Node3D
+		var model := CAST[i % CAST.size()].instantiate() as Node3D
 		model.rotation_degrees.y = 180.0
 		holder.add_child(model)
 		ir_overlay(model)
 		var players := model.find_children("*", "AnimationPlayer", true, false)
 		var anim: AnimationPlayer = players[0] if not players.is_empty() else null
+		if anim and CAST[i % CAST.size()] != OPERATOR:
+			_borrow_clips(model, anim)
 		if anim:
 			for clip in ["Casual_Walk", "Idle", "Run_02", "Long_Breathe_and_Look_Around", "Step_Forward_and_Push"]:
 				if anim.has_animation(clip):
@@ -278,6 +286,38 @@ func _build_people() -> void:
 	var players := _double.find_children("*", "AnimationPlayer", true, false)
 	_double_anim = players[0] if not players.is_empty() else null
 	_double.visible = false
+
+
+## The operator's clips, for a body rigged by Meshy with the same bones: the hips' position track
+## scaled by this body's hip height over the operator's (a shorter survivor walks on the street,
+## not above it). One library per body, shared by every figure that wears it.
+static var _borrowed: Dictionary = {}   # scene path -> AnimationLibrary
+
+
+static func _borrow_clips(model: Node3D, anim: AnimationPlayer) -> void:
+	var key := model.scene_file_path
+	if not _borrowed.has(key):
+		var source := OPERATOR.instantiate() as Node3D
+		var source_anim := source.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		var ratio := _hip_height(model) / maxf(_hip_height(source), 0.001)
+		var lib := AnimationLibrary.new()
+		var from := source_anim.get_animation_library("")
+		for clip in from.get_animation_list():
+			var a := (from.get_animation(clip) as Animation).duplicate(true) as Animation
+			for t in a.get_track_count():
+				if a.track_get_type(t) == Animation.TYPE_POSITION_3D and str(a.track_get_path(t)).ends_with(":Hips"):
+					for k in a.track_get_key_count(t):
+						a.track_set_key_value(t, k, (a.track_get_key_value(t, k) as Vector3) * ratio)
+			lib.add_animation(clip, a)
+		source.free()
+		_borrowed[key] = lib
+	anim.remove_animation_library("")
+	anim.add_animation_library("", _borrowed[key])
+
+
+static func _hip_height(model: Node3D) -> float:
+	var sk := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	return sk.get_bone_global_rest(sk.find_bone("Hips")).origin.y
 
 
 func _build_effects() -> void:
