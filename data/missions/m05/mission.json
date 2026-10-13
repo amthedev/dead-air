@@ -4,6 +4,7 @@
 	"day": 7,
 	"start": "02:40",
 	"eco_at": "04:12",
+	"settled_when": {"any": [{"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}]}, {"all": [{"flag": "broadcast.on"}, {"power_on": "amplifier"}]}]},
 	"end_after_eco_seconds": 180,
 	"time_scale": 2.0,
 	"trust_start": 60,

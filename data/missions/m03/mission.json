@@ -4,6 +4,7 @@
 	"day": 5,
 	"start": "02:20",
 	"eco_at": "04:12",
+	"settled_when": {"any": [{"group_state": "arrived"}, {"group_state": "lost"}, {"group_route": "after_fire"}]},
 	"end_after_eco_seconds": 120,
 	"time_scale": 2.0,
 	"trust_start": 55,

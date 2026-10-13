@@ -1257,6 +1257,8 @@ func _on_sim_event(event_name: String) -> void:
 			note(tr("note.mara_here_tunnel" if sim.mara.route_id == "tunnel" else "note.mara_here_door"), 6.0)
 		"skip_to_eco":
 			note(tr("m01.mara.safe"), 6.0)
+		"night_settled":
+			note(tr("note.night_settled"), 6.0)
 		"travel_started":
 			note(tr("note.travel"), 4.0)
 		"group_travel_started":

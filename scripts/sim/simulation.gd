@@ -174,6 +174,13 @@ func time_until(hhmm: String) -> float:
 	return MissionClock.parse(hhmm) - clock.time_s
 
 
+## Nothing left tonight that changes how it ends (mission.json "settled_when"): the radio offers to
+## wait for the Eco instead of making the player sit through it.
+func night_settled() -> bool:
+	return _mission.has("settled_when") and not eco_active and not ended \
+		and Condition.evaluate(_mission["settled_when"], self)
+
+
 ## Game seconds left before tonight's Eco (mission.json "eco_at"); 0 once it has begun.
 func seconds_to_eco() -> float:
 	if eco_active or ended:

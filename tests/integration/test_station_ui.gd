@@ -185,7 +185,13 @@ func test_wait_button_stays_in_sync_after_menu_rebuilds() -> void:
 	Sim.sim.advance(Sim.sim.time_until("03:02:30"))   # Mara calls: the menu is rebuilt
 	radio._refresh(0.1)
 	await wait_frames(1)
-	assert_true(_button_with(radio._menu, tr("radio.wait")).button_pressed, "button shows the real state")
+	assert_false(Sim.fast_forward, "someone speaks: the waiting stops, nothing is missed")
+	assert_eq(_button_with(radio._menu, tr("radio.wait")).button_pressed, Sim.fast_forward, "button shows the real state")
+	_button_with(radio._menu, tr("radio.wait")).toggled.emit(true)
+	radio._menu_signature = ""
+	radio._refresh(0.1)
+	await wait_frames(1)
+	assert_true(_button_with(radio._menu, tr("radio.wait")).button_pressed, "still in sync after a rebuild")
 
 
 func test_reroute_from_the_radio_menu_while_she_waits_at_a_gate() -> void:

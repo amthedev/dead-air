@@ -358,6 +358,7 @@ func _rebuild_menu_if_needed() -> void:
 		sim.group.state, sim.group.route_id, sim.world.flag("group.plan"), sim.world.is_flag("group.hold"), _menu_route]
 	sig += "|%s|%s|%s|%s|%s|%s" % [sim.open_claims(), sim.world.flag("ensaio.hold"), sim.world.is_flag("broadcast.on"),
 		sim.act_available("broadcast"), sim.act_available("send_d1"), sim.eco_active]
+	sig += "|%s|%s" % [sim.night_settled(), Sim.wait_for_eco]
 	if sig == _menu_signature:
 		return
 	_menu_signature = sig
@@ -529,6 +530,8 @@ func _root_menu() -> void:
 		_button(tr("radio.intercom"), func() -> void: _menu_state = "tasks")
 	if sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_at_start():
 		_menu.add_child(_wrapped(tr("radio.mara_moving") % tr("route.%s" % sim.mara.route_id)))
+	if sim.night_settled() and not Sim.wait_for_eco:
+		_button(tr("radio.wait_eco"), func() -> void: Sim.wait_for_eco = true)
 	var wait := _button(tr("radio.wait"), func() -> void: pass)
 	wait.toggle_mode = true
 	wait.button_pressed = Sim.fast_forward   # the menu is rebuilt often; keep the button truthful

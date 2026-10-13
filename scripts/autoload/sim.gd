@@ -17,6 +17,9 @@ const TRAVEL_SPEEDUP := 4.0
 var sim: Simulation
 var fast_forward: bool = false
 var skip_to_eco: bool = false
+## The player asked to wait for the Eco (the night is settled): the clock hurries until it begins.
+var wait_for_eco: bool = false
+var _settled_told: bool = false
 var _since_arrival: float = 0.0
 var traveling: bool = false
 
@@ -77,6 +80,13 @@ func _process(delta: float) -> void:
 ## night where she walks to the station (chapter 1): from chapter 2 on she starts there "arrived",
 ## and a Hellem who left (chapter 4's walk-out, or gone before chapter 5) is not a safe arrival.
 func _update_skip(delta: float) -> void:
+	if wait_for_eco:   # asked for on the radio once the night was settled: until the Eco begins
+		skip_to_eco = not sim.eco_active and not sim.ended
+		wait_for_eco = skip_to_eco
+		return
+	if sim.night_settled() and not _settled_told:
+		_settled_told = true
+		event_emitted.emit("night_settled")
 	if sim.eco_active or not sim.mara.has_routes() or sim.mara.state != MaraAgent.ARRIVED or sim.world.is_flag("mara.in_station"):
 		_since_arrival = 0.0
 		skip_to_eco = false
@@ -92,14 +102,20 @@ func stop() -> void:
 	sim = null
 	fast_forward = false
 	skip_to_eco = false
+	wait_for_eco = false
 
 
 func _attach(s: Simulation) -> void:
 	sim = s
 	skip_to_eco = false
+	wait_for_eco = false
+	_settled_told = false
 	fast_forward = false
 	_since_arrival = 0.0
-	sim.line_requested.connect(func(key: String, heard: bool) -> void: line.emit(key, heard))
+	sim.line_requested.connect(func(key: String, heard: bool) -> void:
+		if heard:
+			fast_forward = false   # waiting stops when someone speaks: nothing is missed at 12×
+		line.emit(key, heard))
 	sim.emitted.connect(func(event_name: String) -> void: event_emitted.emit(event_name))
 	sim.mission_ended.connect(func(outcome: String) -> void: ended.emit(outcome))
 	started.emit(sim)
