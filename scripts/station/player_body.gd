@@ -13,7 +13,10 @@ extends Node3D
 ## work gloves (the rig has no finger bones), boots. Turning on the spot shuffles the feet.
 
 const BODY_SCENE := preload("res://assets/models/characters/operator.glb")
-const IDLE := "Idle"
+## Standing still: a calm breathing idle, feet side by side, facing front. (The rig's "Idle" is a
+## guard stance: feet half a metre apart front to back, hips turned 43° and the torso swinging
+## from −56° to +99° every four seconds — Allan: "it sways too much and stands sideways".)
+const IDLE := "Long_Breathe_and_Look_Around"
 const WALK := "Casual_Walk"
 const RUN := "Run_02"
 const TURN_LEFT := "Idle_Turn_Left"
@@ -34,6 +37,8 @@ var _clip: String = ""
 var _leg_yaw: float = 0.0
 var _last_yaw: float = 0.0
 var _turn_rate: float = 0.0
+var _settle: float = 0.0       # 0 while moving … 1 after standing still a moment
+var _head_avg: Vector3         # where the head sits on average while standing (this node's space)
 
 
 func _ready() -> void:
@@ -94,10 +99,13 @@ func drive(local_velocity: Vector3, delta: float) -> void:
 	if speed < 0.15:
 		if absf(_turn_rate) > 1.2:   # turning in place: the feet shuffle round
 			_play(TURN_LEFT if _turn_rate > 0.0 else TURN_RIGHT, clampf(absf(_turn_rate) / 2.5, 0.7, 1.6))
+			_settle = 0.0
 		else:
 			_play(IDLE, 1.0)
+			_settle = move_toward(_settle, 1.0, delta)
 		_leg_yaw = lerp_angle(_leg_yaw, 0.0, 8.0 * delta)
 	else:
+		_settle = 0.0
 		var backwards := flat.y > 0.1
 		var dir := -flat if backwards else flat
 		var target := clampf(atan2(-dir.x, -dir.y), deg_to_rad(-75.0), deg_to_rad(75.0))
@@ -116,6 +124,19 @@ func head_position() -> Vector3:
 	if _head_bone < 0:
 		return global_position + Vector3(0, 1.62, 0)
 	return (_skeleton.global_transform * _skeleton.get_bone_global_pose(_head_bone)).origin
+
+
+## The head for the eyes. Standing still, most of the idle's slow sway is taken out (the body still
+## breathes and looks around; the view should not wander with it). Walking, the full natural bob.
+func steady_head_position(delta: float) -> Vector3:
+	var local := global_transform.affine_inverse() * head_position()
+	if _settle <= 0.0:
+		_head_avg = local
+	else:
+		_head_avg = _head_avg.lerp(local, minf(1.0, delta / 6.0))
+	var keep := 1.0 - 0.75 * _settle
+	var y := lerpf(_head_avg.y, local.y, 1.0 - 0.5 * _settle)
+	return global_transform * Vector3(lerpf(_head_avg.x, local.x, keep), y, lerpf(_head_avg.z, local.z, keep))
 
 
 func _play(clip: String, speed_scale: float) -> void:

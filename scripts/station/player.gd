@@ -222,7 +222,7 @@ func _follow_head(delta: float) -> void:
 	# Looking down, the head tips forward over the chest (as a real neck does), so the view clears
 	# the collar and shows the legs and boots.
 	var down := clampf(-head.rotation.x / 1.3, 0.0, 1.0)
-	var eye := to_local(body.head_position()) + Vector3(0, 0.07 - 0.06 * down, -0.13 - 0.14 * down)
+	var eye := to_local(body.steady_head_position(delta)) + Vector3(0, 0.07 - 0.06 * down, -0.13 - 0.14 * down)
 	if Settings.get_value("access/reduce_effects"):
 		eye.y = EYE_HEIGHT
 	head.position = head.position.lerp(eye, minf(1.0, 18.0 * delta))
