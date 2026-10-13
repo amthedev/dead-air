@@ -45,11 +45,18 @@ const EXTRA := preload("res://assets/animations/hellem_extra.glb")
 const EXTRA2 := preload("res://assets/animations/hellem_extra2.glb")
 const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.glb"], ["lower", "res://assets/animations/hellem_lower.glb"],
 	["point", "res://assets/animations/hellem_point.glb"], ["ladder", "res://assets/animations/hellem_ladder.glb"],
-	["mug_stand", "res://assets/animations/hellem_mug_stand.glb"], ["lamp_take", "res://assets/animations/hellem_lamp_take.glb"]]
+	["mug_stand", "res://assets/animations/hellem_mug_stand.glb"], ["lamp_take", "res://assets/animations/hellem_lamp_take.glb"],
+	["ladder_top", "res://assets/animations/hellem_ladder_top.glb"]]
 ## Chapter 5, down the K-49 shaft (station.gd: door K-49 at (−10.88, 0, −3.3), its ladder at
 ## Station.K_LADDER_X): the sill she turns round on, and where she hangs on the ladder.
 const SHAFT_SILL := Vector3(-10.95, 0, -3.3)
 const SHAFT_LADDER := Vector3(-10.88 + Station.K_LADDER_X - 0.2, 0, -3.3)   # her hands on the stiles, her feet on the rungs
+## Getting on and off the ladder at the top (z/LadderTop): the actor stands at MOUNT_ANCHOR while
+## it plays, which puts her standing on the sill at its one end and on the ladder at the other (the
+## clip's own floor is a metre above its start); the climb goes on from LADDER_TOP_Y.
+const LADDER_TOP_SQUEEZE := 0.46
+const MOUNT_ANCHOR := Vector3(-11.47, -1.02, -3.3)
+const LADDER_TOP_Y := -1.02   # (dev measure: her hips stay put across the switch)
 ## At the bottom she goes on into the passage under the far wall (to line K), out of sight in it.
 const SHAFT_PASSAGE := [Vector3(-12.2, 0, -3.3 + Station.PASSAGE_Z), Vector3(-13.65, 0, -3.3 + Station.PASSAGE_Z)]
 const LAMP_CLIP := "z/lamp_take"   # Meshy text-to-motion on her rig: the flashlight off her strap
@@ -181,6 +188,7 @@ var epilogue_spot: String = ""   # the last night's epilogue sends her here (Epi
 var _shaft := ""             # chapter 5 in the K-49 shaft: "" | in | turn | down | below | up | out
 var _shaft_t: float = 0.0
 var _shaft_leg: int = 0
+var _dismount_y: float = 0.0
 var _climb_speed: float = 0.27   # m/s up or down the ladder (the climb clip's own pace)
 var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
 var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
@@ -286,6 +294,18 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 				climb.set_meta("climb", drift.y / climb.length)
 		climb.loop_mode = Animation.LOOP_LINEAR
 		lib.add_animation("Ladder", climb)
+		# Onto the ladder from the top and off it again: the library's "climb finish" (the last rungs
+		# and the step off onto the floor), played backwards to get on. It was made for a ladder a
+		# metre from the edge; the shaft's is under the sill, so its step is shortened to fit.
+		if lib.has_animation("Ladder_Climb_Finish"):
+			var top := (lib.get_animation("Ladder_Climb_Finish") as Animation).duplicate(true) as Animation
+			for t in top.get_track_count():
+				if top.track_get_type(t) == Animation.TYPE_POSITION_3D and str(top.track_get_path(t)).to_lower().ends_with("hips"):
+					var z0 := (top.position_track_interpolate(t, 0.0) as Vector3).z
+					for k in top.track_get_key_count(t):
+						var v := top.track_get_key_value(t, k) as Vector3
+						top.track_set_key_value(t, k, Vector3(v.x, v.y, z0 + (v.z - z0) * LADDER_TOP_SQUEEZE))
+			lib.add_animation("LadderTop", top)
 		# Stepping round on the spot: the operator's turn clips (the same Meshy bones; hips scaled to
 		# her height), so she turns with her feet instead of pivoting on them.
 		var op := PlayerBody.BODY_SCENE.instantiate() as Node3D
@@ -1012,11 +1032,53 @@ func _process(delta: float) -> void:
 		_play("Idle")
 
 
+## Starts getting on (backwards, from standing on the sill) or off (forwards, from the ladder) at
+## the top: the actor to MOUNT_ANCHOR and the clip cut in with no blend (her pose is the same at
+## the switch; a blend across the actor's jump would drop her a metre and back).
+func _ladder_top(on: bool) -> void:
+	_snap_to("z/LadderTop", on, MOUNT_ANCHOR, Vector3(1, 0, 1) if on else Vector3(0, 1, 0))
+
+
+## The actor goes to `to` as the clip cuts in; `keep`: the axes on which her hips stay where they
+## were across the cut (the actor moves by the difference), so it shows no jump.
+func _snap_to(clip: String, backwards: bool, to: Vector3, keep := Vector3.ZERO) -> void:
+	if _anim == null or not _anim.has_animation(clip):
+		return
+	var before := _clip_hips_world(_clip.trim_suffix("<"), _anim.current_animation_position)
+	global_position = to
+	_anim.speed_scale = 1.0
+	if backwards:
+		_anim.play_backwards(clip, 0.0)
+	else:
+		_anim.play(clip, 0.0)
+	_clip = clip + ("<" if backwards else "")
+	if _shift:
+		_shift.kill()
+	_model.position = CLIP_OFFSET.get(clip, Vector3.ZERO)
+	_anim.advance(0.0)   # the new pose now, in the same frame as the actor's move
+	if keep != Vector3.ZERO and before != Vector3.INF:
+		var after := _clip_hips_world(clip, _anim.get_animation(clip).length if backwards else 0.0)
+		if after != Vector3.INF:
+			global_position += (before - after) * keep
+
+
+## Where a clip puts her hips at time `t`, in the world (from its hips track: the hips are the
+## skeleton's root bone; the skeleton's own pose would only show the new clip a frame later).
+func _clip_hips_world(clip: String, t: float) -> Vector3:
+	if _anim == null or not _anim.has_animation(clip):
+		return Vector3.INF
+	var a := _anim.get_animation(clip)
+	for track in a.get_track_count():
+		if a.track_get_type(track) == Animation.TYPE_POSITION_3D and str(a.track_get_path(track)).ends_with(":Hips"):
+			return _skel.global_transform * (a.position_track_interpolate(track, t) as Vector3)
+	return Vector3.INF
+
+
 ## On the ladder her hands hold its stiles: each wrist on its side's stile at the height the climb
 ## clip gives it (they slide down the stiles as she goes; the clip was made for a leaning ladder and
 ## reached through the rungs into the wall: 13/10 finishing audit).
 func _ladder_hands(delta: float) -> void:
-	var on := _shaft == "down" or _shaft == "up"
+	var on := _shaft in ["down", "up", "mount", "dismount"]
 	_ladder_w = move_toward(_ladder_w, 1.0 if on else 0.0, delta * 3.0)
 	if _ladder_ik.is_empty():
 		return
@@ -1055,12 +1117,25 @@ func _climb(delta: float, going_down: bool) -> void:
 		"turn":   # round to face the doorway: her back to the pit
 			_face(Vector3(1, 0, 0))
 			if _turned_to(Vector3(1, 0, 0)):
+				_shaft = "mount"
+				_shaft_t = 0.0
+				_ladder_top(true)
+		"mount":   # hands on the stiles, a step back off the sill and down onto the rungs
+			if _shaft_t >= _anim.get_animation("z/LadderTop").length:
+				_snap_to("z/Ladder", true, Vector3(SHAFT_LADDER.x, LADDER_TOP_Y, SHAFT_LADDER.z), Vector3(0, 1, 0))
 				_shaft = "down"
 				_shaft_t = 0.0
+		"dismount":   # up the last rungs and off onto the sill
+			# (the cut in kept her hips where the climb left them; over the clip she comes back to
+			# the height that leaves her standing on the sill, not above it)
+			var length := _anim.get_animation("z/LadderTop").length
+			global_position.y = lerpf(_dismount_y, MOUNT_ANCHOR.y, smoothstep(0.0, 1.0, _shaft_t / length))
+			if _shaft_t >= length:
+				_snap_to("Idle", false, SHAFT_SILL, Vector3(1, 0, 1))
+				_shaft = ""
 		"down":
 			_play("z/Ladder", 1.0, true)
-			var flat := SHAFT_SILL.lerp(SHAFT_LADDER, smoothstep(0.0, 1.0, _shaft_t / 0.7))   # back off the sill onto the top rung
-			global_position = Vector3(flat.x, maxf(global_position.y - _climb_speed * delta, -Station.K_PIT), flat.z)
+			global_position = Vector3(SHAFT_LADDER.x, maxf(global_position.y - _climb_speed * delta, -Station.K_PIT), SHAFT_LADDER.z)
 			if global_position.y <= -Station.K_PIT + 0.001:   # on the pit's floor: off the ladder, into the passage
 				_shaft = "away"
 				_shaft_t = 0.0
@@ -1103,15 +1178,12 @@ func _climb(delta: float, going_down: bool) -> void:
 			_play("z/Ladder")
 			global_position.x = SHAFT_LADDER.x
 			global_position.z = SHAFT_LADDER.z
-			global_position.y = minf(global_position.y + _climb_speed * delta, 0.0)
-			if global_position.y >= 0.0:
-				_shaft = "out"
+			global_position.y = minf(global_position.y + _climb_speed * delta, LADDER_TOP_Y)
+			if global_position.y >= LADDER_TOP_Y - 0.001:
+				_shaft = "dismount"
 				_shaft_t = 0.0
-		"out":   # off the ladder onto the sill, then on her way
-			global_position = SHAFT_LADDER.lerp(SHAFT_SILL, clampf(_shaft_t / 0.9, 0.0, 1.0))
-			_play("Idle")
-			if _shaft_t >= 0.9:
-				_shaft = ""
+				_ladder_top(false)
+				_dismount_y = global_position.y
 
 
 ## Dev (--hellem=sit:<clip>[@seconds] | stand:<clip>[@seconds] | fall): holds her in one pose for a

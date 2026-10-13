@@ -142,6 +142,7 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
   - escada: mãos presas aos montantes por IK (a animação era de escada inclinada e enfiava as mãos na parede), escada mais larga, e no fundo ela segue por uma passagem em direção à linha K, em vez de sumir no meio do poço; luzes do poço fora do caminho dela;
   - final "Silêncio": ela desvia do jogador no corredor (passa a 0,73 m); a luz do amanhecer não faz mais a mancha preta no chão.
 - **Experiência do usuário:** no primeiro "Novo turno" o jogo pergunta se o jogador quer o objetivo na tela; o capítulo 1 ganhou a nota de abertura.
+- **Montar e sair da escada do poço K-49** (pedido do Allan): a animação "Ladder Climb Finish" da biblioteca do Meshy no rig dela; de trás para frente para montar (de pé no batente, de costas para o poço, mãos nos montantes, o passo para trás e para baixo) e normal para sair ao voltar. Feita para uma escada a 1 m da borda, o passo foi encurtado para a do poço; cada troca de animação mantém o quadril no lugar (medido: nada salta mais que o movimento normal). Uma tentativa de gerar a montagem por texto (13 créditos) saiu errada e ficou só no `assets_src`.
 
 ### 13/10/2026 — O braço do robô encaixado e trabalhando na frente da câmera (pedido do Allan)
 

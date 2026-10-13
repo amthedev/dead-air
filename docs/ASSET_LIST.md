@@ -117,6 +117,8 @@ Tudo no modo realista (`ai_model: latest`), com conceito `nano-banana-pro`. As p
 | Kit de oxicorte: cilindros, reguladores e carrinho (`props/gas_kit`) | 39 | Ao lado da porta K-49 | ✅ |
 | Clipes da Hellem: pegar a caneca no tambor, beber e devolver; tirar a lanterna da alça (tocado ao contrário para guardar) | 39 | Casa dela, tarefas no arquivo | ✅ |
 | Clipes não usados: caneca sentada (não devolve no mesmo lugar), guardar a lanterna (outro ponto da alça) | 26 | — | ❌ |
+| Escada: "Ladder Climb Finish" e "Slow Ladder Climb" da biblioteca (montar e sair da escada) | 6 | Poço da K-49 | ✅ |
+| Montar na escada por texto (saiu descendo de um degrau alto e andando de costas) | 13 | — | ❌ |
 
 O total gasto em 13/10, somando os assets da outra sessão (robô, túnel, sobreviventes), foi de ~800 créditos pelo ledger.
 
