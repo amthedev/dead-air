@@ -52,11 +52,20 @@ const ARM_JOINTS := ["lower_arm", "upper_arm", "wrist", "jaw_a", "jaw_b", "jaw_c
 const SHOULDER := Vector2(0.08, 0.25)
 const LINKS := [0.977, 0.761, 0.468]
 const REST_DEG := [59.2, 187.2, 197.9]
-const BASE_X := 0.178            # the turret's axis (arm model x)
-const ARM_SCALE := 0.25
-const TURRET_AT := Vector3(0.14, 0.38, 0.2245)   # robot space: the turret's axis on the rear deck
+## Mounted straight on the deck, without the model's round base (it overhung the deck's rear edge,
+## Allan): the shoulder knuckle sits in a slim swivel collar on the flat of the deck, right of the
+## camera's hatch; the arm is scaled up (0.40, reach ~0.88 m) to get at valves and panels from
+## far enough back that the camera sees the work.
+const BASE_X := 0.08             # the turret's axis: through the shoulder (arm model x)
+const ARM_SCALE := 0.40
+const DECK_Y := 0.369            # the deck's flat top (measured)
+const TURRET_AT := Vector3(0.17, DECK_Y - 0.008, 0.12)   # robot space: the swivel, at the deck's right edge (clear of the lens)
+const ARM_FOOT := 0.222          # arm model y of the shoulder knuckle's underside
+const REACH := 2.206 * ARM_SCALE # metres, shoulder to jaws fully out
 const JAWS_OPEN := 26.0
-const FLOOR_SPOT := Vector3(0.45, 0.3, 0.2)   # robot space: beside the right track, the jaws 30 cm up
+const STOW := Vector3(0.0, 0.3, 0.26)   # from the swivel: where the jaws rest when stowed
+const ARM_LAYER := 1 << 12       # render layer 13: lit by everything but the robot's own lamps
+const FLOOR_SPOT := Vector3(0.48, 0.3, 0.12)   # robot space: beside the right track, the jaws 30 cm up
 ## Measured on head.glb (bright texels on the front; head space, the model turned to face −Z):
 ## the round lamp beside the lens, its radius and how far its glass stands out; the lens centre.
 const LAMP_AT := Vector3(-0.0303, 0.162, -0.0788)
@@ -69,13 +78,16 @@ const IRIS_FULL_AT := 3.0         # metres: at this distance or more the lamps r
 
 var arm: Node3D
 var _arm_joints: Array[Node3D] = []
-var _arm_target: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # turret yaw, shoulder, elbow, wrist, 3 jaws
+var _arm_target: Array = []      # turret yaw, shoulder, elbow, wrist, 3 jaws
 var _turret: Node3D
 var _holding: String = ""
 var _arm_busy: Tween
 var _wheels: Array = []          # [pivot, radius m, side (+1 right / −1 left)]
 var _last_xf: Transform3D
 var _held: Node3D                # what the gripper holds (a repeater, the master tape), between the jaws
+var _approach := {}              # driving up to a fixture: {at, then, t, still}
+var _arm_speed: float = 5.0
+var _arm_fill: OmniLight3D      # joint easing (faster while the jaws follow something that moves)
 
 
 ## Assembled from three Meshy parts (the robot is not a humanoid, so no rig): the tracked chassis
@@ -101,16 +113,30 @@ func _ready() -> void:
 	var head_model := HEAD.instantiate() as Node3D
 	head_model.rotation_degrees.y = 180.0
 	head.add_child(head_model)
-	_turret = Node3D.new()   # turns the arm about its round base
+	_turret = Node3D.new()   # turns the arm about the shoulder's swivel
 	_turret.name = "ArmTurret"
 	_turret.position = TURRET_AT
 	add_child(_turret)
+	var collar := StationBuilder.cylinder(self, 0.052, 0.016, TURRET_AT + Vector3(0, 0.006, 0), Vector3.ZERO, StationBuilder.paint(Color(0.16, 0.16, 0.15), 0.45, 0.8))
+	collar.name = "ArmCollar"
 	arm = ARM.instantiate() as Node3D
-	arm.position = Vector3(0, 0, -BASE_X * ARM_SCALE)
+	arm.scale = Vector3.ONE * ARM_SCALE
 	arm.rotation_degrees.y = -90.0
+	arm.position = Vector3(0, 0.004 - ARM_FOOT * ARM_SCALE, -BASE_X * ARM_SCALE)
 	_turret.add_child(arm)
+	var base := arm.get_node_or_null("Body")   # the model's round base: not used on this robot
+	if base:
+		base.visible = false
+	# The robot's own lamps do not light its arm: a hand's breadth from the lamp it burned out to a
+	# white blot across the picture. A weak fill of its own (below) shows its shape instead.
+	for mi in arm.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).layers = ARM_LAYER
 	for j in ARM_JOINTS:
 		_arm_joints.append(Console.joint(arm, j))
+	_arm_target = _rest()
+	_turret.rotation.y = deg_to_rad(float(_arm_target[0]))   # starts stowed
+	for i in _arm_joints.size():
+		Console.drive_joint(_arm_joints[i], float(_arm_target[i + 1]), 1.0, 1000.0)
 	_held = Node3D.new()   # between the jaws, hanging from the wrist
 	_held.name = "Held"
 	var wrist := Console.joint(arm, "wrist")
@@ -149,6 +175,7 @@ func _ready() -> void:
 	headlight.spot_angle = 32.0
 	headlight.shadow_enabled = true
 	headlight.position = beam_at
+	headlight.light_cull_mask = 0xFFFFF & ~ARM_LAYER
 	head.add_child(headlight)
 	# Infrared: a wide, weak wash (a dull red to the eye; the robot console amplifies it).
 	infrared = SpotLight3D.new()
@@ -159,7 +186,15 @@ func _ready() -> void:
 	infrared.spot_attenuation = 0.6
 	infrared.shadow_enabled = true
 	infrared.position = beam_at
+	infrared.light_cull_mask = 0xFFFFF & ~ARM_LAYER
 	head.add_child(infrared)
+	_arm_fill = OmniLight3D.new()   # only the arm: its joints and jaws read, without blowing out
+	_arm_fill.light_cull_mask = ARM_LAYER
+	_arm_fill.omni_range = 1.4
+	_arm_fill.omni_attenuation = 2.0
+	_arm_fill.light_energy = 0.0
+	_arm_fill.position = beam_at + Vector3(0.05, 0.06, 0.05)
+	head.add_child(_arm_fill)
 	set_light("off")
 
 
@@ -168,6 +203,9 @@ func set_light(mode: String) -> void:
 	light_mode = mode if mode in ["off", "lamp", "ir"] else "off"
 	headlight.visible = light_mode == "lamp"
 	infrared.visible = light_mode == "ir"
+	if _arm_fill:
+		_arm_fill.light_color = Color(1.0, 0.45, 0.4) if light_mode == "ir" else Color(0.95, 0.97, 1.0)
+		_arm_fill.light_energy = {"lamp": 0.07, "ir": 0.025}.get(light_mode, 0.0)   # the feed's gain does the rest
 	match light_mode:
 		"lamp":
 			_lamp_mat.emission = Color(0.95, 0.97, 1.0)
@@ -224,10 +262,12 @@ func carry(kind: String) -> void:
 
 ## Joint angles that put the jaws at `at` (robot space), the jaws pointing `tool` degrees in the
 ## arm's plane (180 straight out, 270 straight down): turret yaw, shoulder, elbow, wrist, jaws.
-func _solve(at: Vector3, tool: float, open: bool) -> Array:
+func _solve(at: Vector3, tool: float, open: bool, guard: bool = true) -> Array:
+	if guard:
+		at = _guard(at)
 	var flat := Vector2(at.x - TURRET_AT.x, at.z - TURRET_AT.z)
 	var yaw := rad_to_deg(atan2(-flat.x, -flat.y))
-	var g := Vector2(BASE_X - flat.length() / ARM_SCALE, (at.y - TURRET_AT.y) / ARM_SCALE)
+	var g := Vector2(BASE_X - flat.length() / ARM_SCALE, (at.y - TURRET_AT.y + ARM_FOOT * ARM_SCALE - 0.004) / ARM_SCALE)
 	var t := deg_to_rad(tool)
 	var w := g - float(LINKS[2]) * Vector2(cos(t), sin(t))
 	var d := w - SHOULDER
@@ -245,8 +285,36 @@ func _solve(at: Vector3, tool: float, open: bool) -> Array:
 	return [yaw, wrapf(t1, -180.0, 180.0), t2, t3, jaws, jaws, jaws]
 
 
+## Keeps the jaws out of things (Allan: the arm must not pass through anything): a point behind a
+## wall, a panel or the floor is pulled back along the line from the shoulder to 5 cm short of it;
+## nothing is aimed into the robot's own hull or camera head.
+func _guard(at: Vector3) -> Vector3:
+	if absf(at.x) < 0.1 and at.z > -0.22 and at.z < 0.08 and at.y < 0.72:
+		at.x = 0.12   # the camera head's column: keep to its right
+	if absf(at.x) < 0.27 and absf(at.z) < 0.33 and at.y < DECK_Y + 0.06:
+		at.y = DECK_Y + 0.06   # the hull
+	if not is_inside_tree():
+		return at
+	var from := to_global(TURRET_AT + Vector3(0, 0.1, 0))
+	var to := to_global(at)
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var back := (hit["position"] as Vector3) - (to - from).normalized() * 0.05
+		at = to_local(back)
+	var down := PhysicsRayQueryParameters3D.create(to_global(at) + Vector3.UP * 0.3, to_global(at) + Vector3.DOWN * 1.0)
+	down.exclude = [get_rid()]
+	var floor_hit := get_world_3d().direct_space_state.intersect_ray(down)
+	if not floor_hit.is_empty():
+		at.y = maxf(at.y, to_local(floor_hit["position"]).y + 0.04)
+	return at
+
+
+## Stowed: the turret turned to the rear, the arm folded over the back of the deck with the jaws
+## hanging down (the model's own pose held the jaws beside the lens, in the picture).
 func _rest() -> Array:
-	return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	return _solve(TURRET_AT + STOW, 270.0, false, false)
 
 
 func _hold(kind: String) -> void:
@@ -259,6 +327,101 @@ func _hold(kind: String) -> void:
 	var model := (REPEATER if kind == "repeater" else MASTER_TAPE).instantiate() as Node3D
 	_held.add_child(model)
 	model.position = Vector3(0, -(0.21 if kind == "repeater" else 0.03), 0)   # gripped by its top (case heights), hanging
+
+
+## Works a fixture with the jaws (Allan: you must see the arm do it): drives up and turns to face
+## `at` (world space) until it is within the arm's reach, then runs `then`. The player's driving is
+## ignored meanwhile; it gives up after 5 s or when something blocks the way.
+func approach(at: Vector3, then: Callable) -> void:
+	_approach = {"at": at, "then": then, "t": 0.0, "still": 0.0}
+
+
+## The thing worked sits this far right of straight ahead when the robot stops: the arm (on the
+## right) comes in from the side of the picture instead of across the lens.
+const WORK_BEARING := 0.42   # radians
+
+
+func _drive_up(delta: float) -> void:
+	var a := _approach
+	a["t"] = float(a["t"]) + delta
+	var local := to_local(a["at"])
+	var yaw_err := atan2(-local.x, -local.z) + WORK_BEARING
+	var from_turret := Vector2(local.x - TURRET_AT.x, local.z - TURRET_AT.z).length()
+	var close := from_turret <= REACH * 0.84
+	var facing := absf(yaw_err) < 0.1
+	if (close and facing) or float(a["t"]) > 5.0 or float(a["still"]) > 0.5:
+		_drive = 0.0
+		_turn = 0.0
+		velocity = Vector3.ZERO
+		_approach = {}
+		(a["then"] as Callable).call()
+		return
+	_turn = -clampf(yaw_err * 2.0, -0.7, 0.7)
+	rotate_y(-_turn * TURN * delta)
+	_drive = 0.45 if not close and absf(yaw_err) < 0.5 else 0.0
+	var before := global_position
+	velocity = -global_transform.basis.z * _drive * SPEED
+	velocity.y = -2.0
+	move_and_slide()
+	var moved := before.distance_to(global_position) > 0.001 or _drive == 0.0
+	a["still"] = 0.0 if moved else float(a["still"]) + delta
+
+
+## Turns a handwheel the way an arm does: grips the rim on the side nearest the shoulder, drags it
+## round `stroke` degrees about `axis` (world), lets go, comes back and grips again, `strokes` times.
+## `turned` gets the degrees as the wheel goes (positive: anticlockwise looking down the axis).
+func crank(centre: Vector3, axis: Vector3, radius: float, strokes: int, stroke: float, turned: Callable) -> void:
+	var start := to_global(TURRET_AT) - centre
+	start = (start - axis * start.dot(axis)).normalized() * radius
+	var lift := axis * 0.07   # off the rim, towards the arm
+	var rim := func(deg: float) -> Vector3:
+		return to_local(centre + Basis(axis, deg_to_rad(deg)) * start)
+	var tool := 180.0 if absf(axis.y) < 0.7 else 270.0   # a standing wheel is gripped from the front
+	var half := stroke * 0.5
+	_arm_sequence([[_solve(rim.call(-half) + to_local(centre + lift) - to_local(centre), tool, true), 0.7]])
+	for k in strokes:
+		_arm_busy.tween_callback(func() -> void: _arm_target = _solve(rim.call(-half), tool, true))
+		_arm_busy.tween_interval(0.3)
+		_arm_busy.tween_callback(func() -> void:
+			_arm_target = _solve(rim.call(-half), tool, false)
+			AudioDirector.play_at("click", centre, get_parent(), -12.0, 0.7))
+		_arm_busy.tween_interval(0.2)
+		_arm_busy.tween_callback(func() -> void: _arm_speed = 14.0)
+		var last := [-half]
+		_arm_busy.tween_method(func(deg: float) -> void:
+			_arm_target = _solve(rim.call(deg), tool, false)
+			turned.call(deg - float(last[0]))
+			last[0] = deg, -half, half, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_arm_busy.tween_callback(func() -> void:
+			_arm_speed = 5.0
+			_arm_target = _solve(rim.call(half) + to_local(centre + lift) - to_local(centre), tool, true))
+		_arm_busy.tween_interval(0.3)
+		if k < strokes - 1:
+			_arm_busy.tween_callback(func() -> void: _arm_target = _solve(rim.call(-half) + to_local(centre + lift) - to_local(centre), tool, true))
+			_arm_busy.tween_interval(0.35)
+	_arm_busy.tween_callback(func() -> void: _arm_target = _rest())
+
+
+## Pulls something along a path with the jaws (a cover swung open, a shutter lifted): grips the
+## handle where `handle.call(0.0)` says (world space), then `handle.call(k)` for k 0 → 1 over
+## `seconds` while `moved.call(k)` moves the thing; lets go at the end.
+func pull(handle: Callable, moved: Callable, seconds: float) -> void:
+	var at := func(k: float) -> Vector3: return to_local(handle.call(k))
+	var steps: Array = [[_solve(at.call(0.0) + Vector3(0, 0.0, 0.08), 180.0, true), 0.6], [_solve(at.call(0.0), 180.0, true), 0.35]]
+	_arm_sequence(steps)
+	_arm_busy.tween_callback(func() -> void:
+		_arm_target = _solve(at.call(0.0), 180.0, false)
+		AudioDirector.play_at("click", handle.call(0.0), get_parent(), -10.0, 0.8))
+	_arm_busy.tween_interval(0.25)
+	_arm_busy.tween_callback(func() -> void: _arm_speed = 12.0)
+	_arm_busy.tween_method(func(k: float) -> void:
+		moved.call(k)
+		_arm_target = _solve(at.call(k), 180.0, false), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_arm_busy.tween_callback(func() -> void:
+		_arm_speed = 5.0
+		_arm_target = _solve(at.call(1.0), 180.0, true))
+	_arm_busy.tween_interval(0.3)
+	_arm_busy.tween_callback(func() -> void: _arm_target = _rest())
 
 
 ## Runs poses one after another (pose, seconds); `at_step` fires `on_step` when that step begins and
@@ -281,6 +444,9 @@ func _arm_sequence(steps: Array, at_step: int = -1, on_step: Callable = Callable
 func _process(delta: float) -> void:
 	# The camera head pans slightly into turns, like a pan-tilt unit tracking; on the dock it scans.
 	var target := -_turn * 0.35
+	if aim.is_finite():   # the pan-tilt head turns towards what is being worked, to frame it
+		var to_aim := to_local(aim)
+		target = clampf(atan2(-to_aim.x, -to_aim.z) * 0.35, -0.6, 0.6)   # partly: the arm comes in from the right
 	if idle_scan:
 		_scan_t += delta
 		target = sin(_scan_t * 0.35) * 0.5 * clampf(sin(_scan_t * 0.11) * 2.0, 0.0, 1.0)
@@ -291,9 +457,9 @@ func _process(delta: float) -> void:
 		tilt = clampf(atan2(to.y, Vector2(to.x, to.z).length()), deg_to_rad(-25.0), deg_to_rad(35.0))
 	head.rotation.x = lerpf(head.rotation.x, tilt, 2.5 * delta)
 	_auto_iris(delta)
-	_turret.rotation.y = lerp_angle(_turret.rotation.y, deg_to_rad(float(_arm_target[0])), minf(1.0, 4.0 * delta))
+	_turret.rotation.y = lerp_angle(_turret.rotation.y, deg_to_rad(float(_arm_target[0])), minf(1.0, _arm_speed * 0.8 * delta))
 	for i in _arm_joints.size():
-		Console.drive_joint(_arm_joints[i], float(_arm_target[i + 1]), delta, 5.0)
+		Console.drive_joint(_arm_joints[i], float(_arm_target[i + 1]), delta, _arm_speed)
 	if _held.visible:   # what hangs from the jaws stays upright, whatever the wrist does
 		_held.global_basis = global_basis
 	_turn_wheels()
@@ -353,6 +519,10 @@ func _physics_process(delta: float) -> void:
 		_turn = c["turn"]
 	if carried:
 		velocity = Vector3.ZERO
+		return
+	if not _approach.is_empty():
+		_queue.clear()
+		_drive_up(delta)
 		return
 	if returning:
 		_follow_trail(delta)

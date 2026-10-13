@@ -35,6 +35,7 @@ for n in $want; do
 		cam01) take cam01 $T -- --shot=cam01 --mission=m01 --advance=1500 --focus=cameras --zoom=0 ;;
 		cam02) take cam02 $T -- --shot=cam02 --mission=m01 --advance=1500 --focus=cameras --zoom=1 ;;
 		valve) take valve $T -- --shot=valve --mission=m01 --robot=0.2,-33.6,90,1 --focus=robot --robotdo=interact --lean=robot ;;
+		junction) take junction $T -- --shot=junction --mission=m01 --robot=12.0,-40.2,0,1 --focus=robot --robotdo=interact --lean=robot ;;
 		port) take port $T -- --shot=port --mission=m01 --robot=22.0,-40.2,0,1 --focus=robot --robotdo=interact --lean=robot ;;
 		place) take place $T -- --shot=place --mission=m04 --flag=k.antenna,k49.open --robot=-8.4,-40.0,0,1,-2.97 --robotdo=repeater --cam=0.95,-6.35,-33.6,0.15,-6.8,-32.2,48 --fill=0.7,-5.9,-33.2,1.6 --dolly=-0.2,0.05,0.15 ;;
 		street) take street $T -- --shot=street --mission=m03 --flag=teo.located --advance=1574 --focus=cameras --zoom=0 ;;

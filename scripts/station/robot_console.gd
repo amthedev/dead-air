@@ -339,6 +339,29 @@ func _repeater_action() -> void:
 		k.dropped(Vector3.ZERO)
 
 
+## The arm does the work you see (Allan): the robot drives up to the thing, then the jaws turn the
+## valve's wheel, swing VS-N1's cover open, lift the inspection shutter, take the master tape.
+func _work(target: String) -> void:
+	var robot := tunnel.robot
+	var t := tunnel
+	match target:
+		"valve_v3":
+			robot.approach(t.wheel_centre(), func() -> void:
+				robot.crank(t.wheel_centre(), t.wheel_axis(), 0.15, 4, 120.0, func(deg: float) -> void: t.wheel_angle += deg))
+		"junction_vs_n1":
+			robot.approach(t.cover_latch(0.0), func() -> void:
+				robot.pull(func(k: float) -> Vector3: return t.cover_latch(TunnelSet.COVER_OPEN * k),
+					func(k: float) -> void: t.cover_angle = TunnelSet.COVER_OPEN * k, 1.3))
+		"inspection_port":
+			robot.approach(t.shutter_handle(0.0), func() -> void:
+				robot.pull(func(k: float) -> Vector3: return t.shutter_handle(TunnelSet.SHUTTER_PULLED * k),
+					func(k: float) -> void: t.shutter_lift = TunnelSet.SHUTTER_PULLED * k, 0.9))
+		"lab_tape":   # the jaws take the master tape off the desk and keep it
+			robot.approach(tunnel.to_global(_target_point(target)), func() -> void: robot.pick("tape", Callable(), true))
+		_:
+			robot.approach(tunnel.to_global(_target_point(target)), robot.reach)
+
+
 ## E: work what is in front (the arm reaches for it; the master tape it takes and keeps).
 func _interact_action() -> void:
 	var robot := tunnel.robot
@@ -347,10 +370,7 @@ func _interact_action() -> void:
 		var result := Sim.intent({"type": "robot.interact", "target": target})
 		if result.get("ok", false):
 			AudioDirector.play_sfx("relay", -6.0, 0.7)
-			if target == "lab_tape":   # the jaws take the master tape off the desk and keep it
-				robot.pick("tape", Callable(), true)
-			else:
-				robot.reach()
+			_work(target)
 
 
 func _refresh(delta: float) -> void:
@@ -444,8 +464,8 @@ func _refresh(delta: float) -> void:
 ## Where a robot target is, in the tunnel's space (the head tilts to look at it).
 func _target_point(id: String) -> Vector3:
 	match id:
-		"valve_v3":   # the wheel itself (0–0.6 m), not the interaction point above it
-			return Vector3(TunnelSet.VALVE.x, 0.4, TunnelSet.VALVE.z)
+		"valve_v3":   # the handwheel, standing out from the wall
+			return TunnelSet.VALVE
 		"junction_vs_n1":
 			return TunnelSet.JUNCTION
 		"inspection_port":

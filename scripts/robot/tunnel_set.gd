@@ -6,7 +6,7 @@ extends Node3D
 ## and flooded water beyond.
 
 const DOCK := Vector3(0, 0, -1.5)
-const VALVE := Vector3(-1.1, 0.9, -34.0)
+const VALVE := Vector3(-0.82, 0.45, -34.0)   # the handwheel, facing the tunnel
 const JUNCTION := Vector3(12.0, 1.0, -41.4)
 const PORT := Vector3(22.0, 1.2, -41.45)
 const WATER_X := 26.0
@@ -114,19 +114,27 @@ func _ready() -> void:
 	b.cylinder(self, 0.08, 32.0, Vector3(16.0, 2.2, -38.65), Vector3(0, 0, 90), steel)
 	# Dock plate at the hatch.
 	b.box(self, Vector3(1.2, 0.012, 1.2), Vector3(DOCK.x, 0.006, DOCK.z), b.paint(Color(0.6, 0.5, 0.15), 0.6))
-	# Valve V-3 (Meshy model) on the drain line along the west wall; the whole valve shudders when
-	# the robot works the wheel.
-	# The drain line runs into the valve from both sides, on concrete saddles.
-	b.pipe(self, Vector3(-1.25, 0.141, -30.0), Vector3(-1.25, 0.141, -33.75), 0.1)   # on the valve's flange axis
-	b.pipe(self, Vector3(-1.25, 0.141, -34.25), Vector3(-1.25, 0.141, -38.0), 0.1)
-	for z in [-30.4, -32.9, -35.1, -37.6]:
-		b.box(self, Vector3(0.32, 0.04, 0.22), Vector3(-1.25, 0.02, z), b.surface("concrete_old"))   # pads under the line
+	# Valve V-3 (Meshy model) on the drain line along the west wall. The line runs on wall brackets
+	# at 0.45 m and the valve lies on its side, its stem out into the tunnel: the handwheel stands up
+	# facing the robot at its camera's height, so the jaws can be seen turning it (Allan).
+	var line_y := 0.45
+	var line_x := -1.25
+	var bracket := b.surface("pipe")
+	b.pipe(self, Vector3(line_x, line_y, -30.0), Vector3(line_x, line_y, -33.75), 0.1)
+	b.pipe(self, Vector3(line_x, line_y, -34.25), Vector3(line_x, line_y, -38.0), 0.1)
+	for z in [-30.6, -32.8, -35.2, -37.4]:   # brackets: an arm out of the wall and a strap round the pipe
+		b.box(self, Vector3(0.26, 0.04, 0.06), Vector3(-1.37, line_y - 0.12, z), bracket)
+		b.box(self, Vector3(0.04, 0.16, 0.06), Vector3(-1.48, line_y - 0.06, z), bracket)
+		b.cylinder(self, 0.108, 0.04, Vector3(line_x, line_y, z), Vector3(90, 0, 0), b.paint(Color(0.18, 0.18, 0.17), 0.5, 0.7))
 	valve_wheel = VALVE_MODEL.instantiate() as Node3D
-	valve_wheel.position = Vector3(-1.25, 0.0, -34.0)   # standing on its flanges, the drain line on their axis
-	valve_wheel.rotation_degrees.y = 90.0
+	# Model: flanges along its X, stem up its Y (flange axis 0.141 m up). Pipe along the tunnel (Z),
+	# stem out of the wall (+X).
+	valve_wheel.basis = Basis(Vector3.UP, deg_to_rad(90.0)) * Basis(Vector3.RIGHT, deg_to_rad(90.0))
+	valve_wheel.position = Vector3(line_x - 0.141, line_y, -34.0)
+	valve_wheel.set_meta("qa_float_ok", true)   # carried in line by the pipe on its brackets
 	add_child(valve_wheel)
 	handwheel = Console.joint(valve_wheel, "handwheel")
-	b.stencil(self, "V-3", VALVE + Vector3(0.36, 0.45, 0), Vector3(1, 0, 0), 48)
+	b.stencil(self, "V-3", Vector3(-1.39, 1.15, -34.0), Vector3(1, 0, 0), 48)
 	# VS-N1 junction box (Meshy model) on the north wall.
 	var junction := JUNCTION_MODEL.instantiate() as Node3D
 	junction.position = Vector3(JUNCTION.x, 0.62, -41.45)   # its back on the wall
@@ -447,10 +455,17 @@ static func _stroke(img: Image, a: Vector2, b: Vector2, width: float) -> void:
 				img.set_pixelv(px, Color(minf(old.r if old.a > 0.0 else 1.0, v), minf(old.g if old.a > 0.0 else 1.0, v), minf(old.b if old.a > 0.0 else 1.0, v * 0.9), alpha))
 
 
-## What the robot has worked stays worked (and loads that way): the valve's wheel turned its two
-## turns, VS-N1's cover open, the inspection shutter up.
-var _wheel_turn: float = 0.0
-var _wheel_goal: float = 0.0
+## What the robot works it moves itself, with the jaws (RobotBody.crank / pull): the valve's
+## handwheel, VS-N1's cover, the inspection shutter. What was already done when the tunnel was built
+## (a save) shows done.
+const WHEEL_OPEN := 480.0       # degrees: four strokes of the arm, a turn and a third (anticlockwise, seen from the tunnel)
+const COVER_OPEN := -105.0
+const SHUTTER_UP := 0.86
+const SHUTTER_PULLED := 0.3     # how far the jaws lift it before its counterweight takes over
+var wheel_angle: float = 0.0
+var cover_angle: float = 0.0
+var shutter_lift: float = 0.0
+var _seen_closed := {}           # fixture -> it was closed while this tunnel stood (the arm opens it)
 
 
 func _sync_fixtures(delta: float) -> void:
@@ -458,13 +473,44 @@ func _sync_fixtures(delta: float) -> void:
 	if sim == null:
 		return
 	if handwheel:
-		var open := str(sim.world.fact("tunel.valvula_v3")) == "aberta"
-		_wheel_goal = -720.0 if open else 0.0   # two turns, anticlockwise to open
-		_wheel_turn = move_toward(_wheel_turn, _wheel_goal, delta * 240.0)
-		Console.drive_joint(handwheel, _wheel_turn, delta, 30.0)
+		if str(sim.world.fact("tunel.valvula_v3")) != "aberta":
+			wheel_angle = 0.0
+			_seen_closed["valve"] = true
+		elif not _seen_closed.has("valve"):
+			wheel_angle = WHEEL_OPEN
+		Console.drive_joint(handwheel, wheel_angle, delta, 25.0)
 	if junction_cover:
-		Console.drive_joint(junction_cover, -105.0 if sim.world.is_flag("robot.junction") else 0.0, delta, 2.5)
+		if not sim.world.is_flag("robot.junction"):
+			cover_angle = 0.0
+			_seen_closed["cover"] = true
+		elif not _seen_closed.has("cover"):
+			cover_angle = COVER_OPEN
+		Console.drive_joint(junction_cover, cover_angle, delta, 25.0)
 	if port_shutter:
-		var up := sim.world.is_flag("robot.inspection")
-		port_shutter.position.y = move_toward(port_shutter.position.y, PORT.y + (0.86 if up else 0.0), delta * 0.5)
+		if not sim.world.is_flag("robot.inspection"):
+			shutter_lift = 0.0
+			_seen_closed["shutter"] = true
+		elif not _seen_closed.has("shutter") or shutter_lift >= SHUTTER_PULLED - 0.01:
+			shutter_lift = move_toward(shutter_lift, SHUTTER_UP, delta * 0.45)   # the counterweight
+		port_shutter.position.y = PORT.y + shutter_lift
 
+
+## Where the jaws grip each fixture (world space).
+func wheel_centre() -> Vector3:
+	return handwheel.global_position if handwheel else to_global(VALVE)
+
+
+## The handwheel's axle in world space (the way its joint turns).
+func wheel_axis() -> Vector3:
+	return (handwheel.get_parent_node_3d().global_basis * (handwheel.get_meta("axis") as Vector3)).normalized()
+
+
+func cover_latch(angle: float) -> Vector3:
+	var rest: Transform3D = junction_cover.get_meta("rest", junction_cover.transform)
+	var axis: Vector3 = (junction_cover.get_meta("axis") as Vector3).normalized()
+	var xf := junction_cover.get_parent_node_3d().global_transform * Transform3D(Basis(axis, deg_to_rad(angle)) * rest.basis, rest.origin)
+	return xf * Vector3(0.112, 0.0, 0.022)
+
+
+func shutter_handle(lift: float) -> Vector3:
+	return to_global(PORT + Vector3(0, -0.34 + lift, 0.11))

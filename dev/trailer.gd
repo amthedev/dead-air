@@ -30,8 +30,9 @@ const SHOTS := {
 	"noar": {"seconds": 9.0, "station": true},      # chapter 5: on air on every frequency
 	"amp": {"seconds": 7.0, "station": true},       # chapter 5: amplifier AP-49 on air, the room dark
 	"riser": {"seconds": 7.0, "station": true},     # chapter 5: cable K cut in the K-49 shaft
-	"valve": {"seconds": 6.0, "station": true},     # chapter 1: the robot turns valve V-3's wheel
-	"port": {"seconds": 6.0, "station": true},      # chapter 1: the shutter rises on pier P2's crack
+	"valve": {"seconds": 13.0, "station": true},    # chapter 1: the robot drives up and its jaws turn valve V-3's wheel
+	"port": {"seconds": 9.0, "station": true},      # chapter 1: the jaws lift the shutter on pier P2's crack
+	"junction": {"seconds": 9.0, "station": true},  # chapter 1: the jaws swing VS-N1's cover open
 	"place": {"seconds": 6.0, "station": true},     # chapter 4: the arm sets a repeater down
 	"cam01": {"seconds": 6.0, "station": true},     # chapter 1: CAM-01, the frozen bridge
 	"cam02": {"seconds": 6.0, "station": true},     # chapter 1: CAM-02, rain on the yard
