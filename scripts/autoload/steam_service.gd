@@ -6,6 +6,8 @@ extends Node
 ## data/steam.json: the app id and the achievements (their rules: earned()).
 
 signal achievement_unlocked(id: String)
+## The Steam overlay opened (Shift+Tab, or the Deck's Steam button): the night pauses.
+signal overlay_opened
 
 const DATA := "res://data/steam.json"
 const PRESENCE_EVERY := 30.0   # seconds between rich presence updates (the clock moves on)
@@ -27,6 +29,10 @@ func _ready() -> void:
 	active = int(init.get("status", 1)) == 0
 	if not active:
 		print("steam: off (%s)" % str(init.get("verbal", "")))
+		return
+	_steam.connect("overlay_toggled", func(shown: bool, _by_user: bool, _app_id: int) -> void:
+		if shown:
+			overlay_opened.emit())
 
 
 func _process(delta: float) -> void:

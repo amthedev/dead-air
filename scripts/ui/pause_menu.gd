@@ -91,6 +91,7 @@ func _ready() -> void:
 		(_main.get_child(1) as Button).grab_focus())
 	_root.add_child(_book)
 	_root.visible = false
+	SteamService.overlay_opened.connect(auto_pause)
 
 
 func _button(text: String, action: Callable) -> Button:
@@ -107,6 +108,23 @@ func _flash(text: String) -> void:
 	var station := get_parent() as Station
 	if station:
 		station.note(text)
+
+
+## Leaving the game pauses it (Alt+Tab, minimising, the Steam overlay, the Deck's Steam button): the
+## night runs in real time, and Hellem would walk on and the Eco come while nobody is watching.
+## Not in dev runs (arguments after "--", the movie writer): captures go on in the background.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		auto_pause()
+
+
+func auto_pause() -> void:
+	if is_inside_tree() and not _root.visible and not dev_run():
+		open()   # does nothing when something else already paused the night (a document, the ending)
+
+
+static func dev_run() -> bool:
+	return not OS.get_cmdline_user_args().is_empty() or OS.get_cmdline_args().has("--write-movie")
 
 
 func _unhandled_input(event: InputEvent) -> void:
