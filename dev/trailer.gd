@@ -59,6 +59,7 @@ func _ready() -> void:
 		_station.player.enter_focus(_station.consoles[_shot["focus"]])
 		_after_focus.call_deferred()
 	else:
+		_station.player.body.show_body(false)   # the operator is not in these framings
 		_cam = Camera3D.new()
 		_cam.cull_mask = PlayerBody.others_mask()
 		_cam.fov = float(_shot.get("fov", 58.0))

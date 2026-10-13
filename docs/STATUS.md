@@ -58,13 +58,7 @@ Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`
 
 **Ver a Sala K com câmera livre:** `$GODOT --path . res://dev/capture.tscn -- --scene=res://dev/tunnel_view.tscn --cam=x,y,z --at=x,y,z --out=dev/out/x.png`
 
-**Trailer** (Movie Maker, uma tomada por vez; tomadas: corridor, radio, anomaly, board, tape, robot, eco):
-
-```bash
-$GODOT --path . --write-movie dev/out/trailer/<tomada>.avi --fixed-fps 30 --resolution 1920x1080 res://dev/trailer.tscn -- --shot=<tomada>
-```
-
-A montagem com transições e a cartela final (`dev/title_card.tscn`) é feita com ffmpeg. Os comandos estão no histórico da sessão de 12/10; resumo: fade em cada clipe, concatenação, H.264 com CRF 27.
+**Trailer** (Movie Maker, 1080p a 30 fps): `tools/trailer_record.sh [tomada ...]` grava as tomadas em `dev/out/trailer2/` (sem argumento, grava todas: menu, corredor, rádio, anomalia, quadro da rede, Hellem bebendo, robô com farol e visão noturna, CAM-04, linha do tempo, porta K-49, cicatriz, laboratório, CAM-03, No Ar, Eco). Depois, `tools/trailer_assemble.sh` corta, põe as cartelas (`dev/title_card.tscn --line= --sub=`), o zumbido de fundo e o chiado de rádio, e grava `~/Downloads/DEAD_AIR_trailer.mp4`. As tomadas dos capítulos 3 a 5 usam os próprios argumentos de dev da estação (veja o script).
 
 **Captura:**
 
@@ -79,6 +73,24 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — Trailer das duas sessões (pedido do Allan)
+
+- `~/Downloads/DEAD_AIR_trailer.mp4`: 1min40s, 1080p, 30 fps, H.264 + AAC; volume médio de -23 dB e pico de -2,5 dB.
+- Sequência:
+  1. a tela inicial, com a figura aparecendo na porta;
+  2. cartela "ESTAÇÃO RK-7";
+  3. corredor, rádio, anomalia na CAM-03 e teste de lâmpadas do quadro da rede;
+  4. cartela "CADA SINAL TEM UMA CAUSA.";
+  5. a Hellem bebendo na cadeira e o robô passando do farol para a visão noturna;
+  6. cartela "A MESMA RUA. DUAS NOITES.";
+  7. o bonde em chamas na CAM-04, que pula para a versão intacta, e a parede da linha do tempo;
+  8. cartela "ALGUÉM CORTOU A LINHA K.";
+  9. a Hellem cortando a porta K-49, a cicatriz, o laboratório 49/K pelo robô, a CAM-03, "No Ar" e o Eco na sala vazia;
+  10. cartela "ALGUÉM AINDA ESTÁ OUVINDO." e "DEAD AIR".
+- O áudio é o do próprio jogo em cada tomada, mais um zumbido grave contínuo e um chiado de rádio na entrada de cada cartela.
+- Corrigido no caminho: na pose de dev em loop, o gole da Hellem não seguia o clipe; nas tomadas com câmera de cinema, o corpo do operador entrava na frente (agora fica escondido).
+- Os modelos novos que a outra sessão está integrando (Teo, sobrevivente, caixa do cabo K, amplificador, rack e fusível da Sala K) ainda não aparecem. Regravar essas tomadas quando ela terminar.
 
 ### 12/10/2026 — Acabamento: o idle do operador e a Hellem sentando e bebendo (pedidos do Allan)
 
