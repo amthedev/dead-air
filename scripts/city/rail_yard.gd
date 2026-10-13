@@ -89,6 +89,7 @@ func _build() -> void:
 	var waiting := _prop("res://assets/models/city/freight_car.glb", Vector3(3.0, 0.0, -18.5), 0.0)
 	waiting.name = "WaitingCar"
 	add_rain(Vector3(22, 12, 20), Vector3(-2, 10, -6))
+	add_rain_ripples(Rect2(-13, -16, 22, 20), 0.012)   # the yard's ground
 
 
 var _follower: Node3D

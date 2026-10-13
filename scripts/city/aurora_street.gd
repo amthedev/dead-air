@@ -16,6 +16,8 @@ const CAST: Array[PackedScene] = [TEO, SURVIVOR, OPERATOR, SURVIVOR, OPERATOR, O
 ## Aurora metro entrance (stairs going down under a canopy). Their placement is measured on the
 ## imported models (scale 1.1 and 1.45 in data/asset_fixes.json).
 const TRAM_MODEL := preload("res://assets/models/articulated/tram_12.scn")
+const FIRE_SHADER := preload("res://assets/shaders/fire.gdshader")
+const SMOKE_SHADER := preload("res://assets/shaders/smoke.gdshader")
 const METRO_MODEL := preload("res://assets/models/city/metro_aurora.glb")
 const TRAM_SHIFT := -0.2         # the model's doors line up with NEAR_DOOR / FAR_DOOR
 const PANTOGRAPH_Z := 2.55       # the pan head, along the car from its centre (towards the hospital)
@@ -36,8 +38,8 @@ var _tram_colors: Array[Color] = []
 var _cabin_light: OmniLight3D
 var _cabin_glow: Array[MeshInstance3D] = []
 var _headlights: Array[MeshInstance3D] = []
-var _flames: Array[GPUParticles3D] = []
-var _smoke: GPUParticles3D
+var _flames: Array[MeshInstance3D] = []   # fire sheets (assets/shaders/fire.gdshader)
+var _smoke: Array[MeshInstance3D] = []    # smoke columns (assets/shaders/smoke.gdshader)
 var _fire_light: OmniLight3D
 var _arc_light: OmniLight3D
 var _arc_spark: MeshInstance3D
@@ -328,12 +330,16 @@ func _build_effects() -> void:
 	_fire_light.shadow_enabled = true
 	_fire_light.position = Vector3(0, 3.0, TRAM_Z)
 	add_child(_fire_light)
-	for z in [-4.5, -1.5, 1.5, 4.5]:
-		var f := _particles(Vector3(0.9, 0.5, 1.3), Vector3(0, 2.6, TRAM_Z + z), 140, 0.8, Vector2(1.2, 2.8),
-			Color(1.0, 0.55, 0.18, 0.75), true, 0.55)
-		_flames.append(f)
-	_smoke = _particles(Vector3(1.4, 0.5, 4.5), Vector3(0, 3.6, TRAM_Z), 90, 6.0, Vector2(0.6, 1.3),
-		Color(0.08, 0.078, 0.082, 0.55), false, 2.0)
+	# The fire (shaders): along the car, a sheet of flame out of the roof and one out of the windows on
+	# each side, every one with its own seed; above it, columns of smoke lit from below.
+	var seed := 0.0
+	for z in [-5.6, -2.8, 0.0, 2.8, 5.6]:
+		for spec: Array in [[0.0, 1.9, 4.0, 3.6], [-1.15, 1.4, 2.1, 2.4], [1.15, 1.4, 2.1, 2.4]]:   # x, base, width, height
+			seed += 1.37
+			_flames.append(_fire_sheet(FIRE_SHADER, Vector3(spec[0], spec[1] + spec[3] * 0.5, TRAM_Z + z + (seed - floor(seed) - 0.5) * 0.6), Vector2(spec[2], spec[3]), seed))
+	for z in [-3.0, 2.5]:
+		seed += 2.11
+		_smoke.append(_fire_sheet(SMOKE_SHADER, Vector3(0.3, 3.2 + 6.0, TRAM_Z + z), Vector2(7.0, 12.0), seed))
 	_arc_light = OmniLight3D.new()
 	_arc_light.light_color = Color(0.62, 0.78, 1.0)
 	_arc_light.omni_range = 30.0
@@ -351,6 +357,25 @@ func _build_effects() -> void:
 	add_child(_arc_spark)
 	_sparks = _particles(Vector3(0.3, 0.1, 0.3), _arc_light.position + Vector3(0, 0.2, 0), 60, 0.7, Vector2(3.0, 6.0),
 		Color(0.85, 0.92, 1.0), true, 0.08, -9.8)
+
+
+## A sheet for the fire or its smoke: a quad that turns about its up axis to face the camera, the
+## shader's own noise doing the rest.
+func _fire_sheet(shader: Shader, at: Vector3, size: Vector2, seed: float) -> MeshInstance3D:
+	var sheet := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = size
+	sheet.mesh = quad
+	sheet.position = at
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet.set_meta("qa_float_ok", true)
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	m.set_shader_parameter("seed", seed)
+	sheet.material_override = m
+	sheet.visible = false
+	add_child(sheet)
+	return sheet
 
 
 ## A burst of soft round sprites: flames (additive, rising), smoke (dark, slow) or sparks (falling).
@@ -514,8 +539,13 @@ func _set_tram(state: String, lit: bool, arc: bool) -> void:
 	_cabin_light.light_energy = 1.6 if lit else 0.0
 	var burning := state == "em_chamas"
 	for f in _flames:
-		_toggle(f, burning)
-	_toggle(_smoke, state != "intacto")
+		f.visible = burning
+	for sm in _smoke:
+		sm.visible = state != "intacto"
+		(sm.material_override as ShaderMaterial).set_shader_parameter("fire_glow", 1.0 if burning else 0.0)
+		(sm.material_override as ShaderMaterial).set_shader_parameter("opacity", 0.8 if burning else 0.5)
+		# Without the fire under it the smoke would vanish into the night: grey, caught by the lamps.
+		(sm.material_override as ShaderMaterial).set_shader_parameter("color", Color(0.07, 0.068, 0.072) if burning else Color(0.2, 0.195, 0.2))
 	_fire_light.light_energy = (5.0 + 1.5 * sin(Time.get_ticks_msec() / 90.0)) if burning else (0.4 if state == "queimado" else 0.0)
 	_toggle(_sparks, arc)
 	_arc_light.light_energy = 14.0 if arc else 0.0

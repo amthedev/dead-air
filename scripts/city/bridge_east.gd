@@ -107,6 +107,7 @@ func _build() -> void:
 	_flash.position = Vector3(-1, 12, -40)
 	add_child(_flash)
 	add_rain(Vector3(24, 10, 30), Vector3(0, 8, -10))
+	add_rain_ripples(Rect2(-12, -3, 24, 8), 0.016)   # the near street, wet
 	frozen = true
 
 

@@ -8,7 +8,7 @@ const NIGHT_FOG := Color(0.55, 0.6, 0.62)
 
 var camera: Camera3D
 var frozen: bool = false          # a stuck relay re-sends one frame: nothing moves
-var _rain: GPUParticles3D
+var _rain: Node3D
 var _mara: Node3D
 
 
@@ -233,38 +233,78 @@ func set_lamp(light: OmniLight3D, on: bool) -> void:
 	(head.material_override as StandardMaterial3D).emission_energy_multiplier = 9.0 if on else 0.0
 
 
+## Rain (shader, assets/shaders/rain_layer.gdshader): sheets riding in front of the set's camera at
+## several depths, each filling the view, so near drops are big and few and far ones fine and many;
+## only inside `area` around `center` (the set's rain: x, z and up to its top). Drops catch the
+## light behind them. Puddles, if the set has any, ripple under it (add_rain_ripples).
+const RAIN_SHADER := preload("res://assets/shaders/rain_layer.gdshader")
+const RIPPLE_SHADER := preload("res://assets/shaders/rain_ripples.gdshader")
+const RAIN_LAYERS := [[1.5, 0.5], [3.4, 0.58], [7.5, 0.6], [15.0, 0.5], [28.0, 0.38]]   # depth (m), opacity
+const FEED_LINES := 480.0   # the CCTV feed's height in pixels
+
+
 func add_rain(area: Vector3, center: Vector3) -> void:
-	_rain = GPUParticles3D.new()
-	_rain.amount = 1500
-	_rain.lifetime = 1.2
-	_rain.preprocess = 1.2
-	_rain.visibility_aabb = AABB(-area * 0.5 + Vector3(0, -area.y, 0), area * 2.0)
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = area * 0.5
-	pm.direction = Vector3(0.1, -1, 0)
-	pm.spread = 3.0
-	pm.initial_velocity_min = 14.0
-	pm.initial_velocity_max = 18.0
-	pm.gravity = Vector3(0, -9.8, 0)
-	_rain.process_material = pm
-	var streak := QuadMesh.new()
-	streak.size = Vector2(0.008, 0.3)
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.albedo_color = Color(0.8, 0.85, 0.9, 0.18)
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	streak.material = sm
-	_rain.draw_pass_1 = streak
-	_rain.position = center
-	add_child(_rain)
+	_rain = Node3D.new()
+	_rain.name = "Rain"
+	camera.add_child(_rain)
+	var half := tan(deg_to_rad(maxf(camera.fov, 60.0)) * 0.5)
+	for i in RAIN_LAYERS.size():
+		var depth: float = RAIN_LAYERS[i][0]
+		var h := 2.0 * depth * half * 1.25
+		var sheet := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(h * 1.9, h)
+		sheet.mesh = quad
+		sheet.position = Vector3(0, 0, -depth)
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sheet.set_meta("qa_float_ok", true)
+		var m := ShaderMaterial.new()
+		m.shader = RAIN_SHADER
+		var pixel := depth * 2.0 * half / FEED_LINES   # one line of the feed, at this depth
+		m.set_shader_parameter("size_m", quad.size)
+		m.set_shader_parameter("drop_width", maxf(0.004, pixel * 1.2))
+		m.set_shader_parameter("column_m", maxf(0.045, pixel * 10.0))
+		m.set_shader_parameter("drop_len", 0.3 + depth * 0.012)
+		m.set_shader_parameter("opacity", RAIN_LAYERS[i][1])
+		m.set_shader_parameter("density", 0.3)
+		# The camera's infrared illuminator lights the nearest drops (night CCTV: rain flares white
+		# close to the lens), falling off with distance.
+		m.set_shader_parameter("tint", Color(0.85, 0.9, 0.95))
+		m.set_shader_parameter("tint_energy", 0.03 + 0.5 / (1.0 + depth * depth / 6.0))
+		m.set_shader_parameter("seed", float(i) * 3.7)
+		m.set_shader_parameter("area_min", Vector2(center.x - area.x * 0.5, center.z - area.z * 0.5))
+		m.set_shader_parameter("area_max", Vector2(center.x + area.x * 0.5, center.z + area.z * 0.5))
+		m.set_shader_parameter("top", center.y + area.y * 0.5)
+		sheet.material_override = m
+		_rain.add_child(sheet)
+	_rain.visible = false
+
+
+## Rings where the drops land, on a wet surface at height `y` over `rect` (x, z), only while it
+## rains, and only as bright as the light the surface is in.
+func add_rain_ripples(rect: Rect2, y: float) -> void:
+	if _rain == null:
+		return
+	var plane := MeshInstance3D.new()
+	var mesh := PlaneMesh.new()
+	mesh.size = rect.size
+	plane.mesh = mesh
+	plane.position = Vector3(rect.get_center().x, y, rect.get_center().y)
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plane.set_meta("qa_float_ok", true)
+	var m := ShaderMaterial.new()
+	m.shader = RIPPLE_SHADER
+	plane.material_override = m
+	add_child(plane)
+	_rain.set_meta("ripples", (_rain.get_meta("ripples", []) as Array) + [plane])
+	plane.visible = _rain.visible
 
 
 func set_rain(on: bool) -> void:
 	if _rain:
-		_rain.emitting = on
 		_rain.visible = on
+		for plane: Node3D in _rain.get_meta("ripples", []):
+			plane.visible = on
 
 
 const MARA := preload("res://assets/models/characters/mara.glb")
