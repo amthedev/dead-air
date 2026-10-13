@@ -102,7 +102,17 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 - **Build exportado:** o `.pck` novo roda os cinco capítulos sem erro (testado com o binário do Mac).
 - **Jogador aleatório:** 750 noites com ações válidas em ordem e horários quaisquer, nenhuma travada e nenhum erro. O teste `tests/scenarios/test_fuzz_nights.gd` mantém 40 delas (~10 s).
 - **Conferido e sem problema:** tradução completa (nenhuma chave vazia em EN/PT, nenhuma usada sem texto).
-- **Aberto:** desempenho e memória no PC (RTX 2050) e no Steam Deck de verdade. Os builds em `builds/` foram regerados às 11:07 com as texturas novas.
+- **Segunda rodada:**
+  - **Pausa automática:** perder o foco (Alt+Tab, minimizar), o overlay do Steam e o botão Steam do Deck pausam a noite. Antes, o relógio seguia com ninguém olhando. Desligada em execuções de desenvolvimento.
+  - **Créditos e licenças** no menu principal: os avisos que as licenças exigem (Godot e seus componentes, GodotSteam, Dialogue Manager, fontes OFL). Antes, o jogo distribuído não mostrava nenhum.
+  - **Tela cheia** na primeira vez que o build exportado abre. Em janela, ela é reduzida se não couber na tela (notebook 1080p com 125%). Conferido com o template de macOS.
+  - **Save de outra versão:** é refeito pelas ações registradas (`Sim.replay_state`), em vez de ser descartado. 149 de 150 noites voltaram iguais. O teste `test_save_shape` obriga a subir o `SAVE_VERSION` quando o formato muda.
+  - **GPU em repouso:** limite de 240 fps sem V-Sync e de 15 fps com a janela em segundo plano.
+  - **Registro de playtest** (`PlaytestLog` → `user://playtests/`, lido por `tools/playtest_report.py`): o que o testador fez, onde ficou parado, o que foi recusado, desempenho e máquina. Ninguém tinha jogado; agora, quando jogarem, eu consigo ver. Instruções no topo do `docs/COMO_JOGAR.md`.
+  - **Conferido e sem problema:** um travamento ou uma suspensão não faz o relógio pular (o Godot limita o delta a 0,15 s); a campanha dura até ~4,5 h sem acelerar; o pacote não tem peso morto relevante.
+- **Aberto:**
+  - desempenho e memória no PC (RTX 2050) e no Steam Deck de verdade. O registro de playtest já mede isso: é só o amigo jogar e mandar a pasta;
+  - preset gráfico para o Deck: não dá para escolher sem medir no aparelho.
 
 ### 13/10/2026 — Desfecho jogável, a Hellem trabalhando com as mãos e a lanterna na mão (pedido do Allan: "melhorar a jogabilidade, animações, modelagem, experiência do usuário, desfecho")
 

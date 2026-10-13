@@ -22,10 +22,13 @@ var wait_for_eco: bool = false
 var _settled_told: bool = false
 var _since_arrival: float = 0.0
 var traveling: bool = false
+var _log: PlaytestLog
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_log = PlaytestLog.new()   # what testers did each night, for whoever reads their files
+	add_child(_log)
 
 
 func new_game(mission_id: String = "m01") -> void:
@@ -78,7 +81,9 @@ func is_running() -> bool:
 func intent(data: Dictionary) -> Dictionary:
 	if sim == null:
 		return {"ok": false, "reason": "no_simulation"}
-	return sim.apply(data)
+	var result := sim.apply(data)
+	_log.intent(data, result)
+	return result
 
 
 func _process(delta: float) -> void:
@@ -125,6 +130,7 @@ func _update_skip(delta: float) -> void:
 
 ## Drops the running mission (back to the main menu).
 func stop() -> void:
+	_log.close("menu")
 	sim = null
 	fast_forward = false
 	skip_to_eco = false

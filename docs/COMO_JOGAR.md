@@ -1,4 +1,32 @@
-# Como jogar o protótipo (Portão B)
+# Como testar o DEAD AIR
+
+## Teste da campanha (a partir de 13/10/2026)
+
+**Quem joga:** você (Allan) no Mac e o seu amigo no PC com a RTX 2050. Ninguém mais jogou o jogo até agora; o que vocês fizerem é a primeira informação real sobre ele.
+
+**Como abrir:**
+- **No Mac:** `/Applications/Godot.app/Contents/MacOS/Godot --path /Users/allanmatheus/jogo`, sem nada depois. Com argumentos, o registro de teste se desliga.
+- **No PC (Windows):** copie a pasta `builds/windows/` inteira (o `.exe`, o `.pck` e as duas `.dll`) e abra o `DeadAir.exe`. Ele abre em tela cheia; fora do Steam, as conquistas ficam desligadas, o que é normal.
+
+**Como jogar:** do começo (Novo turno), sem pressa e sem eu explicar nada. Jogue o quanto quiser, uma noite ou todas. Se travar, ficar perdido ou achar algo estranho, anote a hora (o relógio da parede) e siga.
+
+**O que me mandar depois:**
+1. **A pasta `playtests`.** O jogo grava sozinho um arquivo por noite: o que foi feito e quando, o que o jogo recusou, as pausas, como a noite terminou e a taxa de quadros da máquina. Nada é enviado pela internet; vocês me mandam a pasta. Onde fica:
+   - **Windows:** `%APPDATA%\Godot\app_userdata\DEAD AIR\playtests` (cole esse endereço na barra do Explorador de Arquivos);
+   - **Mac:** `~/Library/Application Support/Godot/app_userdata/DEAD AIR/playtests`;
+   - **Linux / Steam Deck:** `~/.local/share/godot/app_userdata/DEAD AIR/playtests`.
+2. **Respostas curtas, com as suas palavras:**
+   - Diverte?
+   - Onde ficou perdido?
+   - O que ficou chato?
+   - O momento mais forte e o mais fraco.
+   - O PC esquentou, travou ou ficou lento em algum lugar?
+
+Eu leio os arquivos com `python3 tools/playtest_report.py <pasta>`: quanto tempo cada noite levou, onde o jogador ficou parado por mais de 90 segundos e o que tinha acabado de fazer, o que o jogo recusou e por quê, a taxa de quadros, a memória de vídeo e a placa.
+
+---
+
+## Protótipo (Portão B, 12/10/2026, histórico)
 
 _Protótipo em greybox da Missão 1, "A Ponte Norte". Duração: 25 a 40 minutos._
 
