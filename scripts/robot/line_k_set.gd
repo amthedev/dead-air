@@ -103,8 +103,9 @@ func _corridor(e: Dictionary) -> void:
 	var wall_mat := b.surface("concrete_old")
 	var side := Vector2(-dir.y, dir.x)
 	# Floor and ceiling as slabs running from s to t (sloped on the ramp).
-	_slab(_v3(s, ya), _v3(t, yb), w + 2.0 * WALL, 0.2, floor_mat, -0.1)
-	_slab(_v3(s, ya + H), _v3(t, yb + H), w + 2.0 * WALL, 0.2, wall_mat, 0.1)
+	# Floor and roof a centimetre inside the walls' outer faces on each side (coplanar faces flicker).
+	_slab(_v3(s, ya), _v3(t, yb), w + 2.0 * WALL - 0.02, 0.2, floor_mat, -0.1)
+	_slab(_v3(s, ya + H), _v3(t, yb + H), w + 2.0 * WALL - 0.02, 0.2, wall_mat, 0.1)
 	for sgn in [-1.0, 1.0]:
 		var off: Vector2 = side * (w * 0.5 + WALL * 0.5) * sgn
 		var top := maxf(ya, yb) + H + 0.1
@@ -127,7 +128,7 @@ func _corridor(e: Dictionary) -> void:
 ## A slab from a to b (local to the gallery; look_at would take them as global and misplace every
 ## tunnel when the gallery sits under the station).
 func _slab(a: Vector3, b3: Vector3, w: float, thick: float, m: Material, lift: float) -> void:
-	var length := a.distance_to(b3)
+	var length := maxf(a.distance_to(b3) - 0.02, 0.0)   # its ends a centimetre inside the cells and walls it meets
 	var mi := StationBuilder.box(self, Vector3(w, thick, length), (a + b3) * 0.5, m, true)
 	if length > 0.01:
 		mi.basis = Basis.looking_at((b3 - a).normalized(), Vector3.UP)
@@ -147,8 +148,8 @@ func _cell(id: String) -> void:
 	var p: Vector2 = _nodes[id]
 	var y := _y(id)
 	var half := width * 0.5
-	b.box(self, Vector3(width + 2 * WALL, 0.2, width + 2 * WALL), Vector3(p.x, y - 0.1, p.y), b.surface("floor_oily"), true)
-	b.box(self, Vector3(width + 2 * WALL, 0.2, width + 2 * WALL), Vector3(p.x, y + H + 0.1, p.y), b.surface("concrete_old"), true)
+	b.box(self, Vector3(width + 2 * WALL - 0.02, 0.2, width + 2 * WALL - 0.02), Vector3(p.x, y - 0.1, p.y), b.surface("floor_oily"), true)
+	b.box(self, Vector3(width + 2 * WALL - 0.02, 0.2, width + 2 * WALL - 0.02), Vector3(p.x, y + H + 0.1, p.y), b.surface("concrete_old"), true)
 	for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		var mouth := 0.0
 		for e in _edges:
@@ -330,16 +331,18 @@ func _lab(door: Vector2) -> void:
 	var hx := LAB_SIZE.x * 0.5
 	var hz := LAB_SIZE.y * 0.5
 	var wall := b.surface("wall_plaster")
-	b.box(self, Vector3(LAB_SIZE.x + 0.4, 0.2, LAB_SIZE.y + 0.4), Vector3(c.x, level - 0.1, c.y), b.surface("floor_painted"), true)
-	b.box(self, Vector3(LAB_SIZE.x + 0.4, 0.2, LAB_SIZE.y + 0.4), Vector3(c.x, level + 3.1, c.y), b.surface("ceiling"), true)
+	# (No two faces in one plane: the floor sits 4 mm under the gallery's at the threshold, floor and
+	# ceiling stop a centimetre inside the walls' outer faces, the north wall runs into the sides.)
+	b.box(self, Vector3(LAB_SIZE.x + 0.38, 0.2, LAB_SIZE.y + 0.38), Vector3(c.x, level - 0.104, c.y), b.surface("floor_painted"), true)
+	b.box(self, Vector3(LAB_SIZE.x + 0.38, 0.2, LAB_SIZE.y + 0.38), Vector3(c.x, level + 3.1, c.y), b.surface("ceiling"), true)
 	b.box(self, Vector3(WALL, 3.2, LAB_SIZE.y), Vector3(c.x - hx - 0.1, level + 1.5, c.y), wall, true)
 	b.box(self, Vector3(WALL, 3.2, LAB_SIZE.y), Vector3(c.x + hx + 0.1, level + 1.5, c.y), wall, true)
 	b.box(self, Vector3(LAB_SIZE.x + 0.4, 3.2, WALL), Vector3(c.x, level + 1.5, c.y - hz - 0.1), wall, true)
-	var gap := width * 0.5
+	var gap := width * 0.5 + 0.01
 	for sgn in [-1.0, 1.0]:   # north wall, with the gallery's mouth in the middle
-		var piece := hx - gap
+		var piece := hx - gap + 0.01
 		b.box(self, Vector3(piece, 3.2, WALL), Vector3(c.x + sgn * (gap + piece * 0.5), level + 1.5, door.y + 0.1), wall, true)
-	b.box(self, Vector3(width, 3.2 - H, WALL), Vector3(c.x, level + H + (3.2 - H) * 0.5, door.y + 0.1), wall, true)
+	b.box(self, Vector3(width + 0.04, 3.19 - H, WALL - 0.01), Vector3(c.x, level + H + (3.19 - H) * 0.5, door.y + 0.1), wall, true)
 	b.stencil(self, "LAB 49/K", Vector3(c.x, level + 2.75, door.y - 0.02), Vector3(0, 0, -1), 56)
 	# Fluorescent tubes, on.
 	for x in [-2.4, 2.4]:

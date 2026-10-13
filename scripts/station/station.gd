@@ -20,6 +20,7 @@ const DOCK := Vector3(8.4, 0.0, 6.3)
 const TUNNEL_DEPTH := 4.0
 ## The K cable's junction box in the K-49 shaft: the height of its foot (the box itself at chest height).
 const RISER_Y := 0.8
+const CUTTERS_Z := -0.02  # their hook in the K-49 shaft, between the cable box and the ladder (the door's space)
 const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
 const K_RISER_MODEL := preload("res://assets/models/articulated/k_riser.scn")   # the K cable's junction box in the shaft
 
@@ -56,6 +57,7 @@ var _spark_hold: float = 0.0   # chapter 5: the flash when the operator cuts the
 var _riser_cut: bool = false
 var _riser_lower: Node3D        # the cable below the junction box: it drops down the shaft when cut
 var _riser_run: Node3D          # and the rest of the cable under it
+var _cutters: Node3D            # the insulated cable cutters on their hook beside it
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 ## Tests that inspect individual objects (WorldQa) turn the static-geometry merge off.
@@ -630,6 +632,7 @@ func _build_chapter2() -> void:
 	var door := Node3D.new()
 	door.name = "KDoor"
 	door.position = Vector3(-10.88, 0, -3.3)
+	door.set_meta("qa_float_ok", true)   # set in the archive wall; behind it its shaft is a pit
 	add_child(door)
 	# Meshy (realistic, Auto Split): a steel bulkhead door in its concrete frame, the leaf cut out on
 	# its hinges (dev/articulate) and a doorway opened through the block's back. The frame's back sits
@@ -699,8 +702,19 @@ func _build_k_shaft(door: Node3D) -> void:
 	_riser_run = Node3D.new()
 	shaft.add_child(_riser_run)
 	b.pipe(_riser_run, Vector3(-1.19, -1.0, -0.3), Vector3(-1.19, RISER_Y + 0.01, -0.3), 0.04)
+	# Insulated cable cutters on a hook on the shaft's back wall, between the box and the ladder:
+	# seen through the doorway with the cable they are for. Their own object, not part of the door.
+	var hook := Node3D.new()
+	hook.name = "K49Cutters"
+	hook.position = door.position
+	add_child(hook)
+	b.cylinder(hook, 0.008, 0.07, Vector3(-1.215, 1.83, CUTTERS_Z), Vector3(0, 0, 90), b.paint(Color(0.2, 0.2, 0.2), 0.5, 0.6))
+	_cutters = _make_cutters()
+	_cutters.position = Vector3(-1.225, 1.81, CUTTERS_Z)
+	_cutters.rotation_degrees.y = 90.0   # flat against the wall, its face to the doorway
+	hook.add_child(_cutters)
 	for y in [0.3, 0.6, 0.9, 1.2, 1.5, 1.8]:
-		b.box(shaft, Vector3(0.04, 0.03, 0.4), Vector3(-1.2, y, 0.25), b.surface("pipe")).set_meta("qa", "wall")
+		b.box(shaft, Vector3(0.04, 0.03, 0.4), Vector3(-1.2, y, 0.3), b.surface("pipe")).set_meta("qa", "wall")
 	# Line K keeps its own lamp down the shaft, red, like Sala K's: the cable and the ladder show.
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.25, 0.18)
@@ -781,6 +795,34 @@ func _cut_riser(door: Node3D) -> void:
 	var drop := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	drop.tween_property(_riser_run, "position:y", -0.12, 0.35)
 	drop.parallel().tween_property(_riser_run, "position:x", 0.05, 0.5)
+	if _cutters:   # used and dropped on the archive floor at the door (the shaft below is a pit)
+		_cutters.position = Vector3(0.6, 0.02, -0.2)   # past the sill, clear of the swung leaf and the shelf
+		_cutters.rotation_degrees = Vector3(-90, 114, 0)   # lying flat, handles out into the room
+
+
+## Long-handled insulated cable cutters (made here: the Meshy attempt came out the wrong shape):
+## hardened jaws on a bolted head, two steel handles opening slightly, thick red rubber grips. Hung
+## by the head, handles down; the tool's own up is +Y, its flat face +Z.
+func _make_cutters() -> Node3D:
+	var b := StationBuilder
+	var tool := Node3D.new()
+	tool.name = "Cutters"
+	var steel := b.paint(Color(0.32, 0.33, 0.34), 0.42, 0.7)
+	var dark := b.paint(Color(0.12, 0.12, 0.13), 0.5, 0.6)
+	var rubber := b.paint(Color(0.55, 0.06, 0.04), 0.75, 0.0)
+	for side in [-1.0, 1.0]:
+		var jaw := b.box(tool, Vector3(0.022, 0.085, 0.018), Vector3(side * 0.011, 0.045, 0.0), dark)
+		jaw.rotation_degrees.z = -side * 7.0
+		var arm := Node3D.new()   # a handle with its grip, opening 4° from the middle
+		arm.rotation_degrees.z = side * 4.0
+		tool.add_child(arm)
+		b.cylinder(arm, 0.011, 0.58, Vector3(side * 0.012, -0.31, 0.0), Vector3.ZERO, steel)
+		b.cylinder(arm, 0.017, 0.27, Vector3(side * 0.012, -0.47, 0.0), Vector3.ZERO, rubber)
+	b.box(tool, Vector3(0.07, 0.05, 0.026), Vector3(0, -0.008, 0.0), steel)   # the compound plates
+	b.cylinder(tool, 0.009, 0.034, Vector3(0, 0.0, 0.0), Vector3(90, 0, 0), dark)   # the pivot bolt
+	for n in tool.find_children("*", "MeshInstance3D", true, false):
+		n.set_meta("qa", "prop")
+	return tool
 
 
 ## The last archive shelf slides out from the wall once the door behind it is known (K5).

@@ -27,6 +27,7 @@ func _build() -> void:
 	# Freight car tipped on its side across the main track.
 	var car := _prop("res://assets/models/city/freight_car.glb", Vector3(0.0, 1.45, -4.0), 28.0)
 	car.rotation_degrees.x = 82.0   # tipped onto its side
+	_grime(car)
 	# West gate: fence and a chained gate.
 	# West fence: CC0 chain-link panels along x = −9 (the chained gate is the Meshy model).
 	var fence := Node3D.new()
@@ -88,6 +89,7 @@ func _build() -> void:
 	dock.shadow_enabled = false
 	var waiting := _prop("res://assets/models/city/freight_car.glb", Vector3(3.0, 0.0, -18.5), 0.0)
 	waiting.name = "WaitingCar"
+	_grime(waiting)
 	add_rain(Vector3(22, 12, 20), Vector3(-2, 10, -6))
 	add_rain_ripples(Rect2(-13, -16, 22, 20), 0.012)   # the yard's ground
 
@@ -132,3 +134,20 @@ func sync(sim: Simulation) -> void:
 		var progress := sim.mara.segment_elapsed / ((minutes + extra) * 60.0)
 		var path: Array = OVERPASS_PATH if sim.world.is_flag("mara.knows_overpass") else PATH
 		place_on_path(PackedVector3Array(path), progress)
+
+
+## The cars' cream paint under years of soot and rain, and matt: the camera's infrared lamp turned
+## the near one into a flat white block (no ribs, no rust), so its own colour goes down and its
+## sheen goes away. A copy of each material: the imported one is shared.
+func _grime(car: Node3D) -> void:
+	for node in car.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var base := mi.get_active_material(i) as BaseMaterial3D
+			if base == null:
+				continue
+			var m := base.duplicate() as BaseMaterial3D
+			m.albedo_color = base.albedo_color * Color(0.56, 0.54, 0.5)
+			m.roughness = maxf(base.roughness, 0.85)
+			m.metallic_specular = 0.25
+			mi.set_surface_override_material(i, m)
