@@ -40,7 +40,7 @@ route.after_collapse,Canal bank,Margem do canal
 cam.day,DAY,DIA
 cam.signal,SIG,SINAL
 cam.no_signal,NO SIGNAL,SEM SINAL
-cam.place.cam01,NORTH BRIDGE E,PONTE NORTE L
+cam.place.cam01,N. BRIDGE EAST,PONTE N. LESTE
 cam.place.cam02,RAIL YARD,PÁTIO FERROV.
 cam.place.cam03,LINHA NORTE,LINHA NORTE
 board.title,SIGNAL BOARD · RK-7,QUADRO DE SINAIS · RK-7

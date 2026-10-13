@@ -14,6 +14,9 @@ var headlight: SpotLight3D
 var infrared: SpotLight3D
 ## "off", "lamp" (white headlight) or "ir" (infrared: the robot console shows night vision).
 var light_mode: String = "off"
+## A target in front (valve, junction box, window): the pan-tilt head tips up or down to frame it.
+var aim: Vector3 = Vector3.INF
+var _iris: float = 1.0          # the lamps' auto-iris: 1 far from anything, down to ~0.05 at a wall
 var _lamp_cap: MeshInstance3D
 var _lamp_mat: StandardMaterial3D
 var head: Node3D
@@ -39,6 +42,9 @@ const LAMP_AT := Vector3(-0.0303, 0.162, -0.0788)
 const LAMP_R := 0.0116
 const LAMP_DOME := 0.0042
 const LENS_AT := Vector3(0.0151, 0.1441, -0.0806)
+const HEADLIGHT_ENERGY := 4.5
+const INFRARED_ENERGY := 0.9
+const IRIS_FULL_AT := 3.0         # metres: at this distance or more the lamps run at full power
 
 var arm: Node3D
 
@@ -92,7 +98,7 @@ func _ready() -> void:
 	var beam_at := LAMP_AT + Vector3(0, 0, -LAMP_DOME - 0.004)
 	headlight = SpotLight3D.new()
 	headlight.light_color = Color(0.95, 0.97, 1.0)
-	headlight.light_energy = 4.5
+	headlight.light_energy = HEADLIGHT_ENERGY
 	headlight.spot_range = 12.0
 	headlight.spot_angle = 32.0
 	headlight.shadow_enabled = true
@@ -101,7 +107,7 @@ func _ready() -> void:
 	# Infrared: a wide, weak wash (a dull red to the eye; the robot console amplifies it).
 	infrared = SpotLight3D.new()
 	infrared.light_color = Color(1.0, 0.42, 0.36)
-	infrared.light_energy = 0.9
+	infrared.light_energy = INFRARED_ENERGY
 	infrared.spot_range = 8.0
 	infrared.spot_angle = 52.0
 	infrared.spot_attenuation = 0.6
@@ -143,6 +149,30 @@ func _process(delta: float) -> void:
 		_scan_t += delta
 		target = sin(_scan_t * 0.35) * 0.5 * clampf(sin(_scan_t * 0.11) * 2.0, 0.0, 1.0)
 	head.rotation.y = lerpf(head.rotation.y, target, 4.0 * delta)
+	var tilt := 0.0
+	if aim.is_finite():
+		var to := aim - camera.global_position
+		tilt = clampf(atan2(to.y, Vector2(to.x, to.z).length()), deg_to_rad(-25.0), deg_to_rad(35.0))
+	head.rotation.x = lerpf(head.rotation.x, tilt, 2.5 * delta)
+	_auto_iris(delta)
+
+
+## Close to a wall the headlight blew the feed out to a white disc (the valve, the junction box and
+## the inspection window could not be seen). Like a camera's auto-iris, the lamps dim with the
+## square of the distance to whatever is in front, so a wall a hand away reads like one 3 m off.
+func _auto_iris(delta: float) -> void:
+	if light_mode == "off" or not is_inside_tree():
+		return
+	var from := camera.global_position
+	var to := from - camera.global_transform.basis.z * IRIS_FULL_AT
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var d := from.distance_to(hit["position"]) if not hit.is_empty() else IRIS_FULL_AT
+	var want := clampf(pow(d / IRIS_FULL_AT, 2.0), 0.04, 1.0)
+	_iris = lerpf(_iris, want, minf(1.0, 3.0 * delta))   # an iris takes a moment to settle
+	headlight.light_energy = HEADLIGHT_ENERGY * _iris
+	infrared.light_energy = INFRARED_ENERGY * _iris
 
 
 ## Queues a command; it takes effect after `latency` seconds.

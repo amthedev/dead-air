@@ -379,6 +379,7 @@ func _refresh(delta: float) -> void:
 	if lift_state in ["lowering", "raising"]:
 		_telemetry.text += "  " + tr("robot.lift_" + ("down" if lift_state == "lowering" else "up"))
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
+	robot.aim = tunnel.to_global(_target_point(target)) if target != "" else Vector3.INF
 	_hint.text = ("%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]) if target != "" else ""
 	if sim.robot_in_k and _hint.text == "" and (sim.repeaters_left > 0 or _near_repeater()):
 		_hint.text = InputHints.format(tr("robot.repeater_pick" if _near_repeater() else "robot.repeater_drop"))
@@ -403,3 +404,23 @@ func _refresh(delta: float) -> void:
 			_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	else:
 		_feed.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+## Where a robot target is, in the tunnel's space (the head tilts to look at it).
+func _target_point(id: String) -> Vector3:
+	match id:
+		"valve_v3":   # the wheel itself (0–0.6 m), not the interaction point above it
+			return Vector3(TunnelSet.VALVE.x, 0.4, TunnelSet.VALVE.z)
+		"junction_vs_n1":
+			return TunnelSet.JUNCTION
+		"inspection_port":
+			return TunnelSet.PORT
+		"sala_k_rack":
+			return TunnelSet.K_RACK
+		"sala_k_fuse":
+			return TunnelSet.K_FUSE
+	if tunnel.line_k:
+		var t: Array = (tunnel.line_k.data.get("targets", {}) as Dictionary).get(id, [])
+		if t.size() == 3:
+			return Vector3(float(t[0]), float(t[1]), float(t[2]))
+	return Vector3.INF
