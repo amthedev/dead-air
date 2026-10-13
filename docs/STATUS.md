@@ -66,7 +66,7 @@ Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`
 
 **Ver a Sala K com câmera livre:** `$GODOT --path . res://dev/capture.tscn -- --scene=res://dev/tunnel_view.tscn --cam=x,y,z --at=x,y,z --out=dev/out/x.png`
 
-**Trailer** (Movie Maker, 1080p a 30 fps): `tools/trailer_record.sh [tomada ...]` grava as tomadas em `dev/out/trailer2/` (sem argumento, grava todas: menu, corredor, rádio, anomalia, quadro da rede, Hellem bebendo, robô com farol e visão noturna, CAM-04, linha do tempo, porta K-49, cicatriz, laboratório, CAM-03, No Ar, Eco). Depois, `tools/trailer_assemble.sh` corta, põe as cartelas (`dev/title_card.tscn --line= --sub=`), o zumbido de fundo e o chiado de rádio, e grava `~/Downloads/DEAD_AIR_trailer.mp4`. As tomadas dos capítulos 3 a 5 usam os próprios argumentos de dev da estação (veja o script).
+**Trailer** (Movie Maker, 1080p a 30 fps, no máximo 2 janelas por vez): `tools/trailer_record.sh [-j 2] [tomada ...]` grava as tomadas em `dev/out/trailer2/` (sem argumento, grava todas: menu, corredor, rádio, anomalia, quadro da rede, Hellem bebendo, robô com farol e visão noturna, CAM-04, linha do tempo, porta K-49, cicatriz, laboratório, CAM-03, No Ar, Eco). Depois, `tools/trailer_assemble.sh` corta, põe as cartelas (`dev/title_card.tscn --line= --sub=`), o zumbido de fundo e o chiado de rádio, e grava `~/Downloads/DEAD_AIR_trailer.mp4`. As tomadas dos capítulos 3 a 5 usam os próprios argumentos de dev da estação (veja o script).
 
 **Captura:**
 
@@ -81,6 +81,20 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 13/10/2026 — Trailer de 60 segundos (pedido do Allan)
+
+- `~/Downloads/DEAD_AIR_trailer_60s.mp4`: 1 min, 1080p, 30 fps; volume médio de -22 dB e pico de -2,3 dB.
+- Cortes rápidos de 1,6 a 3 s, com todas as tomadas regravadas com o que há de novo:
+  1. a tela inicial com a figura na porta;
+  2. corredor, rádio, CAM-01, CAM-02 com chuva, a anomalia da CAM-03 e o quadro de sinais;
+  3. a Hellem bebendo, o volante da V-3 girando, a veneziana subindo sobre a rachadura do P2, o farol virando visão noturna e o braço do robô pondo um repetidor no chão;
+  4. o grupo do Teo forçando o bonde, a CAM-04, o bonde em chamas e a linha do tempo;
+  5. a K-49 sendo cortada, a cicatriz, o laboratório, a CAM-03 com você de costas, o cabo K cortado, o amplificador e o Eco;
+  6. cinco cartelas entre os atos, com chiado, estalo de fita e uma batida grave; "DEAD AIR" no fim.
+- **Gravação:** `tools/trailer_record.sh [-j N] [tomadas]` grava várias tomadas ao mesmo tempo, uma janela do Godot por tomada. O padrão é **2 janelas**, porque com 4 o Mac fica sem memória (Allan).
+- **Montagem:** `tools/trailer_assemble60.sh`.
+- **Novas opções em `dev/trailer.gd`:** tomadas `valve`, `port`, `place`, `cam01` e `cam02`; `--dolly` (câmera fixa que anda), `--fill` (luz para o robô na galeria) e `--lean=robot` (aproxima a tela do robô).
 
 ### 13/10/2026 — Acabamento do capítulo 5 (fim da revisão capítulo por capítulo)
 

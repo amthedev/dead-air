@@ -6,6 +6,8 @@ extends Node
 ## Each quits itself when done. A cinema camera moves between two framings (yaw/pitch, or a point
 ## it keeps looking at); the game runs underneath with its real systems. The station's own dev
 ## arguments set the rest (--mission, --flag, --hellem, --robot ...), passed after --shot.
+## With a fixed --cam: --dolly=dx,dy,dz moves it that far over the shot, --fill=x,y,z,energy lights
+## the subject (the robot in the dark gallery).
 
 const SHOTS := {
 	"corridor": {"seconds": 8.0, "from": [-11.2, 1.55, 0.2, -90, -2], "to": [-6.6, 1.55, 0.1, -90, -1]},
@@ -28,6 +30,11 @@ const SHOTS := {
 	"noar": {"seconds": 9.0, "station": true},      # chapter 5: on air on every frequency
 	"amp": {"seconds": 7.0, "station": true},       # chapter 5: amplifier AP-49 on air, the room dark
 	"riser": {"seconds": 7.0, "station": true},     # chapter 5: cable K cut in the K-49 shaft
+	"valve": {"seconds": 6.0, "station": true},     # chapter 1: the robot turns valve V-3's wheel
+	"port": {"seconds": 6.0, "station": true},      # chapter 1: the shutter rises on pier P2's crack
+	"place": {"seconds": 6.0, "station": true},     # chapter 4: the arm sets a repeater down
+	"cam01": {"seconds": 6.0, "station": true},     # chapter 1: CAM-01, the frozen bridge
+	"cam02": {"seconds": 6.0, "station": true},     # chapter 1: CAM-02, rain on the yard
 	# The city grid board in the energy room: its lamp test at 3 s.
 	"grid": {"seconds": 8.0, "from_pos": [-5.25, 1.6, 5.75], "to_pos": [-5.7, 1.55, 6.45], "at": [-5.9, 1.52, 7.36], "fov": 50.0},
 }
@@ -37,6 +44,9 @@ var _cam: Camera3D
 var _shot: Dictionary
 var _name: String = "corridor"
 var _t: float = 0.0
+var _dolly := Vector3.ZERO
+var _dolly_cam: Camera3D
+var _dolly_from: Vector3
 
 
 func _ready() -> void:
@@ -56,7 +66,23 @@ func _ready() -> void:
 	_station._subtitles.visible = false       # nor system notes
 	_station.hint.visible = false             # nor the optional objective line
 	if _shot.get("station", false):
-		pass
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--dolly="):
+				var d := arg.trim_prefix("--dolly=").split_floats(",")
+				_dolly = Vector3(d[0], d[1], d[2])
+			elif arg.begins_with("--lean="):   # lean in on that console's first screen (the robot's feed)
+				var console_id := arg.trim_prefix("--lean=")
+				get_tree().create_timer(0.7).timeout.connect(func() -> void:
+					var screen: ScreenSurface = (_station.consoles[console_id] as Console).screens[0]
+					_station.player.refocus(Transform3D(Basis(), screen.global_position + screen.global_transform.basis.z * 0.36).looking_at(screen.global_position, Vector3.UP)))
+			elif arg.begins_with("--fill="):
+				var f := arg.trim_prefix("--fill=").split_floats(",")
+				var fill := OmniLight3D.new()
+				fill.light_color = Color(0.85, 0.9, 1.0)
+				fill.light_energy = f[3]
+				fill.omni_range = 4.0
+				_station.add_child(fill)
+				fill.global_position = Vector3(f[0], f[1], f[2])
 	elif _shot.has("focus"):
 		_station.player.enter_focus(_station.consoles[_shot["focus"]])
 		_after_focus.call_deferred()
@@ -137,6 +163,12 @@ func _after_focus() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _dolly != Vector3.ZERO:
+		if _dolly_cam == null:
+			_dolly_cam = get_viewport().get_camera_3d()
+			_dolly_from = _dolly_cam.global_position if _dolly_cam else Vector3.ZERO
+		if _dolly_cam:
+			_dolly_cam.global_position = _dolly_from + _dolly * smoothstep(0.0, 1.0, clampf(_t / float(_shot["seconds"]), 0.0, 1.0))
 	if _cam:
 		_frame(smoothstep(0.0, 1.0, clampf(_t / float(_shot["seconds"]), 0.0, 1.0)))
 	if _t >= float(_shot["seconds"]):
