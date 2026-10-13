@@ -1,0 +1,16 @@
+{
+  "id": "01a1347b-c30e-71d9-9b5a-6e5ac5118295",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics and plumbing in a damp concrete service tunnel. Chipped worn edges, scratches, dust, grime and rust streaks, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. A wall-mounted steel electrical junction box, tall and narrow, grey enamel: a deep box with a front cover door hinged on its left edge and held shut by two latches on the right, a small round glass indicator window on the cover, a riveted blank nameplate, and three armored cables entering through a gland plate at the bottom.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791881888533,
+  "started_at": 1791881888537,
+  "finished_at": 1791881928295,
+  "expires_at": 1792141128295,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1347b-c30e-71d9-9b5a-6e5ac5118295_0.png?Expires=1792141128&Signature=pk78s~1Iy0~FLyn~Iar2BOYdUjSE7EUORruYZy35JboauBbmyZoLepu91HpoB8IQpIpHdrrVZDJUxTObZ~knmGXsxnCMpcxQGkZKEby7zLyYeqxysIONO59IWVY3DFXMe9K8~iymIgM7q6qlBc-LRaHdfqHrre4uhXPtZjmK-49HxfJLbYbgaFprJ2umdqXDGGw9kamb5DQwQKn87uzON6TPhJTsr3WAWjlfwBGulEnpKvzm2qdfWf3bXdDJp7HCfHg96eZKH0Odajvij~kIBNBqtTZFKHWORDkkBP56z9yTWOZAPILuVFYnmpvjuKOd2IhqW61GAz~Rw4nC59fCwQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

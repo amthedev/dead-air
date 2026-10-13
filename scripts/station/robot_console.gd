@@ -21,7 +21,6 @@ var _telemetry: Label
 var _hint: Label
 var _lost: Label
 var _strength: float = 1.0
-var _valve_turn: float = 0.0
 var _notifier: VisibleOnScreenNotifier3D
 var _idle_timer: float = 0.0
 var _beacon_t: float = 0.0
@@ -85,6 +84,14 @@ func attach(p_tunnel: TunnelSet, p_lift: AnimatableBody3D) -> void:
 	_feed_cam.near = 0.05
 	_feed_cam.current = true
 	_feed.viewport.add_child(_feed_cam)
+	for arg in OS.get_cmdline_user_args():   # dev: --robotdo=repeater|interact after 2 s (captures)
+		if arg.begins_with("--robotdo="):
+			var what := arg.trim_prefix("--robotdo=")
+			get_tree().create_timer(2.0).timeout.connect(func() -> void:
+				if what == "repeater":
+					_repeater_action()
+				else:
+					_interact_action())
 
 
 ## Robot on the lift deck (horizontally), whatever height the deck is at.
@@ -297,23 +304,53 @@ func focus_input(event: InputEvent) -> bool:
 		robot.start_return()
 		return true
 	if event.is_action_pressed("robot_repeater") and Sim.sim.robot_in_k:
-		var near := _near_repeater()
-		var result := Sim.intent({"type": "robot.pick_repeater" if near else "robot.drop_repeater"})
-		if result.get("ok", false):
-			AudioDirector.play_sfx("thunk", -10.0, 1.4 if near else 1.0)
-			robot.reach()
+		_repeater_action()
 		return true
 	if event.is_action_pressed("interact") and not event is InputEventMouseButton:
-		var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
-		if target != "" and _strength > 0.05:
-			var result := Sim.intent({"type": "robot.interact", "target": target})
-			if result.get("ok", false):
-				AudioDirector.play_sfx("relay", -6.0, 0.7)
-				robot.reach()
-				if target == "valve_v3":
-					_valve_turn = 2.0
+		_interact_action()
 		return true
 	return false
+
+
+## G: put a repeater down beside the robot, or pick up the one near it (the arm does it).
+func _repeater_action() -> void:
+	var robot := tunnel.robot
+	var near := _near_repeater()
+	var k := tunnel.line_k
+	if k:   # the props wait for the arm (a repeater shows when the jaws let go of it)
+		if near:
+			k.expect_pick()
+		else:
+			k.expect_drop()
+	var result := Sim.intent({"type": "robot.pick_repeater" if near else "robot.drop_repeater"})
+	if result.get("ok", false):
+		if near:
+			robot.pick("repeater", func() -> void:
+				AudioDirector.play_sfx("thunk", -10.0, 1.4)
+				if k:
+					k.picked())
+		else:
+			robot.place("repeater", func(at: Vector3) -> void:
+				AudioDirector.play_sfx("thunk", -10.0, 1.0)
+				if k:
+					k.dropped(at))
+	elif k:
+		k.picked()
+		k.dropped(Vector3.ZERO)
+
+
+## E: work what is in front (the arm reaches for it; the master tape it takes and keeps).
+func _interact_action() -> void:
+	var robot := tunnel.robot
+	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
+	if target != "" and _strength > 0.05:
+		var result := Sim.intent({"type": "robot.interact", "target": target})
+		if result.get("ok", false):
+			AudioDirector.play_sfx("relay", -6.0, 0.7)
+			if target == "lab_tape":   # the jaws take the master tape off the desk and keep it
+				robot.pick("tape", Callable(), true)
+			else:
+				robot.reach()
 
 
 func _refresh(delta: float) -> void:
@@ -380,6 +417,7 @@ func _refresh(delta: float) -> void:
 		_telemetry.text += "  " + tr("robot.lift_" + ("down" if lift_state == "lowering" else "up"))
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
 	robot.aim = tunnel.to_global(_target_point(target)) if target != "" else Vector3.INF
+	robot.carry("tape" if sim.world.is_flag("robot.has_tape") else "")
 	_hint.text = ("%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]) if target != "" else ""
 	if sim.robot_in_k and _hint.text == "" and (sim.repeaters_left > 0 or _near_repeater()):
 		_hint.text = InputHints.format(tr("robot.repeater_pick" if _near_repeater() else "robot.repeater_drop"))
@@ -392,9 +430,6 @@ func _refresh(delta: float) -> void:
 		_map.visible = sim.robot_in_k or (not sim.knet.is_empty() and robot.global_position.y < tunnel.global_position.y - 1.0)
 		if _map.visible:
 			_map.queue_redraw()
-	if _valve_turn > 0.0:
-		_valve_turn -= delta
-		tunnel.valve_wheel.rotation_degrees.x = sin(_valve_turn * 40.0) * 1.5 * minf(_valve_turn, 1.0)
 	if focused:
 		_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	elif _notifier.is_on_screen():

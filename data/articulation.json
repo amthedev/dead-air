@@ -298,5 +298,344 @@
                 "joint": "spin"
             }
         }
+    },
+    "res://assets/models/robot/arm.glb": {
+        "split": "assets_src/meshy/robot-arm/auto-split_01a1347b/model.glb",
+        "out": "res://assets/models/articulated/robot_arm.scn",
+        "parts": {
+            "lower_arm": {
+                "split_parts": [
+                    7,
+                    9,
+                    10,
+                    11
+                ],
+                "joint": "hinge_x",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ],
+                "pivot_at": [
+                    0.08,
+                    0.25,
+                    0.0
+                ]
+            },
+            "upper_arm": {
+                "split_parts": [
+                    5,
+                    8
+                ],
+                "joint": "hinge_x",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ],
+                "pivot_at": [
+                    0.58,
+                    1.09,
+                    0.0
+                ],
+                "parent": "lower_arm",
+                "keep": "not_box(0.33,0.55,0.75,0.97)"
+            },
+            "wrist": {
+                "split_parts": [
+                    4,
+                    3
+                ],
+                "joint": "hinge_x",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ],
+                "pivot_at": [
+                    -0.175,
+                    0.994,
+                    0.008
+                ],
+                "parent": "upper_arm"
+            },
+            "jaw_a": {
+                "split_parts": [
+                    0
+                ],
+                "joint": "hinge_x",
+                "axis": [
+                    0,
+                    0.864,
+                    -0.503
+                ],
+                "pivot_at": [
+                    -0.427,
+                    0.917,
+                    0.086
+                ],
+                "parent": "wrist"
+            },
+            "jaw_b": {
+                "split_parts": [
+                    1
+                ],
+                "joint": "hinge_x",
+                "axis": [
+                    0,
+                    -0.992,
+                    -0.126
+                ],
+                "pivot_at": [
+                    -0.433,
+                    0.881,
+                    -0.127
+                ],
+                "parent": "wrist"
+            },
+            "jaw_c": {
+                "split_parts": [
+                    2
+                ],
+                "joint": "hinge_x",
+                "axis": [
+                    0,
+                    0.312,
+                    0.95
+                ],
+                "pivot_at": [
+                    -0.373,
+                    0.799,
+                    0.013
+                ],
+                "parent": "wrist"
+            },
+            "back_cable": {
+                "split_parts": [
+                    5
+                ],
+                "keep": "box(0.33,0.55,0.75,0.97)",
+                "joint": "hinge_x",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ],
+                "pivot_at": [
+                    0.58,
+                    0.8,
+                    0.0
+                ],
+                "parent": "lower_arm"
+            }
+        },
+        "strays": {
+            "to": "lower_arm",
+            "outside": [
+                -0.25,
+                -0.1,
+                0.6,
+                0.3
+            ]
+        }
+    },
+    "res://assets/models/robot/chassis.glb": {
+        "split": "assets_src/meshy/robot-chassis/auto-split_01a1347b/model.glb",
+        "out": "res://assets/models/articulated/robot_chassis.scn",
+        "parts": {
+            "wheel_1": {
+                "split_parts": [
+                    1
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "wheel_2": {
+                "split_parts": [
+                    17,
+                    9
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "wheel_3": {
+                "split_parts": [
+                    18,
+                    10
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "wheel_4": {
+                "split_parts": [
+                    19
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "wheel_5": {
+                "split_parts": [
+                    16,
+                    11
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "wheel_6": {
+                "split_parts": [
+                    15,
+                    12
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "roller_1": {
+                "split_parts": [
+                    2
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "roller_2": {
+                "split_parts": [
+                    3
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "roller_3": {
+                "split_parts": [
+                    4
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "roller_4": {
+                "split_parts": [
+                    5
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "sprocket_1": {
+                "split_parts": [
+                    6
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "sprocket_2": {
+                "split_parts": [
+                    8
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "sprocket_3": {
+                "split_parts": [
+                    13
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "sprocket_4": {
+                "split_parts": [
+                    14
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    0,
+                    1
+                ]
+            }
+        }
+    },
+    "res://assets/models/tunnel/valve_v3.glb": {
+        "split": "assets_src/meshy/valve-v3-real/auto-split_01a13486/model.glb",
+        "out": "res://assets/models/articulated/valve_v3.scn",
+        "parts": {
+            "handwheel": {
+                "split_parts": [
+                    64,
+                    65
+                ],
+                "joint": "spin",
+                "axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "pivot_at": [
+                    0.0,
+                    0.574,
+                    0.0
+                ]
+            }
+        }
+    },
+    "res://assets/models/tunnel/junction_box.glb": {
+        "split": "assets_src/meshy/junction-box-real/auto-split_01a13486/model.glb",
+        "out": "res://assets/models/articulated/junction_box.scn",
+        "parts": {
+            "cover": {
+                "split_parts": [
+                    0
+                ],
+                "joint": "hinge_y_left"
+            }
+        }
     }
 }

@@ -13,10 +13,15 @@ const WATER_X := 26.0
 const BEND := Vector3(0, 0, -40.0)
 
 var robot: RobotBody
-const VALVE_MODEL := preload("res://assets/models/tunnel/valve_v3.glb")
-const JUNCTION_MODEL := preload("res://assets/models/tunnel/junction_box.glb")
+## Meshy (realistic) with their moving parts cut out (Auto Split + dev/articulate): the valve's
+## handwheel turns, the junction box's cover swings open on its hinges.
+const VALVE_MODEL := preload("res://assets/models/articulated/valve_v3.scn")
+const JUNCTION_MODEL := preload("res://assets/models/articulated/junction_box.scn")
 
-var valve_wheel: Node3D
+var valve_wheel: Node3D         # the valve (model root)
+var handwheel: Node3D           # its handwheel's joint
+var junction_cover: Node3D      # VS-N1's cover door joint
+var port_shutter: Node3D        # the steel shutter over the inspection window (slides up)
 ## Chapter 2 (CHAPTER_02 §3, K6): Sala K, reached through a crawl duct off the west wall. The
 ## retransmitter on its rack, the loop recorder, the battery cells and the K fuse box.
 const K_DUCT_Z := -12.0
@@ -91,7 +96,16 @@ func _ready() -> void:
 	b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(0, 1.3, 0.1), wall, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, -0.1, -40.0), wet, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, 2.6, -40.0), wall, true)
-	b.box(self, Vector3(33.6, 2.6, 0.2), Vector3(15.2, 1.3, -41.6), wall, true)
+	# South wall, with the inspection window's opening cut through it (the canal and pier P2 behind).
+	var win_l := PORT.x - 0.6
+	var win_r := PORT.x + 0.6
+	var win_b := PORT.y - 0.4
+	var win_t := PORT.y + 0.4
+	for spec in [[Vector3(win_l + 1.6, 2.6, 0.2), Vector3((win_l - 1.6) * 0.5, 1.3, -41.6)],
+			[Vector3(32.0 - win_r, 2.6, 0.2), Vector3((win_r + 32.0) * 0.5, 1.3, -41.6)],
+			[Vector3(win_r - win_l, win_b, 0.2), Vector3(PORT.x, win_b * 0.5, -41.6)],
+			[Vector3(win_r - win_l, 2.6 - win_t, 0.2), Vector3(PORT.x, (win_t + 2.6) * 0.5, -41.6)]]:
+		b.box(self, spec[0], spec[1], wall, true).set_meta("qa_float_ok", true)   # the tunnel's shell (as the one piece it was)
 	b.box(self, Vector3(30.4, 2.6, 0.2), Vector3(16.8, 1.3, -38.4), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 3.0), Vector3(32.0, 1.3, -40.0), wall, true)
 	# Pipes along the walls.
@@ -103,35 +117,64 @@ func _ready() -> void:
 	# Valve V-3 (Meshy model) on the drain line along the west wall; the whole valve shudders when
 	# the robot works the wheel.
 	# The drain line runs into the valve from both sides, on concrete saddles.
-	b.pipe(self, Vector3(-1.25, 0.25, -30.0), Vector3(-1.25, 0.25, -33.6), 0.11)
-	b.pipe(self, Vector3(-1.25, 0.25, -34.4), Vector3(-1.25, 0.25, -38.0), 0.11)
+	b.pipe(self, Vector3(-1.25, 0.141, -30.0), Vector3(-1.25, 0.141, -33.75), 0.1)   # on the valve's flange axis
+	b.pipe(self, Vector3(-1.25, 0.141, -34.25), Vector3(-1.25, 0.141, -38.0), 0.1)
 	for z in [-30.4, -32.9, -35.1, -37.6]:
-		b.box(self, Vector3(0.32, 0.14, 0.22), Vector3(-1.25, 0.07, z), b.surface("concrete_old"))
+		b.box(self, Vector3(0.32, 0.04, 0.22), Vector3(-1.25, 0.02, z), b.surface("concrete_old"))   # pads under the line
 	valve_wheel = VALVE_MODEL.instantiate() as Node3D
-	valve_wheel.position = Vector3(-1.25, 0.0, -34.0)
+	valve_wheel.position = Vector3(-1.25, 0.0, -34.0)   # standing on its flanges, the drain line on their axis
 	valve_wheel.rotation_degrees.y = 90.0
 	add_child(valve_wheel)
+	handwheel = Console.joint(valve_wheel, "handwheel")
 	b.stencil(self, "V-3", VALVE + Vector3(0.36, 0.45, 0), Vector3(1, 0, 0), 48)
 	# VS-N1 junction box (Meshy model) on the north wall.
 	var junction := JUNCTION_MODEL.instantiate() as Node3D
-	junction.position = Vector3(JUNCTION.x, 0.75, -41.48)
+	junction.position = Vector3(JUNCTION.x, 0.62, -41.45)   # its back on the wall
 	add_child(junction)
+	junction_cover = Console.joint(junction, "cover")
 	b.stencil(self, "VS-N1", JUNCTION + Vector3(0, 0.45, 0.1), Vector3(0, 0, 1), 40)
 	# Inspection window onto pier P2: a dark glass, and beyond it the cracked pier in murky water.
-	b.box(self, Vector3(1.2, 0.8, 0.05), PORT, b.paint(Color(0.05, 0.08, 0.08), 0.1, 0.0))
+	# The glass is murky but clear enough to read the pier through (it was an opaque dark slab: the
+	# cracks behind it could never be seen); a steel frame round it.
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.16, 0.24, 0.22, 0.32)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.08
+	glass.metallic_specular = 0.9
+	var pane := b.box(self, Vector3(1.2, 0.8, 0.02), PORT, glass)
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var frame := b.paint(Color(0.2, 0.21, 0.2), 0.55, 0.6)
+	for spec in [[Vector3(1.32, 0.06, 0.08), Vector3(0, 0.43, 0)], [Vector3(1.32, 0.06, 0.08), Vector3(0, -0.43, 0)],
+			[Vector3(0.06, 0.92, 0.08), Vector3(-0.63, 0, 0)], [Vector3(0.06, 0.92, 0.08), Vector3(0.63, 0, 0)]]:
+		b.box(self, spec[0], PORT + spec[1], frame)
+	# A steel shutter over it, closed until the robot works it (it slides up into the wall).
+	port_shutter = Node3D.new()
+	port_shutter.name = "PortShutter"
+	port_shutter.position = PORT + Vector3(0, 0, 0.06)
+	add_child(port_shutter)
+	var plate := b.box(port_shutter, Vector3(1.22, 0.82, 0.03), Vector3.ZERO, b.surface("rust"))
+	plate.set_meta("qa_float_ok", true)
+	for y in [-0.25, 0.0, 0.25]:   # stiffening ribs
+		b.box(port_shutter, Vector3(1.2, 0.04, 0.03), Vector3(0, y, 0.03), b.surface("rust")).set_meta("qa_float_ok", true)
+	b.box(port_shutter, Vector3(0.16, 0.05, 0.05), Vector3(0, -0.34, 0.05), b.paint(Color(0.15, 0.15, 0.15), 0.5, 0.7)).set_meta("qa_float_ok", true)   # the handle
 	var murk := OmniLight3D.new()
 	murk.light_color = Color(0.3, 0.45, 0.4)
-	murk.light_energy = 0.6
+	murk.light_energy = 1.1
 	murk.omni_range = 3.0
 	murk.position = PORT + Vector3(0, 0.3, -1.2)
 	add_child(murk)
 	var pier := b.cylinder(self, 0.9, 4.0, PORT + Vector3(-0.3, 0.6, -2.4), Vector3.ZERO, b.paint(Color(0.32, 0.32, 0.3), 0.9))
 	pier.name = "PierP2"
-	for spec in [[Vector3(0.06, 2.4, 0.06), Vector3(0.0, 0.8, -1.52), 18.0], [Vector3(0.05, 1.2, 0.05), Vector3(-0.35, 0.3, -1.55), -30.0]]:
-		var crack := b.box(self, spec[0], PORT + spec[1], b.paint(Color(0.02, 0.02, 0.02), 1.0))   # cracks drawn on the pier
-		crack.rotation_degrees = Vector3(0, 0, spec[2])
-		crack.set_meta("qa_embed_ok", true)
-		crack.set_meta("qa_float_ok", true)
+	# The cracks: a jagged branching fracture from the waterline up the pier's face (it was two black
+	# bars), projected onto the concrete with a dark wet stain beside it.
+	var cracks := Decal.new()
+	cracks.texture_albedo = _crack_texture()
+	cracks.size = Vector3(1.1, 1.0, 1.5)
+	cracks.albedo_mix = 1.0
+	cracks.cull_mask = 1
+	cracks.position = PORT + Vector3(-0.15, 0.1, -1.5)   # across the window
+	cracks.rotation_degrees.x = 90.0   # project along −Z, into the pier's face
+	add_child(cracks)
 	# The canal bed the piers stand in, seen through the murky window.
 	b.box(self, Vector3(14.0, 0.2, 13.0), PORT + Vector3(-1.5, -1.5, -7.0), b.paint(Color(0.05, 0.06, 0.05), 1.0))
 	b.cylinder(self, 0.4, 4.0, PORT + Vector3(-2.6, 0.6, -2.6), Vector3.ZERO, b.paint(Color(0.34, 0.34, 0.32), 0.9)).name = "PierW1"
@@ -158,6 +201,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var f := get_node("Flicker") as OmniLight3D
 	f.visible = randf() > 0.08
+	_sync_fixtures(_delta)
 	if line_k and Sim.sim:
 		line_k.sync(Sim.sim)
 	if _k_light and Sim.sim:
@@ -256,7 +300,8 @@ func _build_sala_k() -> void:
 	else:   # chapter 4: the ramp down to the K gallery opens in this wall
 		b.box(self, Vector3(gap.x + 12.2, 2.6, 0.2), Vector3((gap.x - 12.2) * 0.5, 1.2, -15.1), wall, true)
 		b.box(self, Vector3(-7.4 - gap.y, 2.6, 0.2), Vector3((gap.y - 7.4) * 0.5, 1.2, -15.1), wall, true)
-		b.box(self, Vector3(gap.y - gap.x, 0.5, 0.2), Vector3((gap.x + gap.y) * 0.5, 2.35, -15.1), wall, true)
+		var lintel := b.box(self, Vector3(gap.y - gap.x, 0.5, 0.2), Vector3((gap.x + gap.y) * 0.5, 2.35, -15.1), wall, true)
+		lintel.set_meta("qa_embed_ok", true)   # the ramp's roof runs into it, inside the wall (unseen)
 		b.stencil(self, "tunnel.k_ramp", Vector3((gap.x + gap.y) * 0.5, 2.2, -14.98), Vector3(0, 0, 1), 32)
 	b.box(self, Vector3(4.8, 2.6, 0.2), Vector3(-9.8, 1.2, -8.9), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -13.775), wall, true)
@@ -345,3 +390,81 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 		if to.length() < 1.8 and facing.dot(to.normalized()) > 0.6:
 			return spec[0]
 	return ""
+
+
+## A fracture in concrete: a jagged trunk climbing from the bottom edge, splitting into branches
+## that thin out, drawn dark with a faint damp halo (alpha), seeded so it is the same every run.
+static func _crack_texture() -> Texture2D:
+	var w := 256
+	var h := 512
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2049
+	var stack: Array = [[Vector2(w * 0.55, h - 2.0), Vector2(0, -1), 17.0, 0]]   # wide enough to read on a 640-line feed
+	while not stack.is_empty():
+		var c: Array = stack.pop_back()
+		var p: Vector2 = c[0]
+		var dir: Vector2 = c[1]
+		var width: float = c[2]
+		var depth: int = c[3]
+		var length := h * 1.1 if depth == 0 else rng.randf_range(70.0, 160.0) / (1.0 + depth * 0.5)   # the trunk runs the full height
+		var walked := 0.0
+		while walked < length and width > 0.6 and p.y > 4.0:
+			dir = dir.rotated(rng.randf_range(-0.55, 0.55)).lerp(Vector2(0, -1), 0.18).normalized()
+			var step := rng.randf_range(4.0, 9.0)
+			var q := p + dir * step
+			_stroke(img, p, q, width)
+			p = q
+			walked += step
+			width *= 0.985
+			if depth < 3 and rng.randf() < 0.06:
+				var side := 1.0 if rng.randf() < 0.5 else -1.0
+				stack.append([p, dir.rotated(side * rng.randf_range(0.5, 1.1)), width * 0.6, depth + 1])
+		if depth == 0 and p.y > 30.0:   # the trunk carries on past its first run
+			stack.append([p, Vector2(0, -1), width * 0.8, 1])
+	img.flip_y()   # the decal maps the image's top to the bottom: the trunk rises from the waterline
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+static func _stroke(img: Image, a: Vector2, b: Vector2, width: float) -> void:
+	var n := int(ceil(a.distance_to(b)))
+	for k in n + 1:
+		var c := a.lerp(b, float(k) / maxf(n, 1))
+		var r := int(ceil(width * 2.2))
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var px := Vector2i(int(c.x) + dx, int(c.y) + dy)
+				if px.x < 0 or px.y < 0 or px.x >= img.get_width() or px.y >= img.get_height():
+					continue
+				var d := Vector2(dx, dy).length()
+				var core := clampf(width * 0.5 + 0.5 - d, 0.0, 1.0)   # the open crack
+				var halo := clampf(1.0 - d / (width * 2.2), 0.0, 1.0) * 0.28   # damp edge
+				var old := img.get_pixelv(px)
+				var alpha := maxf(old.a, maxf(core, halo))
+				var v := lerpf(0.09, 0.015, core)
+				img.set_pixelv(px, Color(minf(old.r if old.a > 0.0 else 1.0, v), minf(old.g if old.a > 0.0 else 1.0, v), minf(old.b if old.a > 0.0 else 1.0, v * 0.9), alpha))
+
+
+## What the robot has worked stays worked (and loads that way): the valve's wheel turned its two
+## turns, VS-N1's cover open, the inspection shutter up.
+var _wheel_turn: float = 0.0
+var _wheel_goal: float = 0.0
+
+
+func _sync_fixtures(delta: float) -> void:
+	var sim := Sim.sim
+	if sim == null:
+		return
+	if handwheel:
+		var open := str(sim.world.fact("tunel.valvula_v3")) == "aberta"
+		_wheel_goal = -720.0 if open else 0.0   # two turns, anticlockwise to open
+		_wheel_turn = move_toward(_wheel_turn, _wheel_goal, delta * 240.0)
+		Console.drive_joint(handwheel, _wheel_turn, delta, 30.0)
+	if junction_cover:
+		Console.drive_joint(junction_cover, -105.0 if sim.world.is_flag("robot.junction") else 0.0, delta, 2.5)
+	if port_shutter:
+		var up := sim.world.is_flag("robot.inspection")
+		port_shutter.position.y = move_toward(port_shutter.position.y, PORT.y + (0.86 if up else 0.0), delta * 0.5)
+

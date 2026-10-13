@@ -152,7 +152,8 @@
 		]
 	},
 	"res://assets/models/tunnel/valve_v3.glb": {
-		"metallic": 0.4,
+		"metallic": 0.35,
+		"normal_scale": 0.6,
 		"smooth": [
 			4,
 			40
@@ -160,7 +161,7 @@
 	},
 	"res://assets/models/tunnel/junction_box.glb": {
 		"metallic": 0.3,
-		"scale": 1.15,
+		"normal_scale": 0.6,
 		"smooth": [
 			4,
 			30

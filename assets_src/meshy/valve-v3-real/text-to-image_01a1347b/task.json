@@ -1,0 +1,16 @@
+{
+  "id": "01a1347b-bd07-751b-86d2-7d575e7ae350",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military electronics and plumbing in a damp concrete service tunnel. Chipped worn edges, scratches, dust, grime and rust streaks, stenciled markings with no legible text. Single isolated object, centered, three-quarter view from slightly above, soft even neutral studio lighting, no dramatic shadows, plain light grey background. A cast-iron gate valve in a drain line: a grey-green painted valve body with heavy bolted round flanges on both ends and short stubs of pipe, a bonnet with bolts, a vertical threaded stem, and on top a large round red-painted cast handwheel with four spokes, clearly separate from the body above it.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791881886994,
+  "started_at": 1791881887001,
+  "finished_at": 1791881917385,
+  "expires_at": 1792141117385,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1347b-bd07-751b-86d2-7d575e7ae350_0.png?Expires=1792141117&Signature=TvyQjbxEFGpqgIRM9CmZxO1K0TwzPPnnSg0aE2eo0qTbnWi6K0Q4oZRZwefj~cHl-2w65zf8GgbUkPtwdTwVBzf~fGmwb2Zq-bihkgf2XflXc3tSSAggbYHtoRM0NW7n~mKi7J64Uo0SFjFxUF8p4S3AgUcow61rJK3zH8qixhAswGtsqrltYWrK2mmP2s5bbgqRpIBS5a~RHxUTRnh348Xnom8UnIsF8fU6oiyAmNcExkCmDux6urxTPuim3e38gET9lavaf2-WYao~RcpLLg9WoEIVR90EBt94DTZjv59f0DzPTv5EKF2bPNvQtVoYbXBSfxvjcjVqYYeG23YDkw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

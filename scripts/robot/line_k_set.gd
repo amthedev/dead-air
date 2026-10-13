@@ -7,7 +7,6 @@ extends Node3D
 ## along the wall, a flooded stretch, the K cells, the collapse that ends the plan's route, the
 ## Aurora metro grate, and lab 49/K. The repeaters the robot drops are placed here too.
 
-const OPERATOR := preload("res://assets/models/characters/operator.glb")
 const RADIO := preload("res://assets/models/articulated/radio_console.scn")
 ## Meshy (realistic): the K cells' battery bank, the dropped repeater, the lab's carousel projector
 ## (its tray turns slide by slide), the master tape, the Aurora grate and the collapse.
@@ -35,6 +34,15 @@ var _slides: Label3D
 var _screen: MeshInstance3D
 var _projector_light: SpotLight3D
 var _tape: Node3D
+var _tape_left: float = -1.0   # seconds the tape stays on the desk once taken (−1: not yet known)
+## The arm puts repeaters down beside the robot and picks them up again (RobotBody.place / pick):
+## a new one shows only when the jaws let go of it, where they did; one picked up stays until they
+## close on it.
+var _rep_at := {}             # repeater key -> where it really stands (this node's space)
+var _rep_keys: Array = []     # keys of the last build, in order
+var _drop_key: String = ""    # "?" while a drop is expected; then the new repeater's key
+var _pick_ghost: Node3D       # the one being picked up, until the jaws close
+var _pick_wait: bool = false
 var _cells_lamp: MeshInstance3D
 var _carousel: Node3D
 
@@ -306,20 +314,26 @@ func _build_platform() -> void:
 	var in_metro := Sim.sim != null and str(Sim.sim.world.flag("carry.m03")) in ["aurora", "viaduto"]
 	if not in_metro:
 		return
-	for spec in [[Vector3(p.x + 2.2, level, p.y - 0.6), -80.0], [Vector3(p.x + 3.1, level, p.y + 0.9), -110.0], [Vector3(p.x + 4.4, level, p.y - 1.5), -95.0]]:
+	# Teo and his people (the Aurora set's own cast, with the operator's clips): waiting, breathing,
+	# looking round, each at a different moment of the clip.
+	var cast: Array[PackedScene] = [AuroraStreet.TEO, AuroraStreet.SURVIVORS[0], AuroraStreet.SURVIVORS[1]]
+	var specs := [[Vector3(p.x + 2.2, level, p.y - 0.6), -80.0], [Vector3(p.x + 3.1, level, p.y + 0.9), -110.0], [Vector3(p.x + 4.4, level, p.y - 1.5), -95.0]]
+	for i in specs.size():
 		var holder := Node3D.new()
-		holder.position = spec[0]
-		holder.rotation_degrees.y = spec[1]
+		holder.position = specs[i][0]
+		holder.rotation_degrees.y = specs[i][1]
 		add_child(holder)
-		var model := OPERATOR.instantiate() as Node3D
+		var model := cast[i].instantiate() as Node3D
 		model.rotation_degrees.y = 180.0
 		holder.add_child(model)
 		var players := model.find_children("*", "AnimationPlayer", true, false)
 		if not players.is_empty():
 			var anim := players[0] as AnimationPlayer
-			anim.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
-			anim.play("Idle")
-			anim.seek(randf() * 2.0, true)
+			AuroraStreet._borrow_clips(model, anim)
+			const CLIP := "Long_Breathe_and_Look_Around"
+			anim.get_animation(CLIP).loop_mode = Animation.LOOP_LINEAR
+			anim.play(CLIP)
+			anim.seek(anim.get_animation(CLIP).length * (0.15 + 0.3 * i), true)
 
 
 ## Lab 49/K: a concrete room under the city, lit and recently used. A second RK-7 console (the
@@ -504,8 +518,13 @@ func sync(sim: Simulation) -> void:
 	if _cells_lamp:
 		var on := sim.world.is_flag("robot.on_cells")
 		(_cells_lamp.material_override as StandardMaterial3D).emission_energy_multiplier = (3.0 if fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0 else 0.5) if on else 1.2
-	if _tape:
-		_tape.visible = not sim.world.is_flag("robot.has_tape")
+	if _tape:   # it leaves the desk when the jaws close on it (the arm takes 1.2 s to get there)
+		var taken := sim.world.is_flag("robot.has_tape")
+		if _tape_left < 0.0:
+			_tape_left = 0.0 if taken else 1.2
+		if taken:
+			_tape_left = maxf(0.0, _tape_left - get_process_delta_time())
+		_tape.visible = not taken or _tape_left > 0.0
 	if _slides:
 		var playing := sim.world.is_flag("lab.playing")
 		_slides.visible = playing
@@ -521,18 +540,61 @@ func sync(sim: Simulation) -> void:
 
 func _sync_repeaters(sim: Simulation) -> void:
 	var q := sim.repeater_qualities() if not sim.repeaters.is_empty() else ([] as Array[float])
-	var sig := "%s|%s" % [sim.repeaters, q.map(func(v: float) -> bool: return v >= 0.0)]
+	var sig := "%s|%s|%s" % [sim.repeaters, q.map(func(v: float) -> bool: return v >= 0.0), _drop_key]
 	if sig == _repeater_sig:
 		for i in _repeaters.size():
 			_blink(_repeaters[i], q[i] >= 0.0)
 		return
 	_repeater_sig = sig
-	for r in _repeaters:
-		r.queue_free()
+	var keys: Array = []
+	for p: Vector2 in sim.repeaters:
+		keys.append(_rep_key(p))
+	for i in _repeaters.size():
+		var gone := i < _rep_keys.size() and not keys.has(_rep_keys[i])
+		if gone and _pick_wait and _pick_ghost == null:
+			_pick_ghost = _repeaters[i]   # it stays on the floor until the jaws close on it
+		else:
+			_repeaters[i].queue_free()
 	_repeaters.clear()
 	for i in sim.repeaters.size():
 		var p: Vector2 = sim.repeaters[i]
-		_repeaters.append(_repeater_prop(Vector3(p.x, level, p.y)))
+		var k: String = keys[i]
+		if _drop_key == "?" and not _rep_keys.has(k):
+			_drop_key = k
+		var prop := _repeater_prop(_rep_at.get(k, Vector3(p.x, level, p.y)))
+		prop.visible = k != _drop_key
+		_repeaters.append(prop)
+	_rep_keys = keys
+
+
+static func _rep_key(p: Vector2) -> String:
+	return "%.2f,%.2f" % [p.x, p.y]
+
+
+## Before the arm carries one down (RobotConsole): the next new repeater waits for the jaws.
+func expect_drop() -> void:
+	_drop_key = "?"
+
+
+## The jaws opened: the repeater stands where they let it go (world space).
+func dropped(at: Vector3) -> void:
+	if _drop_key != "" and _drop_key != "?":
+		var local := to_local(at)
+		_rep_at[_drop_key] = Vector3(local.x, level, local.z)
+	_drop_key = ""
+	_repeater_sig = ""
+
+
+## Before the arm reaches for one: the repeater taken up stays on the floor until `picked`.
+func expect_pick() -> void:
+	_pick_wait = true
+
+
+func picked() -> void:
+	if _pick_ghost:
+		_pick_ghost.queue_free()
+	_pick_ghost = null
+	_pick_wait = false
 
 
 ## A dropped repeater (Meshy model) with its status LED and glow, which _blink drives.

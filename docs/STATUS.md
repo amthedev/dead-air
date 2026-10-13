@@ -82,6 +82,29 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 13/10/2026 — Acabamento do capítulo 4: o robô e o túnel ganham movimento (divisão com a outra sessão, itens a–g)
+
+Revisão por captura do capítulo 4 (`dev/out/ch4/`). Os itens a–g da auditoria são os arquivos de robô, galeria e túnel:
+- **(a) Braço do robô (antes um bloco rígido):**
+  - O Meshy Auto Split separou base, braço inferior, braço superior, punho e **três garras**, montados com `dev/articulate` (`robot_arm.scn`).
+  - O braço é resolvido como um guindaste (`RobotBody._solve`): a torre gira para o alvo, ombro e cotovelo levam o punho até onde a garra alcança, e o punho dá o ângulo da garra.
+  - **E** estica o braço até o alvo, abre e fecha a garra. **G** põe o repetidor no chão ao lado da esteira direita (ele aparece pendurado na garra) ou o recolhe.
+  - A fita-mestra sai da mesa na garra e vai para casa nela.
+- **Esteiras:** as 6 rodas, os 4 roletes e as 4 rodas dentadas giram com o chão sob cada esteira (`robot_chassis.scn`); numa curva no lugar, as esteiras giram ao contrário uma da outra. A borracha da esteira em si não rola: está colada na carcaça no modelo.
+- **(b) Válvula V-3:** refeita no modo realista (antes era T2). O volante vermelho foi separado e dá **duas voltas** quando o robô a abre (antes a válvula inteira tremia ±1,5°). Ela fica em pé sobre os flanges, com a linha de dreno no eixo deles.
+- **(c) Caixa VS-N1:** refeita realista; a **tampa abre nas dobradiças** quando o robô copia o registro. **Janela de inspeção:** era uma placa opaca encostada no concreto. Agora há um vão na parede, um vidro turvo com moldura e uma **veneziana de aço que sobe** quando o robô trabalha nela.
+- **(d) Repetidores e fita:** não aparecem nem somem mais do nada. O repetidor surge no chão quando a garra o solta, no lugar onde ela soltou, e some quando a garra fecha sobre ele (`LineKSet.expect_drop`/`dropped`/`expect_pick`/`picked`). A fita fica na mesa até a garra chegar.
+- **(e) Pilar P2:** as "rachaduras" eram duas barras pretas. Agora são uma fratura ramificada procedural, projetada na face do pilar, que sobe da linha d'água e aparece pela janela na câmera do robô.
+- **(f) Plataforma da Linha K:** os três clones do operador viraram o Teo e duas sobreviventes, com as animações do operador (`AuroraStreet._borrow_clips`) e cada um num momento diferente da respiração.
+- **(g) Verga da rampa:** a interseção era proposital, dentro da parede (`qa_embed_ok`).
+- **Ferramentas:**
+  - `dev/articulate` ganhou `not_box(...)` e `"strays"` (triângulos sem dono que ficavam flutuando);
+  - `dev/tunnel_view` aceita `--flag=chave=valor`;
+  - `--robotdo=repeater|interact` executa a ação do robô para captura.
+- `qa_world` zerado no túnel e na estação nos capítulos 1, 2 e 4.
+- **Créditos:** 118 (2 conceitos, 2 modelos realistas e 4 cortes). Saldo: 1.770.
+- **Testes:** 250 de 251 passando. A falha é `test_power_rows_switch_loads_and_trip`, na área da outra sessão (UI e simulação com mudanças ainda sem commit).
+
 ### 13/10/2026 — Acabamento do capítulo 3
 
 Revisão por captura (em `dev/out/ch3/`), com `qa_world` zerado na estação e na Rua Aurora. Itens:

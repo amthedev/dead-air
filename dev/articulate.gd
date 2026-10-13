@@ -10,7 +10,8 @@ extends Node
 ##   2. labels every textured triangle with the nearest split part (spatial hash on the split's
 ##      vertices and triangle centres);
 ##   3. per moving part: keeps the requested triangles (a lever's narrow handle, one half of a
-##      merged pair, a door's leaves inside box(x0,y0,x1,y1)), and finds its joint:
+##      merged pair, a door's leaves inside box(x0,y0,x1,y1), all but a rectangle with
+##      not_box(...)), and finds its joint:
 ##        hinge_x       the base where the part meets the body (contact points), axis = model X;
 ##        hinge_y_left  the part's left edge, axis = model Y (a door leaf on its hinges);
 ##        spin          the part's centre, axis = the facing direction of its front faces;
@@ -125,6 +126,29 @@ func _articulate(path: String, spec: Dictionary) -> void:
 	for name in parts:
 		for tri in parts[name]:
 			taken["%d/%d/%d" % [tri[0], tri[1], tri[2]]] = name
+	# "strays": {"to": part, "outside": [x0, y0, x1, y1]}: body triangles centred outside that front
+	# rectangle join the part (bits of an arm the split left unlabelled stay in the air otherwise).
+	if spec.has("strays"):
+		var to := str(spec["strays"]["to"])
+		var keep_r: Array = spec["strays"]["outside"]
+		var moved := 0
+		for m in src_meshes.size():
+			var mi := src_meshes[m]
+			var xf := _to_root(mi, src)
+			for s in mi.mesh.get_surface_count():
+				var arrays := mi.mesh.surface_get_arrays(s)
+				var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				for t in idx.size() / 3:
+					var key := "%d/%d/%d" % [m, s, t]
+					if taken.has(key):
+						continue
+					var centre: Vector3 = xf * ((verts[idx[t * 3]] + verts[idx[t * 3 + 1]] + verts[idx[t * 3 + 2]]) / 3.0)
+					if centre.x < keep_r[0] or centre.x > keep_r[2] or centre.y < keep_r[1] or centre.y > keep_r[3]:
+						taken[key] = to
+						(parts[to] as Array).append([m, s, t, centre])
+						moved += 1
+		print("articulate: %d stray body triangles join %s" % [moved, to])
 	# "holes": [[x0, y0, z0, x1, y1, z1], ...] (raw model metres): body triangles centred inside are
 	# dropped (a doorway opened through the back of a door block, a plate cut back).
 	for hb in spec.get("holes", []):
@@ -274,6 +298,12 @@ func _keep(tris: Array, mode: String) -> Array:
 	var box := AABB(tris[0][3], Vector3.ZERO)
 	for t in tris:
 		box = box.expand(t[3])
+	if mode.begins_with("not_box("):
+		# not_box(x0,y0,x1,y1): all but that front rectangle (the rest goes to another part that
+		# takes it with box(), e.g. a cable hanging off one arm link along the next one).
+		var nr := mode.trim_prefix("not_box(").trim_suffix(")").split_floats(",")
+		return tris.filter(func(t: Array) -> bool:
+			return not (t[3].x >= nr[0] and t[3].x <= nr[2] and t[3].y >= nr[1] and t[3].y <= nr[3]))
 	if mode.begins_with("box("):
 		# box(x0,y0,x1,y1): only triangles centred in that front rectangle (model space), e.g. a
 		# door's leaves when the split merged them with their frame.
