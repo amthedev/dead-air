@@ -657,6 +657,13 @@ func _build_k_shaft(door: Node3D) -> void:
 	b.pipe(shaft, Vector3(-1.2, 2.6, -0.3), Vector3(-1.2, -1.0, -0.3), 0.04)   # the K cable going down
 	for y in [0.3, 0.6, 0.9, 1.2, 1.5, 1.8]:
 		b.box(shaft, Vector3(0.04, 0.03, 0.4), Vector3(-1.2, y, 0.25), b.surface("pipe")).set_meta("qa", "wall")
+	# Line K keeps its own lamp down the shaft, red, like Sala K's: the cable and the ladder show.
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.25, 0.18)
+	glow.light_energy = 0.7
+	glow.omni_range = 2.6
+	glow.position = Vector3(-0.75, 0.5, 0)
+	shaft.add_child(glow)
 	_k_sparks = GPUParticles3D.new()
 	_k_sparks.amount = 60
 	_k_sparks.lifetime = 0.6
@@ -701,7 +708,7 @@ func _update_k_door(sim: Simulation) -> void:
 	var door := get_node_or_null("KDoor") as Node3D
 	if door == null or _k_sparks == null:
 		return
-	var cutting := str(sim.task.get("id", "")) == "cut_k49" and _mara and _mara._at == "archive" and _mara._path.is_empty()
+	var cutting := str(sim.task.get("id", "")) == "cut_k49" and _mara and _mara._at == "k49" and _mara._path.is_empty()
 	_spark_hold = maxf(0.0, _spark_hold - get_process_delta_time())
 	_k_sparks.emitting = cutting or _spark_hold > 0.0
 	_k_flash.light_energy = randf_range(0.6, 2.4) if cutting else 0.0
@@ -1166,6 +1173,8 @@ func _apply_dev_args() -> void:
 				fixed.cull_mask = PlayerBody.others_mask()
 				add_child(fixed)
 				fixed.global_position = Vector3(v[0], v[1], v[2])
+				if v.size() > 6:
+					fixed.fov = v[6]   # optional 7th value: field of view (a long lens for close-ups)
 				fixed.look_at.call_deferred(Vector3(v[3], v[4], v[5]), Vector3.UP)
 				fixed.make_current.call_deferred()
 			"robot":   # dev: put the robot at x,z,yaw_deg[,light 0/1/2[,y]] in the tunnel world (check Sala K, the K gallery, targets)
@@ -1285,6 +1294,8 @@ func _apply_dev_args() -> void:
 							_env.ssr_enabled = false
 			"lights":
 				Sim.intent({"type": "power.switch", "load": "lights", "on": parts[1] != "off"})
+			"torch":   # dev: the player's flashlight on (on | off)
+				player.flashlight.visible = parts[1] != "off"
 			"intents":
 				for raw in parts[1].split(";"):
 					var parsed: Variant = JSON.parse_string(raw)

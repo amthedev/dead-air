@@ -17,6 +17,7 @@ const SPOTS := {
 	"cameras": {"pos": Vector3(-2.45, 0, -4.35), "face": Vector3(-1, 0, -0.55)},   # chapter 3: beside the camera bank
 	"cabinet": {"pos": Vector3(-6.7, 0, -2.0), "face": Vector3(1, 0, 0)},           # chapter 3: the archive's filing cabinet
 	"exit": {"pos": Vector3(11.3, 0, 0.0), "face": Vector3(1, 0, 0)},               # chapter 4: leaving by the blast door
+	"k49": {"pos": Vector3(-10.15, 0, -3.45), "face": Vector3(-1, 0, 0)},           # chapter 4: square in front of door K-49
 }
 ## From each spot out to the corridor axis (z = 0).
 const LEGS := {
@@ -26,12 +27,13 @@ const LEGS := {
 	"cameras": [Vector3(-2.45, 0, -4.35), Vector3(-1.4, 0, -2.5), Vector3(0.0, 0, -1.25), Vector3(0.0, 0, 0.0)],
 	"cabinet": [Vector3(-6.7, 0, -2.0), Vector3(-7.6, 0, -1.95), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],
 	"exit": [Vector3(11.3, 0, 0.0), Vector3(9.0, 0, 0.0)],
+	"k49": [Vector3(-10.15, 0, -3.45), Vector3(-9.0, 0, -3.0), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],   # clear of the pulled-out shelf
 }
 ## Spots in the same room are walked between directly (round the north side of the map table).
 const SAME_ROOM := {"home|cameras": [Vector3(0.9, 0, -4.75), Vector3(-1.3, 0, -4.75)]}
 ## Every errand not listed here is at the panel.
 const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam04": "cameras",
-	"cut_k49": "archive", "lower_antenna": "archive", "tell_truth": "home", "descend_k": "archive"}
+	"cut_k49": "k49", "lower_antenna": "k49", "tell_truth": "home", "descend_k": "k49"}
 ## Her extra clips (Meshy, same rig), as libraries "x" (sitting, dozing, talking, the radio,
 ## crouching, alert) and "y" (torch search, headache, drinking, seated talk, listening, the Eco,
 ## waving for help, collapsing). See add_extra_clips().
@@ -55,6 +57,7 @@ const SIT_AFTER := 4.0       # seconds standing idle at home before she sits dow
 const SEAT_BACK := 0.37      # her chair, behind the home spot (origin to origin)
 const SIP_EVERY := 28.0      # seconds between sips of water while she sits
 const ANKLE := 0.105         # ankle bone height with the foot flat on the floor
+const SCAR_STEPS := 10       # points along the cut on her cheek
 
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -159,30 +162,100 @@ func _plant_feet() -> TwoBoneIK3D:
 
 
 ## Chapter 4: the cut the torch left on her left cheek (the scar the other Hellem had on CAM-04).
+## A tapered ribbon laid on the skin itself: each point of the cut is lifted onto the front of the
+## mesh there, so it follows the cheek instead of sinking into it. Built in the mesh's own space
+## (metres, facing +Z, her left at +X) and carried by the head bone through its bind pose.
 func _make_scar() -> Node3D:
+	var empty := Node3D.new()
 	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
-	if skeletons.is_empty():
-		return Node3D.new()
+	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
+	if skeletons.is_empty() or meshes.is_empty():
+		return empty
 	var sk := skeletons[0] as Skeleton3D
-	var head := sk.find_bone("Head")
-	var front := sk.find_bone("headfront")
-	if head < 0 or front < 0:
-		return Node3D.new()
+	var mi: MeshInstance3D = null   # her body: the skinned mesh (not the torch or the mug)
+	for m: MeshInstance3D in meshes:
+		if m.skin and mi == null:
+			mi = m
+	if mi == null:
+		return empty
+	var bind := Transform3D()
+	var found := false
+	for i in mi.skin.get_bind_count():
+		if mi.skin.get_bind_name(i) == "Head" or mi.skin.get_bind_bone(i) == sk.find_bone("Head"):
+			bind = mi.skin.get_bind_pose(i)
+			found = true
+	if not found:
+		return empty
+	var tris := PackedVector3Array()   # the front of her head only
+	var faces := mi.mesh.get_faces()
+	for i in range(0, faces.size(), 3):
+		if faces[i].y > 1.46 and faces[i].z > 0.06 and faces[i].x > -0.01:
+			tris.append_array([faces[i], faces[i + 1], faces[i + 2]])
+	# Under the cheekbone, slanting down towards the fold beside her mouth.
+	var from := Vector2(0.037, 1.540)
+	var to := Vector2(0.026, 1.503)
+	var points: Array[Vector3] = []
+	var dirs: Array[Vector3] = []
+	for k in SCAR_STEPS + 1:
+		var xy := from.lerp(to, float(k) / SCAR_STEPS)
+		var origin := Vector3(xy.x, xy.y, 0.5)
+		var best := -INF
+		var n := Vector3.BACK
+		for i in range(0, tris.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(origin, Vector3.FORWARD, tris[i], tris[i + 1], tris[i + 2])
+			if hit != null and (hit as Vector3).z > best:
+				best = (hit as Vector3).z
+				n = (tris[i + 1] - tris[i]).cross(tris[i + 2] - tris[i]).normalized()
+		if best == -INF:
+			return empty
+		if n.z < 0.0:
+			n = -n
+		points.append(Vector3(xy.x, xy.y, best) + n * 0.0007)
+		dirs.append(n)
+	var scar := Node3D.new()
+	scar.name = "Scar"
+	scar.transform = bind
+	scar.add_child(_ribbon(points, dirs, 0.0075, 0.0, Color(0.5, 0.17, 0.14), 0.7))      # the swollen edge
+	scar.add_child(_ribbon(points, dirs, 0.0028, 0.0004, Color(0.24, 0.035, 0.03), 0.3))  # the cut
 	var attach := BoneAttachment3D.new()
 	attach.bone_name = "Head"
 	sk.add_child(attach)
-	# Skeleton space is in centimetres, the model faces +Z: her left cheek is +X of the face front.
-	var rest := sk.get_bone_global_rest(head)
-	var cheek := sk.get_bone_global_rest(front).origin + Vector3(4.6, -3.2, -1.6)
-	var scar := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.45, 3.4, 0.35)
-	scar.mesh = mesh
-	scar.material_override = StationBuilder.paint(Color(0.32, 0.08, 0.06), 0.6)
-	scar.transform = rest.affine_inverse() * Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(28.0)), cheek)
-	scar.name = "Scar"
 	attach.add_child(scar)
 	return scar
+
+
+## A strip along `points` on the skin (normals `dirs`), widest in the middle and closing to a point
+## at both ends, lifted `lift` metres off the skin.
+static func _ribbon(points: Array[Vector3], dirs: Array[Vector3], width: float, lift: float, color: Color, rough: float) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var left: Array[Vector3] = []
+	var right: Array[Vector3] = []
+	var last := points.size() - 1
+	for k in points.size():
+		var along := (points[mini(k + 1, last)] - points[maxi(k - 1, 0)]).normalized()
+		var side := dirs[k].cross(along).normalized()
+		var w := width * 0.5 * pow(sin(PI * float(k) / last), 0.6)
+		var p := points[k] + dirs[k] * lift
+		left.append(p - side * w)
+		right.append(p + side * w)
+	for k in last:
+		st.set_normal(dirs[k])
+		st.add_vertex(left[k])
+		st.add_vertex(right[k])
+		st.add_vertex(left[k + 1])
+		st.add_vertex(right[k])
+		st.add_vertex(right[k + 1])
+		st.add_vertex(left[k + 1])
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = rough
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.material_override = mat
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mesh
 
 
 ## An enamel camp mug held in the right hand: across the palm, upright when the hand is.
@@ -257,7 +330,7 @@ func _process(delta: float) -> void:
 	# Chapter 5: down the K-49 shaft to the lab (gone from the archive while she is down there), and
 	# gone for good if the Eco caught her in line K.
 	if _at != "exit":
-		visible = not sim.world.is_flag("hellem.lost_k") and not (str(sim.task.get("id", "")) == "descend_k" and _at == "archive" and _path.is_empty())
+		visible = not sim.world.is_flag("hellem.lost_k") and not (str(sim.task.get("id", "")) == "descend_k" and _at == "k49" and _path.is_empty())
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
 	_flashlight.visible = task_id in ["follow_cable", "find_plan"] or _going in ["archive", "cabinet"]
@@ -302,7 +375,7 @@ func _process(delta: float) -> void:
 			visible = false
 			_body.process_mode = Node.PROCESS_MODE_DISABLED
 			AudioDirector.play_at("thunk", global_position + Vector3(1, 1, 0), get_parent(), -2.0, 0.6)
-	elif _at == "archive" and task_id in ["cut_k49", "lower_antenna"]:
+	elif _at == "k49" and task_id in ["cut_k49", "lower_antenna"]:
 		_play("open_door" if task_id == "cut_k49" else "y/Torch_Look_Around")
 	elif _at in ["archive", "cabinet"] and task_id in ["follow_cable", "find_plan"]:
 		if _crouched_for != task_id:
@@ -339,6 +412,8 @@ func _process(delta: float) -> void:
 func dev_pose(spec: String) -> void:
 	var parts := spec.split(":", true, 1)
 	set_process(false)
+	if _scar == null and Sim.sim and Sim.sim.world.is_flag("hellem.scar"):
+		_scar = _make_scar()
 	_feet.influence = 1.0 if parts[0] == "sit" else 0.0
 	if _mug:
 		_mug.visible = spec.contains("Drink")
