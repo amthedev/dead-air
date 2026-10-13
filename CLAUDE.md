@@ -148,6 +148,12 @@ python3 tools/meshy/meshy.py library walk injured   # busca nas 678 animações 
 - **A API bloqueia CORS:** nunca chame o Meshy de dentro do jogo; a geração é sempre offline, por este script.
 - **Arquitetura** (paredes, corredores, salas) não é ponto forte do Meshy. Construa a estrutura modular no Godot com malhas simples e materiais PBR, e use o Meshy para objetos, equipamentos, personagens e peças de destaque.
 
+## Acabamento (obrigatório, pedido do Allan)
+
+- Padrão: `docs/ACABAMENTO.md`. Toda ação animada tem de ter contato real, tempo certo (o efeito só depois da causa), peso, colisão e luz com corpo. Nenhuma exceção porque algo "ficou bonito".
+- Depois de mexer em qualquer coisa que se mova ou apareça na tela, rode o agente **`inspetor-acabamento`** (`.claude/agents/inspetor-acabamento.md`) sobre a ação inteira e corrija o que ele achar **antes** do commit.
+- Gravações e capturas usam **no máximo 2 janelas do Godot ao mesmo tempo**: mais que isso trava o Mac por falta de memória.
+
 ## Convenções de código
 
 - **GDScript 2 com tipagem estática** em tudo:
