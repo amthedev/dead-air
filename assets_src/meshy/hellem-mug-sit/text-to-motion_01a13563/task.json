@@ -1,0 +1,19 @@
+{
+  "id": "01a13563-1c22-738a-942e-63d0cd0dcd31",
+  "type": "text-to-motion",
+  "name": "",
+  "status": "SUCCEEDED",
+  "created_at": 1791897050699,
+  "progress": 100,
+  "started_at": 1791897050701,
+  "finished_at": 1791897058913,
+  "expires_at": 1792156258913,
+  "task_error": null,
+  "result": {
+    "motion_url": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a13563-1c22-738a-942e-63d0cd0dcd31/output/clip.fbx?Expires=1792156258&Signature=qSoptRqdBosjb~bcC9iYj-I2hBFLkbvEVVnyOD~gNtCljNosGTN793EGSxCqrF2e42JgziU-hKmDuRBXXpO2QA5UBhAOKe2FM5nfF070ppgB-4DKwgfFGO~T13pq6nlax2jlKWpaSM-Hw6ReAWud0iaTndW39IEz1qLCxCWBEO9YbioblmLpQ~XCv1n80sQuR501fVXVYEhCGFJ4ImOtGwinmFglBpIRUuNQZyY29W48MoRc~vjLE771OpDnpPDPb9UpZp6AaljB9lVNWXjOiRA9pUWPSBN939~DbUigAd07dJZVx5T9bFElf9~r5sjgMJ6NOXqpKbflDoFKByVeaA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "motion_format": "fbx",
+    "duration_ms": 10000,
+    "mode": "prime"
+  },
+  "consumed_credits": 10
+}

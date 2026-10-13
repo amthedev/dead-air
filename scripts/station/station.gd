@@ -28,6 +28,18 @@ const K_LADDER_X := -0.32
 const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
 const K_RISER_MODEL := preload("res://assets/models/articulated/k_riser.scn")   # the K cable's junction box in the shaft
 const CUTTERS_MODEL := preload("res://assets/models/props/cable_cutters.glb")
+const MUG_REST := Vector3(1.418, 0.8, -3.8)      # Hellem's mug on its drum (dev measure of her drink clip)
+const MUG_DRUM := Vector3(1.326, 0.0, -3.762)
+## Chapter 4-5: the archive's oxy-fuel cutting kit by door K-49 (Allan, 13/10: nothing appears from
+## nowhere; a torch needs its gas): the cylinders on their carry frame (Meshy), a flat steel case on
+## the floor within reach, the torch lying on it (Hellem takes it from there and lays it back), and
+## the twin hose from the regulators to the torch, wherever it is.
+const GAS_KIT_MODEL := preload("res://assets/models/props/gas_kit.glb")
+const KIT_CYLINDERS := Vector3(-9.3, 0.0, -4.6)
+const KIT_CASE := Vector3(-9.83, 0.0, -4.02)          # under her fist at the pick-up's lowest (dev measure)
+const KIT_TORCH_GRIP := Vector3(-9.827, 0.074, -4.022)
+const KIT_TORCH_AXIS := Vector3(0.24, 0.0, -0.97)      # it lies along the way her fist lifts it
+const KIT_REGULATOR := Vector3(-0.1, 0.6, 0.16)        # the hose's start on the kit (its own space)
 
 var player: Player
 var consoles: Dictionary = {}       # name -> Console
@@ -39,6 +51,9 @@ var _subtitles: Subtitles
 var _post: ShaderMaterial
 var _pause: PauseMenu
 var _ending: EndingCard
+var epilogue: Epilogue              # the last night's ending, played here before its card
+var epilogue_light: float = 1.0     # the epilogue dims (or raises) every room light by this
+var clock_override: float = -1.0    # the wall clocks show this time instead of the night's (≥ 0)
 var hint: ObjectiveHint
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
@@ -64,6 +79,18 @@ var _stutter_left: float = 0.0
 var _dim: float = 1.0          # the rooms dimmed instead of flickering ("reduce effects")
 var _riser_cut: bool = false
 var _riser_lower: Node3D        # the cable below the junction box: it drops down the shaft when cut
+var _kit: Node3D                # the gas cylinders by door K-49
+var _kit_torch: Node3D          # the torch lying on its case (its model is its child)
+var _hoses: Array[MeshInstance3D] = []   # red (fuel) and green (oxygen)
+var _hose_from: Vector3 = Vector3.INF
+var _torch_roar: AudioStreamPlayer3D
+var _torch_lit_t: float = 0.0   # seconds since Hellem's torch was lit (0: not lit)
+var _cutting: bool = false       # its nozzle on a weld bead (with hysteresis)
+var _glare_aim: float = 0.0
+var _glare_next: float = 0.0
+var _heat: float = 0.0           # how hot the bead glows where she is cutting
+var _heat_spot: MeshInstance3D
+var _bead_point: Vector3
 var _riser_run: Node3D          # and the rest of the cable under it
 var _cutters: Node3D            # the insulated cable cutters on their hook beside it
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
@@ -618,6 +645,11 @@ func _build_chapter2() -> void:
 		_mara = MaraActor.new()
 		_mara.name = "Hellem"
 		add_child(_mara)
+		# Her mug's place, on an old drum at her left (a small one: its lid at 0.76 m, under her hand
+		# where the drink clip takes the mug and puts it back).
+		var drum := Kit.place(self, "Barrel_01", MUG_DRUM, 20.0, 0.86, "prop", true)
+		drum.name = "MugDrum"
+		_mara.set_mug_rest(Transform3D(Basis(), MUG_REST))
 	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
 	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),
 		Vector3(-10.85, 2.66, -2.55), Vector3(-10.85, 2.2, -2.55)]
@@ -717,7 +749,8 @@ func _build_k_shaft(door: Node3D) -> void:
 	# rise a metre above the sill to hold on to, rungs every 30 cm, on brackets off the pit's wall.
 	var pit := b.paint(Color(0.035, 0.035, 0.035), 0.95)
 	for spec in [[Vector3(1.1, K_PIT, 0.05), Vector3(-0.7, -K_PIT * 0.5, -0.575)], [Vector3(1.1, K_PIT, 0.05), Vector3(-0.7, -K_PIT * 0.5, 0.575)],
-			[Vector3(0.05, K_PIT, 1.1), Vector3(-0.125, -K_PIT * 0.5, 0)], [Vector3(0.05, K_PIT, 1.1), Vector3(-1.275, -K_PIT * 0.5, 0)],
+			[Vector3(0.085, K_PIT - 0.003, 1.1), Vector3(-0.1575, -(K_PIT + 0.003) * 0.5, 0)],   # (its top just under the archive floor's edge)
+			[Vector3(0.05, K_PIT, 1.1), Vector3(-1.275, -K_PIT * 0.5, 0)],
 			[Vector3(1.1, 0.05, 1.1), Vector3(-0.7, -K_PIT, 0)]]:
 		b.box(shaft, spec[0], spec[1], pit).set_meta("qa", "wall")
 	for z in [-0.21, 0.21]:
@@ -747,6 +780,7 @@ func _build_k_shaft(door: Node3D) -> void:
 	hook.position = door.position
 	add_child(hook)
 	b.cylinder(hook, 0.008, 0.07, Vector3(-1.215, 1.83, CUTTERS_Z), Vector3(0, 0, 90), b.paint(Color(0.2, 0.2, 0.2), 0.5, 0.6))
+	_build_cutting_kit()
 	_cutters = _make_cutters()
 	_cutters.position = Vector3(-1.225, 1.81, CUTTERS_Z)
 	_cutters.rotation_degrees.y = 90.0   # flat against the wall, its face to the doorway
@@ -801,6 +835,7 @@ func _build_k_shaft(door: Node3D) -> void:
 	_k_flash.light_color = Color(0.75, 0.85, 1.0)
 	_k_flash.omni_range = 4.0
 	_k_flash.light_energy = 0.0
+	_k_flash.light_specular = 0.2   # a broad glow: full specular drew white streaks on her hair and jacket
 	_k_flash.position = Vector3(0.3, 1.2, 0.45)
 	door.add_child(_k_flash)
 	if (Sim.sim.mission_data().get("acts", {}) as Dictionary).has("cut_riser"):
@@ -819,23 +854,88 @@ func _update_k_door(sim: Simulation) -> void:
 	var door := get_node_or_null("KDoor") as Node3D
 	if door == null or _k_sparks == null:
 		return
-	var cutting := str(sim.task.get("id", "")) == "cut_k49" and _mara and _mara._at == "k49" and _mara._path.is_empty()
-	_spark_hold = maxf(0.0, _spark_hold - get_process_delta_time())
-	_k_sparks.emitting = cutting or _spark_hold > 0.0
-	var flame := _mara.torch_flame() if cutting else Vector3.INF
-	if flame != Vector3.INF:   # at her torch's tip, on the weld it is cutting
+	_update_hoses()
+	var dt := get_process_delta_time()
+	_spark_hold = maxf(0.0, _spark_hold - dt)
+	# Her torch lit at the door: sparks and the white-hot glare only while its nozzle is on a weld
+	# bead (measured to the beads themselves; on within 2 cm, off past 5 cm, so the clip's sway
+	# does not flicker it); held off them, just the small blue flame.
+	var flame := _mara.torch_flame() if _mara and _mara.torch_lit() else Vector3.INF
+	var gap := _bead_gap(door, flame)
+	_cutting = gap < (0.05 if _cutting else 0.02)
+	var touching := _cutting
+	_k_sparks.emitting = touching or _spark_hold > 0.0
+	# Lit, the flame comes up over half a second (with the pop of its lighting); its light sits a
+	# hand's width back from the plate, so the plate shows a broad glow, never a blown-out spot.
+	if flame != Vector3.INF and _torch_lit_t == 0.0:
+		AudioDirector.play_at("thunk", flame, self, -12.0, 2.2)
+	_torch_lit_t = _torch_lit_t + get_process_delta_time() if flame != Vector3.INF else 0.0
+	var up := clampf(_torch_lit_t / 0.5, 0.0, 1.0)
+	if flame != Vector3.INF:
 		_k_sparks.global_position = flame
-		_k_flash.global_position = flame + Vector3(0.04, 0.05, 0)   # the flame lights the door and her front
-	_k_flash.light_energy = (1.4 if Settings.get_value("access/reduce_effects") else randf_range(0.6, 2.4)) if cutting else 0.0
+		_k_flash.global_position = flame + Vector3(0.16, 0.06, 0)
+	# The glare wavers as the metal melts: a new level every tenth of a second, eased into (a new
+	# random level every frame was a strobe); steady with "reduce effects".
+	_glare_next -= dt
+	if _glare_next <= 0.0:
+		_glare_next = 0.1
+		_glare_aim = 0.9 if Settings.get_value("access/reduce_effects") else randf_range(0.6, 1.2)
+	var want := _glare_aim if touching else 0.22 * up
+	_k_flash.light_energy = lerpf(_k_flash.light_energy, want, 1.0 - exp(-14.0 * dt))
+	_heat = clampf(_heat + dt * (0.8 if touching else -0.35), 0.0, 1.0)   # the bead glows where it is cut
+	if _heat_spot:
+		_heat_spot.visible = _heat > 0.01
+		(_heat_spot.material_override as StandardMaterial3D).emission_energy_multiplier = 3.0 * _heat
+		if touching:
+			_heat_spot.global_position = _bead_point
+	if flame != Vector3.INF and _torch_roar == null:
+		_torch_roar = AudioDirector.loop_3d("torch", _k_flash, "SFX", -14.0)
+	if _torch_roar:
+		_torch_roar.volume_db = -80.0 if flame == Vector3.INF else (-6.0 if touching else -14.0)
 	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
 		_cut_riser(door)
 	if sim.world.is_flag("k49.open") and not _k49_open:
 		_k49_open = true
-		(door.get_node("Welds") as Node3D).visible = false
+		# The last of the beads gives (they go dark and fall away), then the bolts and the leaf.
 		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		for bead in door.get_node("Welds").get_children():
+			t.parallel().tween_property(bead, "transparency", 1.0, 0.8)
+		t.tween_callback(func() -> void: (door.get_node("Welds") as Node3D).visible = false)
 		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4)
 		AudioDirector.play_at("chair", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.5)
 		note(tr("station.k49_open"), 4.0)
+
+
+## How far the torch's flame is from the nearest weld bead on door K-49 (INF when unlit); the
+## nearest point on it is kept in _bead_point (where it glows).
+func _bead_gap(door: Node3D, flame: Vector3) -> float:
+	if flame == Vector3.INF or _k49_open:
+		return INF
+	var p := door.to_local(flame)
+	var best := INF
+	for bead in door.get_node("Welds").get_children():
+		var box := bead as MeshInstance3D
+		var half := (box.mesh as BoxMesh).size * 0.5
+		var q := p.clamp(box.position - half, box.position + half)
+		if q.distance_to(p) < best:
+			best = q.distance_to(p)
+			_bead_point = door.to_global(q + Vector3(0.0128, 0, 0))   # on its face, towards the room
+	if _heat_spot == null:
+		_heat_spot = MeshInstance3D.new()
+		var disc := SphereMesh.new()
+		disc.radius = 0.012
+		disc.height = 0.024
+		_heat_spot.mesh = disc
+		var hot := StandardMaterial3D.new()
+		hot.albedo_color = Color(0.3, 0.08, 0.02)
+		hot.emission_enabled = true
+		hot.emission = Color(1.0, 0.45, 0.12)
+		_heat_spot.material_override = hot
+		_heat_spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_heat_spot.set_meta("qa_embed_ok", true)
+		add_child(_heat_spot)
+		_heat_spot.visible = false
+	return best
 
 
 ## Chapter 5: the K cable is cut under its junction box. A flash and sparks at the cut, and the
@@ -856,6 +956,104 @@ func _cut_riser(door: Node3D) -> void:
 	if _cutters:   # used and dropped on the archive floor at the door (the shaft below is a pit)
 		_cutters.position = Vector3(0.6, 0.02, -0.2)   # past the sill, clear of the swung leaf and the shelf
 		_cutters.rotation_degrees = Vector3(-90, 114, 0)   # lying flat, handles out into the room
+
+
+func _build_cutting_kit() -> void:
+	var b := StationBuilder
+	_kit = GAS_KIT_MODEL.instantiate() as Node3D
+	_kit.name = "GasKit"
+	_kit.position = KIT_CYLINDERS
+	_kit.rotation_degrees.y = 200.0   # its regulators towards the door
+	add_child(_kit)
+	var case := b.box(self, Vector3(0.52, 0.05, 0.3), KIT_CASE + Vector3(0, 0.025, 0), b.paint(Color(0.24, 0.27, 0.22), 0.55, 0.4), true)
+	case.name = "TorchCase"
+	case.rotation.y = atan2(-KIT_TORCH_AXIS.z, KIT_TORCH_AXIS.x)   # its length along the torch
+	_kit_torch = Node3D.new()
+	_kit_torch.name = "KitTorch"
+	add_child(_kit_torch)
+	var model := MaraActor.TORCH_MODEL.instantiate() as Node3D
+	var cut := Kit.section(model, MaraActor.TORCH_GRIP)
+	var x := KIT_TORCH_AXIS.normalized()
+	var y := Vector3.UP.cross(x).normalized()   # on its side: the bent head sideways, flat on the case
+	var basis := Basis(x, y, x.cross(y))
+	model.transform = Transform3D(basis * Basis.from_scale(model.scale), KIT_TORCH_GRIP - basis * ((cut["center"] as Vector3) * model.scale))
+	_kit_torch.add_child(model)
+	for color in [Color(0.55, 0.08, 0.06), Color(0.1, 0.32, 0.14)]:
+		var hose := MeshInstance3D.new()
+		hose.mesh = ImmediateMesh.new()
+		hose.material_override = b.paint(color, 0.7)
+		hose.set_meta("qa", "cable")
+		hose.set_meta("qa_embed_ok", true)   # it runs into the regulators and the torch, and lies against the case
+		add_child(hose)
+		_hoses.append(hose)
+	if _mara:
+		_mara.kit_torch = _kit_torch
+	_update_hoses()
+
+
+## The twin hose: off the regulators, down to the floor, round the torch's case (never across it)
+## and up into the torch's hose end, in her hand or on the case. Rebuilt only when the torch moves.
+func _update_hoses() -> void:
+	if _hoses.is_empty():
+		return
+	var torch := _kit_torch.get_child(0) as Node3D
+	if _mara and _mara._torch and _mara._torch.is_visible_in_tree():
+		torch = _mara._torch.get_child(0) as Node3D
+	var box := Kit._local_aabb(torch)
+	var tail := torch.global_transform * Vector3(box.position.x, (Kit.section(torch, 0.02)["center"] as Vector3).y, 0.0)
+	var back := (torch.global_transform.basis * Vector3(-1, 0, 0)).normalized()
+	var start := _kit.global_transform * KIT_REGULATOR
+	if start.distance_to(_hose_from) < 0.0005 and tail.is_equal_approx(_hoses[0].get_meta("to", Vector3.INF)):
+		return
+	_hose_from = start
+	_hoses[0].set_meta("to", tail)
+	var along := KIT_TORCH_AXIS.normalized()
+	var across := Vector3.UP.cross(along)
+	var flat_back := Vector3(back.x, 0.0, back.z).normalized() if Vector2(back.x, back.z).length() > 0.1 else -along
+	# Through: below the regulators, the case's far side, round its end, behind the torch's tail.
+	var path: Array[Vector3] = [start, Vector3(start.x, 0.0, start.z) + (KIT_CASE - start) * Vector3(0.2, 0, 0.2),
+		KIT_CASE + across * 0.24 - along * 0.05, KIT_CASE + across * 0.2 - along * 0.36,
+		Vector3(tail.x, 0.0, tail.z) + flat_back * 0.22, tail]
+	var side := across * 0.008
+	for i in 2:
+		var off := side * (1.0 if i == 0 else -1.0)
+		var points: Array[Vector3] = []
+		for k in path.size() - 1:
+			var a := path[maxi(k - 1, 0)]
+			var b := path[k]
+			var c := path[k + 1]
+			var d := path[mini(k + 2, path.size() - 1)]
+			for step in 4:
+				var t := float(step) / 4.0
+				var q := 0.5 * ((2.0 * b) + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t + (3.0 * b - a - 3.0 * c + d) * t * t * t)
+				q.y = maxf(q.y, 0.009)   # it lies on the floor, never through it
+				points.append(q + off)
+		points.append(path[path.size() - 1] + off)
+		_hose_mesh(_hoses[i].mesh as ImmediateMesh, points, 0.008)
+
+
+static func _hose_mesh(mesh: ImmediateMesh, points: Array[Vector3], radius: float) -> void:
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SIDES := 6
+	var rings: Array = []
+	for k in points.size():
+		var along := (points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]).normalized()
+		var u := along.cross(Vector3.UP if absf(along.y) < 0.95 else Vector3.RIGHT).normalized()
+		var v := along.cross(u)
+		var ring: Array = []
+		for j in SIDES:
+			var a := TAU * j / SIDES
+			ring.append([points[k] + (u * cos(a) + v * sin(a)) * radius, u * cos(a) + v * sin(a)])
+		rings.append(ring)
+	for k in rings.size() - 1:
+		for j in SIDES:
+			var j2 := (j + 1) % SIDES
+			for c in [[k, j], [k + 1, j], [k + 1, j2], [k, j], [k + 1, j2], [k, j2]]:
+				var vert: Array = rings[c[0]][c[1]]
+				mesh.surface_set_normal(vert[1])
+				mesh.surface_add_vertex(vert[0])
+	mesh.surface_end()
 
 
 ## Long-handled insulated cable cutters (Meshy, realistic: olive steel, red rubber grips), held by
@@ -1017,7 +1215,7 @@ func _clock_hands(clock: Node3D) -> void:
 
 
 func _update_clocks(sim: Simulation) -> void:
-	var t := fmod(sim.clock.time_s, 43200.0)
+	var t := fmod(clock_override if clock_override >= 0.0 else sim.clock.time_s, 43200.0)
 	for c in _clocks:
 		for part: String in c:
 			var turn: float = {"second": fmod(t, 60.0) / 60.0, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
@@ -1161,6 +1359,7 @@ func _build_props() -> void:
 	door_blocker.name = "DoorBlocker"
 	add_child(door_blocker)
 	var door_note := Interactable.new("station.blast_door", Vector3(0.3, 2.0, 1.4))
+	door_note.name = "BlastDoorNote"
 	door_note.position = Vector3(11.8, 1.0, 0)
 	add_child(door_note)
 	door_note.used.connect(func(_p: Node) -> void: _subtitles.show_note(tr("station.blast_door.locked")))
@@ -1215,13 +1414,13 @@ func _process(delta: float) -> void:
 	for light in _room_lights:
 		if reroll:
 			light.set_meta("stutter", troubled and not calm and randf() < (0.35 if sim.eco_active else 0.5))
-		var on := lit and not bool(light.get_meta("stutter", false))
+		var on := lit and not bool(light.get_meta("stutter", false)) and epilogue_light > 0.02 and not light.has_meta("off")
 		if light == _tube and on and not calm and randf() < 0.012:
 			on = false   # an old tube that catches now and then
 		light.visible = on
 		if not light.has_meta("base_energy"):
 			light.set_meta("base_energy", light.light_energy)
-		light.light_energy = float(light.get_meta("base_energy")) * _dim
+		light.light_energy = float(light.get_meta("base_energy")) * _dim * epilogue_light
 		if light.has_meta("follower"):
 			(light.get_meta("follower") as Light3D).visible = on
 		if light.has_meta("tube"):
@@ -1329,7 +1528,34 @@ func _on_mission_ended(outcome: String) -> void:
 	SaveSystem.save(SaveSystem.AUTO)
 	var results := Sim.sim.campaign_results()
 	SaveSystem.record_campaign(Sim.sim.mission_id, results)
-	_ending.show_outcome(outcome, results)
+	if not play_epilogue(outcome, results):
+		_ending.show_outcome(outcome, results)
+
+
+## The last night's endings are played here first (data/epilogues.json), then their card. False
+## when this ending has none.
+func play_epilogue(outcome: String, results: Dictionary) -> bool:
+	var steps := Epilogue.steps_for(str(Sim.sim.mission_id), outcome)
+	if steps.is_empty() or epilogue:
+		return false
+	epilogue = Epilogue.new(self, steps)
+	add_child(epilogue)
+	epilogue.finished.connect(func() -> void: _ending.show_outcome(outcome, results))
+	return true
+
+
+## The blast door opens for good: nothing holds the corridor's end any more.
+func open_blast_door() -> void:
+	for name in ["DoorBlocker", "BlastDoorNote"]:
+		var node := get_node_or_null(name)
+		if node:
+			node.queue_free()
+	_arrival.open_door()
+	jolt(0.35)
+
+
+func close_blast_door() -> void:
+	_arrival.close_door()
 
 
 func _apply_dev_args() -> void:
@@ -1444,6 +1670,15 @@ func _apply_dev_args() -> void:
 			"hellem":   # dev: hold Hellem in a pose (sit:<clip> | stand:<clip> | fall), chapter 2
 				if _mara:
 					_mara.dev_pose.call_deferred(parts[1])
+			"epilogue":   # dev: end the night here with this outcome and play its epilogue (nothing saved)
+				Sim.sim.outcome = parts[1]
+				Sim.sim.ended = true
+				play_epilogue.call_deferred(parts[1], Sim.sim.campaign_results())
+			"hellemat":   # dev: Hellem already standing at one of her spots (k49, cameras, panel...)
+				if _mara:
+					_mara.global_position = MaraActor.SPOTS[parts[1]]["pos"]
+					_mara._at = parts[1]
+					_mara._face(MaraActor.SPOTS[parts[1]]["face"], true)
 			"trust":   # dev: Hellem's trust (some errands need it: chapter 5's descent wants 70)
 				Sim.sim.world.add_trust(int(parts[1]) - Sim.sim.world.trust)
 			"flag":   # dev: set world flags (a,b,...) as if the story got there (e.g. k49.open)
@@ -1521,7 +1756,7 @@ func _apply_dev_args() -> void:
 				_subtitles.visible = parts[1] == "off"
 				player._prompt.modulate.a = 1.0 if parts[1] == "off" else 0.0
 			"torch":   # dev: the player's flashlight on (on | off)
-				player.flashlight.visible = parts[1] != "off"
+				player.light_on = parts[1] != "off"
 			"intents":
 				for raw in parts[1].split(";"):
 					var parsed: Variant = JSON.parse_string(raw)

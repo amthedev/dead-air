@@ -4,9 +4,12 @@ extends SceneTree
 ## every finger curl and thumb turn in a sweep and prints the best: the vertices on the mug's
 ## side (signed distance, cm: negative = inside, or over the open top), fingers and thumb.
 ##   $GODOT --headless --path . --script res://dev/grip_probe.gd -- --pose=...
+## --handle=<radius cm>: fits the right hand on a tool's handle instead (the cutting torch's, in the
+## weld pose: --pose=stand:z/weld@2): an open cylinder along the tool holder's axis, through its origin.
 
-const R := 4.2
-const H := 4.25
+var R := 4.2
+var H := 4.25
+var _handle := false
 
 
 func _initialize() -> void:
@@ -14,8 +17,12 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pose="):
 			pose = a.trim_prefix("--pose=")
+		if a.begins_with("--handle="):
+			_handle = true
+			R = float(a.trim_prefix("--handle="))
+			H = 1000.0
 	await process_frame
-	root.get_node("Sim").new_game("m02")
+	root.get_node("Sim").new_game("m04" if _handle else "m02")
 	var st: Node = load("res://scenes/station/station.tscn").instantiate()
 	root.add_child(st)
 	for i in 4:
@@ -37,8 +44,8 @@ func _measure(m: Node3D, sk: Skeleton3D, pose: String) -> void:
 		if (n as MeshInstance3D).skin:
 			mi = n
 	var skin := mi.skin
-	var mug := m.get("_mug") as Node3D
-	var side: String = m.DRINKS[pose.get_slice(":", 1).get_slice("@", 0)]["hand"]
+	var mug := (m.get("_torch") if _handle else m.get("_mug")) as Node3D
+	var side: String = "Right" if _handle else m.DRINKS[pose.get_slice(":", 1).get_slice("@", 0)]["hand"]
 	var g: Dictionary = m.GRIPS[side]
 	# Everything in the mug's own frame (cm): its axis is y, its centre the origin.
 	print("mug at ", mug.global_position, " axis ", mug.global_basis.y.normalized(), " hand at ", (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "Hand"))).origin)
@@ -114,7 +121,7 @@ func _score(vs: Array, place: Callable) -> Array:
 		var radial := Vector2(q.x, q.z).length() - R
 		var axial := absf(q.y) - H
 		var d := maxf(radial, axial) if (radial < 0.0 and axial < 0.0) else Vector2(maxf(radial, 0.0), maxf(axial, 0.0)).length()
-		if q.y > H - 0.5 and radial < 0.5:
+		if not _handle and q.y > H - 0.5 and radial < 0.5:
 			d = -8.0   # over the open top: a finger in her drink (only the side wall is held)
 		ds.append(d)
 		cost += d if d > 0.0 else -3.0 * d

@@ -960,3 +960,33 @@ radio.wait_eco,WAIT FOR THE ECHO (nothing left to decide),ESPERAR O ECO (nada ma
 note.night_settled,"Nothing left tonight that changes how it ends. On the radio: WAIT FOR THE ECHO.","Nada mais esta noite muda o desfecho. No rádio: ESPERAR O ECO."
 meta.voice_match_open,"Voiceprint: RK-7 OPERATOR, 97%. The file order 49/K had locked opens: it is the same voice as the Eco transmission and the loop tape.","Impressão de voz: OPERADOR RK-7, 97%. O arquivo que a ordem 49/K bloqueava abre: é a mesma voz da transmissão do Eco e da fita do loop."
 note.se07_reclosed,"SE-07 closed itself again. 600 V on Rua Aurora's wire.","A SE-07 religou sozinha de novo. 600 V no fio da Rua Aurora."
+speaker.unknown,??? (147.30),"??? (147,30)"
+epi.silence.click,Every speaker clicks once and goes quiet. Not even static now.,Cada alto-falante estala uma vez e se cala. Agora nem chiado.
+epi.silence.recorder,"On the recorder, one pen is still moving.","No registrador, uma pena ainda se mexe."
+epi.silence.leave,Walk out of RK-7.,Sair da RK-7.
+epi.air.out,"Over the Eco, on every frequency, the truth goes out.","Por cima do Eco, em todas as frequências, a verdade vai ao ar."
+epi.air.sign_off,Sign off at the radio.,Encerrar a transmissão no rádio.
+epi.air.loop,Your voice. On its way to the first night.,A sua voz. A caminho da primeira noite.
+epi.op.hum,At 04:15 the speakers go quiet. The station hums on.,Às 04:15 os alto-falantes se calam. A estação continua zumbindo.
+epi.op.clocks,The clocks run back to three.,Os relógios voltam para as três.
+epi.op.desk,Read the shift notes on the radio desk.,"Ler as anotações do turno, na mesa do rádio."
+doc.shift_notes.epi_215,"Shift 215. Day 3. The city has been silent for two nights.
+
+• Emergency frequency: 147.30 MHz.
+• Every night at 04:12 the signal dies for three minutes. The Eco.
+• Don't believe anything just because two screens agree.
+
+— {operator}
+
+(The ink is still wet. You wrote this a minute ago, and you will not remember it.)","Turno 215. Dia 3. A cidade está em silêncio há duas noites.
+
+• Frequência de emergência: 147,30 MHz.
+• Toda noite às 04:12 o sinal morre por três minutos. O Eco.
+• Não acredite em nada só porque duas telas concordam.
+
+— {operator}
+
+(A tinta ainda está molhada. Você escreveu isto há um minuto, e não vai lembrar.)"
+epi.before.frame,"On CAM-01's frozen frame, Hellem takes her hand off the feeder. The bridge lamps stay lit.","No quadro congelado da CAM-01, a Hellem tira a mão do alimentador. Os postes da ponte continuam acesos."
+epi.before.empty,RK-7 never needed an operator.,A RK-7 nunca precisou de um operador.
+action.robot_repeater,Robot: repeater (drop / pick up),Robô: repetidor (soltar / recolher)

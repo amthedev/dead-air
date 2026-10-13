@@ -44,7 +44,7 @@ func _build_vestibule() -> void:
 	b.box(self, Vector3(3.4, 0.2, 1.8), Vector3(13.7, 2.45, 0), b.surface("ceiling"), true)
 	for z in [-1.0, 1.0]:
 		b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(13.7, 1.25, z), b.surface("concrete_old"), true)
-	b.box(self, Vector3(0.2, 2.6, 2.0), Vector3(15.5, 1.25, 0), b.surface("concrete_old"), true)
+	b.box(self, Vector3(0.2, 2.6, 2.0), Vector3(15.5, 1.25, 0), b.surface("concrete_old"), true).name = "VestibuleEnd"   # (the way out, at the last dawn)
 	var lamp := b.emergency(self, Vector3(15.38, 2.1, 0), Vector3(-1, 0, 0), 0.6)
 	lamp.name = "VestibuleLamp"
 
@@ -70,9 +70,22 @@ func arrive(route: String, injured: bool) -> void:
 	_mara.look_at(_mara.global_position + Vector3(-1, 0, 0), Vector3.UP)
 	_mara.rotate_y(PI)   # the model faces +Z
 	_play("Idle")
+	open_door().tween_callback(func() -> void:
+		_path = PackedVector3Array([VESTIBULE_FROM, CORRIDOR_STOP])
+		_t = 0.0
+		_speed = 0.55 if _injured else 1.1
+		_walking = true
+		_play("Injured_Walk" if _injured else "Walking_Woman")
+		if _anim:   # at her walk's own pace (MaraActor.WALK_PACE): her feet stay planted
+			_anim.speed_scale = _speed / float(MaraActor.WALK_PACE["Injured_Walk" if _injured else "Walking_Woman"]))
+
+
+## The blast door opens: its locking wheel turns two full turns before the bolts let go (seen from
+## the corridor), then it swings into the vestibule. Chapter 1's arrival and the last night's dawn;
+## chain on the tween it returns.
+func open_door() -> Tween:
 	AudioDirector.play_at("breaker", DOOR_HINGE, self, 0.0, 0.5)
 	var t := create_tween()
-	# The locking wheel turns two full turns before the bolts let go (seen from the corridor).
 	var wheel := Console.joint(door_pivot.get_child(0) as Node3D, "wheel")
 	if wheel:
 		var rest := wheel.basis
@@ -81,13 +94,15 @@ func arrive(route: String, injured: bool) -> void:
 		t.tween_callback(func() -> void: AudioDirector.play_at("thunk", DOOR_HINGE, self, -2.0, 0.6))
 	t.tween_interval(0.3)
 	t.tween_property(door_pivot, "rotation_degrees:y", 100.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_callback(func() -> void:
-		_path = PackedVector3Array([VESTIBULE_FROM, CORRIDOR_STOP])
-		_t = 0.0
-		_speed = 0.55 if _injured else 1.1
-		_walking = true
-		_play("Injured_Walk" if _injured else "Walking_Woman"))
 	AudioDirector.play_at("chair", DOOR_HINGE, self, -2.0, 0.35)
+	return t
+
+
+## The blast door swings shut and its bolts go home.
+func close_door() -> void:
+	var t := create_tween()
+	t.tween_property(door_pivot, "rotation_degrees:y", 0.0, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_callback(func() -> void: AudioDirector.play_at("thunk", DOOR_HINGE, self, 0.0, 0.5))
 
 
 func _process(delta: float) -> void:
@@ -99,6 +114,8 @@ func _process(delta: float) -> void:
 	if _t >= 1.0:
 		_walking = false
 		_play("Short_Breathe_and_Look_Around")
+		if _anim:
+			_anim.speed_scale = 1.0
 
 
 func _play(clip: String) -> void:

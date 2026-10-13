@@ -260,6 +260,26 @@ func test_settings_remaps_a_key_and_keeps_the_controller() -> void:
 		has_pad = has_pad or e is InputEventJoypadButton
 	assert_true(has_g, "G now toggles the flashlight")
 	assert_true(has_pad, "controller binding kept")
+	var repeater_f := false
+	var repeater_g := false
+	for e in InputMap.action_get_events("robot_repeater"):
+		repeater_f = repeater_f or (e is InputEventKey and e.physical_keycode == KEY_F)
+		repeater_g = repeater_g or (e is InputEventKey and e.physical_keycode == KEY_G)
+	assert_true(repeater_f and not repeater_g, "G was the repeater's: the two keys swapped")
+	# A second key stays: forward moves from W to I, the up arrow still works.
+	for n in panel.find_children("*", "Button", true, false):
+		if n.has_meta("action") and n.get_meta("action") == "move_forward":
+			b = n
+	b.pressed.emit()
+	key = InputEventKey.new()
+	key.physical_keycode = KEY_I
+	key.pressed = true
+	panel._input(key)
+	var keys: Array[int] = []
+	for e in InputMap.action_get_events("move_forward"):
+		if e is InputEventKey:
+			keys.append(e.physical_keycode)
+	assert_eq(keys, [KEY_I, KEY_UP], "I first, the arrow kept, W gone")
 	Settings.reset_controls()
 
 

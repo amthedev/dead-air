@@ -5,7 +5,7 @@ extends CharacterBody3D
 
 signal focus_changed(console: Console)
 
-const WALK_SPEED := 2.1
+const WALK_SPEED := 1.8   # a brisk walk (the walk clip runs at 2.6× its own pace, feet planted)
 const SPRINT_SPEED := 3.6
 const ACCEL := 10.0
 const GRAVITY := 9.8
@@ -19,6 +19,7 @@ var body: PlayerBody
 var arms: ConsoleArms
 var camera: Camera3D
 var flashlight: SpotLight3D
+var light_on: bool = false   # the flashlight switched on (its beam shows once it is in the hand)
 var console: Console = null           # focused console
 var _hover: Interactable = null
 var _pitch: float = 0.0
@@ -125,8 +126,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover.use(self)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("flashlight"):
-		flashlight.visible = not flashlight.visible
-		AudioDirector.play_sfx("click", -8.0)
+		light_on = not light_on
 
 
 func _input(event: InputEvent) -> void:
@@ -207,12 +207,27 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	body.drive(global_transform.basis.inverse() * velocity, delta)
 	_follow_head(delta)
+	_hold_flashlight(delta)
 	_footsteps(delta, input.length() > 0.1 and is_on_floor())
 	if console == null:
 		_update_hover()
 	else:
 		_move_virtual_cursor(delta)
 		arms.follow(console, camera.global_transform, delta)
+
+
+## The flashlight in the right hand: up first, then the click and the beam from its lens. At a
+## console (the body steps aside) the beam stays with the eyes.
+func _hold_flashlight(delta: float) -> void:
+	body.hold_light(camera.global_transform, light_on and console == null, delta)
+	var beam := light_on and (console != null or body.light_ready())
+	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
+		AudioDirector.play_sfx("click", -8.0)
+	flashlight.visible = beam
+	if console == null and body.light_ready():
+		flashlight.global_transform = body.lens()
+	else:
+		flashlight.transform = Transform3D(Basis(), Vector3(0.18, -0.12, 0.0))
 
 
 ## The eyes ride on the body's head bone (the animation provides the natural bob), a little in

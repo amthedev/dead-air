@@ -6,7 +6,7 @@ extends VBoxContainer
 signal closed
 
 const REMAPPABLE := ["move_forward", "move_back", "move_left", "move_right", "sprint", "interact",
-	"focus_exit", "flashlight", "wait_time", "robot_light", "robot_return", "quick_save", "quick_load"]
+	"focus_exit", "flashlight", "wait_time", "robot_light", "robot_return", "robot_repeater", "quick_save", "quick_load"]
 
 var _waiting_action: String = ""
 var _waiting_button: Button
@@ -86,8 +86,9 @@ func _binding_text(action: String) -> String:
 	return " / ".join(parts)
 
 
-## Captures the next key or mouse button for the action being remapped. Keeps the controller
-## bindings (remapping here changes the keyboard/mouse side only). Esc cancels.
+## Captures the next key or mouse button for the action being remapped. It replaces the action's
+## first key (a second one, like the arrows beside WASD, stays) and keeps the controller bindings.
+## A key another action had is swapped: that action gets this one's old key. Esc cancels.
 func _input(event: InputEvent) -> void:
 	if _waiting_action == "":
 		return
@@ -98,7 +99,6 @@ func _input(event: InputEvent) -> void:
 		_waiting_button.text = _binding_text(_waiting_action)
 		_waiting_action = ""
 		return
-	var events: Array[InputEvent] = []
 	var fresh: InputEvent
 	if event is InputEventKey:
 		var k := InputEventKey.new()
@@ -108,13 +108,52 @@ func _input(event: InputEvent) -> void:
 		var m := InputEventMouseButton.new()
 		m.button_index = event.button_index
 		fresh = m
-	events.append(fresh)
-	for e in InputMap.action_get_events(_waiting_action):
-		if e is InputEventJoypadButton or e is InputEventJoypadMotion:
-			events.append(e)
-	Settings.remap_action(_waiting_action, events)
+	var old := _primary(_waiting_action)
+	for other in REMAPPABLE:
+		if other != _waiting_action:
+			for e in InputMap.action_get_events(other):
+				if _same(e, fresh):
+					Settings.remap_action(other, _replaced(other, e, old))
+					for b in find_children("*", "Button", true, false):
+						if b.get_meta("action", "") == other:
+							(b as Button).text = _binding_text(other)
+	Settings.remap_action(_waiting_action, _replaced(_waiting_action, old, fresh))
 	_waiting_button.text = _binding_text(_waiting_action)
 	_waiting_action = ""
+
+
+## The action's first key or mouse button (the one a remap replaces), or null.
+static func _primary(action: String) -> InputEvent:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey or e is InputEventMouseButton:
+			return e
+	return null
+
+
+## The action's events with `was` swapped for `now` (`now` first among the keys; dropped when null;
+## no key twice), controller bindings unchanged.
+static func _replaced(action: String, was: InputEvent, now: InputEvent) -> Array[InputEvent]:
+	var keys: Array[InputEvent] = []
+	var pads: Array[InputEvent] = []
+	if now:
+		keys.append(now)
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+			pads.append(e)
+		elif not _same(e, was) and not _same(e, now):
+			keys.append(e)
+	keys.append_array(pads)
+	return keys
+
+
+static func _same(a: InputEvent, b: InputEvent) -> bool:
+	if a == null or b == null:
+		return false
+	if a is InputEventKey and b is InputEventKey:
+		return (a as InputEventKey).physical_keycode == (b as InputEventKey).physical_keycode
+	if a is InputEventMouseButton and b is InputEventMouseButton:
+		return (a as InputEventMouseButton).button_index == (b as InputEventMouseButton).button_index
+	return false
 
 
 func _build_general(page: VBoxContainer) -> void:

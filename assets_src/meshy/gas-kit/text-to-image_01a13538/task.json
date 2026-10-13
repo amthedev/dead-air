@@ -1,0 +1,16 @@
+{
+  "id": "01a13538-64b6-7790-9c77-582911b70a46",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. A portable oxy-acetylene cutting outfit standing on the floor: two small welded-steel gas cylinders about 45 cm tall side by side, one maroon (acetylene) and one dark green (oxygen), strapped into a worn steel carrying frame with a top handle and a small base plate, brass pressure regulators with two round gauges on top of each cylinder, short red and green rubber hose stubs leaving the regulators. Old, scratched, chipped paint, grime, real industrial equipment from a 1970s maintenance depot. Three-quarter view, neutral studio light, plain background, whole object in frame.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791894250692,
+  "started_at": 1791894250699,
+  "finished_at": 1791894279828,
+  "expires_at": 1792153479828,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a13538-64b6-7790-9c77-582911b70a46_0.png?Expires=1792153479&Signature=O8t4Fy48Ul77HvzbKS2UWZarB31Q8-u988YE-JnXmMgfawlIfzqasVovM7qWxg96NQDwADAd36VO1QCazjYffxjw6L-z4Bk-3mB2oQIMUIHV6lPMx4GKkM5j-qUAgbJ6zsp-fztFPpJSr~8jcxoIyOo6CPRWKOSiiXuDul2ujX7mdbBFZFYxYgh5gAej~BxoFGoG16bji2xbbESgNa~~u5ypOYErkxlAlB8LRon-GWO7iOI7MbPFNB1Jb2n254rgwjc1k~6e8NeoEU-soj70vdmRj-TbbNxapVaezV~uK0vvsikQAMM8zhFCsN4jeO13jOkzN3Dg77ZYt3dHxgHbNQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

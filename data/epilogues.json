@@ -1,0 +1,469 @@
+{
+	"_doc": "The last night's endings played in the station before their cards (scripts/station/epilogue.gd). Each beat runs 'after' seconds past the one before, when its 'if' holds; a 'wait' holds the rest until the operator does what the objective asks (or 'timeout' seconds pass).",
+	"m05": {
+		"silencio_real": [
+			{
+				"do": "radio_quiet"
+			},
+			{
+				"after": 1.0,
+				"do": "note",
+				"key": "epi.silence.click",
+				"seconds": 6
+			},
+			{
+				"after": 4.0,
+				"do": "line",
+				"key": "m05.hellem.epi_quiet",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 4.5,
+				"do": "note",
+				"key": "epi.silence.recorder",
+				"seconds": 6
+			},
+			{
+				"after": 5.0,
+				"do": "open_door"
+			},
+			{
+				"after": 3.5,
+				"do": "dawn",
+				"seconds": 10
+			},
+			{
+				"after": 1.0,
+				"do": "hellem",
+				"to": "vestibule",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 2.0,
+				"do": "line",
+				"key": "m05.teo.epi_dawn",
+				"if": {
+					"any": [
+						{
+							"flag": "carry.m03",
+							"eq": "aurora"
+						},
+						{
+							"flag": "carry.m03",
+							"eq": "viaduto"
+						},
+						{
+							"flag": "carry.m03",
+							"eq": "ficaram"
+						}
+					]
+				}
+			},
+			{
+				"after": 6.0,
+				"do": "line",
+				"key": "m05.hellem.epi_come",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 1.0,
+				"do": "objective",
+				"key": "epi.silence.leave"
+			},
+			{
+				"do": "wait",
+				"near": [
+					14.3,
+					0,
+					0
+				],
+				"radius": 1.0,
+				"timeout": 150
+			},
+			{
+				"do": "fade",
+				"color": [
+					0.93,
+					0.95,
+					1.0
+				],
+				"seconds": 3.0
+			},
+			{
+				"after": 3.2,
+				"do": "end"
+			}
+		],
+		"no_ar": [
+			{
+				"do": "note",
+				"key": "epi.air.out",
+				"seconds": 6
+			},
+			{
+				"after": 2.0,
+				"do": "lights",
+				"to": 1.35,
+				"seconds": 4
+			},
+			{
+				"after": 4.0,
+				"do": "line",
+				"key": "m05.teo.epi_air",
+				"if": {
+					"any": [
+						{
+							"flag": "carry.m03",
+							"eq": "aurora"
+						},
+						{
+							"flag": "carry.m03",
+							"eq": "viaduto"
+						},
+						{
+							"flag": "carry.m03",
+							"eq": "ficaram"
+						}
+					]
+				}
+			},
+			{
+				"after": 6.0,
+				"do": "line",
+				"key": "m05.hellem.epi_air",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 4.0,
+				"do": "objective",
+				"key": "epi.air.sign_off"
+			},
+			{
+				"do": "wait",
+				"use": "radio",
+				"timeout": 120
+			},
+			{
+				"after": 1.5,
+				"do": "line",
+				"key": "m05.ensaio.epi_loop"
+			},
+			{
+				"after": 7.0,
+				"do": "note",
+				"key": "epi.air.loop",
+				"seconds": 7
+			},
+			{
+				"after": 6.0,
+				"do": "fade",
+				"color": [
+					0,
+					0,
+					0
+				],
+				"seconds": 3.0
+			},
+			{
+				"after": 3.2,
+				"do": "end"
+			}
+		],
+		"operador": [
+			{
+				"do": "note",
+				"key": "epi.op.hum",
+				"seconds": 6
+			},
+			{
+				"after": 4.0,
+				"do": "line",
+				"key": "m05.hellem.epi_leave",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 4.0,
+				"do": "open_door",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 3.0,
+				"do": "dawn",
+				"seconds": 8,
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 1.0,
+				"do": "hellem",
+				"to": "gone",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"do": "wait",
+				"gone": true,
+				"timeout": 45,
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 1.5,
+				"do": "close_door",
+				"if": {
+					"all": [
+						{
+							"flag": "mara.in_station"
+						},
+						{
+							"not": {
+								"flag": "hellem.lost_k"
+							}
+						},
+						{
+							"not": {
+								"flag": "hellem.left"
+							}
+						}
+					]
+				}
+			},
+			{
+				"after": 3.0,
+				"do": "clocks",
+				"to": "03:00",
+				"seconds": 7
+			},
+			{
+				"after": 1.0,
+				"do": "note",
+				"key": "epi.op.clocks",
+				"seconds": 6
+			},
+			{
+				"after": 6.0,
+				"do": "doc",
+				"console": "shift_notes",
+				"key": "doc.shift_notes.epi_215"
+			},
+			{
+				"do": "objective",
+				"key": "epi.op.desk"
+			},
+			{
+				"do": "wait",
+				"read": "shift_notes",
+				"timeout": 150
+			},
+			{
+				"after": 1.0,
+				"do": "fade",
+				"color": [
+					0,
+					0,
+					0
+				],
+				"seconds": 3.0
+			},
+			{
+				"after": 3.2,
+				"do": "end"
+			}
+		],
+		"antes": [
+			{
+				"do": "note",
+				"key": "epi.before.frame",
+				"seconds": 7
+			},
+			{
+				"after": 6.0,
+				"do": "empty",
+				"what": "things",
+				"every": 1.1
+			},
+			{
+				"after": 3.0,
+				"do": "note",
+				"key": "epi.before.empty",
+				"seconds": 6
+			},
+			{
+				"after": 17.0,
+				"do": "empty",
+				"what": "lights",
+				"every": 0.8
+			},
+			{
+				"after": 10.0,
+				"do": "line",
+				"key": "m05.unknown.epi_anyone"
+			},
+			{
+				"after": 6.0,
+				"do": "line",
+				"key": "m05.unknown.epi_anyone2"
+			},
+			{
+				"after": 7.0,
+				"do": "vanish",
+				"console": "radio"
+			},
+			{
+				"after": 3.0,
+				"do": "fade",
+				"color": [
+					0,
+					0,
+					0
+				],
+				"seconds": 3.0
+			},
+			{
+				"after": 3.2,
+				"do": "end"
+			}
+		]
+	}
+}

@@ -33,6 +33,7 @@ var _menu_sig: String = ""
 var _log_lines: Array[String] = []
 var _static: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
+var silenced: bool = false   # the last night's "Silence": line K dead, not even static
 var _voice_left: float = 0.0
 var _tuned_time: float = 0.0
 var _call_lamp: MeshInstance3D
@@ -228,7 +229,7 @@ func _refresh(delta: float) -> void:
 		_static.volume_db = -80.0
 		_voice.volume_db = -80.0
 	else:
-		_static.volume_db = lerpf(-12.0, -26.0, strength) + (6.0 if sim.eco_active else 0.0)
+		_static.volume_db = -80.0 if silenced else lerpf(-12.0, -26.0, strength) + (6.0 if sim.eco_active else 0.0)
 		_voice.volume_db = -8.0 if _voice_left > 0.0 else -80.0
 	# Call lamp blinks while Mara is calling and nobody answered.
 	var calling := ((sim.world.is_flag("mara.calling") and not sim.world.is_flag("mara.contacted"))
@@ -297,6 +298,11 @@ func _on_line(key: String, heard: bool) -> void:
 		_append("[color=#ff7a66]%s:[/color] %s" % [StoryText.fill("{operator}").to_upper(), StoryText.line(key)])
 		line_received.emit(key, true)
 		_voice_left = clampf(tr(key).length() / 15.0, 1.5, 9.0)
+		return
+	if key.contains(".unknown."):   # the hidden ending: a stranger on 147.30, and no one to answer
+		_append("[color=#9a9a9a]%s:[/color] %s" % [tr("speaker.unknown"), StoryText.line(key)])
+		line_received.emit(key, true)
+		_voice_left = clampf(tr(key).length() / 15.0, 1.5, 8.0)
 		return
 	if key.contains(".fake."):   # chapter 5: Hellem's voice on 147.30 that is not Hellem
 		_append("[color=#73ff9e]%s:[/color] %s" % [tr("speaker.fake"), StoryText.line(key)])

@@ -72,6 +72,9 @@ func on_radio_line(key: String, heard: bool) -> void:
 	elif key.contains(".fake."):
 		speaker = tr("speaker.fake")
 		via = tr("sub.radio")
+	elif key.contains(".unknown."):
+		speaker = tr("speaker.unknown")
+		via = tr("sub.radio")
 	elif Sim.sim and Sim.sim.world.is_flag("mara.in_station"):
 		via = tr("sub.intercom")
 	_queue.append("[b][color=#ffb347]%s[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [speaker, via, text])
@@ -93,8 +96,11 @@ func show_note(text: String, seconds: float = 3.0) -> void:
 func _set_note(text: String) -> void:
 	var w := minf(1000.0, get_viewport().get_visible_rect().size.x - 80.0)
 	_note.text = text
-	_note.size = Vector2(w, 0)
-	_note.position = Vector2(-w * 0.5, 60)
+	# Offsets from its anchor (the top centre); `position` would be from the screen's corner.
+	_note.offset_left = -w * 0.5
+	_note.offset_right = w * 0.5
+	_note.offset_top = 60.0
+	_note.offset_bottom = 60.0
 
 
 func _process(delta: float) -> void:
@@ -117,7 +123,11 @@ func _process(delta: float) -> void:
 	_label.custom_minimum_size.x = minf(1100.0, get_viewport().get_visible_rect().size.x - 80.0)
 	_panel.visible = true
 	_panel.reset_size()
-	_panel.position = Vector2(-_panel.size.x * 0.5, -_panel.size.y - 70)
+	var size := _panel.size   # offsets from its anchor, the bottom centre
+	_panel.offset_left = -size.x * 0.5
+	_panel.offset_right = size.x * 0.5
+	_panel.offset_top = -size.y - 70.0
+	_panel.offset_bottom = -70.0
 	_time_left = reading_time(line)
 
 

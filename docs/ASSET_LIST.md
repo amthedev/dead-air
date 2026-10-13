@@ -106,6 +106,20 @@ Tudo no modo realista (`ai_model: latest`), com conceito `nano-banana-pro`. As p
 | Alicate isolado (text-to-3d) | 5 | Poço da K-49 | 30 | ❌ Rejeitado: forma errada e sem textura; sem crédito para outra tentativa |
 | **Total** | | | **294** | Saldo depois: 15 (conta 1: 2, conta 2: 13) |
 
+## Fase 5 — acabamento com a chave nova (13/10)
+
+| Asset | Créditos | Onde | Situação |
+|---|---|---|---|
+| Clipes da Hellem: cortar solda, baixar a antena, apontar (text-to-motion prime + animação no rig dela) | 39 | K-49, CAM-04 | ✅ |
+| Escada (biblioteca de animações, no rig dela) | 6 | Poço da K-49 | ✅ |
+| Maçarico de corte (`props/cutting_torch`) | 39 | Mão da Hellem, maleta | ✅ |
+| Lanterna (`props/flashlight`) | 39 | Mão da Hellem e do operador | ✅ |
+| Kit de oxicorte: cilindros, reguladores e carrinho (`props/gas_kit`) | 39 | Ao lado da porta K-49 | ✅ |
+| Clipes da Hellem: pegar a caneca no tambor, beber e devolver; tirar a lanterna da alça (tocado ao contrário para guardar) | 39 | Casa dela, tarefas no arquivo | ✅ |
+| Clipes não usados: caneca sentada (não devolve no mesmo lugar), guardar a lanterna (outro ponto da alça) | 26 | — | ❌ |
+
+O total gasto em 13/10, somando os assets da outra sessão (robô, túnel, sobreviventes), foi de ~800 créditos pelo ledger.
+
 ## Orçamento de créditos
 
 | Mês (ciclo do dia 11) | Disponível | Uso planejado |

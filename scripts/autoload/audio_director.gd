@@ -28,6 +28,7 @@ func _ready() -> void:
 	_streams["babble"] = _wav(_babble(3.0), true)
 	_streams["drip"] = _wav(_drip(0.35))
 	_streams["vent"] = _wav(_vent(3.0), true)
+	_streams["torch"] = _wav(_noise_loop(1.0, 0.3, 0.55), true)   # a gas torch's roar
 	_streams["eco"] = _wav(_eco(5.0))
 
 

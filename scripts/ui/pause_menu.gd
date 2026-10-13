@@ -149,6 +149,9 @@ func objective_text() -> String:
 	var to_eco := int(ceil(sim.seconds_to_eco() / 60.0))
 	var head := "%s · %s" % [MissionClock.format(sim.clock.time_s), (tr("radio.eco_in") % to_eco) if to_eco > 0 else tr("radio.eco_now")]
 	var station := get_parent() as Station
+	if station and station.epilogue:   # the night is over: only what the ending asks of you
+		var asked := station.epilogue.objective
+		return MissionClock.format(sim.clock.time_s) + ("\n▸ " + StoryText.fill(tr(asked)) if asked != "" else "")
 	var goal := station.hint.current() if station and station.hint else ""
 	return head + ("\n" + goal if goal != "" else "")
 

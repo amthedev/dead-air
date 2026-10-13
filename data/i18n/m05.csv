@@ -72,3 +72,12 @@ m05.mara.descend_no,Down there? For you? Not tonight.,Lá embaixo? Por você? Ho
 m05.mara.descend_back,I pulled it. The lab's breaker. Everything down there went dark at once... and something in the dark said my name in your voice.,Puxei. O disjuntor do laboratório. Tudo lá embaixo apagou de uma vez... e alguma coisa no escuro disse o meu nome com a sua voz.
 m05.mara.broadcast,"Every frequency. If anyone's out there, they're hearing you now. The real you.","Todas as frequências. Se tiver alguém lá fora, está ouvindo você agora. Você de verdade."
 m05.mara.last,Six minutes. Whatever you're about to do... I'm glad it was you on the radio.,Seis minutos. Seja lá o que você vai fazer... estou feliz que foi você no rádio.
+m05.hellem.epi_quiet,Do you hear that? Nothing. It's really nothing.,Tá ouvindo? Nada. É nada mesmo.
+m05.hellem.epi_come,"It's getting light. Come on, {operator}. You've never seen it from outside.","Tá clareando. Vem, {operator}. Você nunca viu isso de fora."
+m05.teo.epi_dawn,"RK-7, we're going out. On foot, all of us. ...Thank you.","RK-7, a gente tá saindo. A pé, todo mundo. ...Obrigado."
+m05.teo.epi_air,RK-7? We can hear you. The whole city can. The lights on Aurora just came on.,RK-7? A gente tá te ouvindo. A cidade inteira tá. As luzes da Aurora acabaram de acender.
+m05.hellem.epi_air,It's working. ...That's your voice out there now.,Tá funcionando. ...Agora é a sua voz lá fora.
+m05.ensaio.epi_loop,...Hellem... not the road... the walkway holds... don't trust the bridge camera...,...Hellem... não pela pista... a passarela aguenta... não confie na câmera da ponte...
+m05.hellem.epi_leave,"I'm not staying to watch it go round again. ...Goodbye, {operator}.","Eu não vou ficar pra ver dar a volta de novo. ...Tchau, {operator}."
+m05.unknown.epi_anyone,...anyone? Any station...,...alguém? Qualquer estação...
+m05.unknown.epi_anyone2,...this is 147.30... is anyone on shift?,"...aqui é 147,30... tem alguém de turno?"

@@ -116,8 +116,9 @@ func test_hellem_walks_to_the_cabinet_and_opens_the_drawer() -> void:
 	go.pressed.emit()
 	var mara := station.get_node("Hellem") as MaraActor
 	var start := mara.global_position
-	for i in 40:
+	for i in 80:   # (first the flashlight off her strap, 4 s)
 		mara._process(0.1)
+	assert_true(mara._lamp.visible and not mara._lamp_strap.visible, "the flashlight in her hand")
 	assert_gt(mara.global_position.distance_to(start), 1.5, "she is on her way to the archive")
 	Sim.sim.advance(61.0)
 	assert_true(Sim.sim.signals.is_discovered("G214"))

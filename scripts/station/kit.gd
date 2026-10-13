@@ -78,6 +78,34 @@ static func size(id: String) -> Vector3:
 	return s
 
 
+## A scene's own bounds (unscaled, in its root's space).
+static func size_of_scene(scene: PackedScene) -> AABB:
+	var node := scene.instantiate() as Node3D
+	var box := _local_aabb(node)
+	node.free()
+	return box
+
+
+## A cross-section of a model along its X (its long axis), `frac` of the way from its −X end: the
+## middle of the vertices within 1.5 % of its length of there, and their half-width (the radius
+## of a handle there), in the model's own unscaled space.
+static func section(root: Node3D, frac: float) -> Dictionary:
+	var box := _local_aabb(root)
+	var x := box.position.x + box.size.x * frac
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (mi as MeshInstance3D).mesh
+		for s in mesh.get_surface_count():
+			for v: Vector3 in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				if absf(v.x - x) < box.size.x * 0.015:
+					lo = lo.min(v)
+					hi = hi.max(v)
+	if lo.x == INF:
+		return {"center": Vector3(x, box.get_center().y, box.get_center().z), "radius": 0.0}
+	return {"center": Vector3(x, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5), "radius": ((hi.y - lo.y) + (hi.z - lo.z)) * 0.25}
+
+
 static func _local_aabb(root: Node3D) -> AABB:
 	var out := AABB()
 	var first := true

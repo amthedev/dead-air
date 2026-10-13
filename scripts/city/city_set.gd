@@ -368,8 +368,8 @@ func play_mara(clip: String) -> void:
 ## The ground each walk covers at its own speed (m/s). On a feed a walker moves as fast as the
 ## night's clock says, sped up while she travels: the clip is matched to that pace, so her feet
 ## neither slide nor tread on the spot.
-const WALK_PACE := {"Walking_Woman": 1.1, "Injured_Walk": 0.55, "Walk_Slowly_and_Look_Around": 0.7,
-	"Casual_Walk": 1.2, "Run_02": 3.4}
+const WALK_PACE := {"Walking_Woman": 1.30, "Injured_Walk": 0.34, "Walk_Slowly_and_Look_Around": 0.18,
+	"Casual_Walk": 0.70, "Run_02": 4.24}   # measured from the planted foot
 var _pace: float = 1.0
 var _pace_at := Vector3.INF
 var _pace_ms: int = 0
@@ -384,7 +384,7 @@ static func ground_speed(at: Vector3, last: Vector3, ms: int, now: int) -> float
 
 ## The speed scale that makes `clip` cover `speed` m/s (a little slower or faster, never frozen).
 static func pace_for(clip: String, speed: float) -> float:
-	return clampf(speed / float(WALK_PACE.get(clip, 1.1)), 0.35, 1.8)
+	return clampf(speed / float(WALK_PACE.get(clip, 1.1)), 0.35, 3.0)
 
 
 func _match_pace(at: Vector3) -> void:

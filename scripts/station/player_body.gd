@@ -21,12 +21,23 @@ const WALK := "Casual_Walk"
 const RUN := "Run_02"
 const TURN_LEFT := "Idle_Turn_Left"
 const TURN_RIGHT := "Idle_Turn_Right"
-const WALK_SPEED_REF := 1.35     # m/s the walk clip was authored at
-const RUN_SPEED_REF := 3.4
+## The ground each clip covers at its own speed, measured from the planted foot (13/10 finishing
+## audit: with 1.35 and 3.4 assumed, the feet slid ~1 m/s under a walking player).
+const WALK_SPEED_REF := 0.70
+const RUN_SPEED_REF := 4.24
 const HEAD_BONES := ["Head", "neck"]
 const LAYER_FIRST_PERSON := 11   # seen only from inside the head (the player's camera)
 const LAYER_THIRD_PERSON := 12   # seen by every other camera
 const ALL_LAYERS := 0xFFFFF
+## The flashlight (Allan, 13/10: "only the light shows, no flashlight in the hand"): switched on, the
+## right arm comes up and holds it in front, low on the right of the view, aimed where the eyes
+## look; the beam leaves its lens, and switches on once it is up. The hand closes round its barrel
+## (palm to the left, thumb up): two-bone IK to the grip, then the hand turned along the barrel.
+const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight.glb")
+const GRIP_AT := Vector3(0.17, -0.3, -0.27)    # the middle of the fist, in the camera's space (the elbow bent)
+const HAND_LAG := 11.0                          # how quickly the hand catches up with the eyes (1/s)
+const PALM := 0.08                              # wrist (the hand bone) to the middle of the palm
+const RAISE := 3.2                              # how fast the arm comes up (1 / seconds)
 
 var _visible_body: Node3D
 var _shadow_body: Node3D
@@ -39,6 +50,17 @@ var _last_yaw: float = 0.0
 var _turn_rate: float = 0.0
 var _settle: float = 0.0       # 0 while moving … 1 after standing still a moment
 var _head_avg: Vector3         # where the head sits on average while standing (this node's space)
+var _head_avg_set: bool = false
+var _hold: float = 0.0          # 0 arm down … 1 holding the flashlight up
+var _grip_target: Node3D        # the wrist's IK target and the elbow's pole (world space)
+var _grip_pole: Node3D
+var _iks: Array[TwoBoneIK3D] = []
+var _aims: Array[GripAim] = []
+var _lamps: Array[Node3D] = []   # the flashlight in each copy's right hand (first person, others)
+var _lens := Vector3.ZERO        # the lens on the model, in its own space (the beam starts here)
+var _glass: Array[MeshInstance3D] = []   # the lens glass, lit while the beam is on
+var _grip_world := Vector3.INF   # where the hand is (it trails the eyes a little)
+var _aim_world := Vector3.FORWARD
 
 
 func _ready() -> void:
@@ -46,7 +68,115 @@ func _ready() -> void:
 	_shadow_body = _make_body(GeometryInstance3D.SHADOW_CASTING_SETTING_ON, false)
 	_skeleton = _visible_body.find_children("*", "Skeleton3D", true, false)[0]
 	_head_bone = _skeleton.find_bone("Head")
+	_grip_target = Node3D.new()
+	_grip_target.top_level = true
+	add_child(_grip_target)
+	_grip_pole = Node3D.new()
+	_grip_pole.top_level = true
+	add_child(_grip_pole)
+	for body in [_visible_body, _shadow_body]:
+		_arm_hold(body as Node3D, body == _visible_body)
 	_play(IDLE, 1.0)
+
+
+## The right arm's grip on the flashlight, in one copy of the body: IK, the hand's turn, and the
+## flashlight itself on the hand (on that copy's render layer; the others' copy casts its shadow).
+func _arm_hold(body: Node3D, first_person: bool) -> void:
+	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var ik := TwoBoneIK3D.new()
+	sk.add_child(ik)
+	ik.set_setting_count(1)
+	ik.set_root_bone_name(0, "RightArm")
+	ik.set_middle_bone_name(0, "RightForeArm")
+	ik.set_end_bone_name(0, "RightHand")
+	ik.set_target_node(0, ik.get_path_to(_grip_target))
+	ik.set_pole_node(0, ik.get_path_to(_grip_pole))
+	ik.influence = 0.0
+	_iks.append(ik)
+	var aim := GripAim.new()
+	sk.add_child(aim)
+	aim.influence = 0.0
+	_aims.append(aim)
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = "RightHand"
+	sk.add_child(attach)
+	var lamp := FLASHLIGHT_MODEL.instantiate() as Node3D
+	var box := Kit._local_aabb(lamp)
+	var unit := 1.0 / sk.global_transform.basis.get_scale().x if sk.is_inside_tree() else 100.0
+	# In the hand bone's space (from its rest: the fingers along +Y, the palm towards +X in the
+	# skeleton, that is the hand's inner side): the barrel along the fingers through the fist, the
+	# lens forward; the grip at the barrel's rear, its head clear in front of the fist.
+	var rest := sk.get_bone_global_rest(sk.find_bone("RightHand")).basis.orthonormalized()
+	var palm := (rest.inverse() * Vector3(1, 0, 0))
+	palm = (palm - Vector3.UP * palm.dot(Vector3.UP)).normalized()
+	var side := Vector3.UP.cross(palm)
+	var b := Basis(-Vector3.UP, side, palm)   # the model's −X (its lens) along the fingers
+	var grip := Vector3(box.position.x + box.size.x * 0.62, box.get_center().y, box.get_center().z) * lamp.scale
+	var at := Vector3.UP * PALM * unit + palm * 0.03 * unit
+	lamp.transform = Transform3D(b * Basis.from_scale(lamp.scale * unit), at - b * (grip * unit))
+	attach.add_child(lamp)
+	for mi in lamp.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).layers = 1 << ((LAYER_FIRST_PERSON if first_person else LAYER_THIRD_PERSON) - 1)
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if first_person else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	lamp.visible = false
+	_lamps.append(lamp)
+	var head := Kit.section(lamp, 0.02)
+	_lens = Vector3(box.position.x, (head["center"] as Vector3).y, (head["center"] as Vector3).z)
+	# Its glass: a lit disc just inside the rim, facing out of the lens (−X).
+	var glass := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = float(head["radius"]) * 0.78
+	disc.bottom_radius = disc.top_radius
+	disc.height = 0.002
+	glass.mesh = disc
+	var lit := StandardMaterial3D.new()
+	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lit.albedo_color = Color(1.0, 0.96, 0.86)
+	glass.material_override = lit
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glass.layers = lamp.find_children("*", "MeshInstance3D", true, false)[0].layers if lamp.get_child_count() > 0 else 1
+	glass.position = _lens + Vector3(0.004 / maxf(lamp.scale.x, 0.001), 0, 0)
+	glass.rotation_degrees.z = 90.0   # its flat faces along X
+	glass.visible = false
+	lamp.add_child(glass)
+	_glass.append(glass)
+
+
+## Called by the player every frame: `on` raises the arm with the flashlight (or lowers it), aimed
+## along the camera.
+func hold_light(cam: Transform3D, on: bool, delta: float) -> void:
+	_hold = move_toward(_hold, 1.0 if on else 0.0, RAISE * delta)
+	var eased := _hold * _hold * (3.0 - 2.0 * _hold)
+	var right := cam.basis.x
+	# The hand trails the eyes a little (a turn of the head leads, the hand and beam follow).
+	var want := cam * GRIP_AT
+	var follow := 1.0 - exp(-HAND_LAG * delta)
+	_grip_world = want if _grip_world == Vector3.INF else _grip_world.lerp(want, follow)
+	_aim_world = _aim_world.slerp(-cam.basis.z, follow).normalized()
+	var fwd := _aim_world
+	var grip := _grip_world
+	_grip_target.global_position = grip - fwd * PALM + right * 0.03   # the wrist behind the fist
+	_grip_pole.global_position = grip + right * 0.4 - cam.basis.y * 0.5 + fwd * 0.1   # elbow out and down
+	for i in _iks.size():
+		_iks[i].influence = eased
+		_aims[i].influence = eased
+		_aims[i].fingers = fwd
+		_aims[i].palm = -right
+		_lamps[i].visible = _hold > 0.0 and _visible_body.visible
+		_glass[i].visible = on and _hold >= 1.0
+
+
+## The arm is up and the flashlight in front: the beam can come on.
+func light_ready() -> bool:
+	return _hold >= 1.0 and _visible_body.visible
+
+
+## The beam's place and direction: out of the lens of the flashlight in the first-person hand.
+func lens() -> Transform3D:
+	var model := _lamps[0]
+	var at := model.global_transform * _lens
+	var along := (at - model.global_transform * (_lens + Vector3(1, 0, 0))).normalized()
+	return Transform3D(Basis.looking_at(along, Vector3.UP), at)
 
 
 func _make_body(shadow_mode: int, hide_head: bool) -> Node3D:
@@ -130,8 +260,9 @@ func head_position() -> Vector3:
 ## breathes and looks around; the view should not wander with it). Walking, the full natural bob.
 func steady_head_position(delta: float) -> Vector3:
 	var local := global_transform.affine_inverse() * head_position()
-	if _settle <= 0.0:
+	if _settle <= 0.0 or not _head_avg_set:   # (a night starts standing still: from where the head is)
 		_head_avg = local
+		_head_avg_set = true
 	else:
 		_head_avg = _head_avg.lerp(local, minf(1.0, delta / 6.0))
 	var keep := 1.0 - 0.75 * _settle
@@ -145,6 +276,43 @@ func _play(clip: String, speed_scale: float) -> void:
 			ap.play(clip, 0.25)
 		ap.speed_scale = speed_scale
 	_clip = clip
+
+
+## After the IK: turns the right hand so its fingers run along `fingers` and its palm faces `palm`
+## (world): closed round the flashlight's barrel. The rig has no finger bones (thick gloves).
+class GripAim:
+	extends SkeletonModifier3D
+
+	var fingers := Vector3.FORWARD
+	var palm := Vector3.LEFT
+	var _rest_palm := Vector3.ZERO
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		_aim()
+
+	func _process_modification() -> void:
+		_aim()
+
+	func _aim() -> void:
+		var sk := get_skeleton()
+		var bone := sk.find_bone("RightHand") if sk else -1
+		if bone < 0:
+			return
+		if _rest_palm == Vector3.ZERO:
+			var rest := sk.get_bone_global_rest(bone).basis.orthonormalized()
+			_rest_palm = rest.inverse() * Vector3(1, 0, 0)
+			_rest_palm = (_rest_palm - Vector3.UP * _rest_palm.dot(Vector3.UP)).normalized()
+		var to_skel := sk.global_transform.basis.inverse()
+		var want_a := (to_skel * fingers).normalized()
+		var want_b := (to_skel * palm).normalized()
+		want_b = (want_b - want_a * want_b.dot(want_a)).normalized()
+		if want_b.length() < 0.5:
+			return
+		var a := Vector3.UP
+		var target := Basis(want_a, want_b, want_a.cross(want_b)) * Basis(a, _rest_palm, a.cross(_rest_palm)).inverse()
+		var pose := sk.get_bone_global_pose(bone)
+		pose.basis = Basis(target.get_rotation_quaternion()).scaled(pose.basis.get_scale())
+		sk.set_bone_global_pose(bone, pose)
 
 
 ## Collapses the head and neck of the visible body so the camera, inside the head, never sees

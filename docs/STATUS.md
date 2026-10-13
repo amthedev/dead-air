@@ -7,7 +7,8 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
 - O Portão B foi aprovado pelo Allan sem playtest humano. O Portão C (vertical slice) foi pulado a pedido dele ("depois que terminar começa a fase 4").
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
-- **Saldo do Meshy:** conta 1 = 2, conta 2 = 13, total 15 (12/10/2026, depois de gastar o saldo a pedido do Allan; renovam em 11/11/2026). Qualquer gasto até lá precisa do Allan.
+- **Saldo do Meshy:** total 1556 em 13/10/2026 (conta 1 com a chave nova do Allan; conta 2 = 13). Renovam em 11/11/2026.
+- **Acabamento obrigatório** (pedido do Allan, 13/10): antes de cada commit visual, rodar o inspetor de `docs/ACABAMENTO.md`.
 
 ## Próxima tarefa
 
@@ -58,6 +59,9 @@ tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 130 teste
 | `--armsdebug` | Pontos vermelhos nas pegadas pedidas pelo console e verdes nos alvos dos pulsos |
 | `--cam03door=<s>` | Segura a porta do elevador da CAM-03 aberta |
 | `--hellem=sit:<clipe>` / `stand:<clipe>` / `fall` | Prende a Hellem numa pose (cap. 2), para captura |
+| `--hellemat=k49` | A Hellem já parada num dos pontos dela (`k49`, `cameras`, `panel`, `archive`...) |
+| `--trust=80` | Confiança da Hellem (a descida do poço no cap. 5 pede 70) |
+| `--epilogue=silencio_real\|no_ar\|operador\|antes` | Encerra a noite ali e joga o final do cap. 5 (não salva nada) |
 | `--probe=grain+taa_on+nofxaa+sharpen_half+...` | Liga/desliga efeitos para medir ruído (ver `dev/noise_audit`) |
 
 Os nomes de console são: `radio`, `cameras`, `board`, `sensors`, `map`, `power`, `tapes`, `robot`, `works_log`, `shift_notes`; no capítulo 2 também `recorder` e `plan` (e não há `works_log`).
@@ -81,6 +85,38 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 13/10/2026 — Desfecho jogável, a Hellem trabalhando com as mãos e a lanterna na mão (pedido do Allan: "melhorar a jogabilidade, animações, modelagem, experiência do usuário, desfecho")
+
+- **Finais jogáveis do capítulo 5** (`scripts/station/epilogue.gd`, passos em `data/epilogues.json`): antes do cartão, um a dois minutos na estação, com o jogador andando.
+  - **Silêncio:** os alto-falantes estalam e se calam; a porta blindada abre para o amanhecer (luz e névoa entrando pelo corredor); a Hellem vai até o vestíbulo e chama; a noite termina quando o operador sai por ali.
+  - **No Ar:** as luzes sobem; o Teo e a Hellem ouvem a transmissão; ao encerrar no rádio, a voz do próprio jogador diz o aviso da primeira noite.
+  - **Operador:** a Hellem sai sozinha para a luz e a porta fecha; os relógios voltam para as três; a noite termina ao ler as anotações do turno 215 ("você escreveu isto há um minuto").
+  - **Antes do Silêncio:** a sala se esvazia de longe para perto (consoles, a Hellem, depois as luzes); sobra o rádio chamando em 147,30, e então nada.
+  - Cada espera tem um limite de tempo; o menu de pausa mostra o que o final pede. Três testes novos.
+- **A Hellem trabalha com as mãos** (clipes text-to-motion do Meshy no rig dela): cortar a solda, baixar a antena puxando o cabo, apontar a CAM-04, lanterna de verdade na mão (com a luz saindo da lente).
+- **O maçarico** (pedidos do Allan: faísca antes do maçarico tocar a solda; maçarico mal encaixado na mão):
+  - um kit de oxicorte do Meshy ao lado da porta K-49 (cilindros, reguladores) com mangueira dupla até o maçarico, que contorna a maleta e acompanha o maçarico;
+  - ela vira, agacha, pega o maçarico da maleta e, no fim, devolve;
+  - ela o segura pelo cabo de verdade (seção medida no modelo), com o bico na ponta certa;
+  - a chama acende em meio segundo; faísca e clarão só com o bico a até 3 cm do cordão de solda (medido: o bico fica entre 0 e 5 cm, nunca atravessa); o clarão não estoura mais a chapa.
+- **A descida do poço K-49 (cap. 5):** o poço ganhou fundo (2,6 m) e uma escada embaixo da porta; ela sobe no batente, vira de costas e desce; volta pela escada quando termina. Teste novo.
+- **A lanterna do jogador** (pedido do Allan: "só aparece a luz"): o braço direito sobe e segura uma lanterna; a luva fecha no cano; o facho sai da lente e acende quando o braço termina de subir.
+- **Bugs achados no caminho:**
+  - a câmera do jogador afundava para ~0,8 m nos primeiros segundos parado, em todo início de noite;
+  - as legendas e os avisos do topo eram posicionados fora da tela (medido: legenda em y = −137);
+  - a face de cima da parede do poço piscava contra o piso do arquivo (QA).
+- **Câmeras da cidade:** os passos acompanham a velocidade real de quem anda (sem "andar no lugar"); o grupo do Teo esperando respira e olha em volta, em vez de ficar em guarda.
+- **Meshy:** kit de oxicorte (~40 créditos) e quatro clipes da Hellem (~65), além dos clipes e objetos do bloco anterior.
+- **Correções do inspetor de acabamento** (relatório da outra sessão, 18 pontos):
+  - o corpo de colisão da Hellem ficava preso na origem (parede invisível no corredor, e o jogador a atravessava);
+  - ela girava até 178° num quadro: agora vira a 4 rad/s;
+  - ficava 4 s parada ao chegar (um gesto antigo segurava);
+  - na K-49 ela fica de lado para a costura sul, e o bico fica a 0–2 cm do cordão de solda; faísca com histerese (liga a 2 cm, desliga a 5 cm), clarão sem cintilar, um ponto de calor no cordão, e os cordões somem aos poucos quando a porta abre;
+  - a caneca fica num tambor ao lado do lugar dela; ela pega, bebe e devolve no mesmo lugar (clipe novo); não bebe mais sentada (o clipe sentado não devolvia a caneca no lugar);
+  - a lanterna dela fica presa na alça da mochila; ela tira antes da busca e guarda depois (o mesmo clipe ao contrário, então volta ao mesmo ponto); o facho só acende na mão; sem o agachamento que virava o facho para trás;
+  - passadas medidas pelo pé plantado: operador 0,70 m/s andando e 4,24 correndo, Hellem 1,30 / ferida 0,34 / devagar 0,18; o jogador anda a 1,8 m/s (era 2,1);
+  - lanterna do jogador: vidro da lente aceso, cotovelo dobrado e a mão com um leve atraso em relação aos olhos.
 
 ### 13/10/2026 — O braço do robô encaixado e trabalhando na frente da câmera (pedido do Allan)
 

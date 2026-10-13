@@ -169,3 +169,60 @@ func test_hellem_climbs_down_the_shaft_and_back_up() -> void:
 	assert_eq(hellem._shaft, "", "up and out")
 	assert_true(hellem.visible)
 	assert_almost_eq(hellem.global_position.y, 0.0, 0.001, "back on the floor")
+
+
+func _run_epilogue(seconds: float) -> void:
+	var t := 0.0
+	while t < seconds and station.epilogue and station.epilogue._i < station.epilogue._steps.size():
+		station.epilogue._process(0.1)
+		t += 0.1
+	await wait_frames(2)
+
+
+func test_the_silence_ending_is_played_before_its_card() -> void:
+	# 13/10 ("desfecho"): the last night's endings happen in the station first: in "Silence" the
+	# blast door opens on the dawn and the night ends when the operator walks out through it.
+	Sim.sim.outcome = "silencio_real"
+	Sim.sim.ended = true
+	assert_true(station.play_epilogue("silencio_real", Sim.sim.campaign_results()))
+	assert_false(station._ending._root.visible, "no card yet")
+	await _run_epilogue(40.0)
+	assert_null(station.get_node_or_null("DoorBlocker"), "the blast door is open")
+	assert_eq(station.epilogue.objective, "epi.silence.leave")
+	assert_eq(station._mara.epilogue_spot, "vestibule", "Hellem waits for you past the door")
+	assert_false(station._ending._root.visible, "it waits for the operator to walk out")
+	station.player.global_position = Vector3(14.2, 0, 0)
+	await _run_epilogue(10.0)
+	assert_true(station._ending._root.visible, "out of the door: the card")
+
+
+func test_the_operator_ending_waits_for_the_shift_notes() -> void:
+	Sim.sim.outcome = "operador"
+	Sim.sim.ended = true
+	station.play_epilogue("operador", Sim.sim.campaign_results())
+	await _run_epilogue(90.0)   # (her walk out is not timed here: the wait for it gives up after 45 s)
+	assert_eq(station.epilogue.objective, "epi.op.desk")
+	assert_gte(station.clock_override, 0.0, "the clocks are running back to three")
+	var notes := station.consoles["shift_notes"] as DocumentProp
+	assert_eq(notes.body_key, "doc.shift_notes.epi_215")
+	notes._on_used(null)
+	await get_tree().create_timer(0.4).timeout
+	station.epilogue._process(0.1)
+	notes._reader.queue_free()
+	get_tree().paused = false
+	await wait_frames(2)
+	await _run_epilogue(10.0)
+	assert_true(station._ending._root.visible, "read: the card")
+
+
+func test_the_hidden_ending_empties_the_room_but_the_radio() -> void:
+	Sim.sim.outcome = "antes"
+	Sim.sim.ended = true
+	station.play_epilogue("antes", Sim.sim.campaign_results())
+	await _run_epilogue(40.0)
+	await wait_seconds(1.8)   # the last ones fade out
+	var radio: Node3D = station.consoles["radio"]
+	for id in station.consoles:
+		if id != "radio":
+			assert_false((station.consoles[id] as Node3D).visible, "%s is gone" % id)
+	assert_true(radio.visible, "the radio is left, calling")
