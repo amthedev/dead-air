@@ -1,13 +1,13 @@
 keys,en,pt_BR
 m03.title,The Impossible City,A Cidade Impossível
 m03.intro,"Day five. Hellem slept two hours in the chair. Somewhere north, a hospital is still lit. On 151.10, someone will call.","Dia cinco. Hellem dormiu duas horas na cadeira. Em algum lugar ao norte, um hospital ainda tem luz. Em 151,10, alguém vai chamar."
-m03.mara.start,"I kept hearing the tape in my sleep. Your voice, saying tomorrow. ...What day is it, {operator}?","Fiquei ouvindo a fita no sono. A sua voz, dizendo amanhã. ...Que dia é hoje, {operator}?"
+m03.mara.start,"I kept hearing the tape in my sleep. That voice, saying tomorrow. ...What day is it, {operator}?","Fiquei ouvindo a fita no sono. Aquela voz, dizendo amanhã. ...Que dia é hoje, {operator}?"
 m03.mara.teo_calling,Someone's calling on one-fifty-one. The frequency from last night. Tune it in.,Tem alguém chamando em cento e cinquenta e um. A frequência de ontem. Sintoniza.
 m03.mara.se07,Six hundred volts on a tram line nobody has used in years. Who switches a city back on at three in the morning?,Seiscentos volts numa linha de bonde que ninguém usa há anos. Quem religa uma cidade às três da manhã?
 m03.mara.saw_r5,"Wait. Go back. That camera. Who was that, walking past the tram?","Espera. Volta. Aquela câmera. Quem era aquela, passando pelo bonde?"
 m03.mara.t1,So if they force that door with the wire live... it burns. And the metro gate shuts behind the smoke. They'd be locked out at four-twelve.,"Então, se forçarem aquela porta com o fio vivo... pega fogo. E a grade do metrô fecha com a fumaça. Eles ficam trancados do lado de fora às quatro e doze."
 m03.mara.archive_go,The archive cabinet? I'll look for the traction plans.,O arquivo de aço? Vou procurar as plantas da tração.
-m03.mara.drawer,"Found it. SE-07 feeds line twelve, Rua Aurora. ...And the bottom drawer, it was jammed. {operator}, it's full of shift notes. All the same handwriting. All signed by you. Numbered. The last one says two hundred and thirteen.","Achei. A SE-07 alimenta a linha doze, Rua Aurora. ...E a gaveta de baixo, estava emperrada. {operator}, está cheia de anotações de turno. Tudo com a mesma letra. Tudo assinado por você. Numeradas. A última diz duzentos e treze."
+m03.mara.drawer,"Found it. SE-07 feeds line twelve, Rua Aurora. ...And the bottom drawer, it was jammed. {operator}, it's full of shift notes. All the same handwriting. The name smudged out on every one, the same way. Numbered. The last one says two hundred and thirteen.","Achei. A SE-07 alimenta a linha doze, Rua Aurora. ...E a gaveta de baixo, estava emperrada. {operator}, está cheia de anotações de turno. Tudo com a mesma letra. O nome borrado em todas, do mesmo jeito. Numeradas. A última diz duzentos e treze."
 m03.mara.look_go,Let me see that camera.,Deixa eu ver essa câmera.
 m03.mara.double,"That's my coat. That's how I walk, I know how I walk. ...I don't have a scar, {operator}. I don't have a scar.","Esse casaco é meu. Esse é o meu jeito de andar, eu sei como eu ando. ...Eu não tenho cicatriz, {operator}. Eu não tenho cicatriz."
 m03.mara.fire,"No. No, no, no. It's exactly the picture.","Não. Não, não, não. É exatamente a imagem."

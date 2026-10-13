@@ -102,7 +102,7 @@ val.congelado,frozen,congelado
 meta.frame_counter_frozen,Frame counter has not advanced since the connection opened.,O contador de quadros não avançou desde que a conexão abriu.
 meta.stamp_from_relay,"Timestamp inserted by relay R3, not by the camera.","Carimbo de hora inserido pelo relé R3, não pela câmera."
 meta.noise_with_pump,Technical note: readings are unreliable while the tunnel pump runs.,Nota técnica: leituras não confiáveis com a bomba do túnel ligada.
-meta.voice_match_operator,"Voiceprint match: RK-7 OPERATOR, 97%.","Correspondência de voz: OPERADOR RK-7, 97%."
+meta.voice_match_operator,"Voiceprint: compared with the station register... one file will not open ('RK-7 OPERATOR', locked by order 49/K).","Impressão de voz: comparada com o registro da estação... um arquivo não abre ('OPERADOR RK-7', bloqueado pela ordem 49/K)."
 meta.stamp_ahead,Source stamp is 34 minutes ahead of the station clock.,O carimbo da fonte está 34 minutos adiantado em relação ao relógio da estação.
 map.title,OFFICIAL MAP · NORTH DISTRICT · REV. AUG 2048,MAPA OFICIAL · DISTRITO NORTE · REV. AGO/2048
 map.canal,RIBEIRA CANAL,CANAL RIBEIRA
@@ -187,7 +187,7 @@ doc.shift_notes.body,"Day 3. The city has been silent for two nights.
 
 Don't believe anything just because two screens agree.
 
-— {operator}","Dia 3. A cidade está em silêncio há duas noites.
+— (the signature is smudged, as if wiped with a thumb)","Dia 3. A cidade está em silêncio há duas noites.
 
 • Frequência de emergência: 147,30 MHz. Boletim da Defesa Civil: 152,40 MHz.
 • Toda noite às 04:12 o sinal morre por três minutos. O Eco. Ninguém sabe por quê.
@@ -197,7 +197,7 @@ Don't believe anything just because two screens agree.
 
 Não acredite em nada só porque duas telas concordam.
 
-— {operator}"
+— (a assinatura está borrada, como se alguém tivesse passado o polegar)"
 doc.works_log.title,NORTH BRIDGE — WORKS LOG,PONTE NORTE — LIVRO DE OBRAS
 doc.works_log.body,"14/09/2048 — East-west pedestrian walkway: reinforcement of piers W1 and W2 completed. Load test passed. Walkway RELEASED for use.
 
@@ -216,7 +216,7 @@ end.ferida.title,INJURED,FERIDA
 end.ferida.body,"The bridge gave way. Forty seconds of dead air. Then her breathing. She crawled out of the canal and reached the station hurt, without her recorder.","A ponte cedeu. Quarenta segundos de silêncio no rádio. Depois, a respiração dela. Ela se arrastou para fora do canal e chegou à estação ferida, sem o gravador."
 end.silencio.title,SILENCE,SILÊNCIO
 end.silencio.body,"The Eco cut everything. When the signal returned, there was only static. Hellem did not answer until dawn.","O Eco cortou tudo. Quando o sinal voltou, só havia estática. Hellem não respondeu até o amanhecer."
-end.transmission,04:12 — a transmission arrives with the Eco. Voice: {operator}. Yours.,04:12 — uma transmissão chega com o Eco. Voz: {operator}. A sua.
+end.transmission,"04:12 — a transmission arrives with the Eco. A man's voice, too broken up to place. For a moment, almost familiar.","04:12 — uma transmissão chega com o Eco. Voz de homem, picotada demais para reconhecer. Por um instante, quase familiar."
 end.tx_first,"""...Hellem... not the road... the walkway holds... don't trust the bridge camera.""","""...Hellem... não pela pista... a passarela aguenta... não confie na câmera da ponte."""
 end.tx_new,"""...if you are hearing this, it has already happened again.""","""...se você está ouvindo isto, já aconteceu de novo."""
 end.trust,Trust,Confiança
@@ -345,8 +345,8 @@ sig.K3.note,The plan shows two feeders; the recorder measures three. Feeder K wa
 sig.K4.short,Cable label 'LINE K — DO NOT CUT — ord. 49/K',Etiqueta 'LINHA K — NÃO DESLIGAR — ord. 49/K'
 sig.K5.short,Welded door behind the archive shelf,Porta soldada atrás da estante do arquivo
 sig.K6.short,"Robot: rack 'RETRANSMITTER K', tape looping","Robô: rack 'RETRANSMISSOR K', fita em loop"
-sig.K7.short,"Loop tape: your voice, dated D5 04:12","Fita do loop: sua voz, datada D5 04:12"
-sig.K7.note,"Your voice, reading tomorrow's log. It ends: '...and tonight I let it keep running.'","Sua voz, lendo o registro de amanhã. Termina: '...e esta noite eu deixei aquilo ligado.'"
+sig.K7.short,"Loop tape: a man's voice, dated D5 04:12","Fita do loop: voz de homem, datada D5 04:12"
+sig.K7.note,"A man's voice, reading tomorrow's log as if it had already happened. It ends: '...and tonight I let it keep running.'","Uma voz de homem lendo o registro de amanhã como se já tivesse acontecido. Termina: '...e esta noite eu deixei aquilo ligado.'"
 sig.K8.short,"With feeder B open, CAM-03 stays on the air","Com o alimentador B desligado, a CAM-03 continua no ar"
 fact.estacao.alimentadores,Station feeders,Alimentadores da estação
 fact.cam03.alimentacao,CAM-03 power,Alimentação da CAM-03
@@ -370,7 +370,7 @@ power.recorder,Chart recorder,Registrador de carga
 end.corte.title,FEEDER K CUT,LINHA K CORTADA
 end.corte.body,The pulses stopped and CAM-03 went to snow. Whatever looked one night ahead is blind now — and so are you.,Os pulsos pararam e a CAM-03 virou chuvisco. O que olhava uma noite à frente ficou cego — e você também.
 end.isolado.title,FEEDER K ISOLATED,LINHA K ISOLADA
-end.isolado.body,"The station breathes again. Under the archive, on its own cells, the retransmitter keeps recording your voice.","A estação respira de novo. Embaixo do arquivo, com as próprias células, o retransmissor continua gravando sua voz."
+end.isolado.body,"The station breathes again. Under the archive, on its own cells, the retransmitter keeps recording every voice on the band.","A estação respira de novo. Embaixo do arquivo, com as próprias células, o retransmissor continua gravando todas as vozes da faixa."
 end.ignorado.title,THE STATION FEEDS IT,A ESTAÇÃO ALIMENTA AQUILO
 end.ignorado.body,"You never found where the power went. At 04:12 the needle jumped once more, as if something had finished eating.","Você não descobriu para onde a energia ia. Às 04:12 o ponteiro pulou mais uma vez, como se alguma coisa tivesse terminado de comer."
 end.teo,Teo's transmissions heard: %d of 3,Transmissões do Teo ouvidas: %d de 3
@@ -430,8 +430,8 @@ tunnel.k_fuse,FUSE K,FUSÍVEL K
 robot.target.sala_k_rack,inspect the rack · patch the monitor line,examinar o rack · ligar a linha de monitoração
 robot.target.sala_k_fuse,pull fuse K,puxar o fusível K
 tapes.k_loop,Line K — monitor (loop tape),Linha K — monitoração (fita em loop)
-tapes.k_loop_transcript,"""...RK-7, {operator} speaking, to anyone on this band. Hellem, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7, aqui é {operator}, para quem estiver na faixa. Hellem, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
-tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: {operator},LINHA K · gravação em loop · carimbo D5 04:12 · voz: {operator}
+tapes.k_loop_transcript,"""...RK-7, [static] speaking, to anyone on this band. Hellem, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7, aqui é [ruído], para quem estiver na faixa. Hellem, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
+tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: unidentified (male),LINHA K · gravação em loop · carimbo D5 04:12 · voz: não identificada (masculina)
 end.prototype2,End of the second night. The station keeps listening.,Fim da segunda noite. A estação continua ouvindo.
 chapter.number,CHAPTER %d,CAPÍTULO %d
 chapter.day,Day %d · %s,Dia %d · %s
@@ -556,7 +556,7 @@ val.duas_versoes,two versions of the same night,duas versões da mesma noite
 meta.stamps_scrambled,Stamp inserted by relay R6 when the frame arrived. Frames from this feed arrive out of order.,Carimbo inserido pelo relé R6 quando o quadro chegou. Os quadros deste feed chegam fora de ordem.
 meta.same_gait_cam04,"Gait analysis: 96% match with Hellem (CAM-02, D3). Coat: same model and the same tear on the left sleeve.","Análise de marcha: 96% de correspondência com a Hellem (CAM-02, D3). Casaco: mesmo modelo e o mesmo rasgo na manga esquerda."
 meta.scar_not_yet,Enlarged frame: a fresh scar on the left cheek. Hellem has no scar.,Quadro ampliado: uma cicatriz recente na face esquerda. A Hellem não tem cicatriz.
-meta.signature_operator,Every note is signed {operator}. Same handwriting as the notes on the radio desk.,Toda anotação está assinada {operator}. Mesma letra das anotações da mesa do rádio.
+meta.signature_operator,"The signature is smudged on every note, the same way. Same handwriting as the notes on the radio desk.","A assinatura está borrada em todas, do mesmo jeito. Mesma letra das anotações da mesa do rádio."
 meta.count_213,"Shift numbers 001 to 213, in order. The station's counter reads 214.","Turnos de 001 a 213, em ordem. O contador da estação marca 214."
 sig.A0.short,Traction plan: SE-07 feeds line 12,Planta da tração: SE-07 alimenta a linha 12
 sig.A0.note,SE-07 feeds the overhead line of Rua Aurora (tram line 12). The Aurora metro gate drops by itself on a smoke alarm.,A SE-07 alimenta o fio aéreo da Rua Aurora (linha 12 do bonde). A grade do metrô Aurora desce sozinha com alarme de fumaça.
@@ -575,8 +575,8 @@ sig.T2.short,MONTAGE: the woman is Hellem — with a scar,MONTAGEM: a mulher é 
 sig.T2.note,"After the fire, the other version's Hellem walks back to the hospital. She has a scar Hellem does not have.","Depois do incêndio, a Hellem da outra versão volta para o hospital. Ela tem uma cicatriz que a Hellem não tem."
 sig.T3.short,MONTAGE: CAM-04 mixes two versions of tonight,MONTAGEM: a CAM-04 mistura duas versões desta noite
 sig.T3.note,"Tonight's street and another version of the same night arrive on the same feed, frame by frame. The other one is not the past.","A rua desta noite e outra versão da mesma noite chegam no mesmo feed, quadro a quadro. A outra não é o passado."
-sig.G214.short,Drawer: 213 shift notes signed by you,Gaveta: 213 anotações de turno assinadas por você
-sig.G214.note,"Hundreds of identical shift notes, numbered 001 to 213, every one signed {operator}. The newest on top is yesterday's.","Centenas de anotações de turno iguais, numeradas de 001 a 213, todas assinadas {operator}. A de cima, a mais nova, é de ontem."
+sig.G214.short,Drawer: 213 identical shift notes,Gaveta: 213 anotações de turno idênticas
+sig.G214.note,"Hundreds of identical shift notes, numbered 001 to 213, all in one hand, the signature smudged on every one. The newest on top is yesterday's.","Centenas de anotações de turno iguais, numeradas de 001 a 213, todas com a mesma letra, a assinatura borrada em cada uma. A de cima, a mais nova, é de ontem."
 power.cam04,Camera CAM-04,Câmera CAM-04
 power.relay_se07,Trip substation SE-07,Desarmar subestação SE-07
 power.relay_se03,Trip substation SE-03,Desarmar subestação SE-03
@@ -659,7 +659,7 @@ Shift 211. Day 3. The city has been silent for two nights.
 
 Shift 001. Day 3. The city has been silent for two nights. Don't believe anything just because two screens agree.
 
-Every one signed: {operator}.","Turno 213. Dia 3. A cidade está em silêncio há duas noites.
+All in the same hand. The signature smudged on every one.","Turno 213. Dia 3. A cidade está em silêncio há duas noites.
 
 Turno 212. Dia 3. A cidade está em silêncio há duas noites.
 
@@ -669,7 +669,7 @@ Turno 211. Dia 3. A cidade está em silêncio há duas noites.
 
 Turno 001. Dia 3. A cidade está em silêncio há duas noites. Não acredite em nada só porque duas telas concordam.
 
-Todas assinadas: {operator}."
+Todas com a mesma letra. A assinatura borrada em todas."
 field.se07_live,"SE-07: 600 V ON LINE — closed itself at 02:44, no command sent","SE-07: 600 V NA LINHA — religou sozinha às 02:44, sem comando"
 field.se07_dead,SE-07: 0 V,SE-07: 0 V
 field.gate_open,Hospital ambulance gate: OPEN,Portão de ambulâncias do hospital: ABERTO
@@ -710,7 +710,7 @@ sig.X2.short,Robot: a west gallery that is not on the plan,Robô: uma galeria oe
 sig.X3.short,Robot: the gallery reaches the Aurora metro grate,Robô: a galeria chega à grade do metrô Aurora
 sig.L1.short,"Robot: an RK-7 console in the lab, used half an hour ago","Robô: um console RK-7 no laboratório, usado há meia hora"
 sig.L2.short,"Lab video: technical lead, {operator}","Vídeo do laboratório: responsável técnico, {operator}"
-sig.L2.note,"Project ENSAIO, order 49/K. 'We record everything the city transmits and run it a few hours ahead, to see disasters before they happen.' The last slide: 'Technical lead: {operator}'. The voice presenting it is yours.","Projeto ENSAIO, ordem 49/K. 'Gravamos tudo o que a cidade transmite e rodamos algumas horas à frente, para ver os desastres antes que aconteçam.' O último slide: 'Responsável técnico: {operator}'. A voz que apresenta é a sua."
+sig.L2.note,"Project ENSAIO, order 49/K. 'We record everything the city transmits and run it a few hours ahead, to see disasters before they happen.' The last slide: 'Technical lead: {operator}'. The voice presenting it is yours: the voice of the Eco transmission, of the loop in Sala K. The handwriting on the slides is the shift notes'.","Projeto ENSAIO, ordem 49/K. 'Gravamos tudo o que a cidade transmite e rodamos algumas horas à frente, para ver os desastres antes que aconteçam.' O último slide: 'Responsável técnico: {operator}'. A voz que apresenta é a sua: a voz da transmissão do Eco, do loop da Sala K. A letra dos slides é a das anotações de turno."
 sig.H1.short,Hellem: she cut the lab's feeder on D1,Hellem: ela cortou o alimentador do laboratório em D1
 sig.H1.note,"D1, 23:47: the grid engineer on duty, Hellem, cut the lab's feeder by hand to save the north sector. The Silence began a minute later.","D1, 23:47: a engenheira de plantão da rede, Hellem, cortou à mão o alimentador do laboratório para salvar o setor norte. O Silêncio começou um minuto depois."
 task.cut_k49,Cut the welds on door K-49 (archive) with the torch,Cortar as soldas da porta K-49 (Arquivo) com o maçarico

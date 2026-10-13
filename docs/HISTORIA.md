@@ -34,15 +34,16 @@ Você é o operador da última estação de rádio que ainda ouve uma cidade cal
 
 | # | Noite | Nome | O que acontece | Reviravolta | Mecânica nova |
 |---|---|---|---|---|---|
-| 1 | D3 | **Primeiro Contato** | Guiar a Hellem pela cidade até a estação antes do Eco. | No Eco, chega uma transmissão **com a voz do jogador**, dizendo para a Hellem não confiar na câmera da ponte. | Sinais, conflitos, persuasão, energia (feito) |
-| 2 | D4 | **Energia Fantasma** | Uma carga que não existe; a Linha K; a Sala K; o Teo no hospital. | A fita da Sala K, **datada de amanhã**, tem a voz do jogador dizendo "aqui é {nome}". A etiqueta do rack diz CICLO 4/7. | Experimento a dois, alimentadores (feito) |
-| 3 | D5 | **A Cidade Impossível** | A câmera do hospital do Teo e duas versões da mesma rua. O grupo do Teo precisa sair pela versão certa. | **A outra Hellem.** O "duplo" do pátio aparece na câmera do hospital com a cicatriz que a Hellem só vai ganhar no cap. 4. No Arquivo, uma gaveta cheia de anotações de turno idênticas, todas assinadas pelo jogador: **turno 214**. | Linha do tempo por causa e efeito: ordenar gravações pelo que uma causa na outra, não pelo carimbo. |
-| 4 | D6 | **Fora de Alcance** | O robô desce pela Linha K até o laboratório 49/K, sob a cidade, sem sinal estável. | **Você construiu isso.** No laboratório há um segundo console RK-7, usado há pouco, e o vídeo da apresentação do projeto: "Responsável técnico: {nome}". A Hellem ouve tudo pelo interfone. Com confiança baixa, ela vai embora; com confiança alta, fica e conta que foi ela quem cortou o alimentador em D1. | Rede de repetidores do robô, bateria, mapa incompleto. |
+| 1 | D3 | **Primeiro Contato** | Guiar a Hellem pela cidade até a estação antes do Eco. | **A câmera da ponte é um quadro preso do passado** (D1 23:46). No Eco, chega uma transmissão picotada, voz de homem, "quase familiar", dizendo para a Hellem não confiar na câmera da ponte. | Sinais, conflitos, persuasão, energia (feito) |
+| 2 | D4 | **Energia Fantasma** | Uma carga que não existe; a Linha K; a Sala K; o Teo no hospital. | **Existe uma linha escondida, a Linha K**, que grava a cidade. A fita da Sala K está **datada de amanhã**; a voz é de homem, e o nome some no chiado. A impressão de voz esbarra num arquivo bloqueado: "OPERADOR RK-7". A etiqueta do rack diz CICLO 4/7. | Experimento a dois, alimentadores (feito) |
+| 3 | D5 | **A Cidade Impossível** | A câmera do hospital do Teo e duas versões da mesma rua. O grupo do Teo precisa sair pela versão certa. | **A outra Hellem**, de outro ciclo: o "duplo" do pátio aparece na câmera do hospital com a cicatriz que a Hellem só vai ganhar no cap. 4. No Arquivo, uma gaveta com 213 anotações de turno idênticas, todas com a mesma letra das anotações da mesa, a assinatura borrada em cada uma: **turno 214**. | Linha do tempo por causa e efeito: ordenar gravações pelo que uma causa na outra, não pelo carimbo. |
+| 4 | D6 | **Fora de Alcance** | O robô desce pela Linha K até o laboratório 49/K, sob a cidade, sem sinal estável. | **Você construiu isso — e a voz era a sua.** Primeira vez que o nome e a voz do jogador aparecem. No laboratório há um segundo console RK-7, usado há pouco, e o vídeo da apresentação do projeto: "Responsável técnico: {nome}", na voz do jogador, a mesma do Eco e do loop da Sala K, com a letra das anotações de turno. A Hellem ouve tudo pelo interfone. Com confiança baixa, ela vai embora; com confiança alta, fica e conta que foi ela quem cortou o alimentador em D1. | Rede de repetidores do robô, bateria, mapa incompleto. |
 | 5 | D7 | **Dead Air** | O sétimo Eco. O jogador conversa com o ENSAIO usando as gravações como prova, numa negociação pelo rádio. | **O ENSAIO fala com a voz do jogador e sabe tudo o que ele fez nas voltas anteriores.** Mostra a escolha que o jogador fez em cada capítulo como se já soubesse; e sabia, porque ele já fez tudo isso 213 vezes. | Tudo junto; a decisão final usa o que foi preservado. |
 
 ### Regras para não estragar as reviravoltas
 
 - **Nunca explicar de uma vez.** Cada capítulo responde uma pergunta e abre outra.
+- **Cada noite revela uma coisa diferente** (decisão do Allan, 13/10/2026: "o que mudar menos coisas"). Antes, a voz e a assinatura do jogador apareciam desde a noite 1, e a revelação da noite 4 chegava sem surpresa. Agora: noite 1, a câmera do passado; noite 2, a Linha K; noite 3, a outra Hellem e as 213 anotações sem nome; **noite 4, a voz e o nome são do jogador**; noite 5, o ENSAIO sabe tudo o que ele fez em 213 ciclos.
 - **O jogador sempre tem a prova antes da revelação.** A revelação confirma o que um jogador atento já desconfiava (por exemplo, a assinatura nas anotações de turno no cap. 1).
 - **Nada de monstro.** O medo vem de documentos, gravações, horários impossíveis e da própria voz.
 
@@ -59,9 +60,9 @@ Você é o operador da última estação de rádio que ainda ouve uma cidade cal
 
 - Ele escolhe o nome no início (o jogo pergunta: "Quem está no turno esta noite?").
 - A Hellem o chama pelo nome depois do primeiro contato.
-- **Assinatura nas anotações de turno** (cap. 1), sem explicação: a primeira pista de que ele já esteve ali.
-- Fita K (cap. 2): "aqui é {nome}".
-- Documento do projeto 49/K (cap. 4): "Responsável técnico: {nome}".
+- **Anotações de turno** (caps. 1 e 3): a mesma letra, mas a assinatura borrada; o nome não aparece.
+- Fita K (cap. 2): "aqui é [chiado]"; o arquivo de voz "OPERADOR RK-7" está bloqueado.
+- Documento do projeto 49/K (cap. 4): "Responsável técnico: {nome}", **a primeira vez que o nome aparece num documento**, e a voz do vídeo é a do Eco e da fita K.
 - O ENSAIO (cap. 5) fala com a voz e o nome dele.
 
 ## 7. Personagens
