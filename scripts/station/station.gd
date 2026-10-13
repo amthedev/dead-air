@@ -23,6 +23,7 @@ const RISER_Y := 0.8
 const CUTTERS_Z := -0.02  # their hook in the K-49 shaft, between the cable box and the ladder (the door's space)
 const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
 const K_RISER_MODEL := preload("res://assets/models/articulated/k_riser.scn")   # the K cable's junction box in the shaft
+const CUTTERS_MODEL := preload("res://assets/models/props/cable_cutters.glb")
 
 var player: Player
 var consoles: Dictionary = {}       # name -> Console
@@ -800,27 +801,16 @@ func _cut_riser(door: Node3D) -> void:
 		_cutters.rotation_degrees = Vector3(-90, 114, 0)   # lying flat, handles out into the room
 
 
-## Long-handled insulated cable cutters (made here: the Meshy attempt came out the wrong shape):
-## hardened jaws on a bolted head, two steel handles opening slightly, thick red rubber grips. Hung
-## by the head, handles down; the tool's own up is +Y, its flat face +Z.
+## Long-handled insulated cable cutters (Meshy, realistic: olive steel, red rubber grips), held by
+## the top of their head: the tool's own up is +Y (head at the origin, handles down), its flat face +Z.
 func _make_cutters() -> Node3D:
-	var b := StationBuilder
 	var tool := Node3D.new()
 	tool.name = "Cutters"
-	var steel := b.paint(Color(0.32, 0.33, 0.34), 0.42, 0.7)
-	var dark := b.paint(Color(0.12, 0.12, 0.13), 0.5, 0.6)
-	var rubber := b.paint(Color(0.55, 0.06, 0.04), 0.75, 0.0)
-	for side in [-1.0, 1.0]:
-		var jaw := b.box(tool, Vector3(0.022, 0.085, 0.018), Vector3(side * 0.011, 0.045, 0.0), dark)
-		jaw.rotation_degrees.z = -side * 7.0
-		var arm := Node3D.new()   # a handle with its grip, opening 4° from the middle
-		arm.rotation_degrees.z = side * 4.0
-		tool.add_child(arm)
-		b.cylinder(arm, 0.011, 0.58, Vector3(side * 0.012, -0.31, 0.0), Vector3.ZERO, steel)
-		b.cylinder(arm, 0.017, 0.27, Vector3(side * 0.012, -0.47, 0.0), Vector3.ZERO, rubber)
-	b.box(tool, Vector3(0.07, 0.05, 0.026), Vector3(0, -0.008, 0.0), steel)   # the compound plates
-	b.cylinder(tool, 0.009, 0.034, Vector3(0, 0.0, 0.0), Vector3(90, 0, 0), dark)   # the pivot bolt
-	for n in tool.find_children("*", "MeshInstance3D", true, false):
+	var model := CUTTERS_MODEL.instantiate() as Node3D
+	tool.add_child(model)
+	var box := Kit._local_aabb(model)
+	model.position = -Vector3(box.get_center().x, box.end.y, box.get_center().z) * model.scale
+	for n in model.find_children("*", "MeshInstance3D", true, false):
 		n.set_meta("qa", "prop")
 	return tool
 

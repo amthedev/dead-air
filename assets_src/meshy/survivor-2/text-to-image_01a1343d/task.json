@@ -1,0 +1,16 @@
+{
+  "id": "01a1343d-57f7-71d8-a0ca-b6a755d3c376",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game character concept, full body, A-pose, arms slightly away from the body, standing straight, facing the camera. 2049, a survivor in a small group escaping an abandoned city hospital at night. Man in his late sixties, thin and slightly stooped, white stubble, thinning white hair, wire glasses, a hospital wristband on his left wrist. A long dark grey wool overcoat over striped pyjama trousers, a knitted scarf, old leather shoes, carrying nothing. Clothes worn, dirty and wet from rain, no logos. Neutral expression, plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791877798448,
+  "started_at": 1791877798456,
+  "finished_at": 1791877823990,
+  "expires_at": 1792137023990,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1343d-57f7-71d8-a0ca-b6a755d3c376_0.png?Expires=1792137023&Signature=IuncgPxcDcLHIAAAkLwcizc2k6IJtxfADqARxMb6RUNsgpBs7AVYc4DJLcrojEl~6tFSgIYrCV~uyPT776OSy9HkPW3G~ygQL0llpCzPhl2C5UGf7X62u56L1Pb0bIUxQLOxQ0aLnWYTuVG7RaM~PEJUhTSdODKVyy6jk-qLOl7cfyvbYeef5azrLqV1cUAmqmFiEdPvAEY8gWESdR~Nyyf~JKvhePQKk7fPBfsYOoR52d1noKuv5eHZRU4UTI4nIEVO7-XnUWtn5JzzyWyvT08L0h1Fe4Wu5j18csFhdu~7PGMKS0yQa8ikyHVcCKo-YALm5uTgUqCjL9KVxhMiFw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

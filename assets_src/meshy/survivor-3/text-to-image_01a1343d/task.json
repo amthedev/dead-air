@@ -1,0 +1,16 @@
+{
+  "id": "01a1343d-65b1-7068-a6b3-460ae8908482",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game character concept, full body, A-pose, arms slightly away from the body, standing straight, facing the camera. 2049, a survivor in a small group escaping an abandoned city hospital at night. Young man in his early twenties, athletic, shaved head, a short dark beard, alert eyes. A black hooded work jacket with reflective stripes over a teal hospital porter's tunic, dark work trousers, heavy boots, a canvas duffel bag on a strap across the chest. Clothes worn, dirty and wet from rain, no logos. Neutral expression, plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791877801998,
+  "started_at": 1791877802001,
+  "finished_at": 1791877831558,
+  "expires_at": 1792137031558,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1343d-65b1-7068-a6b3-460ae8908482_0.png?Expires=1792137031&Signature=K2Cm22cloU5wD9s-NiGkIt7~5m5TdVexl6VTggYGL0dSXauQd7-kEj96zOppyuGrFe2nEtZPMhIY368beT~QQnMmnYlfH0D-NtXE4NIXg16w8riopqczhjJWNkVYwX3JrXet3Mu41tRvSnyU57BXt2qKf~eRErzETCAo1ze3Kb-8ZAP-~XTmZlSk~xvehpH0ZD1Cz6Hfb3gutXx3VWIFClul64EhNn-y2mTkXHFErURia3mbJjmsfTEg-RY3KPNgHmjZknDePmJnLkHQWqO~QnR6mq9YdYYBpu~ohElDmotm1H6MIQVFDM88HYcxZDYBbXpDHlWV9kAHaOtLd6oUpw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -7,11 +7,13 @@ extends CitySet
 ## other Hellem), chosen by `Simulation.feed_frame("cam04")`.
 
 const OPERATOR := preload("res://assets/models/characters/operator.glb")
-## Teo and one of his group (Meshy, realistic, rigged); the group's clips are the operator's (the same
-## 24-bone rig), re-scaled at the hips for each body. Teo leads the file.
+## Teo and three of his group (Meshy, realistic, rigged: the woman in the red parka, the old patient
+## in his overcoat, the young porter), each worn by two or three figures of varied height; their
+## clips are the operator's (the same 24-bone rig), re-scaled at the hips for each body. Teo leads.
 const TEO := preload("res://assets/models/characters/teo.glb")
-const SURVIVOR := preload("res://assets/models/characters/survivor_1.glb")
-const CAST: Array[PackedScene] = [TEO, SURVIVOR, OPERATOR, SURVIVOR, OPERATOR, OPERATOR, SURVIVOR, OPERATOR]
+const SURVIVORS: Array[PackedScene] = [preload("res://assets/models/characters/survivor_1.glb"),
+	preload("res://assets/models/characters/survivor_2.glb"), preload("res://assets/models/characters/survivor_3.glb")]
+const CAST: Array[PackedScene] = [TEO, SURVIVORS[0], SURVIVORS[1], SURVIVORS[2], SURVIVORS[1], SURVIVORS[0], SURVIVORS[2], SURVIVORS[1]]
 ## Meshy (realistic, Auto Split): the tram with its near door's two leaves as hinged parts, and the
 ## Aurora metro entrance (stairs going down under a canopy). Their placement is measured on the
 ## imported models (scale 1.1 and 1.45 in data/asset_fixes.json).
@@ -274,7 +276,7 @@ func _build_people() -> void:
 		ir_overlay(model)
 		var players := model.find_children("*", "AnimationPlayer", true, false)
 		var anim: AnimationPlayer = players[0] if not players.is_empty() else null
-		if anim and CAST[i % CAST.size()] != OPERATOR:
+		if anim:
 			_borrow_clips(model, anim)
 		if anim:
 			for clip in ["Casual_Walk", "Idle", "Run_02", "Long_Breathe_and_Look_Around", "Step_Forward_and_Push"]:

@@ -388,5 +388,14 @@
 			4,
 			35
 		]
+	},
+	"res://assets/models/props/cable_cutters.glb": {
+		"metallic": 0.45,
+		"normal_scale": 0.5,
+		"scale": 1.35,
+		"smooth": [
+			4,
+			30
+		]
 	}
 }

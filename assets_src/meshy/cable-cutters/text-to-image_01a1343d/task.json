@@ -1,0 +1,16 @@
+{
+  "id": "01a1343d-5ff0-7757-aa60-a8011cb37ed3",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: repurposed Cold War military equipment. A pair of long-handled insulated cable cutters for cutting thick armored power cables, standing upright, jaws at the top: two straight tubular steel handles about 60 cm long, slightly apart, each with a thick red rubber insulating grip over its lower half, a compact hardened steel head with short curved shear blades, a bolted compound pivot and two side plates. Chipped paint, scratches, oil and grime, old military issue, stenciled markings with no legible text. Single isolated object, centered, straight front view, soft even neutral studio lighting, no dramatic shadows, plain light grey background.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791877799931,
+  "started_at": 1791877799936,
+  "finished_at": 1791877835217,
+  "expires_at": 1792137035217,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1343d-5ff0-7757-aa60-a8011cb37ed3_0.png?Expires=1792137035&Signature=JoySxjpoNoFgO1Fef8wgHuhVsgM7I~A291BsK9gOb8nvGr-PLrV8kr5kJtve0CVSgCJPW9oCrgMMQGbhfJou-EkhCGXfQqlfkVg~GayFlfxC1g9DX1tWg~lxblHzmR0TSK~ZUdtICQ2w1sUNbcfHTqeeq0GH1dGf27sXeouo2grSqVmzVd1x5s-SAhDBb2SeVy3f6I845Qi09QwabDmPPQg12qOnmn7jlE4TDPay7-AA13wcGS703IiFOybSvffJ-UqA6z6J~jOql~epcW-XaeHcqxM-f6WsdqYT0NbVpgFTKold4ORUAWE5Fs5q-L4~l~mo-qPeIvXzEnGaTBNKKw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

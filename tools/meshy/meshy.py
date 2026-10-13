@@ -76,7 +76,9 @@ def log(msg):
 
 # Two Meshy accounts (Allan, 12/10/2026): MESHY_API_KEY first; when its balance cannot cover a task
 # (keeping the reserve), MESHY_API_KEY_2. A task lives on the account that created it, so the ledger
-# records the account number (never the key) and every later call for that task uses it.
+# records the account number (never the key) and every later call for that task uses it. One key per
+# account: two keys of the same account would count its credits twice (13/10: account 1's new key
+# replaced its old one).
 KEY_NAMES = ["MESHY_API_KEY", "MESHY_API_KEY_2"]
 ACCOUNT = 1   # 1-based, the account the next request goes to
 
