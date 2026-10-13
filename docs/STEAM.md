@@ -24,10 +24,14 @@ A Steam só é usada no jogo exportado (marca `steam`). O editor e os testes nun
 2. **Criar o app** e mandar o **App ID**. Eu coloco em `data/steam.json` e gero as versões de novo.
 3. **Conquistas:** criar as 14 com os nomes de API exatos da seção 3. Os ícones já estão prontos, em 64×64: `dev/out/store/achievements/<API>.png` (colorido) e `<API>_locked.png` (cinza).
 4. **Steam Cloud → Auto-Cloud**, sem código:
-   - **Windows:** raiz `WinAppDataRoaming`, subpasta `Godot/app_userdata/DEAD AIR`, padrão `*`, recursivo.
-   - **Linux / Steam Deck:** raiz `LinuxXdgDataHome`, subpasta `godot/app_userdata/DEAD AIR`.
-   - **O que vai para a nuvem:** `saves/` (os saves), `campaign.json` (as escolhas de cada noite, que o capítulo 5 lê) e `settings.cfg`.
-   - **Cota:** 50 MB e 100 arquivos bastam.
+   - **Três caminhos, nunca `*` na pasta inteira.** A pasta do jogo também guarda `shader_cache/` e `vulkan/` (cerca de 200 arquivos, compilados para a placa de vídeo de cada máquina) e `logs/`. Com `*` recursivo, isso passa da cota de 100 arquivos, o Steam mostra "não foi possível sincronizar" e um PC mandaria o cache de shaders dele para o Steam Deck.
+   - **Windows** (raiz `WinAppDataRoaming`):
+     - subpasta `Godot/app_userdata/DEAD AIR`, padrão `campaign.json`, não recursivo;
+     - subpasta `Godot/app_userdata/DEAD AIR`, padrão `settings.cfg`, não recursivo;
+     - subpasta `Godot/app_userdata/DEAD AIR/saves`, padrão `*.json`, não recursivo.
+   - **Linux / Steam Deck:** não repita os caminhos. Em "Root Overrides", crie um: raiz original `WinAppDataRoaming`, sistema `Linux`, nova raiz `LinuxXdgDataHome`, trocando o caminho `Godot/app_userdata/DEAD AIR` por `godot/app_userdata/DEAD AIR` (no Linux a pasta é minúscula). Assim o mesmo save anda entre o PC e o Deck.
+   - **O que vai para a nuvem:** `saves/*.json` (os saves), `campaign.json` (as escolhas de cada noite, que o capítulo 5 lê) e `settings.cfg` (inclui o nome do operador). Os `.bak` e `.tmp` do save seguro ficam só na máquina.
+   - **Cota:** 1 MB e 10 arquivos sobram (hoje são 4 arquivos, de menos de 50 KB).
 5. **Depots:**
    - Windows: conteúdo de `builds/windows/`, executável `DeadAir.exe`;
    - Linux: conteúdo de `builds/linux/`, executável `DeadAir.x86_64`.

@@ -30,12 +30,9 @@ func save(slot: String) -> bool:
 		"player": player_state_provider.call() if player_state_provider.is_valid() else {},
 	}
 	DirAccess.make_dir_recursive_absolute(DIR)
-	var f := FileAccess.open(DIR + slot + ".json", FileAccess.WRITE)
-	if f == null:
+	if not _write_safely(DIR + slot + ".json", JSON.stringify(data, "\t")):
 		push_error("SaveSystem: cannot write %s" % slot)
 		return false
-	f.store_string(JSON.stringify(data, "\t"))
-	f.close()
 	saved.emit(slot)
 	return true
 
@@ -47,8 +44,7 @@ func has_save(slot: String) -> bool:
 func read(slot: String) -> Dictionary:
 	if not has_save(slot):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + slot + ".json"))
-	return parsed if parsed is Dictionary else {}
+	return _read_safely(DIR + slot + ".json")
 
 
 ## Restores the simulation; the caller (station) then applies the player part.
@@ -143,16 +139,49 @@ func resume() -> Dictionary:
 ## A new shift from the first night: the old saves and results are cleared.
 func start_over() -> void:
 	for slot in [QUICK, AUTO]:
-		if has_save(slot):
-			DirAccess.remove_absolute(DIR + str(slot) + ".json")
+		for suffix in [".json", ".json.bak"]:
+			if FileAccess.file_exists(DIR + str(slot) + suffix):
+				DirAccess.remove_absolute(DIR + str(slot) + suffix)
 	_write_campaign({NEXT_KEY: CHAPTERS[0]})
 
 
 func _write_campaign(all: Dictionary) -> void:
-	var f := FileAccess.open(CAMPAIGN, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(all, "\t"))
-		f.close()
+	if not _write_safely(CAMPAIGN, JSON.stringify(all, "\t")):
+		push_error("SaveSystem: cannot write the campaign")
+
+
+## A save is never left half-written: the text goes to a ".tmp" first, is read back, and only then
+## takes the save's place; the save it replaces stays as ".bak". A crash, a full disk or a power cut
+## mid-write used to leave a truncated campaign.json, read back as "no campaign": the four nights
+## before it (and the hidden ending that needs them) were lost.
+func _write_safely(path: String, text: String) -> bool:
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(text)
+	f.close()
+	if FileAccess.get_file_as_string(tmp) != text:   # the disk took less than it was given
+		DirAccess.remove_absolute(tmp)
+		return false
+	if FileAccess.file_exists(path) and _parse(FileAccess.get_file_as_string(path)) is Dictionary:
+		DirAccess.copy_absolute(path, path + ".bak")   # the last good one, if this one is lost
+	return DirAccess.rename_absolute(tmp, path) == OK
+
+
+## The save at `path`, or its ".bak" when the save itself is missing or damaged; {} when neither reads.
+func _read_safely(path: String) -> Dictionary:
+	for candidate in [path, path + ".bak"]:
+		if FileAccess.file_exists(candidate):
+			var parsed: Variant = _parse(FileAccess.get_file_as_string(candidate))
+			if parsed is Dictionary:
+				return parsed
+	return {}
+
+
+func _parse(text: String) -> Variant:
+	var json := JSON.new()   # JSON.parse_string prints an error for a damaged file; this stays quiet
+	return json.data if json.parse(text) == OK else null
 
 
 ## The results a chapter ended with, or {} when it was never finished.
@@ -161,7 +190,4 @@ func campaign_results(mission_id: String) -> Dictionary:
 
 
 func _campaign() -> Dictionary:
-	if not FileAccess.file_exists(CAMPAIGN):
-		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CAMPAIGN))
-	return parsed if parsed is Dictionary else {}
+	return _read_safely(CAMPAIGN)
