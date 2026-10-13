@@ -47,4 +47,5 @@ func test_a_game_left_behind_draws_slowly() -> void:
 	assert_eq(Engine.max_fps, Settings.FPS_BEHIND, "nobody is watching: a few frames a second")
 	Settings._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	assert_eq(Engine.max_fps, Settings._fps_cap(), "back: the player's own rate")
-	assert_eq(Settings._fps_cap(), 0 if Settings.get_value("video/vsync") else Settings.FPS_CAP_NO_VSYNC)
+	var own := int(Settings.get_value("video/max_fps"))   # the player's own cap wins (this machine's settings)
+	assert_eq(Settings._fps_cap(), own if own > 0 else (0 if Settings.get_value("video/vsync") else Settings.FPS_CAP_NO_VSYNC))

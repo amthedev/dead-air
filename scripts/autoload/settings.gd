@@ -19,6 +19,7 @@ const DEFAULTS := {
 	"video/fullscreen": false, "video/vsync": true, "video/fov": 62.0, "video/render_scale": 1.0,
 	"video/quality": "medium",
 	"video/smooth_aa": true,   # TAA (no shimmer in motion) + a light sharpen in the station's post
+	"video/max_fps": 0,   # 0: no cap of the player's own (V-Sync, or 240 without it)
 }
 
 var _cfg := ConfigFile.new()
@@ -75,13 +76,31 @@ func _apply(key: String) -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
 		if not PauseMenu.dev_run():
 			Engine.max_fps = _fps_cap()
+	elif key == "video/max_fps":
+		if not PauseMenu.dev_run():
+			Engine.max_fps = _fps_cap()
 	elif key == "video/render_scale":
 		get_tree().root.scaling_3d_scale = float(value)
+		_apply_upscaler()
 	elif key == "video/smooth_aa":
-		# Measured with dev/noise_audit: TAA cuts the shimmer of fine detail in motion ~2.5×; FXAA
-		# then only blurs, so it is off. Without TAA, MSAA 2× + FXAA (sharper, shimmers when turning).
-		get_tree().root.use_taa = bool(value)
-		get_tree().root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if value else Viewport.SCREEN_SPACE_AA_FXAA
+		_apply_upscaler()
+
+
+## How the 3D picture is scaled and smoothed. Measured with dev/noise_audit: TAA cuts the shimmer of
+## fine detail in motion ~2.5×; FXAA then only blurs, so it is off. Without TAA, MSAA 2× + FXAA
+## (sharper, shimmers when turning). Below full resolution on a Mac, MetalFX rebuilds the picture
+## nearly at full sharpness (measured fullscreen on the M4 Air, medium, 0.5: the radio's text as crisp
+## as native at 45 fps against 21 native; bilinear blurred it, and under 0.5 MetalFX lets the CRT
+## grain break the text up). It smooths in time by itself, so TAA, MSAA and FXAA step aside. Elsewhere
+## the scale stays bilinear (FSR 2 sharpened the CRT grain into noise).
+func _apply_upscaler() -> void:
+	var root := get_tree().root
+	var metalfx := float(get_value("video/render_scale")) < 0.99 and RenderingServer.get_current_rendering_driver_name() == "metal"
+	var smooth := bool(get_value("video/smooth_aa"))
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if metalfx else Viewport.SCALING_3D_MODE_BILINEAR
+	root.use_taa = smooth and not metalfx
+	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if smooth or metalfx else Viewport.SCREEN_SPACE_AA_FXAA
+	root.msaa_3d = Viewport.MSAA_DISABLED if metalfx else int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", Viewport.MSAA_2X)) as Viewport.MSAA
 
 
 ## With V-Sync off nothing held the frame rate: the menu and the pause screen ran the GPU flat out
@@ -92,6 +111,9 @@ const FPS_BEHIND := 15
 
 
 func _fps_cap() -> int:
+	var own := int(get_value("video/max_fps"))   # the player's choice (Settings: 30 keeps a fanless laptop cool)
+	if own > 0:
+		return own
 	return 0 if bool(get_value("video/vsync")) else FPS_CAP_NO_VSYNC
 
 

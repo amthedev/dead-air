@@ -26,6 +26,7 @@ func _ready() -> void:
 	video.add_child(_slider("settings.render_scale", "video/render_scale", 0.5, 1.0, 0.05))
 	video.add_child(_toggle("settings.fullscreen", "video/fullscreen"))
 	video.add_child(_toggle("settings.vsync", "video/vsync"))
+	video.add_child(_choice("settings.max_fps", "video/max_fps", [0, 60, 30], [tr("settings.max_fps.none"), "60", "30"]))
 	video.add_child(_toggle("settings.smooth_aa", "video/smooth_aa"))
 	video.add_child(_toggle("settings.reduce_effects", "access/reduce_effects"))
 	controls.add_child(_slider("settings.mouse", "controls/mouse_sensitivity", 0.0008, 0.006, 0.0002))

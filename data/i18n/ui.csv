@@ -1003,3 +1003,5 @@ credits.software,Software,Software
 credits.licenses,Licence texts,Textos das licenças
 credits.engine_parts,Third-party components of Godot Engine,Componentes de terceiros do Godot Engine
 credits.meshy,Meshy (meshy.ai) — AI-generated 3D models and concept images,Meshy (meshy.ai) — modelos 3D e imagens de conceito gerados por IA
+settings.max_fps,Frame rate limit,Limite de quadros
+settings.max_fps.none,None,Sem limite
