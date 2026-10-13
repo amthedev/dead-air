@@ -275,8 +275,12 @@ func can_talk() -> bool:
 	return power.is_powered("radio") and not eco_active
 
 
+## A signal tonight's chapter defines and whose data condition holds now. One the chapter does not
+## define is never available (playtest 13/10: chapter 1's sensor ids read as "available" on night 2,
+## and the chart recorder asked for them every frame it was watched, 3000 refusals in the save).
 func is_available(signal_id: String) -> bool:
-	return Condition.evaluate(signals.definition(signal_id).get("available_when", {}), self)
+	return signals.is_defined(signal_id) \
+		and Condition.evaluate(signals.definition(signal_id).get("available_when", {}), self)
 
 
 func _observe(id: String) -> Dictionary:

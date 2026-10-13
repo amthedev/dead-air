@@ -232,5 +232,5 @@ func _observe(i: int, def: Dictionary, powered: bool, delta: float, frame: Strin
 		Sim.intent({"type": "signal.observe", "id": feed_signal})
 	if def["id"] == "cam03" and sim.signals.is_defined("K8") and sim.is_available("K8") and not sim.signals.is_discovered("K8"):
 		Sim.intent({"type": "signal.observe", "id": "K8"})   # the city link is open and CAM-03 is still on
-	if def["id"] == "cam03" and sim.world.is_flag("cam03.anomaly") and not sim.signals.is_discovered("S13"):
+	if def["id"] == "cam03" and sim.world.is_flag("cam03.anomaly") and sim.is_available("S13") and not sim.signals.is_discovered("S13"):
 		Sim.intent({"type": "signal.observe", "id": "S13"})

@@ -67,7 +67,8 @@ func _ready() -> void:
 	add_child(interact)
 	interact.used.connect(func(_p: Node) -> void:
 		_lamp_test()
-		Sim.intent({"type": "signal.observe", "id": "S14"})
+		if Sim.sim.is_available("S14") and not Sim.sim.signals.is_discovered("S14"):   # chapter 1's clue only
+			Sim.intent({"type": "signal.observe", "id": "S14"})
 		var station := get_parent() as Station
 		if station:
 			station.note(tr("sector.n2_note")))

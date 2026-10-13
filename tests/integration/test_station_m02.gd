@@ -41,6 +41,35 @@ func test_watching_the_recorder_records_k2() -> void:
 	assert_true(Sim.sim.signals.is_discovered("K2"))
 
 
+func test_no_console_asks_for_another_chapters_signals() -> void:
+	# Playtest 13/10: 2991 refused "signal.observe" on night 2, each one kept in the save: chapter 1's
+	# S03/S04 from the chart recorder (every frame it was watched), S14 from the grid board, S05 from
+	# the map table.
+	var sensors := station.consoles["sensors"] as SensorPanel
+	sensors.on_focus_entered()
+	for i in 120:   # 12 s of attention, 24 s of mission time
+		Sim.sim.advance(0.2)
+		sensors._refresh(0.1)
+	sensors.on_focus_exited()
+	var cams := station.consoles["cameras"] as CameraBank
+	cams.on_focus_entered()
+	for i in 40:
+		cams._refresh(0.1)
+	cams.on_focus_exited()
+	var map := station.consoles["map"] as MapTable
+	map.on_focus_entered()
+	map.on_focus_exited()
+	for area in station.find_children("*", "Interactable", true, false):
+		if (area as Interactable).prompt_key == "sector.read":
+			(area as Interactable).use(null)
+	var undefined: Array[String] = []
+	for entry in Sim.sim.intent_log:
+		var intent: Dictionary = entry["intent"]
+		if str(intent.get("type", "")) == "signal.observe" and not Sim.sim.signals.is_defined(str(intent["id"])):
+			undefined.append(str(intent["id"]))
+	assert_eq(undefined, [] as Array[String], "no intent asks for a signal night 2 does not define")
+
+
 func test_intercom_errand_sends_mara_to_the_power_room() -> void:
 	var radio := station.consoles["radio"] as RadioConsole
 	radio._menu_state = "tasks"

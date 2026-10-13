@@ -51,6 +51,16 @@ func test_strain_gauge_needs_warmup() -> void:
 	assert_true(sim.is_available("S04"))
 
 
+func test_another_chapters_signals_are_never_available() -> void:
+	# Playtest 13/10: on night 2 chapter 1's sensor ids read as available (no condition = true), so
+	# the chart recorder asked for S03/S04 every frame it was watched.
+	var night2 := Simulation.create("m02")
+	for id in ["S03", "S04", "S05", "S13", "S14"]:
+		assert_false(night2.is_available(id), "%s is chapter 1's" % id)
+	assert_true(night2.is_available("K0"), "night 2's own plan is")
+	assert_eq(night2.apply({"type": "signal.observe", "id": "S03"})["reason"], "unknown_signal")
+
+
 func test_works_log_is_always_available() -> void:
 	assert_true(sim.apply({"type": "signal.observe", "id": "S11"})["ok"])
 

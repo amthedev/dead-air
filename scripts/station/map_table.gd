@@ -86,7 +86,7 @@ func _build() -> void:
 
 func on_focus_entered() -> void:
 	super.on_focus_entered()
-	if Sim.sim.is_available("S05"):
+	if Sim.sim.is_available("S05") and not Sim.sim.signals.is_discovered("S05"):
 		Sim.intent({"type": "signal.observe", "id": "S05"})
 
 

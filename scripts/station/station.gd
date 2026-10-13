@@ -686,7 +686,8 @@ func _build_chapter2() -> void:
 	tag_use.position = Vector3(-9.3, 2.3, -0.3)
 	add_child(tag_use)
 	tag_use.used.connect(func(_p: Node) -> void:
-		Sim.intent({"type": "signal.observe", "id": "K4"})
+		if Sim.sim.is_available("K4") and not Sim.sim.signals.is_discovered("K4"):   # a clue of night 2 only
+			Sim.intent({"type": "signal.observe", "id": "K4"})
 		note(tr("station.k_tag.text"), 5.0))
 	# The welded door in the archive's west wall, hidden by the last shelf.
 	var door := Node3D.new()
