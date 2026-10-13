@@ -990,3 +990,7 @@ doc.shift_notes.epi_215,"Shift 215. Day 3. The city has been silent for two nigh
 epi.before.frame,"On CAM-01's frozen frame, Hellem takes her hand off the feeder. The bridge lamps stay lit.","No quadro congelado da CAM-01, a Hellem tira a mão do alimentador. Os postes da ponte continuam acesos."
 epi.before.empty,RK-7 never needed an operator.,A RK-7 nunca precisou de um operador.
 action.robot_repeater,Robot: repeater (drop / pick up),Robô: repetidor (soltar / recolher)
+menu.hints_title,Objective,Objetivo
+menu.hints_body,"Show what the night asks of you right now, at the top of the screen? (You can change it in the settings at any time; the pause menu always shows it.)","Mostrar o que a noite pede de você agora, no alto da tela? (Dá para mudar nas configurações a qualquer hora; o menu de pausa sempre mostra.)"
+menu.hints_yes,Show it,Mostrar
+menu.hints_no,"No, thanks","Não, obrigado"

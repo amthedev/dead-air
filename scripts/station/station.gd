@@ -25,6 +25,9 @@ const CUTTERS_Z := -0.02  # their hook in the K-49 shaft, on its back wall over 
 ## Hellem climbs down with her back to the pit (MaraActor; chapter 5).
 const K_PIT := 2.6
 const K_LADDER_X := -0.32
+const LADDER_HALF := 0.3     # its stiles either side (where her hands are as she climbs)
+const PASSAGE_H := 1.95      # the way on at the pit's bottom, under its far wall
+const PASSAGE_Z := 0.225
 const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
 const K_RISER_MODEL := preload("res://assets/models/articulated/k_riser.scn")   # the K cable's junction box in the shaft
 const CUTTERS_MODEL := preload("res://assets/models/props/cable_cutters.glb")
@@ -750,16 +753,24 @@ func _build_k_shaft(door: Node3D) -> void:
 	var pit := b.paint(Color(0.035, 0.035, 0.035), 0.95)
 	for spec in [[Vector3(1.1, K_PIT, 0.05), Vector3(-0.7, -K_PIT * 0.5, -0.575)], [Vector3(1.1, K_PIT, 0.05), Vector3(-0.7, -K_PIT * 0.5, 0.575)],
 			[Vector3(0.085, K_PIT - 0.003, 1.1), Vector3(-0.1575, -(K_PIT + 0.003) * 0.5, 0)],   # (its top just under the archive floor's edge)
-			[Vector3(0.05, K_PIT, 1.1), Vector3(-1.275, -K_PIT * 0.5, 0)],
-			[Vector3(1.1, 0.05, 1.1), Vector3(-0.7, -K_PIT, 0)]]:
+			# its far wall, with the way on at the bottom (to line K: Hellem goes on through it, ch. 5)
+			[Vector3(0.05, K_PIT, 0.45), Vector3(-1.275, -K_PIT * 0.5, -0.325)],
+			[Vector3(0.05, K_PIT - PASSAGE_H, 0.65), Vector3(-1.275, -(K_PIT - PASSAGE_H) * 0.5, PASSAGE_Z)],
+			[Vector3(1.1, 0.05, 1.1), Vector3(-0.7, -K_PIT, 0)],
+			# the passage: floor, sides, roof and, two metres in, black
+			[Vector3(1.8, 0.05, 0.65), Vector3(-2.2, -K_PIT, PASSAGE_Z)],
+			[Vector3(1.8, PASSAGE_H, 0.05), Vector3(-2.2, -K_PIT + PASSAGE_H * 0.5, PASSAGE_Z - 0.35)],
+			[Vector3(1.8, PASSAGE_H, 0.05), Vector3(-2.2, -K_PIT + PASSAGE_H * 0.5, PASSAGE_Z + 0.35)],
+			[Vector3(1.8, 0.05, 0.75), Vector3(-2.2, -K_PIT + PASSAGE_H, PASSAGE_Z)]]:
 		b.box(shaft, spec[0], spec[1], pit).set_meta("qa", "wall")
-	for z in [-0.21, 0.21]:
+	b.box(shaft, Vector3(0.05, PASSAGE_H, 0.65), Vector3(-3.1, -K_PIT + PASSAGE_H * 0.5, PASSAGE_Z), b.paint(Color.BLACK, 1.0)).set_meta("qa", "wall")
+	for z in [-LADDER_HALF, LADDER_HALF]:
 		b.pipe(shaft, Vector3(K_LADDER_X, -K_PIT, z), Vector3(K_LADDER_X, 1.0, z), 0.022)
 		for y in [-0.15, -1.6]:
 			b.pipe(shaft, Vector3(K_LADDER_X, y, z), Vector3(-0.15, y, z), 0.015)
 	var rung := -K_PIT + 0.3
 	while rung < 0.0:
-		b.pipe(shaft, Vector3(K_LADDER_X, rung, -0.21), Vector3(K_LADDER_X, rung, 0.21), 0.014)
+		b.pipe(shaft, Vector3(K_LADDER_X, rung, -LADDER_HALF), Vector3(K_LADDER_X, rung, LADDER_HALF), 0.014)
 		rung += 0.3
 	# The K cable going down the west wall, through a cast-iron junction box at chest height (Meshy;
 	# the cable under the box is its own part: it is the one that drops when the cable is cut).
@@ -790,13 +801,14 @@ func _build_k_shaft(door: Node3D) -> void:
 	glow.light_color = Color(1.0, 0.25, 0.18)
 	glow.light_energy = 0.7
 	glow.omni_range = 2.6
-	glow.position = Vector3(-0.75, 0.5, 0)
+	glow.light_energy = 0.5
+	glow.position = Vector3(-0.75, 0.55, 0.48)   # against the side wall: clear of her as she climbs
 	shaft.add_child(glow)
-	var deep := OmniLight3D.new()   # and one down in the pit, by the ladder's foot
+	var deep := OmniLight3D.new()   # and one from the way on at the bottom (line K's own)
 	deep.light_color = glow.light_color
-	deep.light_energy = 0.45
-	deep.omni_range = 2.0
-	deep.position = Vector3(-0.9, -K_PIT + 0.6, 0.3)
+	deep.light_energy = 0.4
+	deep.omni_range = 2.2
+	deep.position = Vector3(-1.8, -K_PIT + 1.5, PASSAGE_Z)
 	shaft.add_child(deep)
 	# Cutting sparks: thin streaks along their flight, white-hot to orange, gone in half a second.
 	_k_sparks = GPUParticles3D.new()
@@ -854,15 +866,24 @@ func _update_k_door(sim: Simulation) -> void:
 	var door := get_node_or_null("KDoor") as Node3D
 	if door == null or _k_sparks == null:
 		return
-	_update_hoses()
 	var dt := get_process_delta_time()
+	if not _hoses.is_empty() and not RenderingServer.frame_pre_draw.is_connected(_update_hoses):
+		RenderingServer.frame_pre_draw.connect(_update_hoses)   # after her skeleton has moved (it lagged a frame)
 	_spark_hold = maxf(0.0, _spark_hold - dt)
 	# Her torch lit at the door: sparks and the white-hot glare only while its nozzle is on a weld
-	# bead (measured to the beads themselves; on within 2 cm, off past 5 cm, so the clip's sway
+	# bead (measured to the beads themselves; on within 2 cm, off past the flame's 3.5 cm, so the clip's sway
 	# does not flicker it); held off them, just the small blue flame.
+	# Lit by its striker once she has knelt with the nozzle at a bead (a crack and a spit of sparks).
+	if _mara and _mara.torch_ready() and not _mara.torch_burning:
+		var nozzle := _mara.torch_flame()
+		if _bead_gap(door, nozzle) < 0.1:
+			_mara.torch_burning = true
+			_k_sparks.global_position = nozzle
+			_spark_hold = 0.15
+			AudioDirector.play_at("click", nozzle, self, -6.0, 0.6)
 	var flame := _mara.torch_flame() if _mara and _mara.torch_lit() else Vector3.INF
 	var gap := _bead_gap(door, flame)
-	_cutting = gap < (0.05 if _cutting else 0.02)
+	_cutting = gap < (0.035 if _cutting else 0.02)
 	var touching := _cutting
 	_k_sparks.emitting = touching or _spark_hold > 0.0
 	# Lit, the flame comes up over half a second (with the pop of its lighting); its light sits a
@@ -894,7 +915,7 @@ func _update_k_door(sim: Simulation) -> void:
 		_torch_roar.volume_db = -80.0 if flame == Vector3.INF else (-6.0 if touching else -14.0)
 	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
 		_cut_riser(door)
-	if sim.world.is_flag("k49.open") and not _k49_open:
+	if sim.world.is_flag("k49.open") and not _k49_open and not _leaf_in_way(door):
 		_k49_open = true
 		# The last of the beads gives (they go dark and fall away), then the bolts and the leaf.
 		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -904,6 +925,16 @@ func _update_k_door(sim: Simulation) -> void:
 		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4)
 		AudioDirector.play_at("chair", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.5)
 		note(tr("station.k49_open"), 4.0)
+
+
+## The heavy leaf swings out into the archive once Hellem has laid the torch back and stepped out
+## of its sweep (13/10 finishing audit: it swung through her while she crouched at the case).
+func _leaf_in_way(door: Node3D) -> bool:
+	if _mara == null or not _mara.visible:
+		return false
+	var hinge := door.to_global(Vector3(0.005, 0, 0.496))
+	var her := Vector2(_mara.global_position.x - hinge.x, _mara.global_position.z - hinge.z)
+	return her.length() < 1.45 and her.x > -0.2   # inside the leaf's arc (1 m) and her body's width
 
 
 ## How far the torch's flame is from the nearest weld bead on door K-49 (INF when unlit); the

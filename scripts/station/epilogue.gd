@@ -209,7 +209,7 @@ func _dawn(seconds: float) -> void:
 	spill.light_color = Color(0.78, 0.84, 0.95)
 	spill.omni_range = 7.0
 	spill.light_energy = 0.0
-	spill.shadow_enabled = true
+	spill.shadow_enabled = false   # (Hellem fading out beside it threw a huge black blot on the floor)
 	spill.position = Vector3(15.0, 1.6, 0)
 	arrival.add_child(spill)
 	var beam := SpotLight3D.new()

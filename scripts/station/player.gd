@@ -219,7 +219,17 @@ func _physics_process(delta: float) -> void:
 ## The flashlight in the right hand: up first, then the click and the beam from its lens. At a
 ## console (the body steps aside) the beam stays with the eyes.
 func _hold_flashlight(delta: float) -> void:
-	body.hold_light(camera.global_transform, light_on and console == null, delta)
+	# How much room there is in front of the eyes for the arm and the flashlight (walls, consoles).
+	# Measured towards where the flashlight's head goes (ahead, low and to the right).
+	var eye := camera.global_transform
+	var toward := (eye.basis * Vector3(0.17, -0.17, -0.42)).normalized()
+	var q := PhysicsRayQueryParameters3D.create(eye.origin, eye.origin + toward * 0.7)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var room := 0.6
+	if not hit.is_empty():
+		room = eye.origin.distance_to(hit["position"]) * toward.dot(-eye.basis.z)
+	body.hold_light(eye, camera.fov, room, light_on and console == null, delta)
 	var beam := light_on and (console != null or body.light_ready())
 	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
 		AudioDirector.play_sfx("click", -8.0)

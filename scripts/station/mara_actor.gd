@@ -49,8 +49,9 @@ const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.glb"], ["lowe
 ## Chapter 5, down the K-49 shaft (station.gd: door K-49 at (−10.88, 0, −3.3), its ladder at
 ## Station.K_LADDER_X): the sill she turns round on, and where she hangs on the ladder.
 const SHAFT_SILL := Vector3(-10.95, 0, -3.3)
-const SHAFT_LADDER := Vector3(-10.88 + Station.K_LADDER_X - 0.3, 0, -3.3)
-const SHAFT_GONE := 1.9      # this far down she is out of sight below the sill
+const SHAFT_LADDER := Vector3(-10.88 + Station.K_LADDER_X - 0.2, 0, -3.3)   # her hands on the stiles, her feet on the rungs
+## At the bottom she goes on into the passage under the far wall (to line K), out of sight in it.
+const SHAFT_PASSAGE := [Vector3(-12.2, 0, -3.3 + Station.PASSAGE_Z), Vector3(-13.65, 0, -3.3 + Station.PASSAGE_Z)]
 const LAMP_CLIP := "z/lamp_take"   # Meshy text-to-motion on her rig: the flashlight off her strap
 const LAMP_GRAB := 1.2       # her hand closes on it at the strap
 const LAMP_TAKE := 0.3       # seconds for it to settle from the clip into her grip
@@ -72,7 +73,11 @@ const TORCH_TAKE := 0.45     # seconds for the torch to turn from lying on the c
 ## feet stay planted (13/10 finishing audit: they slid 0.2-0.4 m/s).
 const WALK_PACE := {"Walking_Woman": 1.30, "Injured_Walk": 0.34, "Walk_Slowly_and_Look_Around": 0.18}
 const SEARCH_SPEED := 0.32   # following the cable along the archive floor, looking
-const YAW_RATE := 4.0        # rad/s, how fast she turns to face where she goes (a half turn in 0.8 s)
+const YAW_RATE := 4.0        # rad/s, how fast she turns to face where she goes, walking
+const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle_Turn_*), ~90°/s
+## Clips that are blended into (or out of) more slowly than the usual 0.35 s: kneeling down to cut
+## the door and getting up from it (13/10 finishing audit: she dropped to her knees in 0.2 s).
+const SLOW_BLEND := {"z/weld": 0.9, "x/Female_Crouch_Pick_Up_Place_Side": 0.6}
 const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight.glb")
 const LOOPS := ["Idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
 	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
@@ -83,7 +88,7 @@ const LOOPS := ["Idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_A
 ## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
 ## leg IK (FeetOnFloor), whatever height each clip was made for.
 const CLIP_OFFSET := {
-	"z/weld": Vector3(0.0, 0.0, 0.015),   # the torch's nozzle 0-5 cm off door K-49's weld beads (never through them)
+	"z/weld": Vector3(0.0, 0.0, 0.005),   # the torch's nozzle 0-4 cm off door K-49's weld bead (never into it)
 	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.315),
 	"x/Sit_and_Doze_Off": Vector3(0.0, 0.06, -0.23),
 	"x/Sit_to_Stand_Transition_F": Vector3(0.0, -0.05, -0.24),
@@ -162,15 +167,20 @@ var _tool_t: float = 0.0
 var _torch_local: Transform3D   # the torch model in her fist (its holder's space)
 var _flame: Node3D           # the small blue cone at its nozzle while it is lit (its pivot at the nozzle)
 var _flame_up: float = 0.0
+var torch_burning: bool = false   # lit by its striker at the weld (station.gd decides when)
+var _weld_since: int = 0
 var _lamp: Node3D            # the flashlight in her hand (its beam is _flashlight)
 var _lamp_strap: Node3D      # the same flashlight clipped to her backpack's left strap
 var _lamp_state := "stowed"  # stowed | taking | held | stowing
 var _lamp_t: float = 0.0
 var _lamp_local: Transform3D   # the flashlight model in her grip (its holder's space)
 var _yaw_goal: float = 0.0
+var _turning: bool = false
+var _detour_leg: int = -1   # the leg of her path she already stepped round the operator on   # turning on the spot: an Idle asked for meanwhile steps round instead
 var epilogue_spot: String = ""   # the last night's epilogue sends her here (Epilogue)
 var _shaft := ""             # chapter 5 in the K-49 shaft: "" | in | turn | down | below | up | out
 var _shaft_t: float = 0.0
+var _shaft_leg: int = 0
 var _climb_speed: float = 0.27   # m/s up or down the ladder (the climb clip's own pace)
 var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
 var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
@@ -178,6 +188,8 @@ var _mug_local := {}         # "Right"/"Left" -> the mug in that hand's bone spa
 var _mug_scale: float = 100.0
 var _cup: CupToLips          # aims the drinking hand at her lips
 var _arm_ik := {}            # "Right"/"Left" -> TwoBoneIK3D bringing that hand there
+var _ladder_ik := {}         # "Left"/"Right" -> [TwoBoneIK3D, target, pole]: her hands on the ladder's stiles
+var _ladder_w: float = 0.0
 var _hand_turn: HandTurn     # and turns it so the mug tilts to her mouth
 var _fingers := {}           # "Right"/"Left" -> [knuckle bone, middle joint bone, thumb bone]
 var _grip := {"Right": 0.0, "Left": 0.0}   # 0 relaxed … 1 closed round the mug (eased)
@@ -274,6 +286,21 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 				climb.set_meta("climb", drift.y / climb.length)
 		climb.loop_mode = Animation.LOOP_LINEAR
 		lib.add_animation("Ladder", climb)
+		# Stepping round on the spot: the operator's turn clips (the same Meshy bones; hips scaled to
+		# her height), so she turns with her feet instead of pivoting on them.
+		var op := PlayerBody.BODY_SCENE.instantiate() as Node3D
+		var op_anim := op.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		var ratio := AuroraStreet._hip_height(anim.get_parent() as Node3D) / maxf(AuroraStreet._hip_height(op), 0.001)
+		for turn in ["Idle_Turn_Left", "Idle_Turn_Right"]:
+			if op_anim.has_animation(turn):
+				var a := (op_anim.get_animation(turn) as Animation).duplicate(true) as Animation
+				for t in a.get_track_count():
+					if a.track_get_type(t) == Animation.TYPE_POSITION_3D and str(a.track_get_path(t)).ends_with(":Hips"):
+						for k in a.track_get_key_count(t):
+							a.track_set_key_value(t, k, (a.track_get_key_value(t, k) as Vector3) * ratio)
+				a.loop_mode = Animation.LOOP_LINEAR
+				lib.add_animation(turn, a)
+		op.free()
 		anim.add_animation_library("z", lib)
 
 
@@ -477,6 +504,22 @@ func _make_mug() -> Node3D:
 	sk.add_child(_hand_turn)
 	_hand_turn.influence = 0.0
 	_aim_arm("Right")
+	# On the K-49 shaft's ladder: each hand on its stile (its own IK, after the drinking one).
+	for side in ["Left", "Right"]:
+		var target := Node3D.new()
+		var pole := Node3D.new()
+		add_child(target)
+		add_child(pole)
+		var ik := TwoBoneIK3D.new()
+		sk.add_child(ik)
+		ik.set_setting_count(1)
+		ik.set_root_bone_name(0, side + "Arm")
+		ik.set_middle_bone_name(0, side + "ForeArm")
+		ik.set_end_bone_name(0, side + "Hand")
+		ik.set_target_node(0, ik.get_path_to(target))
+		ik.set_pole_node(0, ik.get_path_to(pole))
+		ik.influence = 0.0
+		_ladder_ik[side] = [ik, target, pole]
 	return mug
 
 
@@ -588,7 +631,7 @@ func _hands_update(delta: float) -> void:
 	var skel := _skel
 	var drink: Dictionary = DRINKS.get(_clip, {})
 	for side: String in _fingers:
-		var holding := (not drink.is_empty() and str(drink["hand"]) == side) or (side == "Right" and _lamp != null and _lamp.visible) \
+		var holding := (not drink.is_empty() and str(drink["hand"]) == side) or (side == "Right" and _lamp != null and _lamp.visible) or _ladder_w > 0.5 \
 			or (side == "Right" and _torch != null and _torch.visible)
 		_grip[side] = move_toward(float(_grip[side]), 1.0 if holding else 0.0, delta * 4.0)
 		var g := smoothstep(0.0, 1.0, float(_grip[side]))
@@ -708,6 +751,15 @@ func _make_flame(tip: Vector3) -> Node3D:
 ## Her torch is lit (at door K-49, in her hand, turned to the door).
 func torch_lit() -> bool:
 	return _flame != null and _flame.is_visible_in_tree()
+
+
+## Knelt at door K-49 with the torch in her hand, the kneel blended in: it can be lit now.
+func torch_ready() -> bool:
+	if _torch == null or not _torch.visible or str(Sim.sim.task.get("id", "")) != "cut_k49" or _at != "k49" or not _path.is_empty():
+		return false
+	if kit_torch and not (_tool == "held" and _turned_to(SPOTS["k49"]["face"])):
+		return false
+	return _clip == "z/weld" and Time.get_ticks_msec() - _weld_since > 1000
 
 
 ## Her flashlight lives clipped to her backpack's left strap (on the chest bone, where the take
@@ -849,7 +901,9 @@ func _process(delta: float) -> void:
 	var sim := Sim.sim
 	if sim == null:
 		return
-	rotation.y = rotate_toward(rotation.y, _yaw_goal, YAW_RATE * delta)
+	var off := angle_difference(rotation.y, _yaw_goal)
+	_turning = _path.is_empty() and absf(off) > 0.12
+	rotation.y = rotate_toward(rotation.y, _yaw_goal, (STAND_TURN if _path.is_empty() else YAW_RATE) * delta)
 	if _scar == null and sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
 	# Chapter 5: down the K-49 shaft to the lab (gone from the archive while she is down there), and
@@ -861,9 +915,10 @@ func _process(delta: float) -> void:
 	_flashlight.visible = _lamp_state == "held" and task_id in ["follow_cable", "find_plan"]
 	if _torch and kit_torch == null:   # no kit to take it from: in her hand while she cuts
 		_torch.visible = task_id == "cut_k49" and _at == "k49" and _path.is_empty()
+	if not torch_ready():
+		torch_burning = false
 	if _flame:
-		var lit := _torch.visible and task_id == "cut_k49" and _at == "k49" and _path.is_empty() \
-			and (kit_torch == null or (_tool == "held" and _turned_to(SPOTS["k49"]["face"])))
+		var lit := torch_burning and _torch.visible
 		_flame_up = minf(_flame_up + delta / 0.5, 1.0) if lit else 0.0
 		_flame.visible = lit
 		_flame.scale = Vector3(1.0, maxf(_flame_up, 0.05), 1.0)   # it grows out of the nozzle as it lights
@@ -957,11 +1012,32 @@ func _process(delta: float) -> void:
 		_play("Idle")
 
 
+## On the ladder her hands hold its stiles: each wrist on its side's stile at the height the climb
+## clip gives it (they slide down the stiles as she goes; the clip was made for a leaning ladder and
+## reached through the rungs into the wall: 13/10 finishing audit).
+func _ladder_hands(delta: float) -> void:
+	var on := _shaft == "down" or _shaft == "up"
+	_ladder_w = move_toward(_ladder_w, 1.0 if on else 0.0, delta * 3.0)
+	if _ladder_ik.is_empty():
+		return
+	var rung_x := -10.88 + Station.K_LADDER_X
+	for side: String in _ladder_ik:
+		var spec: Array = _ladder_ik[side]
+		(spec[0] as TwoBoneIK3D).influence = _ladder_w
+		if _ladder_w <= 0.0:
+			continue
+		var hand := (_skel.global_transform * _skel.get_bone_global_pose(_skel.find_bone(side + "Hand"))).origin
+		var stile_z := -3.3 + (Station.LADDER_HALF if side == "Right" else -Station.LADDER_HALF)   # (she faces +X: her right is +Z)
+		(spec[1] as Node3D).global_position = Vector3(rung_x - 0.05, minf(hand.y, 0.95), stile_z)
+		(spec[2] as Node3D).global_position = global_position + Vector3(-0.4, 1.0, stile_z + 3.3 + signf(stile_z + 3.3) * 0.4)
+
+
 ## Chapter 5, the K-49 shaft: from in front of door K-49 she steps onto the sill, turns her back to
 ## the pit and climbs down the ladder under the doorway, out of sight below the floor; with her errand
 ## done (and the Eco not on her down there) she climbs back up and steps out onto the sill.
 func _climb(delta: float, going_down: bool) -> void:
 	_shaft_t += delta
+	_ladder_hands(delta)
 	match _shaft:
 		"":
 			_shaft = "in"
@@ -983,20 +1059,50 @@ func _climb(delta: float, going_down: bool) -> void:
 				_shaft_t = 0.0
 		"down":
 			_play("z/Ladder", 1.0, true)
-			var flat := SHAFT_SILL.lerp(SHAFT_LADDER, clampf(_shaft_t / 0.9, 0.0, 1.0))
-			global_position = Vector3(flat.x, global_position.y - _climb_speed * delta, flat.z)
-			if global_position.y < -SHAFT_GONE:
-				_shaft = "below"
-				visible = false
+			var flat := SHAFT_SILL.lerp(SHAFT_LADDER, smoothstep(0.0, 1.0, _shaft_t / 0.7))   # back off the sill onto the top rung
+			global_position = Vector3(flat.x, maxf(global_position.y - _climb_speed * delta, -Station.K_PIT), flat.z)
+			if global_position.y <= -Station.K_PIT + 0.001:   # on the pit's floor: off the ladder, into the passage
+				_shaft = "away"
+				_shaft_t = 0.0
+				_shaft_leg = 0
 			elif not going_down:
 				_shaft = "up"
+		"away", "back":   # along the passage's floor (away from the ladder, or back to its foot)
+			var floor_y := -Station.K_PIT
+			# away: the passage's mouth, then into it; back: its mouth, then the ladder's foot
+			var path: Array = SHAFT_PASSAGE.duplicate() if _shaft == "away" else [SHAFT_PASSAGE[0], Vector3(SHAFT_LADDER.x, 0, SHAFT_LADDER.z)]
+			_shaft_leg = mini(_shaft_leg, path.size() - 1)
+			var target: Vector3 = path[_shaft_leg]
+			if Vector2(target.x - global_position.x, target.z - global_position.z).length() < 0.05 and _shaft_leg < path.size() - 1:
+				_shaft_leg += 1
+				target = path[_shaft_leg]
+			var to := Vector3(target.x - global_position.x, 0, target.z - global_position.z)
+			if _turning:
+				_play("Idle")
+			elif to.length() > 0.05:
+				global_position += to.limit_length(WALK_SPEED * 0.8 * delta)
+				_play("Walking_Woman", WALK_SPEED * 0.8 / float(WALK_PACE["Walking_Woman"]))
+			global_position.y = floor_y
+			_face(to if to.length() > 0.05 else (Vector3(1, 0, 0) if _shaft == "back" else Vector3(-1, 0, 0)))
+			var done: bool = Vector2(target.x - global_position.x, target.z - global_position.z).length() < 0.06 and target == path[path.size() - 1]
+			if _shaft == "away" and done:
+				_shaft = "below"   # deep in the passage, in the dark: gone on to line K
+				visible = false
+			elif _shaft == "back" and done and _turned_to(Vector3(1, 0, 0)):
+				_shaft = "up"
+			elif _shaft == "away" and not going_down:
+				_shaft = "back"
+				_shaft_leg = 0
 		"below":
 			if not going_down:
-				_shaft = "up"
+				_shaft = "back"
+				_shaft_leg = 0
+				visible = true
 		"up":
 			visible = true
 			_play("z/Ladder")
 			global_position.x = SHAFT_LADDER.x
+			global_position.z = SHAFT_LADDER.z
 			global_position.y = minf(global_position.y + _climb_speed * delta, 0.0)
 			if global_position.y >= 0.0:
 				_shaft = "out"
@@ -1149,6 +1255,7 @@ func _start_walk(to: String) -> void:
 			path.append(p)
 	_path = path
 	_leg = 0
+	_detour_leg = -1
 	_going = to
 	_acted_on = ""
 	_idle_time = 0.0
@@ -1163,6 +1270,8 @@ func _walk(delta: float, drowsy: bool) -> void:
 	if slow_search:
 		speed = minf(speed, SEARCH_SPEED)
 	var remaining := speed * delta
+	if _leg < _path.size() - 1:
+		_step_round(_path[_leg + 1])
 	while remaining > 0.0 and _leg < _path.size() - 1:
 		var target := _path[_leg + 1]
 		var to := target - global_position
@@ -1197,6 +1306,42 @@ func _walk(delta: float, drowsy: bool) -> void:
 ## Where she should face (the model faces +Z). She turns there at YAW_RATE, never in one frame
 ## (13/10 finishing audit: turns of up to 178° in a frame at corners and on arrival); `instant`
 ## only for placing her.
+## The operator standing in her way: she steps round them, on the side with room (13/10 finishing
+## audit: she walked through the player in the corridor). Once per leg of her path.
+func _step_round(target: Vector3) -> void:
+	if _detour_leg == _leg:
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var to := Vector3(target.x - global_position.x, 0, target.z - global_position.z)
+	var dist := to.length()
+	if dist < 0.05:
+		return
+	var dir := to / dist
+	var rel := Vector3(player.global_position.x - global_position.x, 0, player.global_position.z - global_position.z)
+	var along := rel.dot(dir)
+	var aside := rel - dir * along
+	if along < 0.25 or along > minf(dist + 0.4, 1.8) or aside.length() > 0.6:
+		return
+	var normal := Vector3(-dir.z, 0, dir.x)
+	var space := get_world_3d().direct_space_state
+	var sides := [-1.0, 1.0] if aside.dot(normal) > 0.0 else [1.0, -1.0]   # away from them first
+	for side: float in sides:
+		var by := player.global_position + normal * side * 0.8
+		by.y = global_position.y
+		if _clear(space, global_position, by, player) and _clear(space, by, target, player):
+			_path.insert(_leg + 1, by)
+			_detour_leg = _leg
+			return
+
+
+func _clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, player: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a + Vector3(0, 0.5, 0), b + Vector3(0, 0.5, 0))
+	q.exclude = [_body.get_rid(), (player as CollisionObject3D).get_rid()] if player is CollisionObject3D else [_body.get_rid()]
+	return space.intersect_ray(q).is_empty()
+
+
 func _face(dir: Vector3, instant: bool = false) -> void:
 	var flat := Vector3(dir.x, 0, dir.z)
 	if flat.length() < 0.01:
@@ -1207,22 +1352,26 @@ func _face(dir: Vector3, instant: bool = false) -> void:
 
 
 func _play(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
+	if clip == "Idle" and _turning:
+		clip = "z/Idle_Turn_Left" if angle_difference(rotation.y, _yaw_goal) > 0.0 else "z/Idle_Turn_Right"
 	if _anim == null or not _anim.has_animation(clip):
 		return
 	_anim.speed_scale = speed
 	var key := clip + ("<" if backwards else "")
 	if key != _clip:
-		const BLEND := 0.35
+		var blend := maxf(float(SLOW_BLEND.get(clip, 0.35)), float(SLOW_BLEND.get(_clip.trim_suffix("<"), 0.35)))
 		if backwards:
-			_anim.play_backwards(clip, BLEND)
+			_anim.play_backwards(clip, blend)
 		else:
-			_anim.play(clip, BLEND)
+			_anim.play(clip, blend)
 		_clip = key
+		if clip == "z/weld":
+			_weld_since = Time.get_ticks_msec()
 		# Slide the model to this clip's offset over the cross-fade, so the hips do not jump.
 		if _shift:
 			_shift.kill()
 		_shift = create_tween()
-		_shift.tween_property(_model, "position", CLIP_OFFSET.get(clip, Vector3.ZERO), BLEND)
+		_shift.tween_property(_model, "position", CLIP_OFFSET.get(clip, Vector3.ZERO), blend)
 
 
 func _play_once(clip: String) -> void:

@@ -249,10 +249,11 @@ func _continue(resume: Dictionary) -> void:
 func _new_shift(ask: bool) -> void:
 	var begin := func() -> void:
 		_ask_name(func() -> void:
-			SaveSystem.start_over()
-			_leave(func() -> void:
-				Sim.new_game(SaveSystem.CHAPTERS[0])
-				get_tree().change_scene_to_file("res://scenes/station/station.tscn")))
+			_ask_hints(func() -> void:
+				SaveSystem.start_over()
+				_leave(func() -> void:
+					Sim.new_game(SaveSystem.CHAPTERS[0])
+					get_tree().change_scene_to_file("res://scenes/station/station.tscn"))))
 	if not ask:
 		begin.call()
 		return
@@ -299,7 +300,7 @@ func _process(delta: float) -> void:
 
 
 ## A question over the screen with one answer and a way back.
-func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Callable) -> void:
+func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Callable, back_text: String = "", on_back: Callable = Callable()) -> void:
 	var layer := Control.new()
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(layer)
@@ -335,13 +336,31 @@ func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Call
 		on_ok.call())
 	row.add_child(ok)
 	var back := Button.new()
-	back.text = tr("menu.back")
+	back.text = back_text if back_text != "" else tr("menu.back")
 	back.custom_minimum_size = Vector2(200, 54)
 	back.pressed.connect(func() -> void:
 		layer.queue_free()
-		_entries[0].grab_focus())
+		if on_back.is_valid():
+			on_back.call()
+		else:
+			_entries[0].grab_focus())
 	row.add_child(back)
 	back.grab_focus.call_deferred()
+
+
+## Asked once, the first time a week begins (13/10 UX audit: the objective line was off by default,
+## at the bottom of the settings): show what the night asks of you now, at the top of the screen?
+## It can be changed in the settings any time.
+func _ask_hints(then: Callable) -> void:
+	if bool(Settings.get_value("game/asked_objective")):
+		then.call()
+		return
+	Settings.set_value("game/asked_objective", true)
+	_dialog(tr("menu.hints_title"), tr("menu.hints_body"), tr("menu.hints_yes"), func() -> void:
+		Settings.set_value("game/objective", true)
+		then.call(), tr("menu.hints_no"), func() -> void:
+		Settings.set_value("game/objective", false)
+		then.call())
 
 
 ## The player names the operator once (the station logs it, and the story uses it); asked again

@@ -135,6 +135,13 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
   - a lanterna dela fica presa na alça da mochila; ela tira antes da busca e guarda depois (o mesmo clipe ao contrário, então volta ao mesmo ponto); o facho só acende na mão; sem o agachamento que virava o facho para trás;
   - passadas medidas pelo pé plantado: operador 0,70 m/s andando e 4,24 correndo, Hellem 1,30 / ferida 0,34 / devagar 0,18; o jogador anda a 1,8 m/s (era 2,1);
   - lanterna do jogador: vidro da lente aceso, cotovelo dobrado e a mão com um leve atraso em relação aos olhos.
+- **Segunda rodada do inspetor (o meu, 18 achados), também corrigida:**
+  - lanterna do jogador: a cabeça dela aparece a 70 % da metade de baixo da tela em qualquer campo de visão (estava fora do quadro); a luva fecha num punho em volta do cano (ossos de dedos cortados dos vértices da luva, `scripts/station/hand_rig.gd`, a mesma técnica das mãos da Hellem); recua o braço diante de uma parede em vez de atravessá-la;
+  - maçarico: só acende depois que ela ajoelha e com o bico a menos de 10 cm do cordão (estalo e faísca do acendedor); ajoelhar e levantar com 0,9 s de transição; a faísca desliga a 3,5 cm (o comprimento da chama); a mangueira atualiza depois do esqueleto; a folha da porta só abre quando ela sai do arco dela;
+  - ela vira no lugar dando passos (os clipes de virar do operador, mesmo esqueleto), a ~90°/s;
+  - escada: mãos presas aos montantes por IK (a animação era de escada inclinada e enfiava as mãos na parede), escada mais larga, e no fundo ela segue por uma passagem em direção à linha K, em vez de sumir no meio do poço; luzes do poço fora do caminho dela;
+  - final "Silêncio": ela desvia do jogador no corredor (passa a 0,73 m); a luz do amanhecer não faz mais a mancha preta no chão.
+- **Experiência do usuário:** no primeiro "Novo turno" o jogo pergunta se o jogador quer o objetivo na tela; o capítulo 1 ganhou a nota de abertura.
 
 ### 13/10/2026 — O braço do robô encaixado e trabalhando na frente da câmera (pedido do Allan)
 

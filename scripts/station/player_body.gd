@@ -34,9 +34,24 @@ const ALL_LAYERS := 0xFFFFF
 ## look; the beam leaves its lens, and switches on once it is up. The hand closes round its barrel
 ## (palm to the left, thumb up): two-bone IK to the grip, then the hand turned along the barrel.
 const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight.glb")
-const GRIP_AT := Vector3(0.17, -0.3, -0.27)    # the middle of the fist, in the camera's space (the elbow bent)
+## The fist in the camera's space (the elbow bent): to the right, 27 cm ahead, and low enough that
+## the flashlight's head shows at 70 % of the way from the middle of the view to its bottom edge,
+## whatever the field of view (13/10 finishing audit: at -0.3 it was below the frame, only its beam
+## showed). LENS_AHEAD: the lens, ahead of the fist along the barrel.
+const GRIP_SIDE := 0.17
+const GRIP_AHEAD := 0.27
+const LENS_AHEAD := 0.15
 const HAND_LAG := 11.0                          # how quickly the hand catches up with the eyes (1/s)
-const PALM := 0.08                              # wrist (the hand bone) to the middle of the palm
+## The right glove's fingers and thumb (HandRig, measured on the operator's rest pose, cm in the hand
+## bone's space): knuckles 14.8 cm out, the fingers' middle joint 3.4 cm on, the thumb standing off
+## the palm's side; closed round the flashlight's barrel (2.4 cm radius, a thick glove).
+const GLOVE := {"knuckle": 14.8, "mid": 3.4, "across": -2.5, "depth": -0.3, "thumb": [9.0, 15.5, 1.0, 3.0],
+	"thumb_base": [10.0, 3.0, 2.0], "curl": [82.0, 78.0], "thumb_turn": [-100.0, 20.0, 50.0]}
+## Where the barrel runs through the closed fist, in the hand's space (cm): across the palm (along
+## the thumb's side), just under the knuckles, against the palm's face.
+const FIST := Vector3(-2.0, 13.4, 5.3)   # (towards the thumb, along the fingers, out of the palm)
+const CURL_REST := Vector2(10.0, 12.0)
+const THUMB_REST := 0.1
 const RAISE := 3.2                              # how fast the arm comes up (1 / seconds)
 
 var _visible_body: Node3D
@@ -58,6 +73,7 @@ var _iks: Array[TwoBoneIK3D] = []
 var _aims: Array[GripAim] = []
 var _lamps: Array[Node3D] = []   # the flashlight in each copy's right hand (first person, others)
 var _lens := Vector3.ZERO        # the lens on the model, in its own space (the beam starts here)
+var _gloves: Array = []          # per copy: [skeleton, finger bone ids] (HandRig)
 var _glass: Array[MeshInstance3D] = []   # the lens glass, lit while the beam is on
 var _grip_world := Vector3.INF   # where the hand is (it trails the eyes a little)
 var _aim_world := Vector3.FORWARD
@@ -97,22 +113,25 @@ func _arm_hold(body: Node3D, first_person: bool) -> void:
 	sk.add_child(aim)
 	aim.influence = 0.0
 	_aims.append(aim)
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin:
+			_gloves.append([sk, HandRig.split(mi, sk, {"Right": GLOVE}).get("Right", [])])
+			break
 	var attach := BoneAttachment3D.new()
 	attach.bone_name = "RightHand"
 	sk.add_child(attach)
 	var lamp := FLASHLIGHT_MODEL.instantiate() as Node3D
 	var box := Kit._local_aabb(lamp)
 	var unit := 1.0 / sk.global_transform.basis.get_scale().x if sk.is_inside_tree() else 100.0
-	# In the hand bone's space (from its rest: the fingers along +Y, the palm towards +X in the
-	# skeleton, that is the hand's inner side): the barrel along the fingers through the fist, the
-	# lens forward; the grip at the barrel's rear, its head clear in front of the fist.
-	var rest := sk.get_bone_global_rest(sk.find_bone("RightHand")).basis.orthonormalized()
-	var palm := (rest.inverse() * Vector3(1, 0, 0))
-	palm = (palm - Vector3.UP * palm.dot(Vector3.UP)).normalized()
-	var side := Vector3.UP.cross(palm)
-	var b := Basis(-Vector3.UP, side, palm)   # the model's −X (its lens) along the fingers
-	var grip := Vector3(box.position.x + box.size.x * 0.62, box.get_center().y, box.get_center().z) * lamp.scale
-	var at := Vector3.UP * PALM * unit + palm * 0.03 * unit
+	# In the hand bone's space: the barrel through the fist across the palm (along the thumb's
+	# side), its lens out past the thumb, gripped at the barrel's rear (its head clear of the fist).
+	var ax := HandRig.axes(sk, "Right")
+	var f: Vector3 = ax[0]
+	var palm: Vector3 = ax[1]
+	var thumb: Vector3 = ax[2]
+	var b := Basis(-thumb, palm, (-thumb).cross(palm))   # the model's −X (its lens) towards the thumb
+	var grip := (Kit.section(lamp, 0.62)["center"] as Vector3) * lamp.scale
+	var at := thumb * FIST.x + f * FIST.y + palm * FIST.z   # (centimetres, as the skeleton)
 	lamp.transform = Transform3D(b * Basis.from_scale(lamp.scale * unit), at - b * (grip * unit))
 	attach.add_child(lamp)
 	for mi in lamp.find_children("*", "MeshInstance3D", true, false):
@@ -144,24 +163,37 @@ func _arm_hold(body: Node3D, first_person: bool) -> void:
 
 ## Called by the player every frame: `on` raises the arm with the flashlight (or lowers it), aimed
 ## along the camera.
-func hold_light(cam: Transform3D, on: bool, delta: float) -> void:
+func hold_light(cam: Transform3D, fov: float, room: float, on: bool, delta: float) -> void:
 	_hold = move_toward(_hold, 1.0 if on else 0.0, RAISE * delta)
 	var eased := _hold * _hold * (3.0 - 2.0 * _hold)
 	var right := cam.basis.x
+	# `room`: how far ahead of the eyes is free (a wall): the fist comes back towards the chest so
+	# the flashlight stops 5 cm short of it, never through it.
+	var ahead := clampf(room - 0.05 - LENS_AHEAD, 0.1, GRIP_AHEAD)
+	var down := tan(deg_to_rad(fov * 0.5 * 0.7)) * (ahead + LENS_AHEAD)
 	# The hand trails the eyes a little (a turn of the head leads, the hand and beam follow).
-	var want := cam * GRIP_AT
+	var want := cam * Vector3(GRIP_SIDE, -down, -ahead)
 	var follow := 1.0 - exp(-HAND_LAG * delta)
 	_grip_world = want if _grip_world == Vector3.INF else _grip_world.lerp(want, follow)
 	_aim_world = _aim_world.slerp(-cam.basis.z, follow).normalized()
 	var fwd := _aim_world
 	var grip := _grip_world
-	_grip_target.global_position = grip - fwd * PALM + right * 0.03   # the wrist behind the fist
-	_grip_pole.global_position = grip + right * 0.4 - cam.basis.y * 0.5 + fwd * 0.1   # elbow out and down
+	# The fist round the barrel, the barrel pointing ahead: the hand's thumb side forward, its
+	# fingers' base down and in, its palm up and in; the wrist up and to the right of the barrel,
+	# where the forearm comes from.
+	var fingers := -cam.basis.y * 0.75 - right * 0.65
+	fingers = (fingers - fwd * fingers.dot(fwd)).normalized()
+	var palm := fwd.cross(fingers)
+	_grip_target.global_position = grip - (fwd * FIST.x + fingers * FIST.y + palm * FIST.z) * 0.01
+	_grip_pole.global_position = grip + right * 0.45 - cam.basis.y * 0.45 + fwd * 0.05   # elbow out and down
+	for glove: Array in _gloves:
+		if not (glove[1] as Array).is_empty():
+			HandRig.pose(glove[0], glove[1], "Right", GLOVE, eased, CURL_REST, THUMB_REST)
 	for i in _iks.size():
 		_iks[i].influence = eased
 		_aims[i].influence = eased
-		_aims[i].fingers = fwd
-		_aims[i].palm = -right
+		_aims[i].fingers = fingers
+		_aims[i].palm = palm
 		_lamps[i].visible = _hold > 0.0 and _visible_body.visible
 		_glass[i].visible = on and _hold >= 1.0
 
