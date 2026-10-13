@@ -40,6 +40,7 @@ InputHints="*res://scripts/autoload/input_hints.gd"
 AudioDirector="*res://scripts/autoload/audio_director.gd"
 Sim="*res://scripts/autoload/sim.gd"
 SaveSystem="*res://scripts/autoload/save_system.gd"
+SteamService="*res://scripts/autoload/steam_service.gd"
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 
 [editor_plugins]

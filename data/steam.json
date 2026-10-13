@@ -1,0 +1,20 @@
+{
+	"_doc": "Steam (scripts/autoload/steam_service.gd). app_id: 480 is Valve's test app (Spacewar) until DEAD AIR has its own: Allan creates the app on Steamworks and puts its id here. Each achievement is unlocked when a night ends (mission) with one of its outcomes, and/or with campaign results that match (result), or when all the achievements in 'all' are unlocked. The API names must match the ones created on Steamworks (docs/STEAM.md lists them with their names and descriptions in PT and EN).",
+	"app_id": 480,
+	"achievements": [
+		{"id": "NIGHT1_CROSSING", "mission": "m01", "outcome": ["travessia"]},
+		{"id": "NIGHT1_LONG_WAY", "mission": "m01", "outcome": ["rota_longa"]},
+		{"id": "NIGHT2_CUT", "mission": "m02", "outcome": ["corte"]},
+		{"id": "NIGHT3_AURORA", "mission": "m03", "outcome": ["aurora"]},
+		{"id": "NIGHT3_ALIVE", "mission": "m03", "outcome": ["aurora", "viaduto", "ficaram"]},
+		{"id": "NIGHT4_MASTER_TAPE", "mission": "m04", "outcome": ["fita"]},
+		{"id": "NIGHT4_ROBOT_HOME", "mission": "m04", "result": {"robot_lost": false}},
+		{"id": "ENSAIO_SILENCED", "mission": "m05", "result": {"hold": 0}},
+		{"id": "ENDING_SILENCE", "mission": "m05", "outcome": ["silencio_real"]},
+		{"id": "ENDING_ON_AIR", "mission": "m05", "outcome": ["no_ar"]},
+		{"id": "ENDING_OPERATOR", "mission": "m05", "outcome": ["operador"]},
+		{"id": "ENDING_BEFORE", "mission": "m05", "outcome": ["antes"]},
+		{"id": "THE_WEEK", "mission": "m05"},
+		{"id": "ALL_ENDINGS", "all": ["ENDING_SILENCE", "ENDING_ON_AIR", "ENDING_OPERATOR", "ENDING_BEFORE"]}
+	]
+}
