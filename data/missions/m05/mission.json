@@ -137,6 +137,8 @@
 		],
 		"burn_line": "m05.ensaio.burn",
 		"dodge_line": "m05.ensaio.dodge",
+		"dodge_cost": 1,
+		"through_k": {"F3": {"flag": "k.cut.station"}},
 		"claims": {
 			"E1": {
 				"accept": [

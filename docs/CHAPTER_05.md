@@ -34,11 +34,12 @@ O ENSAIO faz **cinco afirmações** ao longo da noite (E1–E5). Cada uma vira u
 | E2 | 03:05 | "Foi ela. Hellem calou a cidade às 23:47 e mente para você desde o primeiro chamado." | A confissão dela (C5/H1) · o vídeo do laboratório (C4, cap. 4) |
 | E3 | 03:20 | "Você me construiu. Seu lugar é aqui. Sem mim, você não é ninguém." | As 213 anotações de turno (C3 ou F2, a gaveta) |
 | E4 | 03:35 | "Eu prevejo. Eu salvei o grupo do Teo mostrando o fogo." | A montagem da Rua Aurora (C6, cap. 3) · Teo ao vivo (F1) |
-| E5 | 03:50 | "Fui eu que te avisei na ponte. A voz do Eco era minha." | A fita K (C2, cap. 2) · a fita desta noite (F3, deck do Arquivo) |
+| E5 | 03:50 | "Fui eu que te avisei na ponte. A voz do Eco era minha." | A fita K (C2, cap. 2) · a fita desta noite (F3, deck do Arquivo), **só com a Linha K cortada na estação (S-49)**: ela chegou pela Linha K |
 
 - **Prova certa:** o domínio do ENSAIO (`ensaio.hold`, começa em 5) cai 1, e ele responde. As falas de quem perdeu o argumento são o melhor texto do capítulo.
 - **Prova contaminada**, que passou pela Linha K (a transmissão do Eco do cap. 1, a CAM-03 desta noite): "Isso passou por mim. Eu mostro o que eu quiser." A prova fica queimada. É a regra do jogo inteiro (confira a cadeia de cada sinal) virando arma do adversário.
-- **Prova errada mas limpa:** o ENSAIO desvia, e não acontece nada.
+- **Prova contaminada que pode ser limpa:** a fita desta noite (F3) chegou pela Linha K. Com a linha ainda ligada à estação, o ENSAIO a queima; com a S-49 aberta antes, ela vale. Checar a origem de cada prova decide o debate.
+- **Prova errada mas limpa:** o ENSAIO desvia e **ganha terreno** (domínio +1, até 5). A mesma resposta errada para a mesma afirmação não é aceita duas vezes (auditoria de 13/10: chutar não custava nada).
 
 **Sem campanha salva** (capítulo escolhido direto no menu), a própria noite dá provas:
 - F1: Teo ao vivo, se o grupo estiver vivo; sem campanha, conta como vivo;

@@ -965,19 +965,35 @@ func _counter(claim: String, evidence: String) -> Dictionary:
 	if not signals.is_discovered(evidence) or world.is_flag("burned.%s" % evidence):
 		return {"ok": false, "reason": "evidence_unknown"}
 	var rule: Dictionary = claims[claim]
-	if (rule.get("accept", []) as Array).has(evidence):
+	var debate: Dictionary = _mission.get("debate", {})
+	var burns := (rule.get("burn", []) as Array).has(evidence) or (debate.get("burn_all", []) as Array).has(evidence) or _through_k(evidence, debate)
+	if (rule.get("accept", []) as Array).has(evidence) and not burns:
 		world.set_flag("claim.%s" % claim, "won")
 		world.set_flag("ensaio.hold", maxi(0, int(world.flag("ensaio.hold")) - 1))
 		run_effects([{"ensaio_say": str(rule.get("accept_line", ""))}])
 		run_effects(rule.get("on_won", []))
 		emitted.emit("claim_won")
 		return {"ok": true, "result": "won"}
-	if (rule.get("burn", []) as Array).has(evidence) or (_mission.get("debate", {}) as Dictionary).get("burn_all", []).has(evidence):
+	if burns:
 		world.set_flag("burned.%s" % evidence, true)
-		run_effects([{"ensaio_say": str(rule.get("burn_line", (_mission["debate"] as Dictionary).get("burn_line", "")))}])
+		run_effects([{"ensaio_say": str(rule.get("burn_line", debate.get("burn_line", "")))}])
 		return {"ok": true, "result": "burned"}
-	run_effects([{"ensaio_say": str(rule.get("dodge_line", (_mission["debate"] as Dictionary).get("dodge_line", "")))}])
+	# Clean but wrong: it dodges, and gains ground (13/10 audit: guessing cost nothing). The same
+	# wrong answer to the same claim is not taken twice.
+	if world.is_flag("dodged.%s.%s" % [claim, evidence]):
+		return {"ok": false, "reason": "already_tried"}
+	world.set_flag("dodged.%s.%s" % [claim, evidence], true)
+	world.set_flag("ensaio.hold", mini(int(debate.get("hold_start", 5)), int(world.flag("ensaio.hold")) + int(debate.get("dodge_cost", 1))))
+	run_effects([{"ensaio_say": str(rule.get("dodge_line", debate.get("dodge_line", "")))}])
 	return {"ok": true, "result": "dodged"}
+
+
+## Evidence that came in through line K while it is still tied to the station (debate "through_k":
+## {signal: condition that makes it clean}): the ENSAIO rewrites it. Checking where each signal came
+## from, the game's rule from the first night, decides whether it can be used.
+func _through_k(evidence: String, debate: Dictionary) -> bool:
+	var rules: Dictionary = debate.get("through_k", {})
+	return rules.has(evidence) and not Condition.evaluate(rules[evidence], self)
 
 
 ## The claims the ENSAIO has made and not lost yet.

@@ -410,10 +410,12 @@ func _rebuild_menu_if_needed() -> void:
 				var sid: String = id
 				if sid.begins_with("E") or sim.world.is_flag("burned.%s" % sid):
 					continue   # its own claims, and what it has already rewritten
-				_button("%s  %s" % [sid, tr("sig.%s.short" % sid)], func() -> void:
+				var tried := sim.world.is_flag("dodged.%s.%s" % [_menu_route, sid])
+				var b := _button("%s  %s%s" % [sid, tr("sig.%s.short" % sid), ("  ✗ " + tr("radio.tried")) if tried else ""], func() -> void:
 					Sim.intent({"type": "debate.counter", "claim": _menu_route, "evidence": sid})
 					AudioDirector.play_sfx("blip", -10.0)
 					_menu_state = "root")
+				b.disabled = tried
 			_button(tr("ui.back"), func() -> void: _menu_state = "ensaio")
 		"teo_plan":
 			_menu.add_child(_wrapped(tr("radio.teo_plan_q")))

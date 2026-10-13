@@ -113,6 +113,7 @@ func test_tonight_alone_can_silence_it() -> void:
 	assert_true(sim.signals.is_discovered("F6"), "Hellem tells it herself (trust 60)")
 	_do({"type": "tape.play", "tape": "k_loop_d7"})
 	assert_true(sim.signals.is_discovered("F3"))
+	_do({"type": "power.k_tie", "on": false})   # S-49: tonight's K tape came in through line K
 	_until("03:51")
 	for pair in [["E1", "F5"], ["E2", "F6"], ["E3", "F2"], ["E4", "F1"], ["E5", "F3"]]:
 		assert_eq(_counter(pair[0], pair[1]), "won", "%s with %s" % pair)
@@ -277,3 +278,30 @@ func test_results_record_the_end() -> void:
 	assert_eq(r["outcome"], "operador")
 	assert_eq(int(r["hold"]), 5)
 	assert_true(r["in_station"])
+
+
+func test_a_wrong_answer_gives_it_ground() -> void:
+	_until("03:06")
+	assert_eq(_counter("E1", "F5"), "won")
+	assert_eq(_hold(), 4)
+	assert_eq(_counter("E2", "F5"), "dodged")
+	assert_eq(_hold(), 5, "a dodge costs: the ENSAIO gains ground")
+	assert_false(sim.apply({"type": "debate.counter", "claim": "E2", "evidence": "F5"})["ok"], "the same wrong answer is not taken twice")
+
+
+func test_tonights_k_tape_is_burned_while_line_k_is_tied() -> void:
+	_gather_tonight()
+	_until("03:07")
+	_do({"type": "tape.play", "tape": "k_loop_d7"})
+	_until("03:51")
+	assert_eq(_counter("E5", "F3"), "burned", "it came in through line K, still on the station")
+	assert_true(lines.has("m05.ensaio.burn"))
+
+
+func test_tonights_k_tape_counts_once_line_k_is_cut() -> void:
+	_gather_tonight()
+	_until("03:07")
+	_do({"type": "tape.play", "tape": "k_loop_d7"})
+	_do({"type": "power.k_tie", "on": false})
+	_until("03:51")
+	assert_eq(_counter("E5", "F3"), "won")
