@@ -2,7 +2,8 @@ extends Node3D
 ## Dev: one city set (WorldQa.build: bridge | yard | metro | tunnel | aurora) seen from --cam=x,y,z
 ## towards --at=x,y,z with its own camera turned off (--setcam keeps the set's own CCTV camera).
 ## --open holds the Linha Norte elevator open. Rua Aurora: --frame=R2|R3|R4|R5 poses a frame of the
-## other version; --mission=m03 runs that chapter (the default for aurora).
+## other version; --mission=m03 runs that chapter (the default for aurora). --color=1 takes the
+## people's night-vision glow off (it is for the CCTV feed; a colour shot shows their own textures).
 func _ready() -> void:
 	var a := {"set": "metro", "cam": "2,1.6,2", "at": "-1.5,1.1,-3"}
 	for s in OS.get_cmdline_user_args():
@@ -22,6 +23,8 @@ func _ready() -> void:
 		tick.autostart = true
 		tick.timeout.connect(func() -> void: (set as CitySet).sync(Sim.sim))
 		add_child(tick)
+	if a.has("color"):
+		_strip_ir.call_deferred(set)
 	if a.has("setcam"):
 		return
 	var cam := Camera3D.new()
@@ -37,3 +40,10 @@ func _ready() -> void:
 		lamp.light_energy = float(a["lamp"]) if str(a["lamp"]) != "1" else 1.5
 		lamp.shadow_enabled = true
 		cam.add_child(lamp)
+
+
+func _strip_ir(root: Node) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var overlay := (node as MeshInstance3D).material_overlay as ShaderMaterial
+		if overlay and overlay.shader and overlay.shader.resource_path.ends_with("ir_reflect.gdshader"):
+			(node as MeshInstance3D).material_overlay = null
