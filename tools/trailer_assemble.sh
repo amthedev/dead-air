@@ -41,9 +41,11 @@ take street 1.2 5.6
 take timeline 1.5 3.6
 card c4 2.6
 take cut 15.0 6.0
+take riser 1.5 4.0
 take scar 3.4 2.1
 take lab 2.0 5.2
 take eye 1.2 5.0
+take amp 1.5 4.5
 take noar 1.2 5.2
 take eco 1.5 6.5
 card c5 3.2

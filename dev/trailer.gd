@@ -26,6 +26,8 @@ const SHOTS := {
 	"eye": {"seconds": 8.0, "station": true},       # chapter 5: CAM-03 in the radio room
 	"breaker": {"seconds": 8.0, "station": true},   # chapter 5: the lab breaker pulled, dark
 	"noar": {"seconds": 9.0, "station": true},      # chapter 5: on air on every frequency
+	"amp": {"seconds": 7.0, "station": true},       # chapter 5: amplifier AP-49 on air, the room dark
+	"riser": {"seconds": 7.0, "station": true},     # chapter 5: cable K cut in the K-49 shaft
 	# The city grid board in the energy room: its lamp test at 3 s.
 	"grid": {"seconds": 8.0, "from_pos": [-5.25, 1.6, 5.75], "to_pos": [-5.7, 1.55, 6.45], "at": [-5.9, 1.52, 7.36], "fov": 50.0},
 }

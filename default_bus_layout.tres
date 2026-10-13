@@ -1,4 +1,4 @@
-[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+[gd_resource type="AudioBusLayout" format=3 uid="uid://dcon3tnsmtq3j"]
 
 [sub_resource type="AudioEffectBandPassFilter" id="radio_band"]
 resource_name = "RadioBand"

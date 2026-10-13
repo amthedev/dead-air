@@ -76,7 +76,7 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ### 12/10/2026 — Trailer das duas sessões (pedido do Allan)
 
-- `~/Downloads/DEAD_AIR_trailer.mp4`: 1min40s, 1080p, 30 fps, H.264 + AAC; volume médio de -23 dB e pico de -2,5 dB.
+- `~/Downloads/DEAD_AIR_trailer.mp4`: 1min49s, 1080p, 30 fps, H.264 + AAC; volume médio de -23 dB e pico de -2,5 dB.
 - Sequência:
   1. a tela inicial, com a figura aparecendo na porta;
   2. cartela "ESTAÇÃO RK-7";
@@ -86,11 +86,11 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
   6. cartela "A MESMA RUA. DUAS NOITES.";
   7. o bonde em chamas na CAM-04, que pula para a versão intacta, e a parede da linha do tempo;
   8. cartela "ALGUÉM CORTOU A LINHA K.";
-  9. a Hellem cortando a porta K-49, a cicatriz, o laboratório 49/K pelo robô, a CAM-03, "No Ar" e o Eco na sala vazia;
+  9. a Hellem cortando a porta K-49, a caixa do cabo K cortada no poço, a cicatriz, o laboratório 49/K pelo robô, a CAM-03, o amplificador AP-49 brilhando na sala escura, "No Ar" e o Eco na sala vazia;
   10. cartela "ALGUÉM AINDA ESTÁ OUVINDO." e "DEAD AIR".
 - O áudio é o do próprio jogo em cada tomada, mais um zumbido grave contínuo e um chiado de rádio na entrada de cada cartela.
 - Corrigido no caminho: na pose de dev em loop, o gole da Hellem não seguia o clipe; nas tomadas com câmera de cinema, o corpo do operador entrava na frente (agora fica escondido).
-- Os modelos novos que a outra sessão está integrando (Teo, sobrevivente, caixa do cabo K, amplificador, rack e fusível da Sala K) ainda não aparecem. Regravar essas tomadas quando ela terminar.
+- Regravado com os modelos novos da outra sessão: a caixa do cabo K, o amplificador e o grupo do Teo na CAM-04. A vista livre do grupo (`set_view`) ficou de fora: fora do filtro da câmera, os personagens aparecem brancos e lavados.
 
 ### 12/10/2026 — Acabamento: o idle do operador e a Hellem sentando e bebendo (pedidos do Allan)
 
