@@ -43,7 +43,11 @@ Arquivos e licenças em `assets/fonts/`.
 | Plugin | Licença | Uso |
 |---|---|---|
 | GUT 9.6.1 | MIT | Só desenvolvimento, fora do build |
-| Dialogue Manager 3.10.4 | MIT | Instalado, ainda sem uso na Missão 1 |
+| Dialogue Manager 3.10.4 | MIT | Vai no build (autoload) |
+| GodotSteam (GDExtension) | MIT | Steam: conquistas, presença, teclado do Deck |
+| Steamworks SDK (`steam_api`) | Termos da Valve | Vai junto do build, ao lado do executável |
+
+**No jogo:** a tela **Créditos** do menu principal (`scripts/ui/credits_screen.gd`) mostra os avisos do que vai dentro do build, como as licenças pedem: a licença MIT do Godot e os componentes de terceiros dele (vindos do próprio motor), os textos MIT dos plugins e as fontes com a OFL. Os dados ficam em `data/credits.json`; ao entrar um plugin ou uma fonte no build, edite `tools/build_credits.py` e rode-o.
 
 ## Poly Haven (CC0)
 

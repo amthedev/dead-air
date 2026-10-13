@@ -5,7 +5,7 @@ extends Control
 ## an instant whenever someone stands in the doorway; a line of text; and few words to choose from.
 ##   • Continue: resumes the night in progress, or starts the next one (SaveSystem.resume()).
 ##   • New shift: the first night (asks first when a week is under way).
-##   • Station manual, Settings, Quit.
+##   • Station manual, Settings, Credits (and the licences of what ships inside), Quit.
 ## The operator's name sits at the foot of the screen; it can be changed there.
 
 const INK := MenuTheme.INK
@@ -151,6 +151,12 @@ func _build_menu() -> void:
 			book.queue_free()
 			_entries[0].grab_focus()))
 	_entry(tr("menu.settings"), "", _open_settings)
+	_entry(tr("menu.credits"), "", func() -> void:
+		var credits := CreditsScreen.new()
+		add_child(credits)
+		credits.closed.connect(func() -> void:
+			credits.queue_free()
+			_entries[0].grab_focus()))
 	_entry(tr("menu.quit"), "", func() -> void: get_tree().quit())
 	# The foot of the screen: who is on shift.
 	var foot := HBoxContainer.new()

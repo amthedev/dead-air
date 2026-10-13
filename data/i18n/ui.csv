@@ -994,3 +994,12 @@ menu.hints_title,Objective,Objetivo
 menu.hints_body,"Show what the night asks of you right now, at the top of the screen? (You can change it in the settings at any time; the pause menu always shows it.)","Mostrar o que a noite pede de você agora, no alto da tela? (Dá para mudar nas configurações a qualquer hora; o menu de pausa sempre mostra.)"
 menu.hints_yes,Show it,Mostrar
 menu.hints_no,"No, thanks","Não, obrigado"
+menu.credits,Credits,Créditos
+credits.title,Credits and licences,Créditos e licenças
+credits.game,"A game made with Godot Engine, Meshy and Claude (Anthropic).","Um jogo feito com Godot Engine, Meshy e Claude (Anthropic)."
+credits.assets,Art,Arte
+credits.fonts,Typefaces,Fontes tipográficas
+credits.software,Software,Software
+credits.licenses,Licence texts,Textos das licenças
+credits.engine_parts,Third-party components of Godot Engine,Componentes de terceiros do Godot Engine
+credits.meshy,Meshy (meshy.ai) — AI-generated 3D models and concept images,Meshy (meshy.ai) — modelos 3D e imagens de conceito gerados por IA
