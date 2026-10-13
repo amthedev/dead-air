@@ -39,3 +39,32 @@ func test_the_wall_clocks_keep_mission_time() -> void:
 	var minute := station._clocks[0]["minute"] as Node3D
 	var turned := wrapf(float(minute.get_meta("rest")) - minute.rotation.z, 0.0, TAU)
 	assert_almost_eq(turned, PI, 0.01, "half past: the minute hand at 6")
+
+
+func test_a_load_that_would_overload_asks_first() -> void:
+	var field := station.consoles["field"] as FieldControl
+	field._refresh(0.1)
+	var p := Sim.sim.power
+	Sim.intent({"type": "power.switch", "load": "sg_n2", "on": true})   # 10 U on at the start + 2 = 12 of 12
+	assert_true(p.breaker_ok)
+	var row: Button = field._load_rows.button("elevator")
+	assert_lt(p.free_units(), p.units("elevator"), "the elevator would not fit")
+	row.toggled.emit(true)
+	assert_false(p.is_switched("elevator"), "first press: only the warning")
+	assert_true(p.breaker_ok)
+	field._load_rows.refresh(p)
+	assert_string_contains(row.text, tr("power.overload") % [p.units("elevator"), maxi(p.free_units(), 0)])
+	row.toggled.emit(true)
+	assert_true(p.is_switched("elevator"), "second press: on, and over")
+	assert_false(p.breaker_ok, "the breaker trips")
+
+
+func test_a_refused_reset_says_why() -> void:
+	var p := Sim.sim.power
+	for id in ["pump", "elevator"]:
+		Sim.intent({"type": "power.switch", "load": id, "on": true})
+	assert_false(p.breaker_ok)
+	while p.lockout_left > 0.0:
+		Sim.sim.advance(1.0)
+	Sim.intent({"type": "power.reset_breaker"})
+	assert_true(_all_notes().has(tr("note.reset_refused") % [p.demand(), p.capacity]))

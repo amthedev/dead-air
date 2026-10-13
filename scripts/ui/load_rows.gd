@@ -6,6 +6,8 @@ extends RefCounted
 var _container: VBoxContainer
 var _ids: Array = []
 var _buttons: Dictionary = {}   # load id -> Button
+var _armed: Dictionary = {}     # load id -> msec until which a second press switches it on over capacity
+const ARM_MS := 3000
 
 
 func _init(container: VBoxContainer, ids: Array) -> void:
@@ -29,6 +31,12 @@ func refresh(power: PowerGrid) -> void:
 			note = tr("power.pulse") % int(def["pulse_seconds"]) if power.pulse_left(id) <= 0.0 else tr("power.pulsing") % int(power.pulse_left(id))
 		elif def.has("warmup_seconds") and power.is_switched(id) and power.warmup_left(id) > 0.0:
 			note = tr("power.warming") % int(power.warmup_left(id))
+		if _armed.has(id) and Time.get_ticks_msec() < int(_armed[id]):
+			note = tr("power.overload") % [int(def["units"]), maxi(power.free_units(), 0)]
+			row.modulate = Color(1.0, 0.55, 0.45)
+		else:
+			_armed.erase(id)
+			row.modulate = Color.WHITE
 		row.text = "%s %-22s %dU  %s" % ["[■]" if power.is_switched(id) else "[ ]", tr(str(def.get("label_key", id))), int(def["units"]), note]
 
 
@@ -41,6 +49,15 @@ func _build(power: PowerGrid) -> void:
 		row.add_theme_font_size_override("font_size", 22)
 		row.custom_minimum_size = Vector2(585, 0)   # leaves room for the scroll bar
 		row.toggled.connect(func(on: bool) -> void:
+			# A load that would overload the generator asks first: the row turns red and says by how
+			# much; a second press within three seconds switches it on anyway (and trips the breaker).
+			var grid := Sim.sim.power
+			if on and grid.breaker_ok and grid.units(load_id) > grid.free_units() and not _armed.has(load_id):
+				_armed[load_id] = Time.get_ticks_msec() + ARM_MS
+				row.set_pressed_no_signal(false)
+				AudioDirector.play_sfx("thunk", -10.0, 1.3)
+				return
+			_armed.erase(load_id)
 			var result := Sim.intent({"type": "power.switch", "load": load_id, "on": on})
 			if result.get("result", "") == "tripped":
 				AudioDirector.play_sfx("breaker", 0.0, 0.8)

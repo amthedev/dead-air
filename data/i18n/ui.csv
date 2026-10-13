@@ -264,7 +264,7 @@ map.req.deck,"Needs: road gate (1 U pulse), elevator (3 U).","Exige: portão da 
 map.req.walkway,"Needs: walkway gate (1 U pulse), elevator (3 U). Map says CLOSED.","Exige: portão da passarela (pulso 1 U), elevador (3 U). Mapa diz INTERDITADA."
 map.req.tunnel,Needs: valve V-3 open (robot) + pump 3 U for 12 min. No elevator.,Exige: válvula V-3 aberta (robô) + bomba 3 U por 12 min. Sem elevador.
 map.req.long,Needs: ~30 min on foot + elevator (3 U). Map says yard gate OPEN.,Exige: ~30 min a pé + elevador (3 U). Mapa diz portão do pátio ABERTO.
-note.breaker,MAIN BREAKER TRIPPED — reset it in the POWER room.,DISJUNTOR GERAL DESARMOU — rearme na sala de ENERGIA.
+note.breaker,"MAIN BREAKER TRIPPED (load %d/%d U) — switch something off, then reset it in the POWER room.","DISJUNTOR GERAL DESARMOU (carga %d/%d U) — desligue algo e rearme na sala de ENERGIA."
 note.load_shed,Ventilation restarted on its own and cut: %s,A ventilação religou sozinha e cortou: %s
 sector.n2_note,"Sector N2 — North Bridge, east bank: no power since D1 23:48.","Setor N2 — Ponte Norte, margem leste: sem energia desde D1 23:48."
 board.relay_log,R5 LOG: 1 ALERT,LOG R5: 1 ALERTA
@@ -907,3 +907,52 @@ end.replay_night,Play this night again,Repetir esta noite
 pause.restart,Restart this night,Recomeçar esta noite
 pause.restart_confirm,Restart? Press again,Recomeçar? Aperte de novo
 pause.no_save,No save yet,Nenhum save ainda
+note.reset_refused,"Load %d/%d U: it would trip again. Switch something off first.","Carga %d/%d U: desarmaria de novo. Desligue algo antes."
+power.overload,"+%dU > %dU free — press again","+%dU > %dU livres — aperte de novo"
+end.travessia.decided,You proved the bridge camera wrong and found a way across that held.,Você provou que a câmera da ponte mentia e achou um caminho que aguentava.
+end.travessia.other,Other ways in: the service tunnel (with the pump on) and the walkway (with proof it holds tonight).,Outros caminhos: o túnel de serviço (com a bomba ligada) e a passarela (com prova de que aguenta hoje).
+end.rota_longa.decided,She was not convinced in time and took the rail yard on her own.,Ela não se convenceu a tempo e foi sozinha pelo pátio.
+end.rota_longa.other,"To make her doubt the road, show the bridge camera lies: the bulletin only repeats it, or the lamps are lit in a dead sector.","Para ela duvidar da pista, mostre que a câmera da ponte mente: o boletim só repete a câmera, ou os postes acesos num setor sem energia."
+end.ferida.decided,She crossed by the road: the camera showed the bridge whole.,Ela atravessou pela pista: a câmera mostrava a ponte inteira.
+end.ferida.other,CAM-01 is a frame stuck at D1. The vibration sensor and the bulletin's metadata prove it.,A CAM-01 é um quadro preso de D1. O sensor de vibração e os metadados do boletim provam isso.
+end.silencio.decided,She was still out when the Echo came.,Ela ainda estava lá fora quando o Eco chegou.
+end.silencio.other,The map table shows how long each route takes tonight and when she would be in.,A mesa do mapa mostra quanto cada rota leva hoje e a que horas ela chegaria.
+end.corte.decided,You pulled the K fuse in Sala K.,Você puxou o fusível K na Sala K.
+end.corte.other,Switch S-49 on the power panel isolates line K from the station without blinding CAM-03.,A chave S-49 no painel de energia isola a Linha K da estação sem cegar a CAM-03.
+end.isolado.decided,Switch S-49 cut line K off from the station.,A chave S-49 separou a Linha K da estação.
+end.isolado.other,"Pulling the fuse in Sala K would stop the relay itself, and blind CAM-03.","Puxar o fusível na Sala K pararia o próprio retransmissor, e cegaria a CAM-03."
+end.ignorado.decided,The phantom load stayed on the station.,A carga fantasma continuou ligada à estação.
+end.ignorado.other,Ask Hellem to follow cable K along the corridor ceiling: its tag leads to door K-49 and to switch S-49.,Peça à Hellem para seguir o cabo K pelo teto do corredor: a etiqueta leva à porta K-49 e à chave S-49.
+end.aurora.decided,The tram's wire was dead when they reached it (relay SE-07).,O fio do bonde estava morto quando eles chegaram (relé SE-07).
+end.aurora.other,"The timeline on the wall shows why the fire starts at the wire, not at the tram.","A linha do tempo na parede mostra por que o fogo começa no fio, não no bonde."
+end.viaduto.decided,"Teo took his people round by the overpass, away from the tram.","O Teo levou o grupo pelo viaduto, longe do bonde."
+end.viaduto.other,"With SE-07 tripped when they pass, the tram on Rua Aurora is the short way down.","Com a SE-07 desarmada quando eles passam, o bonde da Rua Aurora é o caminho curto."
+end.ficaram.decided,Teo kept his people in the basement.,O Teo manteve o grupo no subsolo.
+end.ficaram.other,They leave if you show them a way that does not end in the fire.,Eles saem se você mostrar um caminho que não termine no fogo.
+end.incendio.decided,"The tram burned, as CAM-04 had shown.","O bonde pegou fogo, como a CAM-04 tinha mostrado."
+end.incendio.other,"The fire starts with the arc at the pantograph: no power in the wire (relay SE-07), no flash.","O fogo começa no arco do pantógrafo: sem energia no fio (relé SE-07), não há clarão."
+end.perdidos.decided,The Echo caught them in the street.,O Eco os pegou na rua.
+end.perdidos.other,"Teo only moves when he trusts the route, and the street is no place to be at 04:12.","O Teo só anda quando confia na rota, e a rua não é lugar para estar às 04:12."
+end.fita.decided,The robot brought the master tape back up the ramp.,O robô trouxe a fita-mestra de volta pela rampa.
+end.fita.other,"With the antenna lowered and repeaters at the junctions, the lab's video reaches the station too.","Com a antena baixada e repetidores nos cruzamentos, o vídeo do laboratório também chega à estação."
+end.gravado.decided,The video came through the repeaters and onto a reel; the robot stayed down.,O vídeo atravessou os repetidores e caiu num rolo; o robô ficou lá embaixo.
+end.gravado.other,The K cells along the gallery can charge the robot for the way back.,As células K da galeria podem carregar o robô para a volta.
+end.visto.decided,"You saw the video, but nothing recorded it.","Você viu o vídeo, mas nada o gravou."
+end.visto.other,"With the tape deck powered while the lab plays, the video lands on a reel.","Com o deck de fita ligado enquanto o laboratório transmite, o vídeo cai num rolo."
+end.cego.decided,The link failed once the robot was in the lab.,A ligação caiu com o robô já no laboratório.
+end.cego.other,Signal is lost at every bend: the antenna at K-49 (Hellem's task) and repeaters at the junctions hold the chain.,O sinal se perde a cada curva: a antena da K-49 (tarefa da Hellem) e os repetidores nos cruzamentos seguram a corrente.
+end.fora_de_alcance.decided,The robot never reached the lab.,O robô não chegou ao laboratório.
+end.fora_de_alcance.other,"The gallery plan is wrong: past the second junction, the way to the lab turns west.","A planta da galeria está errada: depois do segundo cruzamento, o caminho do laboratório vira para oeste."
+end.antes.decided,You kept every piece of the week and took the ENSAIO's hold to nothing.,Você guardou cada peça da semana e tirou todo o domínio do ENSAIO.
+end.silencio_real.decided,"Line K was cut at the station, in the shaft and in the lab.","A Linha K foi cortada na estação, no poço e no laboratório."
+end.silencio_real.other,"With every piece of the week kept and the ENSAIO's hold at zero, the frame of D1 stays open during the Echo.","Com todas as peças da semana guardadas e o domínio do ENSAIO em zero, o quadro de D1 fica aberto durante o Eco."
+end.no_ar.decided,The broadcast stayed on the air through the Echo.,A transmissão ficou no ar durante o Eco.
+end.no_ar.other,Cutting line K at all three points ends the rehearsal instead of joining it.,Cortar a Linha K nos três pontos acaba com o ensaio em vez de entrar nele.
+end.operador.decided,Nothing interrupted the rehearsal.,Nada interrompeu o ensaio.
+end.operador.other,"Three ways out: cut line K at its three points, go on the air over the Echo with the ENSAIO weakened, or one more you will find.","Três saídas: cortar a Linha K nos três pontos, ir ao ar por cima do Eco com o ENSAIO enfraquecido, ou mais uma, que você vai descobrir."
+end.report,SHIFT REPORT,RELATÓRIO DO TURNO
+end.signals,Signals logged: %d of %d,Sinais registrados: %d de %d
+end.other_way,Another way:,Havia outro jeito:
+end.trust.low,"Hellem did not trust you much.","A Hellem confiava pouco em você."
+end.trust.mid,"Hellem trusted you, with reservations.","A Hellem confiava em você, com reservas."
+end.trust.high,"Hellem trusted you.","A Hellem confiava em você."

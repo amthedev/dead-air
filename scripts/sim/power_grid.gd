@@ -4,6 +4,8 @@ extends RefCounted
 ## A switch keeps its lever position when the main breaker trips; resetting the breaker restores
 ## every switched load, and trips again if demand still exceeds capacity.
 
+## A reset tried while the switched loads still exceed capacity (it would trip again at once).
+signal reset_refused(demand: int)
 signal load_changed(id: String, powered: bool)
 signal breaker_tripped
 signal breaker_reset
@@ -177,7 +179,7 @@ func reset_breaker() -> bool:
 	if lockout_left > 0.0:
 		return false
 	if demand() > capacity:
-		breaker_tripped.emit()
+		reset_refused.emit(demand())   # it would trip at once: something has to go off first
 		return false
 	breaker_ok = true
 	breaker_reset.emit()

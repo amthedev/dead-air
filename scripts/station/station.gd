@@ -473,8 +473,10 @@ func _connect_sim(sim: Simulation) -> void:
 	sim.signals.conflict_found.connect(func(fact: String) -> void:
 		note(tr("note.conflict") % tr("fact.%s" % fact)))
 	sim.power.breaker_tripped.connect(func() -> void:
-		note(tr("note.breaker"))
+		note(tr("note.breaker") % [sim.power.demand(), sim.power.capacity])
 		jolt(0.6))
+	sim.power.reset_refused.connect(func(demand: int) -> void:
+		note(tr("note.reset_refused") % [demand, sim.power.capacity]))
 	sim.power.load_shed.connect(func(id: String) -> void:
 		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
 	# Her trust is never a number on screen: it shows as how she takes what you say.

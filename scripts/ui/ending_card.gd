@@ -7,6 +7,8 @@ var _root: Control
 var _text: RichTextLabel
 var _night: Label
 var _title: Label
+var _outcome: String = ""
+var _scroll: ScrollContainer
 var _mission: String = "m01"
 var _row: VBoxContainer
 
@@ -43,12 +45,16 @@ func _ready() -> void:
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.fit_content = true
+	_text.scroll_active = false
 	_text.custom_minimum_size = Vector2(980, 0)
 	_text.add_theme_font_size_override("normal_font_size", 25)
 	_text.add_theme_font_size_override("italics_font_size", 25)
 	_text.add_theme_constant_override("line_separation", 6)
 	_text.add_theme_color_override("default_color", Color(0.8, 0.79, 0.74))
-	box.add_child(_text)
+	_scroll = ScrollContainer.new()   # a long ending scrolls; the buttons below always show
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.add_child(_text)
+	box.add_child(_scroll)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 26)
 	box.add_child(gap)
@@ -90,7 +96,23 @@ func _buttons() -> void:
 	go.grab_focus.call_deferred()
 
 
+## The shift report under the outcome (13/10 UX audit: an ending should say what decided the night
+## and what else was possible): what decided it, another way, and how much of the night was seen.
+static func report(outcome: String, sim: Simulation) -> Array[String]:
+	var out: Array[String] = ["", "[color=#c9b98a]%s[/color]" % TranslationServer.translate("end.report")]
+	var decided := "end.%s.decided" % outcome
+	if TranslationServer.translate(decided) != decided:
+		out.append("[color=#b8b4a8]%s[/color]" % TranslationServer.translate(decided))
+	var other := "end.%s.other" % outcome
+	if TranslationServer.translate(other) != other:
+		out.append("[color=#8a8f86]%s %s[/color]" % [TranslationServer.translate("end.other_way"), TranslationServer.translate(other)])
+	if sim:
+		out.append("[color=#8a8f86]%s[/color]" % (TranslationServer.translate("end.signals") % [sim.signals.discovered_ids().size(), sim.signals.ids().size()]))
+	return out
+
+
 func show_outcome(outcome: String, results: Dictionary) -> void:
+	_outcome = outcome
 	_mission = Sim.sim.mission_id if Sim.sim else "m01"
 	SaveSystem.advance_after(_mission)   # the story goes on: "Continue" now starts the next night
 	_buttons()
@@ -119,7 +141,7 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 		lines.append("[color=#8a8f86]%s: %s · %s: %s[/color]" % [tr("end.scar"), tr("ui.yes") if results.get("scar", false) else tr("ui.no"),
 			tr("end.robot_lost"), tr("ui.yes") if results.get("robot_lost", false) else tr("ui.no")])
 		lines.append("")
-		lines.append("[color=#8a8f86]%s %d[/color]" % [tr("end.trust"), int(results.get("trust", 0))])
+		lines.append("[color=#8a8f86]%s[/color]" % trust_words(int(results.get("trust", 0))))
 		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype4"))
 		_present(lines)
 		return
@@ -127,7 +149,7 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 		for spec in [["end.montage", "montage"], ["end.drawer", "drawer_214"], ["end.double", "saw_double"]]:
 			lines.append("[color=#8a8f86]%s: %s[/color]" % [tr(spec[0]), tr("ui.yes") if results.get(spec[1], false) else tr("ui.no")])
 		lines.append("")
-		lines.append("[color=#8a8f86]%s %d[/color]" % [tr("end.trust"), int(results.get("trust", 0))])
+		lines.append("[color=#8a8f86]%s[/color]" % trust_words(int(results.get("trust", 0))))
 		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype3"))
 		_present(lines)
 		return
@@ -136,7 +158,7 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 		if results.get("tape_k", false):
 			lines.append("[i][color=#73ff9e]%s[/color][/i]" % StoryText.line("tapes.k_loop_meta"))
 		lines.append("")
-		lines.append("[color=#8a8f86]%s %d[/color]" % [tr("end.trust"), int(results.get("trust", 0))])
+		lines.append("[color=#8a8f86]%s[/color]" % trust_words(int(results.get("trust", 0))))
 		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype2"))
 		_present(lines)
 		return
@@ -144,18 +166,41 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	var tx := "end.tx_new" if results.get("heard_tx", false) else "end.tx_first"
 	lines.append("[i][color=#73ff9e]%s[/color][/i]" % StoryText.line(tx))
 	lines.append("")
-	lines.append("[color=#8a8f86]%s %d · %s %s · %s %s[/color]" % [tr("end.trust"), int(results.get("trust", 0)),
+	lines.append("[color=#8a8f86]%s · %s %s · %s %s[/color]" % [trust_words(int(results.get("trust", 0))),
 		tr("end.recorder"), tr("ui.yes") if results.get("recorder", false) else tr("ui.no"),
 		tr("end.anomaly"), tr("ui.yes") if results.get("saw_cam03_anomaly", false) else tr("ui.no")])
 	lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype"))
 	_present(lines)
 
 
+## Her trust at the end, in words (it is never a number on screen).
+static func trust_words(trust: int) -> String:
+	var level := "end.trust.low" if trust < 40 else ("end.trust.mid" if trust < 65 else "end.trust.high")
+	return TranslationServer.translate(level)
+
+
 func _present(lines: Array[String]) -> void:
+	# The report right under what happened (the details after it may need scrolling).
+	var rep := report(_outcome, Sim.sim)
+	for i in rep.size():
+		lines.insert(mini(1 + i, lines.size()), rep[i])
 	_text.text = "\n".join(lines)
+	_fit_text.call_deferred()
 	_root.visible = true
 	_root.modulate.a = 0.0
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	create_tween().tween_property(_root, "modulate:a", 1.0, 2.5)
 	AudioDirector.stop_all_loops()
+
+
+func _fit_text() -> void:
+	var room := get_viewport().get_visible_rect().size.y - 440.0   # night, title, buttons and gaps
+	_scroll.custom_minimum_size = Vector2(1000, minf(room, _text.get_content_height() + 8.0))
+
+
+func _process(delta: float) -> void:
+	if _root.visible and _scroll:   # the stick scrolls a long ending (the buttons keep the focus)
+		var stick := Input.get_axis("look_up", "look_down")
+		if absf(stick) > 0.2:
+			_scroll.scroll_vertical += int(stick * 700.0 * delta)
