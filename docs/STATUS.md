@@ -82,6 +82,20 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 13/10/2026 — Acabamento do capítulo 5 (fim da revisão capítulo por capítulo)
+
+Revisão por captura (`dev/out/ch5/`), com `qa_world` zerado na estação e no túnel:
+- a sala de rádio quando o ENSAIO fala;
+- a CAM-03 mostrando a própria sala, com o operador de costas;
+- a página do turno 215 na mesa do rádio;
+- o arquivo com a porta K-49;
+- a caixa do cabo K no poço, inteira e cortada (o cabo de baixo cai);
+- o amplificador AP-49 vermelho na sala apagada;
+- o robô diante do disjuntor do laboratório e o laboratório apagando quando ele o puxa;
+- os quatro finais com o novo relatório do turno.
+
+Nada quebrado na parte visual. Os textos e a ordem das revelações são da outra sessão. Com isso, a revisão de acabamento dos capítulos 1 a 5 está completa.
+
 ### 13/10/2026 — Acabamento do capítulo 4: o robô e o túnel ganham movimento (divisão com a outra sessão, itens a–g)
 
 Revisão por captura do capítulo 4 (`dev/out/ch4/`). Os itens a–g da auditoria são os arquivos de robô, galeria e túnel:
