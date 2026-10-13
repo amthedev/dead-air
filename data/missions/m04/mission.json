@@ -86,9 +86,16 @@
 			"seconds": 20,
 			"once": true,
 			"requires": {
-				"not": {
-					"discovered": "L2"
-				}
+				"all": [
+					{
+						"discovered": "L1"
+					},
+					{
+						"not": {
+							"discovered": "L2"
+						}
+					}
+				]
 			},
 			"start_line": "m04.mara.truth_go",
 			"do": [

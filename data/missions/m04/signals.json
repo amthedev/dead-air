@@ -24,7 +24,7 @@
 			"available_when": {}},
 		{"id": "L2", "source": "lab_video", "observed_at": "2048-03-02",
 			"claims": [{"fact": "lab.responsavel", "value": "operador"}],
-			"meta": ["voice_match_operator"],
+			"meta": ["voice_match_open"],
 			"available_when": {}},
 		{"id": "H1", "source": "mara", "observed_at": "live",
 			"claims": [{"fact": "d1.alimentador", "value": "hellem"}],

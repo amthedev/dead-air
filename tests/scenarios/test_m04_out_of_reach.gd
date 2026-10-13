@@ -228,6 +228,8 @@ func test_hellem_leaves_without_trust() -> void:
 
 func test_telling_her_the_truth_first_keeps_her() -> void:
 	sim.world.trust = 52
+	assert_false(sim.apply({"type": "mara.task", "task": "tell_truth"}).get("accepted", false), "nothing to tell before the lab console")
+	sim.signals.discover("L1", sim.clock.time_s)   # the robot found the console with your name on it
 	_do({"type": "mara.task", "task": "tell_truth"})
 	sim.advance(21.0)
 	assert_eq(sim.world.trust, 62)
@@ -245,6 +247,9 @@ func test_bringing_the_master_tape_home() -> void:
 	_do({"type": "robot.state", "docked": true})
 	sim.advance(1.0)
 	assert_true(sim.world.is_flag("lab.tape_home"))
+	assert_true(sim.signals.is_discovered("L2"), "Hellem puts the tape on: it cannot be kept from her (audit 13/10)")
+	sim.advance(1.0)
+	assert_true(sim.world.is_flag("hellem.confessed") or sim.world.is_flag("hellem.left"), "and she reacts to it")
 	_do({"type": "power.switch", "load": "cam01", "on": false})
 	_do({"type": "power.switch", "load": "tape_deck", "on": true})
 	_do({"type": "tape.play", "tape": "lab_master"})

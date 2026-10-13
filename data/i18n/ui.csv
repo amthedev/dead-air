@@ -958,3 +958,4 @@ end.trust.mid,"Hellem trusted you, with reservations.","A Hellem confiava em voc
 end.trust.high,"Hellem trusted you.","A Hellem confiava em você."
 radio.wait_eco,WAIT FOR THE ECHO (nothing left to decide),ESPERAR O ECO (nada mais a decidir)
 note.night_settled,"Nothing left tonight that changes how it ends. On the radio: WAIT FOR THE ECHO.","Nada mais esta noite muda o desfecho. No rádio: ESPERAR O ECO."
+meta.voice_match_open,"Voiceprint: RK-7 OPERATOR, 97%. The file order 49/K had locked opens: it is the same voice as the Eco transmission and the loop tape.","Impressão de voz: OPERADOR RK-7, 97%. O arquivo que a ordem 49/K bloqueava abre: é a mesma voz da transmissão do Eco e da fita do loop."
