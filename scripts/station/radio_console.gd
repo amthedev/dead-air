@@ -56,7 +56,8 @@ func _build() -> void:
 	headset.rotation_degrees.y = 35.0
 	add_child(headset)
 	add_blocker(Vector3(1.29, 1.2, 0.84), Vector3(0, 0.6, 0))
-	add_interactable("console.radio", Vector3(1.3, 0.6, 0.5), Vector3(0, 1.0, 0.3))
+	# The panel above the worktop, not the worktop: the shift notes lie on it and must be reachable.
+	add_interactable("console.radio", Vector3(1.3, 0.6, 0.16), Vector3(0, 1.06, 0.08))
 	_left = add_fitted_screen(model, "screen_left", Vector2i(400, 300))
 	_right = add_fitted_screen(model, "screen_right", Vector2i(400, 300))
 	# Lean in close: the two CRTs fill the view.

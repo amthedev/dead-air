@@ -515,6 +515,14 @@ func _dress_cc0() -> void:
 	Kit.place(self, "cardboard_box_01", Vector3(-3.55, 0, -1.65), 8.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.5, 0.34, -1.7), -14.0)
 	Kit.place(self, "security_camera_01", Vector3(3.6, 2.45, -1.585), -135.0).position.y = 2.45   # mount flush on the wall
+	# The north-west corner: the station's shelf of radio logs and manuals (the archive's model).
+	var logs := Node3D.new()
+	logs.name = "LogShelf"
+	logs.position = Vector3(-3.63, 0, -7.74)   # between the corner and the pilaster at z −6.9
+	add_child(logs)
+	Kit.place(logs, "steel_frame_shelves_01", Vector3.ZERO, 90.0, 0.1, "shelf")
+	_stock_shelf(logs, 23)
+	StationBuilder.box(logs, Vector3(0.5, 2.1, 1.1), Vector3(0, 1.05, 0), StationBuilder.surface("furniture"), true).visible = false
 	# --- Corridor
 	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-1.75, 0, 1.0), 180.0)
 	_place_on_wall("wall_clock", Vector3(-6.1, 2.05, -1.12), 0.0)
@@ -563,7 +571,21 @@ func _dress_cc0() -> void:
 	Kit.place(self, "metal_jerrycan_green", Vector3(5.0, 0, 2.6), 80.0)
 	Kit.place(self, "Barrel_01", Vector3(4.95, 0, 1.75), 0.0)
 	Kit.place(self, "old_tyre", Vector3(10.6, 0, 1.75), 0.0)
-	for spec in [[Vector3(6.4, 0.7, 6.85), Vector3(1.6, 1.4, 1.1)], [Vector3(4.95, 0.5, 4.2), Vector3(0.75, 1.0, 1.3)]]:
+	# The east wall between the robot console and the lift: a parts shelf (the archive's steel shelf).
+	var parts := Node3D.new()
+	parts.name = "PartsShelf"
+	parts.position = Vector3(10.63, 0, 5.7)
+	parts.rotation_degrees.y = 180.0   # the archive's shelf turned round: its binders face the room
+	add_child(parts)
+	Kit.place(parts, "steel_frame_shelves_01", Vector3.ZERO, 90.0, 0.1, "shelf")
+	_stock_shelf(parts, 57)
+	# Along the north wall, clear of the door: a long ammunition crate with a box on it, and the
+	# workshop's power box on the wall above.
+	Kit.place(self, "old_military_crate", Vector3(9.35, 0, 2.04), 0.0)
+	Kit.place(self, "cardboard_box_01", Vector3(9.0, 0.302, 1.85), -8.0).position.y = 0.302
+	_place_on_wall("power_box_01", Vector3(9.55, 1.45, 1.40), 0.0)
+	for spec in [[Vector3(6.4, 0.7, 6.85), Vector3(1.6, 1.4, 1.1)], [Vector3(4.95, 0.5, 4.2), Vector3(0.75, 1.0, 1.3)],
+			[Vector3(10.63, 1.05, 5.7), Vector3(0.5, 2.1, 1.1)], [Vector3(9.35, 0.16, 1.86), Vector3(1.8, 0.32, 0.98)]]:
 		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
 
 

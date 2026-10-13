@@ -102,11 +102,11 @@ func _build_ui() -> void:
 		root.add_child(_air)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(10, 146)
-	scroll.size = Vector2(620, 296 if chapter2 else 328)
+	scroll.size = Vector2(620, 290 if chapter2 else 300)   # clear of the tube's curved bottom corners
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
 	_rows = VBoxContainer.new()
-	_rows.custom_minimum_size = Vector2(604, 0)
+	_rows.custom_minimum_size = Vector2(590, 0)
 	_rows.add_theme_constant_override("separation", 2)
 	scroll.add_child(_rows)
 

@@ -890,3 +890,4 @@ ESTÁ AÍ"
 menu.crt.4,"04:12","04:12"
 end.next_night,Go on to the next night,Seguir para a próxima noite
 end.new_journey,Begin the week again,Começar a semana de novo
+board.pick,"Pick a card to see where the signal came from: its source, its chain and what it claims.","Escolha um cartão para ver de onde veio o sinal: a fonte, a cadeia e o que ele afirma."

@@ -38,8 +38,8 @@ func _build(power: PowerGrid) -> void:
 		var row := Button.new()
 		row.toggle_mode = true
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.add_theme_font_size_override("font_size", 24)
-		row.custom_minimum_size = Vector2(600, 0)
+		row.add_theme_font_size_override("font_size", 22)
+		row.custom_minimum_size = Vector2(585, 0)   # leaves room for the scroll bar
 		row.toggled.connect(func(on: bool) -> void:
 			var result := Sim.intent({"type": "power.switch", "load": load_id, "on": on})
 			if result.get("result", "") == "tripped":

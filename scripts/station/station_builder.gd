@@ -30,7 +30,9 @@ const SURFACES := {
 	"floor_wet": {"set": "concrete_floor_worn_001", "metres": 3.0, "tint": Color(0.66, 0.65, 0.63), "roughness": 0.5},
 	"floor_painted": {"set": "concrete_floor_painted", "metres": 3.5, "tint": Color(0.6, 0.62, 0.6)},
 	"floor_oily": {"set": "concrete_floor_damaged_01", "metres": 5.0, "tint": Color(0.75, 0.74, 0.72), "roughness": 0.7},
-	"floor_workshop": {"set": "anti_slip_concrete", "metres": 2.5, "tint": Color(0.8, 0.8, 0.78)},
+	# The anti-slip set's studs tiled into an obvious grid of circles across the whole room: worn,
+	# oil-stained concrete instead (darker than the power room's).
+	"floor_workshop": {"set": "concrete_floor_damaged_01", "metres": 4.0, "tint": Color(0.6, 0.62, 0.6), "roughness": 0.68},
 	"ceiling": {"set": "brushed_concrete", "metres": 2.5, "tint": Color(0.55, 0.55, 0.54)},
 	"band": {"set": "paintedplaster017", "metres": 1.6, "tint": Color(0.33, 0.43, 0.39)},
 	"band_red": {"set": "peeling_painted_wall", "metres": 1.8, "tint": Color(0.75, 0.62, 0.6)},

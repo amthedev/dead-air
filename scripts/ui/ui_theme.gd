@@ -52,6 +52,20 @@ static func screen_theme() -> Theme:
 	t.set_stylebox("pressed", "Button", _box(PHOSPHOR_DIM, PHOSPHOR))
 	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), PHOSPHOR))
 	t.set_stylebox("disabled", "Button", _box(Color(0, 0, 0, 0), Color(0.1, 0.25, 0.15)))
+	# Scroll bars in phosphor too (a list longer than its screen shows that it scrolls).
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.03, 0.1, 0.05)
+	track.content_margin_left = 5
+	track.content_margin_right = 5
+	for type in ["VScrollBar", "HScrollBar"]:
+		t.set_stylebox("scroll", type, track)
+		t.set_stylebox("scroll_focus", type, track)
+		for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			var grab := StyleBoxFlat.new()
+			grab.bg_color = PHOSPHOR_DIM if state == "grabber" else PHOSPHOR
+			grab.content_margin_left = 5
+			grab.content_margin_right = 5
+			t.set_stylebox(state, type, grab)
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color.BLACK
 	t.set_stylebox("panel", "Panel", panel)

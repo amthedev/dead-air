@@ -47,10 +47,11 @@ func _build() -> void:
 	add_child(cart)
 	align_model(cart, -0.4, 0.0)
 	cart.position.x += 1.15
-	add_tv(Vector3(1.0, 0.96, -0.2))
+	var screen := add_tv(Vector3(1.0, 0.96, -0.2))
 	add_blocker(Vector3(1.27, 1.4, 0.75), Vector3(1.15, 0.7, -0.03))
 	add_interactable("console.tapes", Vector3(1.6, 0.6, 0.4), Vector3(0.5, 1.1, 0.35))
-	focus.transform = Transform3D(Basis(), Vector3(0.82, 1.36, 0.36)).looking_at(Vector3(0.9, 1.17, -0.12), Vector3.UP)
+	# Square on the playback monitor's measured glass (it sat off to the right of the view).
+	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.05, 0.44)).looking_at(screen.position, Vector3.UP)
 	_tape_audio = AudioDirector.loop_3d("tape", self, "SFX", -80.0)
 	_tape_audio.position = Vector3(0, 1.2, 0)
 	_build_ui()

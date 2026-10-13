@@ -32,7 +32,9 @@ var _analysis: Label
 var _header: Label
 var _inspect: Button
 var _relay_log: Button
-var _empty: Label
+var _empty: Control
+var _pins: Control
+var _hint: Label
 var _selected: String = ""
 var _signature: String = ""
 var _card_at: Dictionary = {}       # signal id -> card centre (viewport px)
@@ -99,14 +101,21 @@ func _build_ui() -> void:
 	_root.add_child(cork)
 	# Title strip, taped on.
 	var title := _paper(Vector2(40, 26), Vector2(700, 66), Color(0.93, 0.9, 0.8), -0.6)
-	_header = _ink_label(title, "", 30, INK, Vector2(22, 11))
-	_tape(title, Vector2(-14, 8), 14.0)
-	_tape(title, Vector2(640, 8), -12.0)
-	# Cards, yarn over them, conflict notes, the dossier.
+	_header = _ink_label(title, "", 28, INK, Vector2(70, 13))   # clear of the tape on its corners
+	_tape(title, Vector2(-30, 4), 18.0)
+	_tape(title, Vector2(662, 6), -12.0)
+	# Yarn behind the cards (their writing stays readable), the cards, conflict notes, the pins over
+	# all of it, and the dossier.
+	_yarn = Control.new()
+	_yarn.size = Vector2(BOARD_RES)
+	_yarn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_yarn.draw.connect(_draw_yarn)
+	_root.add_child(_yarn)
 	_cards = Control.new()
 	_cards.size = Vector2(BOARD_RES)
 	_root.add_child(_cards)
-	_empty = _ink_label(_cards, tr("board.empty"), 28, Color(0.95, 0.92, 0.82), Vector2(60, 260))
+	_empty = _paper(Vector2(60, 230), Vector2(760, 96), Color(0.96, 0.94, 0.86), -1.2, _cards)   # an index card
+	_ink_label(_empty, tr("board.empty"), 28, INK, Vector2(28, 28))
 	_conflicts = Control.new()
 	_conflicts.size = Vector2(BOARD_RES)
 	_conflicts.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -152,11 +161,15 @@ func _build_ui() -> void:
 		_selected = "S13"
 		AudioDirector.play_sfx("blip", -10.0))
 	_root.add_child(_relay_log)
-	_yarn = Control.new()
-	_yarn.size = Vector2(BOARD_RES)
-	_yarn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_yarn.draw.connect(_draw_yarn)
-	_root.add_child(_yarn)
+	_pins = Control.new()
+	_pins.size = Vector2(BOARD_RES)
+	_pins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pins.draw.connect(_draw_pins)
+	_root.add_child(_pins)
+	_hint = _ink_label(sheet, tr("board.pick"), 21, INK_SOFT, Vector2(30, 60))
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # before the width: a label grows to its line otherwise
+	_hint.custom_minimum_size = Vector2(530, 0)
+	_hint.size = Vector2(530, 0)
 
 
 ## Cork: two noise layers (granules and darker blotches) in warm browns.
@@ -272,8 +285,10 @@ func _refresh(_delta: float) -> void:
 	_rebuild_cards(ids)
 	_rebuild_conflicts(sim)
 	_detail.text = _detail_text(sim, _selected) if _selected != "" else ""
+	_hint.visible = _selected == ""
 	_inspect.visible = _selected != "" and not sim.signals.is_inspected(_selected)
 	_yarn.queue_redraw()
+	_pins.queue_redraw()
 	if not focused:
 		_board.bake.call_deferred()
 
@@ -334,10 +349,9 @@ func _rebuild_conflicts(sim: Simulation) -> void:
 	_note_at.clear()
 	_links.clear()
 	var list := sim.signals.conflicts()
-	if list.is_empty():
-		var calm := _ink_label(_conflicts, tr("board.no_conflict"), 22, Color(0.2, 0.15, 0.1), NOTES_AT + Vector2(0, 40))
-		calm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		calm.size = Vector2(1300, 0)
+	if list.is_empty():   # a yellow note saying so, pinned where the conflicts would go
+		var calm := _paper(NOTES_AT + Vector2(0, 30), Vector2(760, 84), Color(0.98, 0.86, 0.36), 0.8, _conflicts)
+		_ink_label(calm, tr("board.no_conflict"), 22, INK, Vector2(24, 26))
 		return
 	for n in list.size():
 		var c: Dictionary = list[n]
@@ -397,12 +411,17 @@ func _draw_yarn() -> void:
 			points.append(from.lerp(sag, t).lerp(sag.lerp(to, t), t))
 		_yarn.draw_polyline(points, Color(0, 0, 0, 0.3), 4.0, true)
 		_yarn.draw_polyline(points, colour, 2.6, true)
+
+
+
+## The red pins, over cards and notes.
+func _draw_pins() -> void:
 	var pins: Array = _card_at.values()
 	pins.append_array(_note_at)
 	for pin in pins:
-		_yarn.draw_circle(pin + Vector2(2, 3), 8.0, Color(0, 0, 0, 0.35))
-		_yarn.draw_circle(pin, 8.0, Color(0.72, 0.08, 0.07))
-		_yarn.draw_circle(pin + Vector2(-2.5, -2.5), 2.6, Color(1, 0.75, 0.7))
+		_pins.draw_circle(pin + Vector2(2, 3), 8.0, Color(0, 0, 0, 0.35))
+		_pins.draw_circle(pin, 8.0, Color(0.72, 0.08, 0.07))
+		_pins.draw_circle(pin + Vector2(-2.5, -2.5), 2.6, Color(1, 0.75, 0.7))
 
 
 func _analyze(fact: String) -> void:
