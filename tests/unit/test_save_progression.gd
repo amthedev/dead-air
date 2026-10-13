@@ -78,8 +78,17 @@ func test_a_finished_nights_save_is_not_resumed() -> void:
 
 func test_a_save_from_another_version_is_skipped() -> void:
 	SaveSystem.start_over()
-	_write_save(SaveSystem.QUICK, "m01", Simulation.SAVE_VERSION + 1)
+	_write_save(SaveSystem.QUICK, "m01", Simulation.SAVE_VERSION + 1)   # and no intents to replay
 	assert_eq(SaveSystem.resume(), {"mission": "m01"})
+
+
+func test_a_save_from_another_version_with_its_intents_is_resumed() -> void:
+	SaveSystem.start_over()
+	DirAccess.make_dir_recursive_absolute(SaveSystem.DIR)
+	var f := FileAccess.open(SaveSystem.DIR + "quick.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": Simulation.SAVE_VERSION + 1, "sim": {"mission": "m01", "intent_log": []}}))
+	f.close()
+	assert_eq(SaveSystem.resume(), {"slot": SaveSystem.QUICK}, "it will be replayed (Sim.replay_state)")
 
 
 func test_results_are_kept_beside_the_next_night() -> void:

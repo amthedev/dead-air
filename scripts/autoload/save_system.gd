@@ -47,12 +47,16 @@ func read(slot: String) -> Dictionary:
 	return _read_safely(DIR + slot + ".json")
 
 
-## Restores the simulation; the caller (station) then applies the player part.
+## Restores the simulation; the caller (station) then applies the player part. A save from another
+## version of the game is replayed from its intents (Sim.replay_state) instead of being refused.
 func load_slot(slot: String) -> bool:
 	var data := read(slot)
-	if data.is_empty() or int(data.get("version", 0)) != Simulation.SAVE_VERSION:
+	if data.is_empty() or not (data.get("sim") is Dictionary):
 		return false
-	Sim.load_state(data["sim"])
+	if int(data.get("version", 0)) == Simulation.SAVE_VERSION:
+		Sim.load_state(data["sim"])
+	elif not Sim.replay_state(data["sim"]):
+		return false
 	if player_state_consumer.is_valid() and data.has("player"):
 		player_state_consumer.call(data["player"])
 	loaded.emit(slot)
@@ -129,7 +133,9 @@ func resume() -> Dictionary:
 		var data := read(latest)
 		var mission := str((data.get("sim", {}) as Dictionary).get("mission", ""))
 		var ended := campaign_results(mission).size() > 0 and (next == "" or mission != next)
-		if mission != "" and not ended and int(data.get("version", 0)) == Simulation.SAVE_VERSION:
+		var loadable := int(data.get("version", 0)) == Simulation.SAVE_VERSION \
+				or (data.get("sim", {}) as Dictionary).get("intent_log") is Array   # replayed
+		if mission != "" and not ended and loadable:
 			return {"slot": latest}
 	if next != "" and next != "end":
 		return {"mission": next}

@@ -29,6 +29,11 @@ func _ready() -> void:
 
 
 func new_game(mission_id: String = "m01") -> void:
+	_attach(fresh(mission_id))
+
+
+## A night at its start, with what the nights before it carried (the campaign's results).
+func fresh(mission_id: String) -> Simulation:
 	var s := Simulation.create(mission_id)
 	s.apply_carry(SaveSystem.campaign_results(s.mission_data().get("carry_from", "")))
 	if s.mission_data().has("carry_all"):   # the last chapter weighs every earlier one
@@ -36,7 +41,28 @@ func new_game(mission_id: String = "m01") -> void:
 		for id in s.mission_data()["carry_all"]:
 			all[id] = SaveSystem.campaign_results(str(id))
 		s.apply_carry_all(all)
+	return s
+
+
+## A save written by another version of the game is played again from the start of its night:
+## every intent at the moment it was given, then the clock on to where the save stood. Intents are
+## the Simulation's only input and it has no randomness, so this is the same night under the rules
+## of this version (an intent the new rules refuse is simply refused). false when it cannot be done.
+func replay_state(state: Dictionary) -> bool:
+	if not state.has("mission") or not (state.get("intent_log") is Array):
+		return false
+	var s := fresh(str(state["mission"]))
+	for entry in state["intent_log"]:
+		if not (entry is Dictionary and (entry as Dictionary).has("t") and entry.get("intent") is Dictionary):
+			continue
+		s.advance(maxf(0.0, float(entry["t"]) - s.clock.time_s))
+		if s.ended:
+			break
+		s.apply(entry["intent"])
+	var stood := float((state.get("clock", {}) as Dictionary).get("time_s", s.clock.time_s))
+	s.advance(maxf(0.0, stood - s.clock.time_s))
 	_attach(s)
+	return true
 
 
 func load_state(state: Dictionary) -> void:
