@@ -82,6 +82,20 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 13/10/2026 — O braço do robô encaixado e trabalhando na frente da câmera (pedido do Allan)
+
+- **Encaixe:** a base redonda do modelo sobrava para fora do deck. Ela foi tirada, e o ombro fica num colar giratório na borda direita do deck (0,17; 0,36; 0,12).
+- **Tamanho:** o braço está **60% maior** (escala 0,40, alcance de 0,88 m).
+- **Repouso:** dobrado sobre a traseira, com a garra pendurada (`_rest`), fora da imagem da câmera. Antes, a garra parava ao lado da lente.
+- **Proteção (`_guard`):** a garra não entra em paredes, no chão, no casco nem na cabeça da câmera. Um alvo atrás de algo é recuado para 5 cm antes do obstáculo.
+- **Trabalho visível:**
+  - o robô se aproxima até o alvo ficar ao alcance e um pouco à direita do centro (`approach`), e a cabeça da câmera vira para ele;
+  - **a garra pega o volante da V-3 e o gira em quatro puxadas** (`crank`). A válvula agora fica deitada sobre um cano em suportes, a 0,45 m, com o volante virado para o túnel;
+  - a garra **puxa a tampa da VS-N1** pelo trinco e **levanta a veneziana** pela alça (`pull`).
+- **Luz:** os faróis do robô não iluminam mais o braço, que estourava em branco junto da lente. Uma luz fraca só dele mostra a forma.
+- **Trailer de 60 s refeito** com as novas tomadas (`valve`, `junction`, `port`, `place`).
+- 260 testes passando. Sem créditos.
+
 ### 13/10/2026 — Trailer de 60 segundos (pedido do Allan)
 
 - `~/Downloads/DEAD_AIR_trailer_60s.mp4`: 1 min, 1080p, 30 fps; volume médio de -22 dB e pico de -2,3 dB.

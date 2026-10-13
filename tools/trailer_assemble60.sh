@@ -39,18 +39,18 @@ card() {
 take menu 12.4 3.6
 glitch 0.1
 card c1 1.3
-take corridor 3.0 1.6
+take corridor 3.0 1.4
 take radio 3.5 1.8
 take cam01 2.0 2.0
 take cam02 2.0 2.0
 take anomaly 2.0 2.2
-take board 2.6 1.8
 glitch 0.1
 card c2 1.3
 take hellem 4.0 2.6
-take valve 2.3 2.0
-take port 2.0 2.2
-take robot 4.4 2.4
+take valve 4.2 2.6
+take junction 3.8 2.2
+take port 3.2 2.4
+take robot 4.4 2.0
 take place 1.8 3.0
 glitch 0.1
 card c3 1.3
