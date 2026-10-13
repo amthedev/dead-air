@@ -72,6 +72,9 @@ func _ready() -> void:
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--tab=") and not tabs.is_empty():
 				(tabs[0] as TabContainer).current_tab = int(arg.trim_prefix("--tab="))
+	if OS.get_cmdline_user_args().has("--backdrop"):   # dev: the room alone (trailer opening)
+		_main.visible = false
+		_foot.visible = false
 	if OS.get_cmdline_user_args().has("--confirm"):   # dev: the new-shift question
 		_new_shift(true)
 	if OS.get_cmdline_user_args().has("--name"):      # dev: the operator's name

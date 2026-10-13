@@ -94,6 +94,7 @@ var _arrivals: int = 0       # times she came home (every other time she drinks 
 var _sip_timer: float = SIP_EVERY
 var _feet: TwoBoneIK3D
 var _mug: Node3D             # an enamel mug in her hand while she drinks
+var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
 var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
 var _mug_local := {}         # "Right"/"Left" -> the mug in that hand's bone space (unscaled)
 var _mug_scale: float = 100.0
@@ -406,6 +407,9 @@ func _attach_to_hand(light: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
+	if _posed:
+		_drink_update()
+		return
 	var sim := Sim.sim
 	if sim == null:
 		return
@@ -499,7 +503,7 @@ func dev_pose(spec: String) -> void:
 		at = float(spec.get_slice("@", 1))
 		spec = spec.get_slice("@", 0)
 	var parts := spec.split(":", true, 1)
-	set_process(false)
+	_posed = true
 	if _scar == null and Sim.sim and Sim.sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
 	_feet.influence = 1.0 if parts[0] == "sit" else 0.0

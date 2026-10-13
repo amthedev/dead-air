@@ -2,8 +2,10 @@ extends Node
 ## Dev: scripted trailer shots, recorded offline with Godot's Movie Maker.
 ##   $GODOT --path . --write-movie dev/out/trailer/<shot>.avi --fixed-fps 30 --resolution 1920x1080 \
 ##       res://dev/trailer.tscn -- --shot=<name>
-## Shots: corridor, radio, anomaly, board, tape, robot, eco. Each quits itself when done.
-## A cinema camera moves between two framings; the game runs underneath with its real systems.
+## Shots: corridor, radio, anomaly, board, tape, robot, eco, hellem, grid, cut, gallery, street.
+## Each quits itself when done. A cinema camera moves between two framings (yaw/pitch, or a point
+## it keeps looking at); the game runs underneath with its real systems. The station's own dev
+## arguments set the rest (--mission, --flag, --hellem, --robot ...), passed after --shot.
 
 const SHOTS := {
 	"corridor": {"seconds": 8.0, "from": [-11.2, 1.55, 0.2, -90, -2], "to": [-6.6, 1.55, 0.1, -90, -1]},
@@ -13,6 +15,19 @@ const SHOTS := {
 	"tape": {"seconds": 9.0, "focus": "tapes"},
 	"robot": {"seconds": 9.0, "focus": "robot"},
 	"eco": {"seconds": 9.0, "from": [0.7, 1.5, -4.4, 0, -10], "to": [0.3, 1.42, -5.5, 0, -13], "advance_to": "04:11:58"},
+	# Hellem in her chair drinks (--mission=m02 --hellem=sit:y/Sit_and_Drink): the sip is 3–8 s in.
+	"hellem": {"seconds": 10.0, "chapter": true, "from_pos": [0.75, 1.36, -2.75], "to_pos": [1.15, 1.28, -3.15], "at": [2.15, 1.0, -3.95], "fov": 44.0},
+	# Framed by the station's own arguments (--cam, --focus ...): the trailer only hides the HUD.
+	"street": {"seconds": 9.0, "station": true},    # chapter 3: CAM-04, the tram burning
+	"timeline": {"seconds": 7.0, "station": true},  # chapter 3: the timeline wall
+	"cut": {"seconds": 22.0, "station": true},      # chapter 4: Hellem cuts door K-49 (from ~13 s)
+	"scar": {"seconds": 7.0, "station": true},      # chapter 4: the cut on her cheek
+	"lab": {"seconds": 10.0, "station": true},      # chapter 4: the robot in lab 49/K, the projector
+	"eye": {"seconds": 8.0, "station": true},       # chapter 5: CAM-03 in the radio room
+	"breaker": {"seconds": 8.0, "station": true},   # chapter 5: the lab breaker pulled, dark
+	"noar": {"seconds": 9.0, "station": true},      # chapter 5: on air on every frequency
+	# The city grid board in the energy room: its lamp test at 3 s.
+	"grid": {"seconds": 8.0, "from_pos": [-5.25, 1.6, 5.75], "to_pos": [-5.7, 1.55, 6.45], "at": [-5.9, 1.52, 7.36], "fov": 50.0},
 }
 
 var _station: Station
@@ -28,7 +43,8 @@ func _ready() -> void:
 			_name = arg.trim_prefix("--shot=")
 	_shot = SHOTS[_name]
 	Sim.new_game()
-	_prepare_state()
+	if not _shot.get("chapter", false) and not _shot.get("station", false):
+		_prepare_state()
 	_station = load("res://scenes/station/station.tscn").instantiate()
 	add_child(_station)
 	await get_tree().process_frame
@@ -37,16 +53,19 @@ func _ready() -> void:
 			(c as CanvasLayer).visible = false   # no crosshair or prompts in the trailer
 	_station._subtitles.visible = false       # nor system notes
 	_station.hint.visible = false             # nor the optional objective line
-	if _shot.has("focus"):
+	if _shot.get("station", false):
+		pass
+	elif _shot.has("focus"):
 		_station.player.enter_focus(_station.consoles[_shot["focus"]])
 		_after_focus.call_deferred()
 	else:
 		_cam = Camera3D.new()
 		_cam.cull_mask = PlayerBody.others_mask()
-		_cam.fov = 58.0
+		_cam.fov = float(_shot.get("fov", 58.0))
 		add_child(_cam)
 		_cam.make_current()
-		_pose(_shot["from"])
+		_frame(0.0)
+		_after_start.call_deferred()
 
 
 func _prepare_state() -> void:
@@ -63,6 +82,16 @@ func _prepare_state() -> void:
 			sim.apply({"type": "power.switch", "load": "tape_deck", "on": true})
 		"robot":
 			sim.apply({"type": "power.switch", "load": "robot_charger", "on": false})
+
+
+## Shots with a cinema camera: what happens in front of it.
+func _after_start() -> void:
+	match _name:
+		"grid":
+			await get_tree().create_timer(3.0).timeout
+			for node in _station.get_children():
+				if node is SectorMap:
+					(node as SectorMap)._lamp_test()
 
 
 func _after_focus() -> void:
@@ -89,7 +118,11 @@ func _after_focus() -> void:
 			rc.lift_state = "down"   # already down in the tunnel (which lies under the station)
 			_station.lift.position.y = -Station.TUNNEL_DEPTH
 			robot.global_position = rc.tunnel.to_global(Vector3(0, 0, -26.0))
-			robot.headlight.visible = true
+			robot.set_light("lamp")
+			# Halfway, the lamp beside the lens goes over to infrared: the feed turns to night vision.
+			get_tree().create_timer(4.6).timeout.connect(func() -> void:
+				robot.set_light("ir")
+				AudioDirector.play_sfx("click", -10.0))
 			rc.focused = true
 			# Drive forward towards valve V-3 for the whole shot.
 			var feed: ScreenSurface = rc.screens[0]
@@ -101,15 +134,22 @@ func _after_focus() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _cam and _shot.has("to"):
-		var k := smoothstep(0.0, 1.0, clampf(_t / float(_shot["seconds"]), 0.0, 1.0))
-		_pose_lerp(_shot["from"], _shot["to"], k)
+	if _cam:
+		_frame(smoothstep(0.0, 1.0, clampf(_t / float(_shot["seconds"]), 0.0, 1.0)))
 	if _t >= float(_shot["seconds"]):
 		get_tree().quit()
 
 
-func _pose(p: Array) -> void:
-	_pose_lerp(p, p, 0.0)
+## The cinema camera at `k` (0..1) of its move.
+func _frame(k: float) -> void:
+	if _shot.has("at"):
+		var a: Array = _shot["from_pos"]
+		var b: Array = _shot["to_pos"]
+		var at: Array = _shot["at"]
+		_cam.position = Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), k)
+		_cam.look_at(Vector3(at[0], at[1], at[2]), Vector3.UP)
+	else:
+		_pose_lerp(_shot["from"], _shot.get("to", _shot["from"]), k)
 
 
 func _pose_lerp(a: Array, b: Array, k: float) -> void:
