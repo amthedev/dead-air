@@ -13,9 +13,8 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 1. **O Allan testar** a **nova tela inicial** (sala de rádio às 4 da manhã, sem escolha de capítulo) e o que mudou antes: modelos sem o "amassado", imagem sem granulado e com TAA, parede de papéis (quadro de sinais), mapa de papel na mesa, registrador gráfico (sensores), as novas animações da Hellem; antes disso, mãos nos consoles e o robô no elevador.
 3. **O Allan jogar o capítulo 3** (`--mission=m03`; pelo menu, só seguindo a história) e dizer se a linha do tempo é clara e divertida. Perguntas: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso? O Teo convence/é convencido de um jeito justo?
-4. **Capturas que ainda faltam:** porta K-49 abrindo com faíscas, a cicatriz da Hellem de perto, a transmissão "No Ar" e o laboratório com os modelos novos do Meshy vistos de perto. As principais já foram feitas e olhadas (12/10, `dev/out/m03`, `m04`, `m05`).
-5. **O Allan jogar a campanha inteira em ordem** (1 → 5), porque o capítulo 5 cita as escolhas reais das noites anteriores e o final oculto exige as cinco peças guardadas.
-6. **Fase 5 (lançamento):** builds Windows/Linux, GodotSteam, teste no PC do amigo (RTX 2050).
+4. **O Allan jogar a campanha inteira em ordem** (1 → 5), porque o capítulo 5 cita as escolhas reais das noites anteriores e o final oculto exige as cinco peças guardadas.
+5. **Fase 5 (lançamento):** builds Windows/Linux, GodotSteam, teste no PC do amigo (RTX 2050).
 
 ## Como rodar
 
@@ -41,8 +40,10 @@ tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 130 teste
 | `--quality=high\|medium\|low` | Preset gráfico |
 | `--probe=taa+triplanar+decals+lampshadows+fog+ssao` | Desliga recursos, para medir o custo de cada um |
 | `--mission=m02` / `m03` | Começa direto nesse capítulo |
-| `--robot=x,z,yaw[,luz]` | Põe o robô num ponto do túnel, em coordenadas do túnel (ex.: Sala K: `-8.6,-12,90,0`); o elevador já fica embaixo |
-| `--cam=x,y,z,tx,ty,tz` | Câmera fixa olhando para um ponto (o mouse do Allan não mexe nela) |
+| `--robot=x,z,yaw[,luz[,y]]` | Põe o robô num ponto do túnel, em coordenadas do túnel (ex.: Sala K: `-8.6,-12,90,0`); o elevador já fica embaixo. A galeria K e o laboratório ficam em `y = -3` |
+| `--cam=x,y,z,tx,ty,tz[,fov]` | Câmera fixa olhando para um ponto (o mouse do Allan não mexe nela); o 7º valor é o campo de visão (ex.: `9` para um close no rosto). Dentro do túnel some `(8.4, -4, 7.8)` às coordenadas do túnel |
+| `--torch=on` | Acende a lanterna do jogador (capturas com a luz cortada) |
+| `--flag=a,b` | Liga flags do mundo como se a história tivesse chegado lá (ex.: `hellem.scar`, `k.antenna`, `k.cut.lab`) |
 | `--press=move_forward,move_left` | Segura ações de entrada (dirigir o robô numa captura) |
 | `--click=x,y` | Clica nesse ponto da tela a cada 0,35 s (mão tocando a tela) |
 | `--tune=0.05` | Gira a sintonia do rádio a cada 0,4 s |
@@ -78,6 +79,29 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 12/10/2026 — As capturas que faltavam do capítulo 5 (e o que elas mostraram)
+
+Pedido do Allan: "faça as capturas que faltaram". Todas em `dev/out/extra/`, olhadas uma a uma.
+- **Porta K-49** (`k49_cutting`, `k49_open`): a Hellem corta as soldas com faíscas e o poço aparece com o cabo K e a escada.
+  - Corrigido: ela tentava cortar parada atrás da estante deslizada, e as faíscas nunca apareciam. Ela agora tem um ponto próprio na porta.
+  - Corrigido: o poço era preto; ganhou a lâmpada vermelha da Linha K.
+- **Cicatriz da Hellem** (`scar_close`, `scar_play`): um corte vermelho em diagonal na bochecha esquerda.
+  - **Corrigido: a cicatriz nunca aparecia.** Ela estava presa ao osso `headfront`, que fica no queixo, e ia parar embaixo da mandíbula, dentro da pele.
+  - Agora é uma fita afinada nas pontas, assentada nos triângulos do rosto por raios e carregada pelo osso da cabeça. Ela acompanha a curva da bochecha.
+  - No plano normal de jogo fica discreta, como um corte de 4 cm deve ficar.
+- **"No Ar"**:
+  - `noar_radio`: o rádio com "NO AR — todas as frequências", o domínio do ENSAIO em 2/5 e a estação apagada;
+  - `noar_room`: a sala escura com o rádio à luz da lanterna;
+  - `noar_eco`: às 04:12, a última fala da Hellem ("estou feliz que foi você no rádio");
+  - `noar_end`: a cartela "NO AR".
+  - Não é bug: tocar a fita do deck gasta 2 minutos de jogo.
+- **Laboratório 49/K de perto** (`lab_view1`, `lab_view2`, `lab_console`, `lab_projector`, `lab_breaker`, `lab_breaker_cut`): estantes, o console RK-7, a mesa com a fita-mestra, o projetor no carrinho com o slide na parede e o disjuntor. Ao puxar o disjuntor, o laboratório apaga.
+  - **Corrigido: o disjuntor ficava 1,3 m atrás do carrinho do projetor.** O carrinho enchia a câmera do robô e não sobrava lugar para ele parar. O disjuntor foi para a parte norte da mesma parede.
+  - **Corrigido: o robô atravessava os móveis do laboratório.** Console, mesa, estantes, carrinho e cadeira ganharam colisão de caixa, e a cadeira foi afastada da frente do console.
+  - Testes novos: há espaço para o robô na frente de cada alvo do laboratório e do disjuntor, sem nada no caminho; com o disjuntor no lugar antigo, o teste falha.
+- Argumentos novos: `--cam=...,fov` e `--torch=on` (tabela acima).
+- **231 testes meus passando.** O único que falha agora é `test_hellem_body.gd`, novo, da outra sessão, que está mexendo na Hellem (sentar com colisão e o gole d'água).
 
 ### 12/10/2026 — Lâmpada da câmera do robô e o quadro da rede novo (pedidos do Allan)
 
