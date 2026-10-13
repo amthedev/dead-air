@@ -231,14 +231,14 @@
 		"walkway": {
 			"evidence": [
 				"S04",
-				"S10",
-				"S12"
+				"S10"
 			],
 			"trust_me_min": 60,
 			"refuse_line": "m01.mara.map_says",
 			"counters": {
 				"S11": "m01.mara.paper_vs_sign",
-				"S05": "m01.mara.map_says"
+				"S05": "m01.mara.map_says",
+				"S12": "m01.mara.voice_not_walkway"
 			}
 		},
 		"tunnel": {

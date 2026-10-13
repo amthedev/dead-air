@@ -440,3 +440,13 @@ func test_intent_log_replays_to_same_state() -> void:
 	a.erase("intent_log")
 	b.erase("intent_log")
 	assert_eq(JSON.stringify(b), JSON.stringify(a))
+
+
+func test_the_tx_reel_alone_does_not_prove_the_walkway() -> void:
+	# 13/10 audit: the 4-minute reel solved both steps; a voice on a tape is not tonight's walkway.
+	_contact()
+	_doubt_deck()
+	sim.signals.discover("S12", sim.clock.time_s)
+	var r := _do({"type": "radio.propose", "route": "walkway", "evidence": "S12"})
+	assert_false(r["accepted"])
+	assert_eq(r["line"], "m01.mara.voice_not_walkway")
