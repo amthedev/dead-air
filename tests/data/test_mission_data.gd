@@ -52,6 +52,26 @@ func test_every_line_key_is_translated() -> void:
 					assert_ne(str(_translations[key].get(lang, "")), "", "%s has no %s text" % [key, lang])
 
 
+## mission.json "report_variants" (EndingCard.report_variant): every variant names lines that exist,
+## in both languages, for an outcome the chapter has.
+func test_report_variants_have_lines() -> void:
+	for id in MISSIONS:
+		var data := MissionData.load_mission(id)
+		var variants: Dictionary = data.mission.get("report_variants", {})
+		for outcome in variants:
+			assert_true(_translations.has("end.%s.title" % outcome), "%s: report variants for unknown outcome %s" % [id, outcome])
+			for rule: Dictionary in variants[outcome]:
+				assert_true(rule.has("variant") and rule.has("when"), "%s/%s: a variant needs 'when' and 'variant'" % [id, outcome])
+				var found := 0
+				for part in ["decided", "other"]:
+					var key := "end.%s.%s.%s" % [outcome, part, rule.get("variant", "")]
+					if _translations.has(key):
+						found += 1
+						for lang in ["en", "pt_BR"]:
+							assert_ne(str(_translations[key].get(lang, "")), "", "%s has no %s text" % [key, lang])
+				assert_gt(found, 0, "%s/%s: variant %s has no lines" % [id, outcome, rule.get("variant", "")])
+
+
 func test_conditions_and_effects_use_known_keys() -> void:
 	for id in MISSIONS:
 		var data := MissionData.load_mission(id)

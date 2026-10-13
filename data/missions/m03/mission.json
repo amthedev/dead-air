@@ -81,6 +81,10 @@
 		{"when": {"group_route": "viaduto"}, "outcome": "viaduto"},
 		{"when": {}, "outcome": "ficaram"}
 	],
+	"report_variants": {
+		"perdidos": [{"when": {"flag": "group.hold"}, "variant": "waited"}],
+		"ficaram": [{"when": {"not": {"flag": "group.plan", "eq": "ficar"}}, "variant": "waited"}]
+	},
 	"result_flags": {
 		"k_cut": "k.cut","group_safe": "group.safe", "drawer_214": "found.drawer214", "saw_double": "hellem.saw_double",
 		"montage": "timeline.aurora.ok", "teo_contacted": "teo.contacted", "plan": "group.plan"}

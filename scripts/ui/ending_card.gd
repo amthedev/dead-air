@@ -98,17 +98,42 @@ func _buttons() -> void:
 
 ## The shift report under the outcome (13/10 UX audit: an ending should say what decided the night
 ## and what else was possible): what decided it, another way, and how much of the night was seen.
+## One outcome can be reached in opposite ways (the long way: led there by the player, or she gave
+## up waiting), so the lines may come in variants chosen by how the night went: see report_variant.
 static func report(outcome: String, sim: Simulation) -> Array[String]:
 	var out: Array[String] = ["", "[color=#c9b98a]%s[/color]" % TranslationServer.translate("end.report")]
-	var decided := "end.%s.decided" % outcome
+	var variant := report_variant(outcome, sim)
+	var decided := _report_key("end.%s.decided" % outcome, variant)
 	if TranslationServer.translate(decided) != decided:
 		out.append("[color=#b8b4a8]%s[/color]" % TranslationServer.translate(decided))
-	var other := "end.%s.other" % outcome
+	var other := _report_key("end.%s.other" % outcome, variant)
 	if TranslationServer.translate(other) != other:
 		out.append("[color=#8a8f86]%s %s[/color]" % [TranslationServer.translate("end.other_way"), TranslationServer.translate(other)])
 	if sim:
 		out.append("[color=#8a8f86]%s[/color]" % (TranslationServer.translate("end.signals") % [sim.signals.discovered_ids().size(), sim.signals.ids().size()]))
 	return out
+
+
+## Which variant of the shift report fits the night ("" = the plain lines). mission.json
+## "report_variants": {outcome: [{"when": condition, "variant": name}, ...]}, the first match wins.
+## A variant's lines are end.<outcome>.decided.<variant> and end.<outcome>.other.<variant>; either
+## may be left out, and then the plain line is used.
+static func report_variant(outcome: String, sim: Simulation) -> String:
+	if sim == null:
+		return ""
+	var variants: Dictionary = sim.mission_data().get("report_variants", {})
+	for rule: Dictionary in variants.get(outcome, []):
+		if Condition.evaluate(rule.get("when", {}), sim):
+			return str(rule["variant"])
+	return ""
+
+
+static func _report_key(base: String, variant: String) -> String:
+	if variant != "":
+		var key := "%s.%s" % [base, variant]
+		if TranslationServer.translate(key) != key:
+			return key
+	return base
 
 
 func show_outcome(outcome: String, results: Dictionary) -> void:

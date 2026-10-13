@@ -911,8 +911,14 @@ note.reset_refused,"Load %d/%d U: it would trip again. Switch something off firs
 power.overload,"+%dU > %dU free — press again","+%dU > %dU livres — aperte de novo"
 end.travessia.decided,You proved the bridge camera wrong and found a way across that held.,Você provou que a câmera da ponte mentia e achou um caminho que aguentava.
 end.travessia.other,Other ways in: the service tunnel (with the pump on) and the walkway (with proof it holds tonight).,Outros caminhos: o túnel de serviço (com a bomba ligada) e a passarela (com prova de que aguenta hoje).
+end.travessia.other.walkway,The service tunnel worked too: the robot opens valve V-3 and the pump drains it.,O túnel de serviço também servia: o robô abre a válvula V-3 e a bomba drena a água.
+end.travessia.other.tunnel,"The walkway worked too: it holds today, and the strain gauge SG-N2 or the robot recording the piers prove it.","A passarela também servia: hoje ela aguenta, e o extensômetro SG-N2 ou o robô registrando os pilares provam isso."
 end.rota_longa.decided,She was not convinced in time and took the rail yard on her own.,Ela não se convenceu a tempo e foi sozinha pelo pátio.
 end.rota_longa.other,"To make her doubt the road, show the bridge camera lies: the bulletin only repeats it, or the lamps are lit in a dead sector.","Para ela duvidar da pista, mostre que a câmera da ponte mente: o boletim só repete a câmera, ou os postes acesos num setor sem energia."
+end.rota_longa.decided.led,You convinced her the road was unsafe and led her through the rail yard.,Você a convenceu de que a pista não era segura e a levou pelo pátio.
+end.rota_longa.other.led,"The walkway was shorter, and it holds today: the strain gauge SG-N2 or the robot recording the piers prove it.","A passarela era mais curta, e hoje ela aguenta: o extensômetro SG-N2 ou o robô registrando os pilares provam isso."
+end.rota_longa.decided.doubted,"She already doubted the road, but no way across opened in time, and she left through the rail yard on her own.","Ela já duvidava da pista, mas nenhum caminho se abriu a tempo, e ela foi sozinha pelo pátio."
+end.rota_longa.other.doubted,"Once she doubted the road, a short way was enough: the walkway, with proof it holds today and its gate open, or the tunnel, drained by the pump.","Depois que ela duvidou da pista, bastava um caminho curto: a passarela, com prova de que aguenta hoje e o portão aberto, ou o túnel, drenado pela bomba."
 end.ferida.decided,She crossed by the road: the camera showed the bridge whole.,Ela atravessou pela pista: a câmera mostrava a ponte inteira.
 end.ferida.other,CAM-01 is a frame stuck at D1. The vibration sensor and the bulletin's metadata prove it.,A CAM-01 é um quadro preso de D1. O sensor de vibração e os metadados do boletim provam isso.
 end.silencio.decided,She was still out when the Echo came.,Ela ainda estava lá fora quando o Eco chegou.
@@ -929,10 +935,14 @@ end.viaduto.decided,"Teo took his people round by the overpass, away from the tr
 end.viaduto.other,"With SE-07 tripped when they pass, the tram on Rua Aurora is the short way down.","Com a SE-07 desarmada quando eles passam, o bonde da Rua Aurora é o caminho curto."
 end.ficaram.decided,Teo kept his people in the basement.,O Teo manteve o grupo no subsolo.
 end.ficaram.other,They leave if you show them a way that does not end in the fire.,Eles saem se você mostrar um caminho que não termine no fogo.
+end.ficaram.decided.waited,"Teo agreed to a way out, then waited in the basement for your word to go.",O Teo aceitou um caminho e ficou no subsolo esperando a sua palavra para sair.
+end.ficaram.other.waited,After 03:30 the group only leaves when you tell Teo 'go now'.,"Depois das 03:30, o grupo só sai quando você diz ao Teo 'saiam agora'."
 end.incendio.decided,"The tram burned, as CAM-04 had shown.","O bonde pegou fogo, como a CAM-04 tinha mostrado."
 end.incendio.other,"The fire starts with the arc at the pantograph: no power in the wire (relay SE-07), no flash.","O fogo começa no arco do pantógrafo: sem energia no fio (relé SE-07), não há clarão."
 end.perdidos.decided,The Echo caught them in the street.,O Eco os pegou na rua.
 end.perdidos.other,"Teo only moves when he trusts the route, and the street is no place to be at 04:12.","O Teo só anda quando confia na rota, e a rua não é lugar para estar às 04:12."
+end.perdidos.decided.waited,"Teo waited for your word. At 03:50 he set off on his own, too late to reach cover.","O Teo esperou a sua palavra. Às 03:50 saiu por conta própria, tarde demais para chegar a um abrigo."
+end.perdidos.other.waited,"Say 'go now' in time, or open the hospital ambulance gate from the station: it saves them eight minutes on the way to the viaduct.","Diga 'saiam agora' a tempo, ou abra pela estação o portão de ambulâncias do hospital: ele poupa oito minutos até o viaduto."
 end.fita.decided,The robot brought the master tape back up the ramp.,O robô trouxe a fita-mestra de volta pela rampa.
 end.fita.other,"With the antenna lowered and repeaters at the junctions, the lab's video reaches the station too.","Com a antena baixada e repetidores nos cruzamentos, o vídeo do laboratório também chega à estação."
 end.gravado.decided,The video came through the repeaters and onto a reel; the robot stayed down.,O vídeo atravessou os repetidores e caiu num rolo; o robô ficou lá embaixo.

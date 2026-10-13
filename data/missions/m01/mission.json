@@ -43,5 +43,15 @@
 		"valve_v3": {"do": [{"set_fact": {"tunel.valvula_v3": "aberta"}}, {"emit": "valve_opened"}]},
 		"junction_vs_n1": {"do": [{"set_flag": {"robot.junction": true}}, {"discover": "S09"}]},
 		"inspection_port": {"do": [{"set_flag": {"robot.inspection": true}}, {"discover": "S10"}]}
+	},
+	"report_variants": {
+		"rota_longa": [
+			{"when": {"all": [{"flag": "mara.doubts_deck"}, {"not": {"flag": "mara.left_alone"}}]}, "variant": "led"},
+			{"when": {"flag": "mara.doubts_deck"}, "variant": "doubted"}
+		],
+		"travessia": [
+			{"when": {"mara_route": "walkway"}, "variant": "walkway"},
+			{"when": {"mara_route": "tunnel"}, "variant": "tunnel"}
+		]
 	}
 }

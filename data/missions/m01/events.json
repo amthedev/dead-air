@@ -16,9 +16,9 @@
 		{"id": "patience", "at": "03:35", "when": {"mara_at_start": true},
 			"do": [{"if": {"trust_gte": 40},
 				"then": [{"mara_say": "m01.mara.extend"}],
-				"else": [{"mara_say": "m01.mara.leaves"}, {"mara_route": "long"}]}]},
+				"else": [{"mara_say": "m01.mara.leaves"}, {"set_flag": {"mara.left_alone": true}}, {"mara_route": "long"}]}]},
 		{"id": "patience_final", "at": "03:45", "when": {"mara_at_start": true},
-			"do": [{"mara_say": "m01.mara.leaves"}, {"mara_route": "long"}]},
+			"do": [{"mara_say": "m01.mara.leaves"}, {"set_flag": {"mara.left_alone": true}}, {"mara_route": "long"}]},
 		{"id": "echo_question", "at": "04:00", "when": {"flag": "mara.contacted"}, "do": [{"mara_say": "m01.mara.echo_q"}]},
 		{"id": "eco", "at": "04:12", "do": [{"eco": true}]}
 	]
