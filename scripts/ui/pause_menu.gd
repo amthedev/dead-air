@@ -124,7 +124,8 @@ func auto_pause() -> void:
 
 
 static func dev_run() -> bool:
-	return not OS.get_cmdline_user_args().is_empty() or OS.get_cmdline_args().has("--write-movie")
+	# (the Movie Maker's own flag: --write-movie never reaches get_cmdline_args)
+	return not OS.get_cmdline_user_args().is_empty() or OS.has_feature("movie")
 
 
 func _unhandled_input(event: InputEvent) -> void:
