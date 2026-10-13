@@ -79,15 +79,16 @@ class DocumentReader:
 		dim.color = Color(0, 0, 0, 0.75)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(dim)
+		var center := CenterContainer.new()   # centred whatever the screen and the text's length
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(center)
 		var paper := PanelContainer.new()
 		var style := StyleBoxFlat.new()
 		style.bg_color = UiTheme.PAPER
 		style.set_content_margin_all(48)
 		paper.add_theme_stylebox_override("panel", style)
-		paper.set_anchors_preset(Control.PRESET_CENTER)
 		paper.custom_minimum_size = Vector2(780, 0)
-		paper.position = Vector2(-390, -360)
-		add_child(paper)
+		center.add_child(paper)
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 18)
 		paper.add_child(box)
@@ -104,13 +105,33 @@ class DocumentReader:
 		body.add_theme_font_override("font", UiTheme.mono())
 		body.add_theme_font_size_override("font_size", 28)
 		body.add_theme_color_override("font_color", Color(0.12, 0.12, 0.11))
-		box.add_child(body)
+		# A long page scrolls inside the paper (wheel, drag or the stick) instead of running off the screen.
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size = Vector2(700, 0)
+		scroll.add_child(body)
+		box.add_child(scroll)
+		_scroll = scroll
+		_fit_page.call_deferred()
 		var hint := Label.new()
 		hint.text = tr("ui.close_hint")
 		hint.add_theme_font_override("font", UiTheme.sans())
 		hint.add_theme_font_size_override("font_size", 18)
 		hint.add_theme_color_override("font_color", Color(0.3, 0.3, 0.28))
 		box.add_child(hint)
+
+	var _scroll: ScrollContainer
+
+	## The page as tall as its text once laid out, but never taller than the screen allows.
+	func _fit_page() -> void:
+		var body := _scroll.get_child(0) as Control
+		var room := get_viewport().get_visible_rect().size.y - 300.0
+		_scroll.custom_minimum_size.y = minf(room, body.get_combined_minimum_size().y)
+
+	func _process(delta: float) -> void:
+		var stick := Input.get_axis("look_up", "look_down") + Input.get_axis("move_forward", "move_back")
+		if _scroll and absf(stick) > 0.2:
+			_scroll.scroll_vertical += int(stick * 900.0 * delta)
 
 	func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("interact") or event.is_action_pressed("focus_exit") or event.is_action_pressed("pause"):

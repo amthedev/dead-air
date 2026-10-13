@@ -76,6 +76,12 @@ func _buttons() -> void:
 			Sim.new_game(SaveSystem.CHAPTERS[0])
 			get_tree().reload_current_scene())
 	_row.add_child(go)
+	var again := MenuTheme.entry_button(tr("end.replay_night"))
+	again.pressed.connect(func() -> void:
+		get_tree().paused = false
+		SaveSystem.replay(_mission)
+		get_tree().reload_current_scene())
+	_row.add_child(again)
 	var menu := MenuTheme.entry_button(tr("end.menu"))
 	menu.pressed.connect(func() -> void:
 		get_tree().paused = false

@@ -903,3 +903,7 @@ map.r.long,Rail yard (long),Pátio (longa)
 radio.tried,(tried),(já tentou)
 note.trust_down,Hellem hesitates.,A Hellem hesita.
 note.trust_up,Hellem trusts you a little more.,A Hellem confia um pouco mais em você.
+end.replay_night,Play this night again,Repetir esta noite
+pause.restart,Restart this night,Recomeçar esta noite
+pause.restart_confirm,Restart? Press again,Recomeçar? Aperte de novo
+pause.no_save,No save yet,Nenhum save ainda

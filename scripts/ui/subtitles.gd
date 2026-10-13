@@ -33,9 +33,8 @@ func _ready() -> void:
 	_panel.add_child(_label)
 	_note = Label.new()
 	_note.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_note.position = Vector2(-400, 60)
-	_note.size = Vector2(800, 40)
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # chapter intros run to two lines
 	_note.add_theme_font_override("font", UiTheme.sans())
 	_note.add_theme_font_size_override("font_size", 22)
 	_note.add_theme_color_override("font_color", Color(0.9, 0.9, 0.85))
@@ -86,15 +85,23 @@ func show_note(text: String, seconds: float = 3.0) -> void:
 	if _note_left > 0.0:
 		_notes.append({"text": text, "seconds": seconds})
 		return
-	_note.text = text
+	_set_note(text)
 	_note_left = seconds
+
+
+## The note across the top, wrapped inside the screen whatever its width.
+func _set_note(text: String) -> void:
+	var w := minf(1000.0, get_viewport().get_visible_rect().size.x - 80.0)
+	_note.text = text
+	_note.size = Vector2(w, 0)
+	_note.position = Vector2(-w * 0.5, 60)
 
 
 func _process(delta: float) -> void:
 	_note_left -= delta
 	if _note_left <= 0.0 and not _notes.is_empty():
 		var next: Dictionary = _notes.pop_front()
-		_note.text = next["text"]
+		_set_note(str(next["text"]))
 		_note_left = float(next["seconds"])
 	_note.visible = _note_left > 0.0
 	if get_tree().paused:
@@ -107,7 +114,14 @@ func _process(delta: float) -> void:
 		return
 	var line: String = _queue.pop_front()
 	_label.text = "[center]%s[/center]" % line
+	_label.custom_minimum_size.x = minf(1100.0, get_viewport().get_visible_rect().size.x - 80.0)
 	_panel.visible = true
 	_panel.reset_size()
 	_panel.position = Vector2(-_panel.size.x * 0.5, -_panel.size.y - 70)
-	_time_left = clampf(line.length() / CHARS_PER_SECOND * 0.75, 2.5, 8.0)
+	_time_left = reading_time(line)
+
+
+## Long enough to read: the words only (not the colour markup), at an easy subtitle pace.
+static func reading_time(line: String) -> float:
+	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(line, "", true)
+	return clampf(plain.length() / CHARS_PER_SECOND, 3.0, 12.0)

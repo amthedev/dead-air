@@ -55,6 +55,9 @@ var _k_sparks: GPUParticles3D
 var _k_flash: OmniLight3D
 var _k49_open: bool = false
 var _spark_hold: float = 0.0   # chapter 5: the flash when the operator cuts the K cable
+const STUTTER_EVERY := 0.34   # seconds between the room lights' stutters (under 3 Hz)
+var _stutter_left: float = 0.0
+var _dim: float = 1.0          # the rooms dimmed instead of flickering ("reduce effects")
 var _riser_cut: bool = false
 var _riser_lower: Node3D        # the cable below the junction box: it drops down the shaft when cut
 var _riser_run: Node3D          # and the rest of the cable under it
@@ -784,7 +787,7 @@ func _update_k_door(sim: Simulation) -> void:
 	var cutting := str(sim.task.get("id", "")) == "cut_k49" and _mara and _mara._at == "k49" and _mara._path.is_empty()
 	_spark_hold = maxf(0.0, _spark_hold - get_process_delta_time())
 	_k_sparks.emitting = cutting or _spark_hold > 0.0
-	_k_flash.light_energy = randf_range(0.6, 2.4) if cutting else 0.0
+	_k_flash.light_energy = (1.4 if Settings.get_value("access/reduce_effects") else randf_range(0.6, 2.4)) if cutting else 0.0
 	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
 		_cut_riser(door)
 	if sim.world.is_flag("k49.open") and not _k49_open:
@@ -1160,11 +1163,26 @@ func _process(delta: float) -> void:
 		_lights_on = lit
 		AudioDirector.play_sfx("relay", -6.0)
 	_flicker = maxf(0.0, _flicker - delta)
+	# The lights stutter in the Eco and when the ENSAIO speaks: at most three changes a second (a
+	# strobe at frame rate is a photosensitivity hazard), and with "reduce effects" not at all: the
+	# rooms only dim and come back, slowly.
+	var troubled := sim.eco_active or _flicker > 0.0
+	var calm := bool(Settings.get_value("access/reduce_effects"))
+	_stutter_left -= delta
+	var reroll := _stutter_left <= 0.0
+	if reroll:
+		_stutter_left = STUTTER_EVERY
+	_dim = move_toward(_dim, 0.45 if troubled and calm else 1.0, delta * 0.8)
 	for light in _room_lights:
-		var on := lit and not (sim.eco_active and randf() < 0.35) and not (_flicker > 0.0 and randf() < 0.5)
-		if light == _tube and on and randf() < 0.012:
+		if reroll:
+			light.set_meta("stutter", troubled and not calm and randf() < (0.35 if sim.eco_active else 0.5))
+		var on := lit and not bool(light.get_meta("stutter", false))
+		if light == _tube and on and not calm and randf() < 0.012:
 			on = false   # an old tube that catches now and then
 		light.visible = on
+		if not light.has_meta("base_energy"):
+			light.set_meta("base_energy", light.light_energy)
+		light.light_energy = float(light.get_meta("base_energy")) * _dim
 		if light.has_meta("follower"):
 			(light.get_meta("follower") as Light3D).visible = on
 		if light.has_meta("tube"):
@@ -1340,6 +1358,11 @@ func _apply_dev_args() -> void:
 				bot.global_position = tunnel.to_global(Vector3(v[0], v[4] if v.size() > 4 else 0.0, v[1]))   # 5th value: height (the K gallery is at −3)
 				bot.rotation_degrees.y = v[2]
 				bot.set_light("lamp" if v.size() < 4 or (v[3] > 0.5 and v[3] < 1.5) else ("ir" if v[3] > 1.5 else "off"))   # 4th: 0 off, 1 lamp, 2 infrared
+			"read":   # dev: open a document's reading overlay (shift_notes, works_log, plan)
+				if consoles.has(parts[1]):
+					(consoles[parts[1]] as DocumentProp)._on_used.call_deferred(player)
+			"pause":   # dev: open the pause menu (checks its objective line)
+				get_tree().create_timer(float(parts[1])).timeout.connect(_pause.open)
 			"manual":   # dev: open the station manual on page N (0 = controls)
 				_pause.open.call_deferred()
 				get_tree().create_timer(0.5).timeout.connect(func() -> void:

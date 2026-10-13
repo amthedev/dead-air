@@ -91,6 +91,28 @@ func advance_after(mission_id: String) -> void:
 	_write_campaign(all)
 
 
+## Plays a night again (the ending card, or the pause menu): the story goes back to it, with what
+## the nights before it carried. Its own results are overwritten when it ends again.
+func replay(mission_id: String) -> void:
+	var all := _campaign()
+	all[NEXT_KEY] = mission_id
+	_write_campaign(all)
+	Sim.new_game(mission_id)
+
+
+## The latest save of either kind (quick or auto), "" when there is none.
+func latest_loadable() -> String:
+	var best := ""
+	var best_time := -1
+	for slot in [QUICK, AUTO]:
+		if has_save(slot):
+			var t := FileAccess.get_modified_time(DIR + str(slot) + ".json")
+			if t > best_time:
+				best = str(slot)
+				best_time = t
+	return best
+
+
 ## The night the story is at: "" before the first shift, "end" after the last.
 func next_chapter() -> String:
 	var all := _campaign()

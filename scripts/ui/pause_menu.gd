@@ -8,6 +8,9 @@ var _main: VBoxContainer
 var _settings: SettingsPanel
 var _book: StationManual
 var _was_captured: bool = false
+var _objective: Label      # where the night stands: the time, the Eco, what the night is waiting for
+var _status: Label
+var _restart: Button
 
 
 func _ready() -> void:
@@ -26,6 +29,16 @@ func _ready() -> void:
 	_root.add_child(center)
 	var stack := VBoxContainer.new()
 	center.add_child(stack)
+	_objective = Label.new()
+	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective.custom_minimum_size = Vector2(620, 0)
+	_objective.add_theme_font_override("font", UiTheme.mono())
+	_objective.add_theme_font_size_override("font_size", 26)
+	_objective.add_theme_color_override("font_color", UiTheme.PHOSPHOR)
+	stack.add_child(_objective)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 18)
+	stack.add_child(gap)
 	_main = VBoxContainer.new()
 	_main.add_theme_constant_override("separation", 12)
 	stack.add_child(_main)
@@ -38,10 +51,22 @@ func _ready() -> void:
 		if SaveSystem.save(SaveSystem.QUICK):
 			_flash(tr("ui.saved")))
 	_button(tr("pause.load"), func() -> void:
-		if SaveSystem.has_save(SaveSystem.QUICK):
-			close()
-			Engine.get_main_loop().set_meta("load_slot", SaveSystem.QUICK)
-			get_tree().reload_current_scene())
+		var slot := SaveSystem.latest_loadable()   # the quick save or the autosave, whichever is newer
+		if slot == "":
+			_status.text = tr("pause.no_save")
+			return
+		close()
+		Engine.get_main_loop().set_meta("load_slot", slot)
+		get_tree().reload_current_scene())
+	var restart := _button(tr("pause.restart"), Callable())
+	restart.pressed.connect(func() -> void:   # asks once: the night is lost if pressed by mistake
+		if restart.text != tr("pause.restart_confirm"):
+			restart.text = tr("pause.restart_confirm")
+			return
+		close()
+		SaveSystem.replay(Sim.sim.mission_id)
+		get_tree().reload_current_scene())
+	_restart = restart
 	_button(tr("pause.manual"), open_manual)
 	_button(tr("pause.settings"), func() -> void:
 		_main.visible = false
@@ -49,6 +74,9 @@ func _ready() -> void:
 	_button(tr("pause.menu"), func() -> void:
 		close()
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	_status = Label.new()
+	_status.add_theme_color_override("font_color", Color(0.85, 0.5, 0.4))
+	_main.add_child(_status)
 	_settings = SettingsPanel.new()
 	_settings.visible = false
 	_settings.closed.connect(func() -> void:
@@ -69,7 +97,8 @@ func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(380, 52)
-	b.pressed.connect(action)
+	if action.is_valid():
+		b.pressed.connect(action)
 	_main.add_child(b)
 	return b
 
@@ -105,7 +134,23 @@ func open() -> void:
 	_book.visible = false
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_status.text = ""
+	_restart.text = tr("pause.restart")
+	_objective.text = objective_text()
 	(_main.get_child(1) as Button).grab_focus()
+
+
+## The night at a glance, always here (the corner hint is optional): the time, the Eco, and what
+## the night is waiting for.
+func objective_text() -> String:
+	if Sim.sim == null:
+		return ""
+	var sim := Sim.sim
+	var to_eco := int(ceil(sim.seconds_to_eco() / 60.0))
+	var head := "%s · %s" % [MissionClock.format(sim.clock.time_s), (tr("radio.eco_in") % to_eco) if to_eco > 0 else tr("radio.eco_now")]
+	var station := get_parent() as Station
+	var goal := station.hint.current() if station and station.hint else ""
+	return head + ("\n" + goal if goal != "" else "")
 
 
 func close() -> void:
