@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://coloy8h0yg20e"
-path="res://.godot/imported/master_tape_Image_1.jpg-30ae55f34ca10e0cd619d76b0d3a7a4b.ctex"
+path.s3tc="res://.godot/imported/master_tape_Image_1.jpg-30ae55f34ca10e0cd619d76b0d3a7a4b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2652abc6e07ecd13727807ce7d3e4865"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/master_tape_Image_1.jpg"
-dest_files=["res://.godot/imported/master_tape_Image_1.jpg-30ae55f34ca10e0cd619d76b0d3a7a4b.ctex"]
+dest_files=["res://.godot/imported/master_tape_Image_1.jpg-30ae55f34ca10e0cd619d76b0d3a7a4b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2snqguy5pp5x"
-path="res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.ctex"
+path.s3tc="res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "43372c446efab91928ffca7c35e3d082"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/k_cells_Image_1.jpg"
-dest_files=["res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.ctex"]
+dest_files=["res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

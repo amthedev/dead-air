@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0xmqa713yt1g"
-path="res://.godot/imported/hellem_extra_Material_0_baseColor.jpg-fc489d7535842e3bcae213bf614d8f41.ctex"
+path.s3tc="res://.godot/imported/hellem_extra_Material_0_baseColor.jpg-fc489d7535842e3bcae213bf614d8f41.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e2ca8de4f72ce5564b7a19924bb35a76"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/animations/hellem_extra_Material_0_baseColor.jpg"
-dest_files=["res://.godot/imported/hellem_extra_Material_0_baseColor.jpg-fc489d7535842e3bcae213bf614d8f41.ctex"]
+dest_files=["res://.godot/imported/hellem_extra_Material_0_baseColor.jpg-fc489d7535842e3bcae213bf614d8f41.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

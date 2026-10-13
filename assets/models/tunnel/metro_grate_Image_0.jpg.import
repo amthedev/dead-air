@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c21c6iq5yypke"
-path="res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.ctex"
+path.s3tc="res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "257e2fa3e193539c0b7b0902a3dd8dc6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tunnel/metro_grate_Image_0.jpg"
-dest_files=["res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.ctex"]
+dest_files=["res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0mhvjlo3hlf3"
-path="res://.godot/imported/tram_12_Image_1.jpg-61f5b36f47e752e8a60d7dafa904dc60.ctex"
+path.s3tc="res://.godot/imported/tram_12_Image_1.jpg-61f5b36f47e752e8a60d7dafa904dc60.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "29f7d27572990c3950e0e7c53e792e17"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/city/tram_12_Image_1.jpg"
-dest_files=["res://.godot/imported/tram_12_Image_1.jpg-61f5b36f47e752e8a60d7dafa904dc60.ctex"]
+dest_files=["res://.godot/imported/tram_12_Image_1.jpg-61f5b36f47e752e8a60d7dafa904dc60.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
