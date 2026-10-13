@@ -73,9 +73,11 @@ func _process(delta: float) -> void:
 
 
 ## Once Mara is safe there is nothing left to decide: after her line lands (10 s), hurry the
-## clock to the Eco. Derived from the Simulation, so it also works after loading a save.
+## clock to the Eco. Derived from the Simulation, so it also works after loading a save. Only on a
+## night where she walks to the station (chapter 1): from chapter 2 on she starts there "arrived",
+## and a Hellem who left (chapter 4's walk-out, or gone before chapter 5) is not a safe arrival.
 func _update_skip(delta: float) -> void:
-	if sim.eco_active or sim.mara.state != MaraAgent.ARRIVED or sim.world.is_flag("mara.in_station"):
+	if sim.eco_active or not sim.mara.has_routes() or sim.mara.state != MaraAgent.ARRIVED or sim.world.is_flag("mara.in_station"):
 		_since_arrival = 0.0
 		skip_to_eco = false
 		return
