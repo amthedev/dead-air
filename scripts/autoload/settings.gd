@@ -27,6 +27,8 @@ var _cfg := ConfigFile.new()
 func _ready() -> void:
 	InputSetup.register_defaults()
 	_cfg.load(PATH)   # missing file is fine: defaults apply
+	if OS.has_feature("template") and not _cfg.has_section_key("video", "fullscreen"):
+		_cfg.set_value("video", "fullscreen", true)   # a player's first start fills the screen; dev runs stay windowed
 	_load_remaps()
 	apply_all()
 	get_tree().root.size_changed.connect(_fit_ui)
@@ -67,6 +69,8 @@ func _apply(key: String) -> void:
 	elif key == "video/fullscreen":
 		if DisplayServer.get_name() != "headless":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if value else DisplayServer.WINDOW_MODE_WINDOWED)
+			if not value and OS.has_feature("template"):
+				_fit_window.call_deferred()
 	elif key == "video/vsync":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
 	elif key == "video/render_scale":
@@ -76,6 +80,20 @@ func _apply(key: String) -> void:
 		# then only blurs, so it is off. Without TAA, MSAA 2× + FXAA (sharper, shimmers when turning).
 		get_tree().root.use_taa = bool(value)
 		get_tree().root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if value else Viewport.SCREEN_SPACE_AA_FXAA
+
+
+## A window larger than the screen (1920×1080 on a 1080p laptop at 125% scaling, the usual Windows
+## setting) would hang off its edges, title bar and all: shrink it to 90% of the free area, centred.
+func _fit_window() -> void:
+	var screen := DisplayServer.window_get_current_screen()
+	var free := DisplayServer.screen_get_usable_rect(screen)
+	var size := Vector2(DisplayServer.window_get_size())
+	if size.x <= free.size.x and size.y <= free.size.y:
+		return
+	var k := minf(free.size.x * 0.9 / size.x, free.size.y * 0.9 / size.y)
+	var fitted := Vector2i(size * k)
+	DisplayServer.window_set_size(fitted)
+	DisplayServer.window_set_position(free.position + (free.size - fitted) / 2)
 
 
 ## The interface is laid out for 1080p. Above that it grows with the window (1440p ×1.33, 4K ×2)
