@@ -80,6 +80,27 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 12/10/2026 — Acabamento: o idle do operador e a Hellem sentando e bebendo (pedidos do Allan)
+
+- **Operador:** o clipe "Idle" do rig era uma postura de guarda, medida no esqueleto:
+  - um pé 50 cm à frente do outro;
+  - o quadril virado 43°;
+  - o tronco girando de -56° a +99° a cada 4 s.
+  - Parado, ele agora usa o idle de respiração, com os pés lado a lado e de frente.
+  - Os olhos tiram a maior parte do balanço lento quando ele está parado; andando, o balanço natural continua.
+  - Os braços nos consoles mantêm a pose parada que já estava encaixada.
+- **Hellem sentada:** a mochila entrava de 3 a 8 cm no encosto da cadeira.
+  - O novo teste `test_hellem_body` torna a cadeira sólida a partir da própria malha e testa esferas nos ossos e na mochila contra paredes, móveis e a cadeira.
+  - Ela agora senta mais à frente em cada clipe, com o quadril a 9–10 cm do assento (sem flutuar), e nada atravessa, nem ao sentar ou levantar.
+- **O gole:** a caneca não encaixava na mão e o gesto não parecia beber.
+  - Os clipes foram feitos para outro corpo: a mão parava a 23 cm da boca, acima do rosto, e o gole em pé usa a mão **esquerda** (a caneca estava na direita).
+  - Agora a caneca vai na mão que bebe.
+  - Durante o gole, um IK no braço leva a borda até o lábio de baixo, e a caneca inclina até 45°.
+  - Fora do gole, a caneca fica de pé na mão.
+  - Os testes conferem a borda nos lábios, a inclinação e a caneca de pé.
+- Para captura: `--hellem=sit:<clip>@<segundos>` congela a pose num momento do clipe.
+- **233 testes passando.** Sem créditos.
+
 ### 12/10/2026 — As capturas que faltavam do capítulo 5 (e o que elas mostraram)
 
 Pedido do Allan: "faça as capturas que faltaram". Todas em `dev/out/extra/`, olhadas uma a uma.

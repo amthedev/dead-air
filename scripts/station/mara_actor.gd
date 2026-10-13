@@ -47,17 +47,27 @@ const LOOPS := ["Idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_A
 ## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
 ## leg IK (FeetOnFloor), whatever height each clip was made for.
 const CLIP_OFFSET := {
-	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.25),
-	"x/Sit_and_Doze_Off": Vector3(0.0, 0.06, -0.32),
-	"x/Sit_to_Stand_Transition_F": Vector3(0.0, -0.05, -0.35),
-	"y/Sit_and_Drink": Vector3(0.0, 0.09, -0.36),
-	"y/Sitting_Answering_Questions": Vector3(0.13, -0.08, -0.06),
+	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.315),
+	"x/Sit_and_Doze_Off": Vector3(0.0, 0.06, -0.23),
+	"x/Sit_to_Stand_Transition_F": Vector3(0.0, -0.05, -0.24),
+	"y/Sit_and_Drink": Vector3(0.0, 0.09, -0.275),
+	"y/Sitting_Answering_Questions": Vector3(0.13, -0.08, -0.02),
 }
 const SIT_AFTER := 4.0       # seconds standing idle at home before she sits down
 const SEAT_BACK := 0.37      # her chair, behind the home spot (origin to origin)
 const SIP_EVERY := 28.0      # seconds between sips of water while she sits
 const ANKLE := 0.105         # ankle bone height with the foot flat on the floor
 const SCAR_STEPS := 10       # points along the cut on her cheek
+## Her drinking clips were made for another body: the hand stops 23 cm short of her mouth, up in
+## front of her face, and the standing one drinks with the left hand (measured). For each: the hand
+## that holds the mug and the sip (seconds: lifting from, at the lips from, leaving at, back by);
+## during the sip an arm IK brings the mug's rim to her lips, tilted.
+const DRINKS := {
+	"y/Sit_and_Drink": {"hand": "Right", "sip": [3.2, 3.9, 7.0, 7.7]},
+	"y/Stand_and_Drink": {"hand": "Left", "sip": [2.0, 2.9, 5.0, 5.8]},
+}
+const MUG_HALF := 0.0425     # half the mug's height (its rim is this far above its centre)
+const MUG_RADIUS := 0.042
 
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -83,7 +93,13 @@ var _eco_seen: bool = false  # looked around dumbfounded at this Eco already
 var _arrivals: int = 0       # times she came home (every other time she drinks before sitting)
 var _sip_timer: float = SIP_EVERY
 var _feet: TwoBoneIK3D
-var _mug: Node3D             # an enamel mug in her right hand while she drinks
+var _mug: Node3D             # an enamel mug in her hand while she drinks
+var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
+var _mug_local := {}         # "Right"/"Left" -> the mug in that hand's bone space (unscaled)
+var _mug_scale: float = 100.0
+var _cup: CupToLips          # aims the drinking hand at her lips
+var _arm_ik := {}            # "Right"/"Left" -> TwoBoneIK3D bringing that hand there
+var _hand_turn: HandTurn     # and turns it so the mug tilts to her mouth
 
 
 func _ready() -> void:
@@ -258,35 +274,40 @@ static func _ribbon(points: Array[Vector3], dirs: Array[Vector3], width: float, 
 	return mesh
 
 
-## An enamel camp mug held in the right hand: across the palm, upright when the hand is.
+## An enamel camp mug: across the palm of whichever hand the clip drinks with, upright when the
+## hand is (thumb up); plus the arm IK and hand turn that bring it to her lips for the sip.
 func _make_mug() -> Node3D:
 	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
 	if skeletons.is_empty():
 		return null
 	var sk := skeletons[0] as Skeleton3D
-	var bone := sk.find_bone("RightHand")
-	if bone < 0:
-		return null
-	var attach := BoneAttachment3D.new()
-	attach.bone_name = "RightHand"
-	sk.add_child(attach)
-	# Hand frame from the rest pose (an A-pose, palm towards the thigh: +X for the right hand).
-	var rest := sk.get_bone_global_rest(bone).basis.orthonormalized()
-	var fingers := Vector3.UP
-	var palm := (rest.inverse() * Vector3.RIGHT)
-	palm = (palm - fingers * palm.dot(fingers)).normalized()
-	var thumb := fingers.cross(palm).normalized()
+	_mug_scale = 1.0 / sk.global_transform.basis.get_scale().x if sk.is_inside_tree() else 100.0
+	for side in ["Right", "Left"]:
+		var bone := sk.find_bone(side + "Hand")
+		if bone < 0:
+			return null
+		var attach := BoneAttachment3D.new()
+		attach.bone_name = side + "Hand"
+		sk.add_child(attach)
+		_mug_attach[side] = attach
+		# Hand frame from the rest pose (an A-pose: fingers along the bone, palm towards the thigh,
+		# thumb forward).
+		var rest := sk.get_bone_global_rest(bone).basis.orthonormalized()
+		var fingers := Vector3.UP
+		var palm := rest.inverse() * (Vector3.RIGHT if side == "Right" else Vector3.LEFT)
+		palm = (palm - fingers * palm.dot(fingers)).normalized()
+		var thumb := rest.inverse() * Vector3.BACK
+		thumb = (thumb - fingers * thumb.dot(fingers) - palm * thumb.dot(palm)).normalized()
+		_mug_local[side] = Transform3D(Basis(palm, thumb, palm.cross(thumb)).orthonormalized(), (fingers * 0.085 + palm * 0.045) * _mug_scale)
 	var mug := Node3D.new()
 	mug.name = "Mug"
-	attach.add_child(mug)
-	var to_metres := 1.0 / sk.global_transform.basis.get_scale().x if sk.is_inside_tree() else 100.0
-	mug.transform = Transform3D(Basis(palm, thumb, fingers.cross(palm).cross(thumb).normalized() * -1.0).orthonormalized(), (fingers * 0.075 + palm * 0.045) * to_metres)
-	mug.scale = Vector3.ONE * to_metres
+	_mug_attach["Right"].add_child(mug)
+	_hold_mug(mug, "Right")
 	var body := MeshInstance3D.new()
 	var cup := CylinderMesh.new()
 	cup.top_radius = 0.042
 	cup.bottom_radius = 0.038
-	cup.height = 0.085
+	cup.height = MUG_HALF * 2.0
 	body.mesh = cup
 	body.material_override = StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1)
 	mug.add_child(body)
@@ -295,11 +316,74 @@ func _make_mug() -> Node3D:
 	ring.inner_radius = 0.036
 	ring.outer_radius = 0.044
 	rim.mesh = ring
-	rim.position.y = 0.0425
+	rim.position.y = MUG_HALF
 	rim.material_override = StationBuilder.paint(Color(0.1, 0.16, 0.3), 0.4, 0.2)
 	mug.add_child(rim)
 	mug.visible = false
+	# The sip: aim, two-bone IK on that arm, then the hand's turn (all at influence 0 until a sip).
+	_cup = CupToLips.new()
+	_cup.actor = self
+	_cup.target = Node3D.new()
+	_cup.pole = Node3D.new()
+	add_child(_cup.target)
+	add_child(_cup.pole)
+	sk.add_child(_cup)
+	for side in ["Right", "Left"]:   # one per arm (switching one IK's bones passes through invalid chains)
+		var ik := TwoBoneIK3D.new()
+		sk.add_child(ik)
+		ik.set_setting_count(1)
+		ik.set_root_bone_name(0, side + "Arm")
+		ik.set_middle_bone_name(0, side + "ForeArm")
+		ik.set_end_bone_name(0, side + "Hand")
+		ik.set_target_node(0, ik.get_path_to(_cup.target))
+		ik.set_pole_node(0, ik.get_path_to(_cup.pole))
+		ik.influence = 0.0
+		_arm_ik[side] = ik
+	_hand_turn = HandTurn.new()
+	_hand_turn.cup = _cup
+	sk.add_child(_hand_turn)
+	_hand_turn.influence = 0.0
+	_aim_arm("Right")
 	return mug
+
+
+func _hold_mug(mug: Node3D, side: String) -> void:
+	if mug.get_parent() != _mug_attach[side]:
+		mug.reparent(_mug_attach[side], false)
+	mug.transform = (_mug_local[side] as Transform3D).scaled_local(Vector3.ONE * _mug_scale)
+
+
+func _aim_arm(side: String) -> void:
+	_cup.side = side
+	_cup.mug_local = _mug_local[side]
+
+
+## While a drinking clip plays: the mug in the hand that drinks, and during the sip the hand at her
+## lips (eased in and out), the mug tilting further as she drinks.
+func _drink_update() -> void:
+	if _mug == null or _cup == null:
+		return
+	var drink: Dictionary = DRINKS.get(_clip, {})
+	_mug.visible = not drink.is_empty()
+	if drink.is_empty():
+		for ik: TwoBoneIK3D in _arm_ik.values():
+			ik.influence = 0.0
+		_hand_turn.influence = 0.0
+		return
+	var side := str(drink["hand"])
+	if _cup.side != side:
+		_aim_arm(side)
+	_hold_mug(_mug, side)
+	var sip: Array = drink["sip"]
+	var t := _anim.current_animation_position
+	var w := smoothstep(float(sip[0]), float(sip[1]), t) * (1.0 - smoothstep(float(sip[2]), float(sip[3]), t))
+	for other: String in _arm_ik:
+		(_arm_ik[other] as TwoBoneIK3D).influence = w if other == side else 0.0
+	_cup.sip = w
+	_hand_turn.influence = 1.0   # the mug stays upright in her hand outside the sip
+	var mid := (float(sip[1]) + float(sip[2])) * 0.5
+	var through := clampf(1.0 - absf(t - mid) / maxf(mid - float(sip[1]), 0.01), 0.0, 1.0)
+	_cup.tilt_deg = lerpf(72.0, 45.0, through)   # the mug's axis above the horizontal (45°: a sip, the fingers clear of her face)
 
 
 ## The flashlight rides on her right hand when the rig has one; otherwise at chest height.
@@ -334,8 +418,7 @@ func _process(delta: float) -> void:
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
 	_flashlight.visible = task_id in ["follow_cable", "find_plan"] or _going in ["archive", "cabinet"]
-	if _mug:
-		_mug.visible = _clip.contains("Drink")
+	_drink_update()
 	if _feet:
 		var seated := _sitting == "sat" or (_sitting == "down" and _clip_left < 0.6)
 		_feet.influence = move_toward(_feet.influence, 1.0 if seated else 0.0, delta * 2.5)
@@ -408,20 +491,28 @@ func _process(delta: float) -> void:
 		_play("Idle")
 
 
-## Dev (--hellem=sit:<clip> | stand:<clip> | fall): holds her in one pose for a capture.
+## Dev (--hellem=sit:<clip>[@seconds] | stand:<clip>[@seconds] | fall): holds her in one pose for a
+## capture (frozen at that moment of the clip when a time is given).
 func dev_pose(spec: String) -> void:
+	var at := -1.0
+	if spec.contains("@"):
+		at = float(spec.get_slice("@", 1))
+		spec = spec.get_slice("@", 0)
 	var parts := spec.split(":", true, 1)
 	set_process(false)
 	if _scar == null and Sim.sim and Sim.sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
 	_feet.influence = 1.0 if parts[0] == "sit" else 0.0
-	if _mug:
-		_mug.visible = spec.contains("Drink")
 	if parts[0] == "fall":
 		_play("y/falling_down")
 		return
 	_play(parts[1])
 	_anim.get_animation(parts[1]).loop_mode = Animation.LOOP_LINEAR
+	if at >= 0.0:   # no cross-fade: a frozen blend would never finish
+		_anim.play(parts[1], 0.0)
+		_anim.seek(at, true)
+		_anim.speed_scale = 0.0
+	_drink_update()
 
 
 ## The operator standing near her and looking her way (she turns her attention to them).
@@ -636,3 +727,77 @@ class FeetOnFloor:
 			var knee := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "Leg")).origin
 			targets[i].global_position = Vector3(foot.x, actor.global_position.y + MaraActor.ANKLE, foot.z)
 			poles[i].global_position = knee + forward * 0.6
+
+
+## Before the arm IK: where the drinking hand must be for the mug's rim to rest on her lower lip,
+## the mug tilted `tilt_deg` above the horizontal towards her mouth. Works in skeleton space from
+## her head as the clip has it (so it follows her when she leans).
+class CupToLips:
+	extends SkeletonModifier3D
+
+	var actor: Node3D
+	var target: Node3D
+	var pole: Node3D
+	var side: String = "Right"
+	var mug_local := Transform3D()
+	var tilt_deg: float = 60.0
+	var sip: float = 0.0        # 0 holding the mug upright … 1 at her lips
+	var hand_basis := Basis()   # skeleton space, for HandTurn
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		_aim()
+
+	func _process_modification() -> void:
+		_aim()
+
+	func _aim() -> void:
+		var sk := get_skeleton()
+		if sk == null or target == null:
+			return
+		var unit := 1.0 / sk.global_transform.basis.get_scale().x   # skeleton units per metre
+		var head := sk.get_bone_global_pose(sk.find_bone("Head")).origin
+		var front := sk.get_bone_global_pose(sk.find_bone("headfront")).origin
+		var f := (front - head) * Vector3(1, 0, 1)
+		f = f.normalized() if f.length() > 0.001 else Vector3.BACK
+		var up := Vector3.UP
+		var out := f.cross(up) * (1.0 if side == "Right" else -1.0)   # towards the drinking hand's side
+		# This rig's Head bone is at the base of the skull (chin height); "headfront" is on the face
+		# just in front of it, at the mouth: the lips are a centimetre or so ahead of it.
+		var lip := front + f * (0.012 * unit) + up * (-0.006 * unit)
+		var a := deg_to_rad(tilt_deg)
+		var axis := (up * sin(a) - f * cos(a)).normalized()   # bottom to rim, the rim towards her lips
+		var away := (f - axis * f.dot(axis)).normalized()      # across the rim, away from her face
+		var rim := lip + away * (MaraActor.MUG_RADIUS * unit)  # the rim's near edge on her lower lip
+		var centre := rim - axis * (MaraActor.MUG_HALF * unit)
+		var palm := -out   # from the hand to the mug: inwards
+		palm = (palm - axis * palm.dot(axis)).normalized()
+		var mug := Transform3D(Basis(palm, axis, palm.cross(axis)).orthonormalized(), centre)
+		var hand := mug * mug_local.affine_inverse()
+		# Holding (not sipping): the mug upright, the palm round it from the outside.
+		var flat := -out
+		var upright := Basis(flat, up, flat.cross(up)).orthonormalized() * mug_local.basis.inverse()
+		hand_basis = Basis(upright.get_rotation_quaternion().slerp(hand.basis.get_rotation_quaternion(), sip))
+		target.global_position = sk.global_transform * hand.origin
+		var shoulder := sk.get_bone_global_pose(sk.find_bone(side + "Arm")).origin
+		pole.global_position = sk.global_transform * (shoulder + (up * -0.3 + out * 0.25 - f * 0.05) * unit)
+
+
+## After the arm IK: turns the drinking hand so the mug tilts to her mouth (influence = the sip).
+class HandTurn:
+	extends SkeletonModifier3D
+
+	var cup: CupToLips
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		_turn()
+
+	func _process_modification() -> void:
+		_turn()
+
+	func _turn() -> void:
+		var sk := get_skeleton()
+		if sk == null or cup == null:
+			return
+		var bone := sk.find_bone(cup.side + "Hand")
+		var pose := sk.get_bone_global_pose(bone)
+		sk.set_bone_global_pose(bone, Transform3D(cup.hand_basis.orthonormalized(), pose.origin))
