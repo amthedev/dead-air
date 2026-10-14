@@ -1583,6 +1583,7 @@ func _on_mission_ended(outcome: String) -> void:
 	SaveSystem.save(SaveSystem.AUTO)
 	var results := Sim.sim.campaign_results()
 	SaveSystem.record_campaign(Sim.sim.mission_id, results)
+	SaveSystem.record_world(Sim.sim.mission_id, Sim.sim.world_snapshot())
 	if not play_epilogue(outcome, results):
 		_ending.show_outcome(outcome, results)
 

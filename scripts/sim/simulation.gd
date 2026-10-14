@@ -60,6 +60,8 @@ var repeaters: Array[Vector2] = []
 var repeaters_left: int = 0
 var k_explored: Dictionary = {}       # edge index -> true
 var _k: Dictionary = {}
+## The persistent world's locks (data/locks.json): what is not this night's to use stands locked.
+var locks := Locks.new()
 
 
 func setup(data: MissionData) -> void:
@@ -101,6 +103,7 @@ func setup(data: MissionData) -> void:
 	robot.battery = float(_mission.get("robot_battery", robot.battery))
 	signals.signal_discovered.connect(func(id: String) -> void: timeline.add_clip(id, clip_stamp(id), clip_stamp))
 	power.pulse_finished.connect(_on_pulse_finished)
+	locks.setup(self)
 
 
 ## Carries the previous chapter's results in (trust, recorder...). Rules come from mission data:
@@ -119,6 +122,17 @@ func apply_carry(results: Dictionary) -> void:
 ## Chapter 5: every earlier chapter's results, not only the last one's. mission.json
 ## "carry_all": {mission id: {"flags": {result key: flag}}}, then "after_carry" effects (Hellem gone,
 ## the robot lost...). `results_by_mission` maps mission ids to SaveSystem.campaign_results().
+## The persistent world (data/locks.json "persist" keys) as the nights before this one left it:
+## a valve opened on night 1 stays open. Applied on a fresh night, before the station is built.
+func apply_world(snapshot: Dictionary) -> void:
+	Locks.merge(world, snapshot)
+
+
+## What this night leaves the world in, for the nights after it (SaveSystem.record_world).
+func world_snapshot() -> Dictionary:
+	return Locks.snapshot(world)
+
+
 func apply_carry_all(results_by_mission: Dictionary) -> void:
 	var rules: Dictionary = _mission.get("carry_all", {})
 	for id in rules:
@@ -476,12 +490,17 @@ func _play_tape(tape: String) -> Dictionary:
 	return {"ok": true}
 
 
+## The lock comes first: a seized valve, a bolted grate or a tagged-out breaker answers with a line
+## and a sound (robot_console shows and plays it), and nothing moves.
 func _robot_interact(target: String) -> Dictionary:
 	var targets: Dictionary = _mission.get("robot_targets", {})
-	if not targets.has(target):
-		return {"ok": false, "reason": "unknown_target"}
 	if robot.is_dead() or eco_active:
 		return {"ok": false, "reason": "robot_offline"}
+	var lock := locks.try(target)
+	if not lock["ok"]:
+		return lock
+	if not targets.has(target):
+		return {"ok": false, "reason": "unknown_target"}
 	run_effects(targets[target]["do"])
 	return {"ok": true}
 
@@ -548,6 +567,8 @@ func run_effects(effects: Array) -> void:
 					world.set_fact(str(value), MissionClock.format(clock.time_s))
 				"trip_breaker":
 					power.trip()
+				"unlock":   # a lock opened by an item or an event (data/locks.json), for good
+					locks.unlock(str(value))
 				"blackout":   # the breaker out and locked for this many seconds (the generator trap)
 					power.trip(float(value))
 				_:
@@ -559,7 +580,7 @@ static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
-		"robot_battery", "trip_breaker", "stamp_fact", "blackout"]
+		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock"]
 
 
 func _say(key: String) -> void:

@@ -519,7 +519,7 @@ func sync(sim: Simulation) -> void:
 		var on := sim.world.is_flag("robot.on_cells")
 		(_cells_lamp.material_override as StandardMaterial3D).emission_energy_multiplier = (3.0 if fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0 else 0.5) if on else 1.2
 	if _tape:   # it leaves the desk when the jaws close on it (the arm takes 1.2 s to get there)
-		var taken := sim.world.is_flag("robot.has_tape")
+		var taken := sim.world.is_flag("robot.has_tape") or sim.world.is_flag("carry.lab_tape")   # (night 5: it went home)
 		if _tape_left < 0.0:
 			_tape_left = 0.0 if taken else 1.2
 		if taken:

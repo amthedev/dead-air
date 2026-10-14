@@ -13,6 +13,8 @@ const AUTO := "auto"
 ## The nights in order: the story goes on by itself (no chapter select).
 const CHAPTERS := ["m01", "m02", "m03", "m04", "m05"]
 const NEXT_KEY := "_next"   # in campaign.json, beside the per-chapter results: the night to play next
+## In campaign.json: the persistent world each night left (data/locks.json "persist" keys), by night.
+const WORLD_KEY := "_world"
 
 ## Set by the station: returns {"position": [x,y,z], "yaw": f, "pitch": f}.
 var player_state_provider: Callable
@@ -86,6 +88,28 @@ func record_campaign(mission_id: String, results: Dictionary) -> void:
 	var all := _campaign()
 	all[mission_id] = results
 	_write_campaign(all)
+
+
+## Records what a finished night left the world in (a valve opened stays open). Overwrites a previous
+## run of the same night, so replaying a night starts from what the nights before it left.
+func record_world(mission_id: String, snapshot: Dictionary) -> void:
+	var all := _campaign()
+	var worlds: Dictionary = all.get(WORLD_KEY, {})
+	worlds[mission_id] = snapshot
+	all[WORLD_KEY] = worlds
+	_write_campaign(all)
+
+
+## The world as a night starts: every earlier night's snapshot laid over the last, in order.
+func world_before(mission_id: String) -> Dictionary:
+	var worlds: Dictionary = _campaign().get(WORLD_KEY, {})
+	var out := {"facts": {}, "flags": {}}
+	var i := CHAPTERS.find(mission_id)
+	for j in (i if i >= 0 else 0):
+		var snap: Dictionary = worlds.get(CHAPTERS[j], {})
+		(out["facts"] as Dictionary).merge(snap.get("facts", {}), true)
+		(out["flags"] as Dictionary).merge(snap.get("flags", {}), true)
+	return out
 
 
 ## After a night ends: the next one is where "Continue" takes the player ("end" after the last).
@@ -197,7 +221,7 @@ func _parse(text: String) -> Variant:
 
 ## The results a chapter ended with, or {} when it was never finished.
 func campaign_results(mission_id: String) -> Dictionary:
-	return _campaign().get(mission_id, {}) if mission_id != "" and mission_id != NEXT_KEY else {}
+	return _campaign().get(mission_id, {}) if mission_id != "" and mission_id != NEXT_KEY and mission_id != WORLD_KEY else {}
 
 
 func _campaign() -> Dictionary:

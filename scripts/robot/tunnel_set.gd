@@ -25,6 +25,10 @@ var port_shutter: Node3D        # the steel shutter over the inspection window (
 ## Chapter 2 (CHAPTER_02 §3, K6): Sala K, reached through a crawl duct off the west wall. The
 ## retransmitter on its rack, the loop recorder, the battery cells and the K fuse box.
 const K_DUCT_Z := -12.0
+## The ramp down to Line K leaves Sala K's south wall here (x), as in chapter 4's k_network.
+const RAMP_X := -8.4
+const GRATE_POINT := Vector3(-1.5, 0.6, K_DUCT_Z)
+const RAMP_GATE_POINT := Vector3(RAMP_X, 1.0, -15.0)
 const K_RACK := Vector3(-10.9, 1.0, -12.0)
 const K_FUSE := Vector3(-9.6, 1.2, -14.5)
 var _k_light: OmniLight3D
@@ -80,7 +84,7 @@ func _ready() -> void:
 		var w := 1.5 - h
 		b.box(self, Vector3(w, 0.2, SHAFT), Vector3(side * (h + w * 0.5), 2.6, DOCK.z), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 38.5), Vector3(1.6, 1.3, -19.25), wall, true)
-	if _has_sala_k():   # chapter 2: a broken grate in the west wall opens onto the K duct
+	if _has_sala_k():   # Sala K behind the K duct's grate in the west wall, every night (data/locks.json)
 		b.box(self, Vector3(0.2, 2.6, 12.45), Vector3(-1.6, 1.3, -5.225), wall, true)
 		b.box(self, Vector3(0.2, 2.6, 28.45), Vector3(-1.6, 1.3, -26.775), wall, true)
 		b.box(self, Vector3(0.2, 1.3, 1.1), Vector3(-1.6, 1.95, K_DUCT_Z), wall, true)
@@ -273,18 +277,99 @@ static func _split_part(model: Node3D, box: AABB) -> Node3D:
 	return holder
 
 
+## The world persists (Allan): Sala K is there every night. On night 1 its duct is closed by a grate
+## bolted shut; from night 2 the grate lies kicked in (CHAPTER_02). Not built without a simulation
+## (dev views of the bare tunnel).
 func _has_sala_k() -> bool:
-	return Sim.sim != null and ((Sim.sim.mission_data().get("robot_targets", {}) as Dictionary).has("sala_k_rack")
-		or Sim.sim.mission_data().has("k_network"))
+	return Sim.sim != null
 
 
-## Where the ramp to the Line K gallery leaves Sala K's south wall (x span), if there is one.
+## A lock's state tonight ("open" without a simulation).
+func _lock(id: String) -> String:
+	return Sim.sim.locks.state(id) if Sim.sim else Locks.OPEN
+
+
+## Where the ramp to the Line K gallery leaves Sala K's south wall (x span). From night 2 the
+## opening is there, its gate chained until night 4; on night 1 the wall is whole.
 func _ramp_gap() -> Vector2:
 	var k: Dictionary = Sim.sim.mission_data().get("k_network", {}) if Sim.sim else {}
 	if k.is_empty():
-		return Vector2.ZERO
+		if Sim.sim == null or Locks.chapter_index(Sim.sim.mission_id) < Locks.chapter_index("m02"):
+			return Vector2.ZERO
+		return Vector2(RAMP_X - 0.7, RAMP_X + 0.7)
 	var x := float(k["nodes"][str(k["ramp"][0])][0])
 	return Vector2(x - 0.7, x + 0.7)
+
+
+## A steel grate: a frame and upright bars in a vertical plane, centred on `at`, `along` its width
+## (the X or Z axis). Solid when `collide` (one thin box over the whole panel).
+func _grate_panel(parent: Node3D, at: Vector3, along: Vector3, width: float, height: float, bars: int, collide: bool) -> Node3D:
+	var b := StationBuilder
+	var rust := b.surface("rust")
+	var panel := Node3D.new()
+	panel.name = "Grate"
+	panel.position = at
+	parent.add_child(panel)
+	var across := Vector3.UP.cross(along).abs()
+	var t := 0.03
+	var horiz := along * width + Vector3.UP * 0.04 + across * t
+	b.box(panel, horiz, Vector3(0, height * 0.5 - 0.02, 0), rust)
+	b.box(panel, horiz, Vector3(0, -height * 0.5 + 0.02, 0), rust)
+	b.box(panel, horiz, Vector3.ZERO, rust)
+	for i in bars:
+		var u := (float(i) / float(bars - 1) - 0.5) * (width - 0.03)
+		b.box(panel, along * 0.018 + Vector3.UP * height + across * 0.018, along * u, rust)
+	if collide:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = along * width + Vector3.UP * height + across * 0.06
+		shape.shape = box
+		body.add_child(shape)
+		panel.add_child(body)
+	return panel
+
+
+## Night 1: the duct's grate, bolted into the tunnel wall at its four corners (the robot has no bit
+## for those bolts; CHAPTER_02's broken grate is how night 2 finds it).
+func _build_bolted_grate() -> void:
+	var b := StationBuilder
+	var panel := _grate_panel(self, Vector3(-1.47, 0.62, K_DUCT_Z), Vector3(0, 0, 1), 1.16, 1.24, 9, true)
+	panel.set_meta("qa_embed_ok", true)   # its edges are bolted into the wall's face
+	for y in [-0.56, 0.56]:
+		for z in [-0.52, 0.52]:
+			b.box(panel, Vector3(0.03, 0.05, 0.05), Vector3(0.03, y, z), b.surface("rust"))
+
+
+## The ramp's gate: chained across the opening until night 4 (the dark mouth of the ramp behind
+## it), then swung open against the ramp's east wall, its cut chain on the floor.
+func _build_ramp_gate(gap: Vector2, gallery: bool) -> void:
+	var b := StationBuilder
+	var x := (gap.x + gap.y) * 0.5
+	var w := gap.y - gap.x
+	if not gallery:   # nights 2–3: only the ramp's first metres, closed by the gate
+		var wall := b.surface("concrete_old")
+		# Each piece a centimetre short of the faces it meets (no coplanar faces, no overlaps).
+		b.box(self, Vector3(w - 0.02, 0.2, 1.87), Vector3(x, -0.1, -16.055), b.surface("floor_oily"), true)
+		b.box(self, Vector3(w - 0.02, 0.2, 1.78), Vector3(x, 2.2, -16.1), wall, true)
+		for side in [-1.0, 1.0]:
+			b.box(self, Vector3(0.2, 2.5, 1.99), Vector3(x + side * (w * 0.5 + 0.1), 1.05, -16.205), wall, true)
+		b.box(self, Vector3(w - 0.02, 2.5, 0.2), Vector3(x, 1.05, -17.1), wall, true)
+	if _lock("k_ramp_gate") == Locks.LOCKED:
+		var gate := _grate_panel(self, Vector3(x, 1.0, -15.1), Vector3(1, 0, 0), w - 0.04, 1.96, 11, true)
+		gate.name = "RampGate"
+		gate.set_meta("qa_embed_ok", true)   # hung inside the wall's opening
+		var steel := b.surface("rust")
+		for i in 5:   # the chain round the gate's edge and the jamb, a padlock hanging off it
+			var link := b.box(gate, Vector3(0.05, 0.035, 0.012), Vector3(w * 0.5 - 0.06, 0.12 - i * 0.04, 0.05), steel)
+			link.rotation_degrees.z = 90.0 if i % 2 == 0 else 0.0
+		b.box(gate, Vector3(0.06, 0.07, 0.03), Vector3(w * 0.5 - 0.06, -0.1, 0.06), b.paint(Color(0.55, 0.45, 0.2), 0.4, 0.8))
+	else:   # open: swung on its east hinges back against Sala K's east wall, the cut chain on the floor
+		var gate := _grate_panel(self, Vector3(gap.y + 0.06, 1.0, -15.0 + (w - 0.04) * 0.5), Vector3(0, 0, 1), w - 0.04, 1.96, 11, false)
+		gate.name = "RampGate"
+		for i in 4:
+			var link := b.box(self, Vector3(0.05, 0.012, 0.035), Vector3(gap.x + 0.5 + i * 0.045, 0.006, -14.85), b.surface("rust"))
+			link.rotation_degrees.y = 25.0 * i
 
 
 func _build_sala_k() -> void:
@@ -296,8 +381,11 @@ func _build_sala_k() -> void:
 	b.box(self, Vector3(6.0, 0.2, 1.1), Vector3(-4.6, 1.4, K_DUCT_Z), wall, true)
 	for dz in [-0.65, 0.65]:   # side walls end at the tunnel wall and at Sala K's wall
 		b.box(self, Vector3(5.7, 1.3, 0.2), Vector3(-4.55, 0.65, K_DUCT_Z + dz), wall, true)
-	var grate := b.box(self, Vector3(0.04, 1.0, 1.0), Vector3(-0.85, 0.03, K_DUCT_Z + 0.1), b.surface("rust"))
-	grate.rotation_degrees = Vector3(0, 12, 84)   # kicked in, lying on the tunnel floor
+	if _lock("k_duct_grate") == Locks.LOCKED:
+		_build_bolted_grate()
+	else:
+		var grate := b.box(self, Vector3(0.04, 1.0, 1.0), Vector3(-0.85, 0.03, K_DUCT_Z + 0.1), b.surface("rust"))
+		grate.rotation_degrees = Vector3(0, 12, 84)   # kicked in, lying on the tunnel floor
 	# The room: 4.4 × 6 m, 2.4 m high.
 	# Under the walls, not flush with their faces; on the south side it stops where the K ramp starts
 	# (−15.11): reaching 4 cm further, its edge stood 1 cm proud of the ramp and the robot coming up
@@ -314,6 +402,7 @@ func _build_sala_k() -> void:
 		var lintel := b.box(self, Vector3(gap.y - gap.x, 0.5, 0.2), Vector3((gap.x + gap.y) * 0.5, 2.35, -15.1), wall, true)
 		lintel.set_meta("qa_embed_ok", true)   # the ramp's roof runs into it, inside the wall (unseen)
 		b.stencil(self, "tunnel.k_ramp", Vector3((gap.x + gap.y) * 0.5, 2.2, -14.98), Vector3(0, 0, 1), 32)
+		_build_ramp_gate(gap, Sim.sim.mission_data().has("k_network"))
 	b.box(self, Vector3(4.8, 2.6, 0.2), Vector3(-9.8, 1.2, -8.9), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -13.775), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 2.45), Vector3(-7.5, 1.2, -10.225), wall, true)
@@ -381,15 +470,18 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 	var p := to_local(global_p)
 	var facing := (global_basis.inverse() * global_facing).normalized()
 	var targets := [["valve_v3", VALVE], ["junction_vs_n1", JUNCTION], ["inspection_port", PORT]]
-	var mission_targets: Dictionary = Sim.sim.mission_data().get("robot_targets", {}) if Sim.sim else {}
-	if _k_light and mission_targets.has("sala_k_rack"):
-		targets.append(["sala_k_rack", K_RACK])
-		if not Sim.sim.world.is_flag("k.cut"):
+	if _k_light:   # Sala K: past the grate (bolted on night 1: the grate itself answers)
+		if _lock("k_duct_grate") == Locks.LOCKED:
+			targets.append(["k_duct_grate", GRATE_POINT])
+		else:
+			targets.append(["sala_k_rack", K_RACK])
 			targets.append(["sala_k_fuse", K_FUSE])
+			if _ramp_gap() != Vector2.ZERO and _lock("k_ramp_gate") == Locks.LOCKED:
+				targets.append(["k_ramp_gate", RAMP_GATE_POINT])
 	if line_k:   # chapter 4: the cells and the lab (taken once: the tape)
 		var k_targets: Dictionary = line_k.data.get("targets", {})
 		for id in k_targets:
-			if id == "lab_tape" and Sim.sim.world.is_flag("robot.has_tape"):
+			if id == "lab_tape" and (Sim.sim.world.is_flag("robot.has_tape") or Sim.sim.world.is_flag("carry.lab_tape")):
 				continue
 			var t: Array = k_targets[id]
 			targets.append([id, Vector3(float(t[0]), float(t[1]), float(t[2]))])

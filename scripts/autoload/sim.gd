@@ -44,6 +44,7 @@ func new_game(mission_id: String = "m01") -> void:
 ## A night at its start, with what the nights before it carried (the campaign's results).
 func fresh(mission_id: String) -> Simulation:
 	var s := Simulation.create(mission_id)
+	s.apply_world(SaveSystem.world_before(mission_id))   # the world as the nights before left it
 	s.apply_carry(SaveSystem.campaign_results(s.mission_data().get("carry_from", "")))
 	if s.mission_data().has("carry_all"):   # the last chapter weighs every earlier one
 		var all := {}

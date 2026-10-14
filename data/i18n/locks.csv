@@ -1,0 +1,21 @@
+keys,en,pt_BR
+locks.valve_v3.locked,"Valve V-3 won't budge: the handwheel has rusted solid on its stem.","A válvula V-3 não cede: o volante enferrujou preso na haste."
+locks.valve_v3.done,"Valve V-3 is already open. The handwheel stays where the arm left it.","A válvula V-3 já está aberta. O volante ficou onde o braço deixou."
+locks.junction_vs_n1.locked,"VS-N1's cover is seized on its hinges. The latch won't lift.","A tampa do VS-N1 travou nas dobradiças. A trava não levanta."
+locks.junction_vs_n1.done,"VS-N1's cover is already open. Its local log was copied.","A tampa do VS-N1 já está aberta. O registro local já foi copiado."
+locks.inspection_port.locked,"The inspection shutter is jammed in its runners. It won't slide.","A veneziana de inspeção emperrou nos trilhos. Não desliza."
+locks.inspection_port.done,"The inspection shutter is already up. The piers were recorded.","A veneziana de inspeção já está levantada. Os pilares já foram registrados."
+locks.k_duct_grate.locked,"The duct grate is bolted into the wall at four corners. The arm has no bit for those bolts.","A grade do duto está aparafusada na parede nos quatro cantos. O braço não tem ponta para esses parafusos."
+locks.sala_k_rack.done,"The rack keeps recording. Nothing new on the loop.","O rack continua gravando. Nada novo na fita em loop."
+locks.sala_k_fuse.locked,"Someone wired the fuse carrier shut and sealed it with lead since the last night.","Alguém amarrou o porta-fusível com arame e lacrou com chumbo desde a última noite."
+locks.sala_k_fuse.done,"Fuse K is already out of its holder.","O fusível K já está fora do suporte."
+locks.k_ramp_gate.locked,"The ramp gate is chained to the jamb with a padlock. It rattles and holds.","O portão da rampa está acorrentado ao batente com um cadeado. Chacoalha e não abre."
+locks.k_cells.locked,"The K cells are at their limit. Their socket won't take another charge.","As células K estão no limite. A tomada não aceita outra carga."
+locks.lab_console.done,"The lab console shows the same as before. Nothing new.","O console do laboratório mostra o mesmo de antes. Nada novo."
+locks.lab_projector.done,"The projector already showed what it had. The carousel is empty.","O projetor já mostrou o que tinha. O carrossel está vazio."
+locks.lab_tape.locked,"The master tape is stuck to the deck's platter with damp. It won't come off.","A fita-mestra grudou no prato do gravador com a umidade. Não solta."
+locks.lab_tape.done,"The master tape was already taken.","A fita-mestra já foi levada."
+locks.lab_breaker.locked,"The lab's breaker is padlocked and tagged: DO NOT OPERATE.","O disjuntor do laboratório está com cadeado e etiqueta: NÃO OPERAR."
+locks.lab_breaker.done,"The lab's breaker is already down.","O disjuntor do laboratório já está desligado."
+robot.target.k_duct_grate,try the duct grate,testar a grade do duto
+robot.target.k_ramp_gate,try the ramp gate,testar o portão da rampa

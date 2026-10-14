@@ -11,6 +11,7 @@ extends RefCounted
 ##   {"trust_gte": n}  {"trust_lt": n}  {"mara_state": state}  {"mara_route": route}
 ##   {"mara_at_start": true}  (idle, or blocked at the first segment of a route)
 ##   {"group_state": state}  {"group_route": route}  {"group_at_start": true}  (Teo's group, chapter 3)
+##   {"mission_gte": "m02"}  (this night is that chapter or later: the persistent world's locks)
 ##   {"robot_in_k": true}  {"robot_docked": true}  {"robot_battery_lte": n}  (the robot, chapter 4)
 
 const OPERATORS := ["eq", "neq", "gte", "lte"]
@@ -91,6 +92,8 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 		return sim.eco_active == bool(c["eco_active"])
 	if c.has("mara_task"):
 		return str(sim.task.get("id", "")) == str(c["mara_task"])
+	if c.has("mission_gte"):   # this night is that chapter or a later one (data/locks.json)
+		return Locks.chapter_index(sim.mission_id) >= Locks.chapter_index(str(c["mission_gte"]))
 	push_error("Condition: unknown operator in %s" % [c])
 	return false
 
@@ -101,7 +104,7 @@ static func known_keys() -> Array[String]:
 		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
 		"mara_state", "mara_route", "mara_at_start", "inspected", "meter", "phantom_gte", "feeder_on",
 		"k_on_bus", "generator_on", "mara_condition", "group_state", "group_route", "group_at_start",
-		"robot_in_k", "robot_docked", "robot_battery_lte", "eco_active", "mara_task"]
+		"robot_in_k", "robot_docked", "robot_battery_lte", "eco_active", "mara_task", "mission_gte"]
 
 
 static func _compare(value: Variant, c: Dictionary) -> bool:

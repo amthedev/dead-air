@@ -39,9 +39,6 @@
 		"follow_cable": {"seconds": 90, "do": [{"discover": "K4"}, {"discover": "K5"}], "done_line": "m02.mara.found_door"}
 	},
 	"robot_targets": {
-		"valve_v3": {"do": []},
-		"junction_vs_n1": {"do": []},
-		"inspection_port": {"do": []},
 		"sala_k_rack": {"do": [{"set_flag": {"robot.k_rack": true}}, {"discover": "K6"}]},
 		"sala_k_fuse": {"do": [{"set_flag": {"k.cut": true}}, {"phantom": 0}, {"emit": "k_cut"}]}
 	},

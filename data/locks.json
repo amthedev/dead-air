@@ -1,0 +1,85 @@
+{
+	"persist": ["flag:k.cut", "flag:k.cut.lab"],
+	"locks": {
+		"valve_v3": {
+			"initial": "locked",
+			"unlock": {"not": {"mission_gte": "m02"}},
+			"done": {"fact": "tunel.valvula_v3", "eq": "aberta"},
+			"use_when_locked": {"line": "locks.valve_v3.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.valve_v3.done", "sfx": "click"},
+			"persist": ["fact:tunel.valvula_v3"]
+		},
+		"junction_vs_n1": {
+			"initial": "locked",
+			"unlock": {"not": {"mission_gte": "m02"}},
+			"done": {"flag": "robot.junction"},
+			"use_when_locked": {"line": "locks.junction_vs_n1.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.junction_vs_n1.done", "sfx": "click"},
+			"persist": ["flag:robot.junction"]
+		},
+		"inspection_port": {
+			"initial": "locked",
+			"unlock": {"not": {"mission_gte": "m02"}},
+			"done": {"flag": "robot.inspection"},
+			"use_when_locked": {"line": "locks.inspection_port.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.inspection_port.done", "sfx": "click"},
+			"persist": ["flag:robot.inspection"]
+		},
+		"k_duct_grate": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m02"},
+			"use_when_locked": {"line": "locks.k_duct_grate.locked", "sfx": "thunk"}
+		},
+		"sala_k_rack": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m02"},
+			"done": {"any": [{"flag": "robot.k_rack"}, {"mission_gte": "m03"}]},
+			"use_when_locked": {"line": "locks.k_duct_grate.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.sala_k_rack.done", "sfx": "click"},
+			"persist": ["flag:robot.k_rack"]
+		},
+		"sala_k_fuse": {
+			"initial": "locked",
+			"unlock": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}}]},
+			"done": {"flag": "k.cut"},
+			"use_when_locked": {"line": "locks.sala_k_fuse.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.sala_k_fuse.done", "sfx": "click"}
+		},
+		"k_ramp_gate": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m04"},
+			"use_when_locked": {"line": "locks.k_ramp_gate.locked", "sfx": "thunk"}
+		},
+		"k_cells": {
+			"initial": "locked",
+			"unlock": {"all": [{"mission_gte": "m04"}, {"not": {"mission_gte": "m05"}}]},
+			"use_when_locked": {"line": "locks.k_cells.locked", "sfx": "thunk"}
+		},
+		"lab_console": {
+			"initial": "locked",
+			"unlock": {"all": [{"mission_gte": "m04"}, {"not": {"mission_gte": "m05"}}]},
+			"done": {"mission_gte": "m05"},
+			"after_done": {"line": "locks.lab_console.done", "sfx": "click"}
+		},
+		"lab_projector": {
+			"initial": "locked",
+			"unlock": {"all": [{"mission_gte": "m04"}, {"not": {"mission_gte": "m05"}}]},
+			"done": {"mission_gte": "m05"},
+			"after_done": {"line": "locks.lab_projector.done", "sfx": "click"}
+		},
+		"lab_tape": {
+			"initial": "locked",
+			"unlock": {"all": [{"mission_gte": "m04"}, {"not": {"mission_gte": "m05"}}]},
+			"done": {"any": [{"flag": "robot.has_tape"}, {"flag": "carry.lab_tape"}]},
+			"use_when_locked": {"line": "locks.lab_tape.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.lab_tape.done", "sfx": "click"}
+		},
+		"lab_breaker": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m05"},
+			"done": {"flag": "k.cut.lab"},
+			"use_when_locked": {"line": "locks.lab_breaker.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.lab_breaker.done", "sfx": "click"}
+		}
+	}
+}

@@ -375,6 +375,17 @@ func _interact_action() -> void:
 		if result.get("ok", false):
 			AudioDirector.play_sfx("relay", -6.0, 0.7)
 			_work(target)
+		elif str(result.get("line", "")) != "":   # locked or already done (data/locks.json): nothing moves
+			_refuse(target, result)
+
+
+## A lock answers: the jaws knock against it (its rattle or clank, heard over the feed) and
+## its line comes up as a note. The arm does not move, so nothing snaps back.
+func _refuse(_target: String, result: Dictionary) -> void:
+	AudioDirector.play_sfx(str(result.get("sfx", "thunk")), -6.0, 1.25 if result.get("reason") == "locked" else 1.0)
+	var station := get_tree().get_first_node_in_group("station") as Station
+	if station:
+		station.note(tr(str(result["line"])), 4.0)
 
 
 func _refresh(delta: float) -> void:
@@ -481,6 +492,10 @@ func _target_point(id: String) -> Vector3:
 			return TunnelSet.K_RACK
 		"sala_k_fuse":   # the fuse box on Sala K's south wall (0.7–1.26 m), not the interaction point
 			return Vector3(TunnelSet.K_FUSE.x, 0.98, -14.8)
+		"k_duct_grate":
+			return TunnelSet.GRATE_POINT
+		"k_ramp_gate":
+			return TunnelSet.RAMP_GATE_POINT
 	if tunnel.line_k:
 		var t: Array = (tunnel.line_k.data.get("targets", {}) as Dictionary).get(id, [])
 		if t.size() == 3:
