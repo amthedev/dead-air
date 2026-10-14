@@ -1,0 +1,16 @@
+{
+  "id": "01a13a65-1dea-70bc-abdf-b3071aaaec01",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept, isolated on black. A worn 1970s military radio operator headset lying on its side on a desk, as if just put down: one earcup resting flat on the surface, the headband arching over it, the other earcup on top, tilted. Olive-drab painted steel with chipped edges and bare metal on the corners, brown cracked leather ear cushions, a short boom microphone with a perforated chrome capsule, a coiled olive cloth-braided cord lying flat in loose loops ending in a chrome quarter-inch jack. Everything rests on the ground plane, nothing floating. Three-quarter top view, soft studio light.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1791981067776,
+  "started_at": 1791981067784,
+  "finished_at": 1791981106276,
+  "expires_at": 1792240306276,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a13a65-1dea-70bc-abdf-b3071aaaec01_0.png?Expires=1792240306&Signature=GKkekXPmGFiRB-CUB93-a-MBNluNk7Eftdqa4rvSeapn-ZrJU2lUjQlZZXSLpcwmqiiqfebfaO6dVNGKqB7wSxOlWeRTbk6RoTL45e~DvhH92mIChYJVIVH1bH96wYu8siIh~5ZQU-jJsaW1wdsfaTPBoKY3dJtb3t7e7zh3DpXFj~U89lgI7SG0w9j3mq2Df1HdQ6dkd~sFmdGa8E8bzUUrrY7PIUiWTzm9pvVs-3528JbcFBWWYkxMOh3Y1dOdOwnhQizWdjHLBmHdmNH-KCnvf9GbUfJTxF8FR9x5Qd2LPkl7FoBWZ7fQnDWlwuOpssog9ZBKwBEAwj4UKge4LA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

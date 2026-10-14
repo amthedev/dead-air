@@ -173,8 +173,9 @@ func _console() -> void:
 	mic.rotation_degrees.y = -24.0
 	add_child(mic)
 	var headset := HEADSET.instantiate() as Node3D
-	headset.position = CONSOLE_AT + Vector3(-0.18, 0.735, 0.3)
-	headset.rotation_degrees.y = 35.0
+	headset.position = CONSOLE_AT + Vector3(-0.06, 0.735, 0.25)   # as on the station's radio
+	headset.rotation_degrees.y = 75.0
+	headset.scale = Vector3.ONE * 0.9
 	add_child(headset)
 	var notes := Kit.place(self, CLIPBOARD, CONSOLE_AT + Vector3(-0.42, top, 0.28), 12.0)
 	notes.set_meta("qa_float_ok", true)

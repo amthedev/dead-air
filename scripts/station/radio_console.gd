@@ -83,8 +83,9 @@ func _build() -> void:
 	mic.rotation_degrees.y = -24.0
 	var headset := preload("res://assets/models/props/headset.glb").instantiate() as Node3D
 	headset.name = "Headset"
-	headset.position = Vector3(-0.14, 0.735, 0.3)   # 5 cm clear of the shift notes' clipboard, 4 cm as it lifts
-	headset.rotation_degrees.y = 35.0
+	headset.position = Vector3(-0.06, 0.735, 0.25)   # lying on its side, 10 cm clear of the shift notes (also as they lift) and of the mic
+	headset.rotation_degrees.y = 75.0
+	headset.scale = Vector3.ONE * 0.9
 	add_child(headset)
 	# Collision that hugs the model (measured on radio_console.scn): the desk up to its worktop
 	# (0.74 m) over the whole footprint, and the panel sloping up behind it to 1.2 m. One box up to

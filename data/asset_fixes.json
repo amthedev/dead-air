@@ -231,7 +231,8 @@
 		"smooth": [
 			4,
 			40
-		]
+		],
+		"drop_islands": 0.004
 	},
 	"res://assets/models/station/chart_recorder.glb": {
 		"metallic": 0.3,
