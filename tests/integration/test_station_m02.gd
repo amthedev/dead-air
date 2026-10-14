@@ -70,6 +70,44 @@ func test_no_console_asks_for_another_chapters_signals() -> void:
 	assert_eq(undefined, [] as Array[String], "no intent asks for a signal night 2 does not define")
 
 
+func test_every_analyze_press_answers_on_the_board() -> void:
+	# Playtest 13/10: ANALYZE pressed four times in a second on "CAM-03 power" and on "Room K"; the
+	# board seemed to do nothing.
+	for id in ["K0", "K5"]:
+		Sim.intent({"type": "signal.observe", "id": id})
+	var board := station.consoles["board"] as SignalBoard
+	board._refresh(0.1)
+	var stamp := _button_with(board._conflicts, tr("board.analyze"))
+	assert_not_null(stamp, "the Room K conflict has its ANALYZE stamp")
+	var logged := Sim.sim.intent_log.size()
+	stamp.pressed.emit()
+	stamp.pressed.emit()   # a double click
+	board._refresh(0.1)
+	assert_eq(Sim.sim.intent_log.size(), logged + 1, "two presses, one analysis")
+	var verdict := _button_with(board._conflicts, tr("board.verdict.noted"))
+	assert_not_null(verdict, "the stamp turned into the verdict")
+	assert_string_contains(board._detail.text, tr("m02.hint.sala_k"), "the sheet shows what the analysis found")
+	verdict.pressed.emit()
+	board._refresh(0.1)
+	assert_eq(Sim.sim.intent_log.size(), logged + 1, "nothing new on it: the same answer, no new intent")
+	assert_string_contains(board._detail.text, tr("m02.hint.sala_k"))
+
+
+func test_a_deduction_shows_on_the_note_and_the_sheet() -> void:
+	Sim.sim.advance(Sim.sim.time_until("01:31"))
+	for id in ["K0", "K2"]:
+		Sim.sim.signals.discover(id, Sim.sim.clock.time_s)
+	var board := station.consoles["board"] as SignalBoard
+	board._refresh(0.1)
+	_button_with(board._conflicts, tr("board.analyze")).pressed.emit()
+	board._refresh(0.1)
+	assert_true(Sim.sim.signals.is_discovered("K3"))
+	assert_not_null(_button_with(board._conflicts, tr("board.verdict.deduced") % "K3"))
+	assert_string_contains(board._detail.text, tr("board.result.deduced") % "K3")
+	assert_string_contains(board._detail.text, tr("sig.K3.short"))
+	assert_false(board._detail.text.contains(tr("board.sources_many") % 2), "the deduction is not a second source")
+
+
 func test_intercom_errand_sends_mara_to_the_power_room() -> void:
 	var radio := station.consoles["radio"] as RadioConsole
 	radio._menu_state = "tasks"

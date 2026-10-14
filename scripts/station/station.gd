@@ -1804,6 +1804,9 @@ func _apply_dev_args() -> void:
 				player._prompt.modulate.a = 1.0 if parts[1] == "off" else 0.0
 			"torch":   # dev: the player's flashlight on (on | off)
 				player.light_on = parts[1] != "off"
+			"analyze":   # dev: press ANALYZE on the board's note for this fact 1 s in (once --intents found its cards)
+				var fact := parts[1]
+				get_tree().create_timer(1.0).timeout.connect(func() -> void: (consoles["board"] as SignalBoard)._analyze(fact))
 			"intents":
 				for raw in parts[1].split(";"):
 					var parsed: Variant = JSON.parse_string(raw)

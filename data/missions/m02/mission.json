@@ -16,6 +16,7 @@
 		"trust_offsets": {"ferida": -10, "silencio": -10},
 		"flags": {"recorder": "carry.recorder", "saw_cam03_anomaly": "carry.saw_anomaly"}
 	},
+	"analysis_hints": {"cam03.alimentacao": "m02.hint.cam03_feed", "sala_k": "m02.hint.sala_k"},
 	"facts": {
 		"estacao.alimentadores": "a_b_k",
 		"k.fonte": "barramento_e_celulas",

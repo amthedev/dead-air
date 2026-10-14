@@ -229,6 +229,18 @@ func test_relay_log_reveals_a_missed_anomaly() -> void:
 	assert_true(Sim.sim.signals.is_discovered("S13"))
 
 
+func test_an_inconclusive_analysis_says_what_is_missing() -> void:
+	for id in ["S02", "S03"]:   # CAM-01 says the deck is intact, VS-N1 that it is not
+		Sim.sim.signals.discover(id, Sim.sim.clock.time_s)
+	var board := station.consoles["board"] as SignalBoard
+	board._refresh(0.1)
+	_button_with(board._conflicts, tr("board.analyze")).pressed.emit()
+	board._refresh(0.1)
+	assert_not_null(_button_with(board._conflicts, tr("board.verdict.open")), "the note says there is no conclusion")
+	assert_string_contains(board._detail.text, tr("board.inconclusive"), "and the sheet says what it needs")
+	assert_false(board._inspect.visible, "the sheet shows the analysis, not a card")
+
+
 func test_cam02_tape_plays_and_records_s15() -> void:
 	var tapes := station.consoles["tapes"] as TapeDeckConsole
 	Sim.intent({"type": "power.switch", "load": "tape_deck", "on": true})

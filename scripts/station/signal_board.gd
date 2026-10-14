@@ -28,7 +28,6 @@ var _cards: Control
 var _yarn: Control
 var _detail: RichTextLabel
 var _conflicts: Control
-var _analysis: Label
 var _header: Label
 var _inspect: Button
 var _relay_log: Button
@@ -40,6 +39,13 @@ var _signature: String = ""
 var _card_at: Dictionary = {}       # signal id -> card centre (viewport px)
 var _note_at: Array[Vector2] = []    # conflict note pin points
 var _links: Array = []               # [note index, signal id, colour index]
+## Each conflict's last analysis (playtest 13/10: ANALYZE pressed four times in a second, it seemed to
+## do nothing): fact -> {"kind": "deduced"|"noted"|"open", "text", "at", "inference", "sig"}. While
+## the cards on the conflict are the same ("sig"), its note shows the verdict instead of the stamp
+## and pressing it shows the analysis again without a new intent.
+var _results: Dictionary = {}
+var _reading: String = ""            # the conflict whose analysis the sheet shows ("" = the card's file)
+var _fresh: String = ""              # a verdict just typed: its stamp thumps once
 
 
 func _build() -> void:
@@ -120,9 +126,6 @@ func _build_ui() -> void:
 	_conflicts.size = Vector2(BOARD_RES)
 	_conflicts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_conflicts)
-	_analysis = _ink_label(_root, "", 24, STAMP_RED, NOTES_AT + Vector2(0, -44))
-	_analysis.size = Vector2(1300, 34)
-	_analysis.clip_text = true
 	var sheet := _paper(Vector2(1424, 104), Vector2(590, 1040), Color(0.95, 0.94, 0.9), 0.5)
 	_clip(sheet, Vector2(245, -26))
 	_detail = RichTextLabel.new()
@@ -159,6 +162,7 @@ func _build_ui() -> void:
 	_relay_log.pressed.connect(func() -> void:
 		Sim.intent({"type": "signal.observe", "id": "S13"})
 		_selected = "S13"
+		_reading = ""
 		AudioDirector.play_sfx("blip", -10.0))
 	_root.add_child(_relay_log)
 	_pins = Control.new()
@@ -275,18 +279,23 @@ func _refresh(_delta: float) -> void:
 	_header.text = "%s   %s %d" % [tr("board.title"), tr("cam.day"), int(sim.mission_data().get("day", 3))]
 	_relay_log.visible = sim.world.is_flag("cam03.anomaly_logged") and not sim.signals.is_discovered("S13")
 	var ids := sim.signals.discovered_ids()
-	var sig := "%s|%s|%d|%d|%s" % [",".join(ids), _selected, sim.signals.to_dict()["inspected"].size(),
-		sim.signals.conflicts().size(), _relay_log.visible]
+	var sig := "%s|%s|%d|%d|%s|%s" % [",".join(ids), _selected, sim.signals.to_dict()["inspected"].size(),
+		sim.signals.conflicts().size(), _relay_log.visible, _reading]
 	if sig == _signature:
 		return
 	_signature = sig
 	if _selected == "" and not ids.is_empty():
 		_selected = ids[ids.size() - 1]
+	if _reading != "" and _conflict_sig(sim, _reading) == "":
+		_reading = ""   # that conflict is gone from the board
 	_rebuild_cards(ids)
 	_rebuild_conflicts(sim)
-	_detail.text = _detail_text(sim, _selected) if _selected != "" else ""
-	_hint.visible = _selected == ""
-	_inspect.visible = _selected != "" and not sim.signals.is_inspected(_selected)
+	if _reading != "":
+		_detail.text = _analysis_text(sim, _reading)
+	else:
+		_detail.text = _detail_text(sim, _selected) if _selected != "" else ""
+	_hint.visible = _selected == "" and _reading == ""
+	_inspect.visible = _reading == "" and _selected != "" and not sim.signals.is_inspected(_selected)
 	_yarn.queue_redraw()
 	_pins.queue_redraw()
 	if not focused:
@@ -325,6 +334,8 @@ func _rebuild_cards(ids: Array) -> void:
 		card.add_theme_stylebox_override("pressed", hover)
 		card.pressed.connect(func() -> void:
 			_selected = sid
+			_reading = ""
+			_signature = ""
 			AudioDirector.play_sfx("button", -12.0))
 		_cards.add_child(card)
 		var head := _ink_label(card, sid, 30, INK, Vector2(14, 12))
@@ -388,11 +399,27 @@ func _rebuild_conflicts(sim: Simulation) -> void:
 		text.custom_minimum_size = Vector2(NOTE_W - 24, 0)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(text)
-		var analyze := _stamp_button(tr("board.analyze"), 20)
-		analyze.size_flags_horizontal = Control.SIZE_SHRINK_END
-		analyze.pressed.connect(func() -> void: _analyze(fact))
-		col.add_child(analyze)
+		# The ANALYZE stamp, or once analysed (and nothing new on it since) the verdict, which shows
+		# the analysis on the sheet again.
+		var done: Dictionary = _results.get(fact, {})
+		var current := not done.is_empty() and str(done["sig"]) == JSON.stringify(c["values"])
+		var stamp := _stamp_button(_verdict(done) if current else tr("board.analyze"), 20)
+		stamp.pressed.connect(func() -> void: _analyze(fact))
+		# In a plain holder, not straight in the column: a container's layout puts its children's
+		# scale back to 1, and the stamp coming down is a scale.
+		var holder := Control.new()
+		holder.custom_minimum_size = stamp.get_combined_minimum_size()
+		holder.size_flags_horizontal = Control.SIZE_SHRINK_END
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(stamp)
+		col.add_child(holder)
 		_conflicts.add_child(note)
+		if current and fact == _fresh:   # just typed: the stamp comes down on the note
+			_fresh = ""
+			stamp.pivot_offset = holder.custom_minimum_size * 0.5
+			var thump := stamp.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			thump.tween_property(stamp, "scale", Vector2.ONE, 0.22).from(Vector2.ONE * 1.2)
+			thump.parallel().tween_property(stamp, "modulate:a", 1.0, 0.08).from(0.0).set_trans(Tween.TRANS_LINEAR)
 		_note_at.append(note.position + Vector2(NOTE_W * 0.5, 12))
 
 
@@ -424,20 +451,96 @@ func _draw_pins() -> void:
 		_pins.draw_circle(pin + Vector2(-2.5, -2.5), 2.6, Color(1, 0.75, 0.7))
 
 
+## Every press answers on the board: the note's stamp turns into the verdict and the sheet shows the
+## analysis (the deduction, the chapter's note on the conflict, or what is missing to settle it).
+## Pressed again with the same cards on the conflict, it shows the same answer without a new intent.
 func _analyze(fact: String) -> void:
-	var result := Sim.intent({"type": "signal.analyze", "fact": fact})
-	var inference := str(result.get("inference", ""))
-	if inference != "":
-		_selected = inference
-		_analysis.text = tr("board.deduced") % tr("sig.%s.short" % inference)
-		AudioDirector.play_sfx("beep", -6.0, 1.3)
-	elif str(result.get("hint", "")) != "":   # settled somewhere else (chapter 3: the timeline wall)
-		_analysis.text = tr(str(result["hint"]))
-		AudioDirector.play_sfx("button", -10.0, 0.7)
+	var sim := Sim.sim
+	var done: Dictionary = _results.get(fact, {})
+	if done.is_empty() or str(done["sig"]) != _conflict_sig(sim, fact):
+		var result := Sim.intent({"type": "signal.analyze", "fact": fact})
+		if not bool(result.get("ok", false)):
+			return
+		var inference := str(result.get("inference", ""))
+		var hint := str(result.get("hint", ""))   # mission.json "analysis_hints"
+		var kind := "deduced" if inference != "" else ("noted" if hint != "" else "open")
+		var text := tr("board.inconclusive")
+		if inference != "":   # under "NEW CARD: K3", the card's line and its note
+			text = tr("sig.%s.short" % inference)
+			if tr("sig.%s.note" % inference) != "sig.%s.note" % inference:
+				text += "\n" + tr("sig.%s.note" % inference)
+			_selected = inference
+		elif hint != "":
+			text = tr(hint)
+		_results[fact] = {"kind": kind, "text": text, "at": sim.clock.time_s, "inference": inference,
+			"sig": _conflict_sig(sim, fact)}   # after the intent: a deduction's own card is on it now
+		_fresh = fact
+		if inference != "":
+			AudioDirector.play_sfx("beep", -6.0, 1.3)
+		else:
+			AudioDirector.play_sfx("button", -8.0, 0.7)
 	else:
-		_analysis.text = tr("board.inconclusive")
-		AudioDirector.play_sfx("button", -10.0, 0.7)
+		AudioDirector.play_sfx("button", -12.0)
+	_reading = fact
 	_signature = ""
+
+
+## What the cards on a conflict are ("" = no such conflict on the board now).
+func _conflict_sig(sim: Simulation, fact: String) -> String:
+	for c in sim.signals.conflicts():
+		if c["fact"] == fact:
+			return JSON.stringify(c["values"])
+	return ""
+
+
+func _verdict(done: Dictionary) -> String:
+	match str(done["kind"]):
+		"deduced":
+			return tr("board.verdict.deduced") % str(done["inference"])
+		"noted":
+			return tr("board.verdict.noted")
+	return tr("board.verdict.open")
+
+
+## The analysis of a conflict on the typed sheet: when it was made, the two sides with their cards
+## and how many independent sources back each, and the answer.
+func _analysis_text(sim: Simulation, fact: String) -> String:
+	var done: Dictionary = _results.get(fact, {})
+	var out: Array[String] = []
+	out.append("[b]%s · %s[/b]" % [tr("board.analysis"), MissionClock.format(float(done.get("at", sim.clock.time_s)))])
+	out.append("%s: %s\n" % [tr("board.conflict"), tr("fact.%s" % fact)])
+	for c in sim.signals.conflicts():
+		if c["fact"] != fact:
+			continue
+		for value in c["values"]:
+			var sources := _sources(sim, fact, value)
+			out.append("• [b]%s[/b]  [color=#5b5649](%s)[/color]" % [tr("val.%s" % value),
+				tr("board.sources_one") if sources == 1 else tr("board.sources_many") % sources])
+			for sid in c["values"][value]:
+				out.append("[indent]%s  %s[/indent]" % [sid, tr("sig.%s.short" % sid)])
+	if not done.is_empty():
+		var head := tr("board.result.%s" % done["kind"])
+		if str(done["kind"]) == "deduced":
+			head = head % str(done["inference"])
+		out.append("\n[color=#a3201a][b]%s[/b][/color]" % head)
+		out.append(StoryText.fill(str(done["text"])))
+	return "\n".join(out)
+
+
+## Independent sources behind one side of a conflict: a deduction drawn on this board is not a
+## source of its own (it comes from the cards it was drawn from).
+## (SignalGraph.independent_support, leaving out the board's own deductions.)
+func _sources(sim: Simulation, fact: String, value: Variant) -> int:
+	var group: Array = sim.signals.claims_for(fact).get(value, [])
+	var count := 0
+	for sid in group:
+		if str(sim.signals.definition(str(sid)).get("source", "")) == "analysis":
+			continue
+		var dependent := false
+		for dep in sim.signals.revealed_dependencies(str(sid)):
+			dependent = dependent or group.has(dep)
+		count += 0 if dependent else 1
+	return count
 
 
 func _detail_text(sim: Simulation, id: String) -> String:

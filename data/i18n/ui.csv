@@ -288,8 +288,16 @@ val.apagados,dark,apagados
 val.chuva,rain,chuva
 val.desligado,off,desligado
 board.analyze,ANALYZE,ANALISAR
-board.inconclusive,"No conclusion yet: the sources disagree, but nothing here shows which one is wrong.","Sem conclusão: as fontes discordam, mas nada aqui mostra qual está errada."
-board.deduced,Deduction recorded: %s,Dedução registrada: %s
+board.inconclusive,"The sources disagree and nothing on the board shows which one is wrong. It needs an independent source — or open each card's metadata: what one copies from another does not count twice.","As fontes discordam e nada no quadro mostra qual está errada. Falta uma fonte independente — ou abra os metadados de cada cartão: o que um copia do outro não conta duas vezes."
+board.analysis,ANALYSIS,ANÁLISE
+board.sources_one,1 independent source,1 fonte independente
+board.sources_many,%d independent sources,%d fontes independentes
+board.result.deduced,NEW CARD: %s,NOVO CARTÃO: %s
+board.result.noted,ANALYST'S NOTE,NOTA DA ANÁLISE
+board.result.open,NO CONCLUSION YET,SEM CONCLUSÃO AINDA
+board.verdict.deduced,DEDUCED: %s ›,DEDUÇÃO: %s ›
+board.verdict.noted,ANALYSED ›,ANALISADO ›
+board.verdict.open,NO CONCLUSION ›,SEM CONCLUSÃO ›
 radio.contest,THE ROAD IS NOT SAFE,A PISTA NÃO É SEGURA
 radio.contest_q,Why isn't the road safe? Your argument:,Por que a pista não é segura? Seu argumento:
 note.new_signal,NEW SIGNAL: %s,NOVO SINAL: %s
