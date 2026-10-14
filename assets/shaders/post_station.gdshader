@@ -11,6 +11,9 @@ uniform float vignette = 0.38;
 // Contrast-adaptive sharpening after TAA (which softens fine texture): each pixel is pushed away
 // from its four neighbours, less where the local contrast is already high, so edges do not ring.
 uniform float sharpen = 0.0;
+// The darkest tones are lifted to a deep grey, never pure black (Allan, 14/10: facing an unlit wall
+// the screen went to 0 and looked broken). Only near-black moves; constant, so nothing flickers.
+uniform float black_floor = 0.022;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -38,6 +41,8 @@ void fragment() {
 		col = clamp((col + (n + s + e + w) * wgt) / (1.0 + 4.0 * wgt), 0.0, 1.0);
 	}
 	col *= 1.0 - vignette * smoothstep(0.05, 0.55, d * 1.6);
+	float lum = dot(col, vec3(0.299, 0.587, 0.114));
+	col += black_floor * (1.0 - smoothstep(0.0, 0.09, lum));
 	float g = hash(uv * vec2(1920.0, 1080.0) + fract(TIME) * 91.0) - 0.5;
 	col += g * grain * (0.6 + 0.4 * (1.0 - dot(col, vec3(0.333))));
 	COLOR = vec4(col, 1.0);
