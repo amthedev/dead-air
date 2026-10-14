@@ -53,6 +53,8 @@ func _refresh(_delta: float) -> void:
 	var p := Sim.sim.power
 	_free.text = tr("field.free") % [p.free_units(), p.capacity]
 	_breaker.text = tr("power.breaker_ok") if p.breaker_ok else tr("power.breaker_tripped")
+	if p.reset_refusal() == "locked_out":   # how long before the power room can reset it
+		_breaker.text += " · " + tr("power.reset_locked") % PowerConsole.mmss(p.lockout_left)
 	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
 	if _load_rows == null:
 		var ids := LOADS.filter(func(id: String) -> bool: return p.ids().has(id))

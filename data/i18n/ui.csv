@@ -265,10 +265,14 @@ map.req.walkway,"Needs: walkway gate (1 U pulse), elevator (3 U). Map says CLOSE
 map.req.tunnel,Needs: valve V-3 open (robot) + pump 3 U for 12 min. No elevator.,Exige: válvula V-3 aberta (robô) + bomba 3 U por 12 min. Sem elevador.
 map.req.long,Needs: ~30 min on foot + elevator (3 U). Map says yard gate OPEN.,Exige: ~30 min a pé + elevador (3 U). Mapa diz portão do pátio ABERTO.
 note.breaker,"MAIN BREAKER TRIPPED (load %d/%d U) — switch something off, then reset it in the POWER room.","DISJUNTOR GERAL DESARMOU (carga %d/%d U) — desligue algo e rearme na sala de ENERGIA."
+note.breaker_locked,"MAIN BREAKER TRIPPED — nothing to switch off: the relays lock the reset for %s.","DISJUNTOR GERAL DESARMOU — nada a desligar: os relés travam o rearme por %s."
 note.load_shed,Ventilation restarted on its own and cut: %s,A ventilação religou sozinha e cortou: %s
 sector.n2_note,"Sector N2 — North Bridge, east bank: no power since D1 23:48.","Setor N2 — Ponte Norte, margem leste: sem energia desde D1 23:48."
 board.relay_log,R5 LOG: 1 ALERT,LOG R5: 1 ALERTA
-power.lockout,(relays cooling: %ds),(relés esfriando: %ds)
+power.breaker_cooling,TRIPPED · RELAYS COOLING,DESARMADO · RELÉS ESFRIANDO
+power.breaker_over,TRIPPED · SHED A LOAD,DESARMADO · DESLIGUE ALGO
+power.reset_locked,LOCKED — %s,BLOQUEADO — %s
+power.reset_over,LOAD %d/%d U,CARGA %d/%d U
 sig.S14.short,City grid board (power room),Quadro da rede (sala de energia)
 sig.I1.short,DEDUCTION: CAM-01 is a frozen frame,DEDUÇÃO: a CAM-01 é um quadro congelado
 sig.I2.short,DEDUCTION: CAM-01 is a frozen frame,DEDUÇÃO: a CAM-01 é um quadro congelado
@@ -908,6 +912,7 @@ pause.restart,Restart this night,Recomeçar esta noite
 pause.restart_confirm,Restart? Press again,Recomeçar? Aperte de novo
 pause.no_save,No save yet,Nenhum save ainda
 note.reset_refused,"Load %d/%d U: it would trip again. Switch something off first.","Carga %d/%d U: desarmaria de novo. Desligue algo antes."
+note.reset_locked,"Breaker locked out: the relays cool for another %s. Only then will a reset hold.","Disjuntor bloqueado: os relés esfriam por mais %s. Só depois disso o rearme funciona."
 power.overload,"+%dU > %dU free — press again","+%dU > %dU livres — aperte de novo"
 end.travessia.decided,You proved the bridge camera wrong and found a way across that held.,Você provou que a câmera da ponte mentia e achou um caminho que aguentava.
 end.travessia.other,Other ways in: the service tunnel (with the pump on) and the walkway (with proof it holds tonight).,Outros caminhos: o túnel de serviço (com a bomba ligada) e a passarela (com prova de que aguenta hoje).

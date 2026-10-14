@@ -13,6 +13,7 @@ var _demand: Label
 var _bar: ProgressBar
 var _breaker: Label
 var _reset: Button
+var _reset_ready: bool = false   # the reset button is lit: a reset would work now
 var _load_rows: LoadRows
 var _lever: Interactable
 var _dials: Array[Gauge] = []
@@ -81,6 +82,7 @@ func _build_ui() -> void:
 	_reset.add_theme_font_size_override("font_size", 22)
 	_reset.pressed.connect(_reset_breaker)
 	root.add_child(_reset)
+	_style_reset(false)
 	var chapter2 := Sim.sim != null and Sim.sim.power.ids().has("recorder")
 	if chapter2:
 		_bar.visible = false   # the ammeter line replaces the bar (generator vs panel)
@@ -132,6 +134,53 @@ func _reset_breaker() -> void:
 	AudioDirector.play_sfx("breaker" if ok else "thunk", -2.0, 1.0 if ok else 0.7)
 
 
+## A time left on a screen: "4:23".
+static func mmss(seconds: float) -> String:
+	var s := int(ceil(maxf(seconds, 0.0)))
+	return "%d:%02d" % [s / 60, s % 60]
+
+
+## The breaker line and its reset button say whether a reset can work now (playtest 13/10: four
+## presses in four seconds on a locked-out breaker and nothing on the screen said why). Locked out:
+## the relays are cooling and the button counts the time down, dark. Over capacity: the load it would
+## trip on. Only a reset that can work lights the button.
+func _show_reset(p: PowerGrid) -> void:
+	var why := p.reset_refusal()
+	if p.breaker_ok:
+		_breaker.text = tr("power.breaker_ok")
+	elif why == "locked_out":   # over capacity too: what to do while the relays cool
+		_breaker.text = tr("power.breaker_over") if p.demand() > p.capacity else tr("power.breaker_cooling")
+		_reset.text = tr("power.reset_locked") % mmss(p.lockout_left)
+	elif why == "over_capacity":
+		_breaker.text = tr("power.breaker_over")
+		_reset.text = tr("power.reset_over") % [p.demand(), p.capacity]
+	else:
+		_breaker.text = tr("power.breaker_tripped")
+		_reset.text = tr("power.reset")
+	var ready := not p.breaker_ok and why == ""
+	if ready != _reset_ready:
+		_style_reset(ready)
+	# Lit, it breathes, so the eye finds it.
+	_reset.self_modulate.a = 0.89 + 0.11 * sin(Time.get_ticks_msec() * 0.006) if ready else 1.0
+
+
+func _style_reset(ready: bool) -> void:
+	_reset_ready = ready
+	var dark := Color(0.32, 0.1, 0.07)
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiTheme.PHOSPHOR if ready else Color(0, 0, 0, 0)
+	box.border_color = UiTheme.PHOSPHOR if ready else dark
+	box.set_border_width_all(2)
+	box.content_margin_left = 10
+	box.content_margin_right = 10
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	for state in ["normal", "hover", "pressed", "focus"]:
+		_reset.add_theme_stylebox_override(state, box)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_reset.add_theme_color_override(c, Color.BLACK if ready else Color(UiTheme.ALERT, 0.72))
+
+
 func _refresh(_delta: float) -> void:
 	var p := Sim.sim.power
 	_animate_panel(p)
@@ -141,11 +190,9 @@ func _refresh(_delta: float) -> void:
 		_refresh_chapter2(p, _delta)
 	_bar.max_value = p.capacity
 	_bar.value = p.demand()
-	_breaker.text = tr("power.breaker_ok") if p.breaker_ok else tr("power.breaker_tripped")
-	if not p.breaker_ok and p.lockout_left > 0.0:
-		_breaker.text += "  " + tr("power.lockout") % int(ceil(p.lockout_left))
 	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
 	_reset.visible = not p.breaker_ok
+	_show_reset(p)
 	if _load_rows == null:
 		_load_rows = LoadRows.new(_rows, p.ids())
 	_load_rows.refresh(p)

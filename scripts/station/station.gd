@@ -507,16 +507,31 @@ func _connect_sim(sim: Simulation) -> void:
 	sim.signals.conflict_found.connect(func(fact: String) -> void:
 		note(tr("note.conflict") % tr("fact.%s" % fact)))
 	sim.power.breaker_tripped.connect(func() -> void:
-		note(tr("note.breaker") % [sim.power.demand(), sim.power.capacity])
+		_note_trip(sim)
 		jolt(0.6))
 	sim.power.reset_refused.connect(func(demand: int) -> void:
 		note(tr("note.reset_refused") % [demand, sim.power.capacity]))
+	sim.power.reset_locked.connect(func(left: float) -> void:
+		note(tr("note.reset_locked") % PowerConsole.mmss(left), 4.0))
 	sim.power.load_shed.connect(func(id: String) -> void:
 		note(tr("note.load_shed") % tr(str(sim.power.definition(id).get("label_key", id)))))
 	# Her trust is never a number on screen: it shows as how she takes what you say.
 	sim.world.trust_changed.connect(func(delta: int) -> void:
 		if sim.world.is_flag("mara.contacted") or sim.world.is_flag("mara.in_station"):
 			note(tr("note.trust_up" if delta > 0 else "note.trust_down"), 2.5))
+
+
+## Over capacity, the way out is to switch something off. Tripped from outside the panel (the
+## generator trap, the ENSAIO) with the load within capacity, there is nothing to switch off: only
+## the relays' lockout to wait out (playtest 13/10: told to switch something off, Allan pressed RESET
+## four times on a breaker locked for five minutes).
+func _note_trip(sim: Simulation) -> void:
+	if sim.power.breaker_ok:
+		return
+	if sim.power.demand() > sim.power.capacity:
+		note(tr("note.breaker") % [sim.power.demand(), sim.power.capacity])
+	else:
+		note(tr("note.breaker_locked") % PowerConsole.mmss(sim.power.lockout_left), 5.0)
 
 
 ## One box-projected reflection probe per room (wet floors, steel, CRT glass reflect the room they

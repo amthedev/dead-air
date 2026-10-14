@@ -187,3 +187,9 @@ func test_the_generator_trap_leaves_the_station_dark() -> void:
 	sim.advance(1.0)
 	assert_false(sim.power.breaker_ok)
 	assert_gt(sim.power.lockout_left, 290.0, "five minutes before the breaker can be reset")
+	# Playtest 13/10: Allan pressed RESET here four times in four seconds; a refusal says why.
+	watch_signals(sim.power)
+	var reset := sim.apply({"type": "power.reset_breaker"})
+	assert_false(reset["ok"])
+	assert_eq(str(reset.get("reason", "")), "locked_out")
+	assert_signal_emitted(sim.power, "reset_locked")

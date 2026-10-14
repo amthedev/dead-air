@@ -6,6 +6,8 @@ extends RefCounted
 
 ## A reset tried while the switched loads still exceed capacity (it would trip again at once).
 signal reset_refused(demand: int)
+## A reset tried while the relays still cool after a trip; `seconds_left` until one can work.
+signal reset_locked(seconds_left: float)
 signal load_changed(id: String, powered: bool)
 signal breaker_tripped
 signal breaker_reset
@@ -177,6 +179,7 @@ func reset_breaker() -> bool:
 	if breaker_ok:
 		return true
 	if lockout_left > 0.0:
+		reset_locked.emit(lockout_left)
 		return false
 	if demand() > capacity:
 		reset_refused.emit(demand())   # it would trip at once: something has to go off first
@@ -187,6 +190,18 @@ func reset_breaker() -> bool:
 		if _state[id]["switched"]:
 			load_changed.emit(id, true)
 	return true
+
+
+## Why a reset would be refused right now ("" = it would work): "locked_out" while the relays cool
+## after a trip, "over_capacity" while the switched loads would trip it again at once.
+func reset_refusal() -> String:
+	if breaker_ok:
+		return ""
+	if lockout_left > 0.0:
+		return "locked_out"
+	if demand() > capacity:
+		return "over_capacity"
+	return ""
 
 
 func update(dt: float) -> void:
@@ -257,14 +272,17 @@ func _auto_restart(id: String) -> void:
 
 
 ## Something outside the panel tripped the main breaker (chapter 5: the ENSAIO, back up line K).
-func trip() -> void:
+## `lockout` holds the reset off longer than the relays' own (the generator trap's five minutes); it
+## is set before "breaker_tripped" goes out, so whoever hears the trip reads the real lockout.
+func trip(lockout: float = 0.0) -> void:
 	if breaker_ok:
-		_trip()
+		_trip(lockout)
+	lockout_left = maxf(lockout_left, lockout)
 
 
-func _trip() -> void:
+func _trip(lockout: float = 0.0) -> void:
 	breaker_ok = false
-	lockout_left = lockout_seconds
+	lockout_left = maxf(lockout_seconds, lockout)
 	breaker_tripped.emit()
 
 

@@ -59,6 +59,47 @@ func test_a_load_that_would_overload_asks_first() -> void:
 	assert_false(p.breaker_ok, "the breaker trips")
 
 
+func test_a_locked_out_reset_counts_down_and_says_why() -> void:
+	# Playtest 13/10: four RESET presses in four seconds on a locked-out breaker, and nothing on the
+	# console said why or for how long.
+	var p := Sim.sim.power
+	for id in ["pump", "elevator"]:
+		Sim.intent({"type": "power.switch", "load": id, "on": true})
+	assert_false(p.breaker_ok)
+	var power := station.consoles["power"] as PowerConsole
+	power._refresh(0.1)
+	assert_eq(power._breaker.text, tr("power.breaker_over"), "still over capacity while it cools: it says so")
+	for id in ["pump", "elevator"]:
+		Sim.intent({"type": "power.switch", "load": id, "on": false})
+	power._refresh(0.1)
+	assert_true(power._reset.visible)
+	assert_false(power._reset_ready, "a reset that cannot work is not lit")
+	assert_eq(power._reset.text, tr("power.reset_locked") % PowerConsole.mmss(p.lockout_left))
+	assert_eq(power._breaker.text, tr("power.breaker_cooling"))
+	var left := PowerConsole.mmss(p.lockout_left)
+	assert_eq(str(Sim.intent({"type": "power.reset_breaker"}).get("reason", "")), "locked_out")
+	assert_true(_all_notes().has(tr("note.reset_locked") % left), "the refusal says for how long")
+	Sim.sim.advance(10.0)
+	power._refresh(0.1)
+	assert_eq(power._reset.text, tr("power.reset_locked") % PowerConsole.mmss(p.lockout_left), "it counts down")
+	while p.lockout_left > 0.0:
+		Sim.sim.advance(1.0)
+	power._refresh(0.1)
+	assert_true(power._reset_ready, "lit once a reset can work")
+	assert_eq(power._reset.text, tr("power.reset"))
+	power._reset_breaker()
+	assert_true(p.breaker_ok)
+
+
+func test_a_trip_with_nothing_to_switch_off_says_to_wait() -> void:
+	# The generator trap trips the breaker for five minutes with the load within capacity: "switch
+	# something off" was the wrong advice.
+	Sim.sim.run_effects([{"blackout": 300}])
+	await wait_frames(1)
+	assert_true(_all_notes().has(tr("note.breaker_locked") % PowerConsole.mmss(Sim.sim.power.lockout_left)))
+	assert_false(_all_notes().has(tr("note.breaker") % [Sim.sim.power.demand(), Sim.sim.power.capacity]))
+
+
 func test_a_refused_reset_says_why() -> void:
 	var p := Sim.sim.power
 	for id in ["pump", "elevator"]:

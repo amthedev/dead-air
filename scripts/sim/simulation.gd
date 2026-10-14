@@ -200,7 +200,10 @@ func apply(intent: Dictionary) -> Dictionary:
 			var result := power.set_switch(str(intent["load"]), bool(intent["on"]))
 			return {"ok": result != "unknown", "result": result}
 		"power.reset_breaker":
-			return {"ok": power.reset_breaker()}
+			var why := power.reset_refusal()
+			if power.reset_breaker():
+				return {"ok": true}
+			return {"ok": false, "reason": why}
 		"signal.observe":
 			return _observe(str(intent["id"]))
 		"signal.inspect":
@@ -527,8 +530,7 @@ func run_effects(effects: Array) -> void:
 				"trip_breaker":
 					power.trip()
 				"blackout":   # the breaker out and locked for this many seconds (the generator trap)
-					power.trip()
-					power.lockout_left = maxf(power.lockout_left, float(value))
+					power.trip(float(value))
 				_:
 					push_error("Simulation: unknown effect %s" % key)
 
