@@ -154,7 +154,7 @@ func _ready() -> void:
 	Sim.started.connect(_connect_sim)
 	_connect_sim(Sim.sim)
 	Sim.event_emitted.connect(_on_sim_event)
-	AudioDirector.set_loop("drone", -14.0)
+	AudioDirector.set_loop("drone", -20.0)   # the station's room tone, under the vents and the generator
 	var vent_box := Node3D.new()
 	vent_box.position = Vector3(0, 2.6, 0)
 	add_child(vent_box)
@@ -1574,7 +1574,7 @@ func _on_sim_event(event_name: String) -> void:
 			_flicker = maxf(_flicker, 0.4)
 		"dead_air":
 			AudioDirector.set_loop("drone", -40.0)
-			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -14.0))
+			get_tree().create_timer(40.0 / Sim.sim.clock.scale).timeout.connect(func() -> void: AudioDirector.set_loop("drone", -20.0))
 
 
 func _on_mission_ended(outcome: String) -> void:

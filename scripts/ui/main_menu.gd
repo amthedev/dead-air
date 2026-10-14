@@ -64,7 +64,7 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
 	create_tween().tween_property(_fade, "color:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
-	AudioDirector.set_loop("drone", -17.0)
+	AudioDirector.set_loop("drone", -80.0)   # no room drone on the title screen: it carried into the night and read as the menu's music (Allan, 14/10)
 	AudioDirector.set_loop("static", -33.0, 1.0, "Radio")
 	AudioDirector.set_loop("vent", -30.0)
 	if not _entries.is_empty():
