@@ -49,7 +49,7 @@ func _ready() -> void:
 	_button(tr("pause.continue"), close)
 	_button(tr("pause.save"), func() -> void:
 		if SaveSystem.save(SaveSystem.QUICK):
-			_flash(tr("ui.saved")))
+			_status.text = tr("ui.saved"))   # here: the station's notes wait under the page until it closes
 	_button(tr("pause.load"), func() -> void:
 		var slot := SaveSystem.latest_loadable()   # the quick save or the autosave, whichever is newer
 		if slot == "":
@@ -102,12 +102,6 @@ func _button(text: String, action: Callable) -> Button:
 		b.pressed.connect(action)
 	_main.add_child(b)
 	return b
-
-
-func _flash(text: String) -> void:
-	var station := get_parent() as Station
-	if station:
-		station.note(text)
 
 
 ## Leaving the game pauses it (Alt+Tab, minimising, the Steam overlay, the Deck's Steam button): the

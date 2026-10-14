@@ -309,8 +309,9 @@ func _process(delta: float) -> void:
 			g.add_theme_color_override("font_color", Color(g.get_theme_color("font_color"), 0.0))
 
 
-## A question over the screen with one answer and a way back.
-func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Callable, back_text: String = "", on_back: Callable = Callable()) -> void:
+## A question over the screen with one answer and a way back. The way back has the focus (Enter
+## must not start a new game over a saved one) unless `focus_ok` says the answer is the safe one.
+func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Callable, back_text: String = "", on_back: Callable = Callable(), focus_ok: bool = false) -> void:
 	var layer := Control.new()
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(layer)
@@ -355,7 +356,7 @@ func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Call
 		else:
 			_entries[0].grab_focus())
 	row.add_child(back)
-	back.grab_focus.call_deferred()
+	(ok if focus_ok else back).grab_focus.call_deferred()
 
 
 ## Asked once, the first time a week begins (13/10 UX audit: the objective line was off by default,
@@ -370,7 +371,7 @@ func _ask_hints(then: Callable) -> void:
 		Settings.set_value("game/objective", true)
 		then.call(), tr("menu.hints_no"), func() -> void:
 		Settings.set_value("game/objective", false)
-		then.call())
+		then.call(), true)   # Enter takes the help (playtest 13/10: it declined it)
 
 
 ## The player names the operator once (the station logs it, and the story uses it); asked again

@@ -18,7 +18,7 @@ func _ready() -> void:
 		var parts := arg.trim_prefix("--").split("=", true, 1)
 		_args[parts[0]] = parts[1] if parts.size() > 1 else "true"
 	var size := str(_args.get("size", "1600x900")).split("x")
-	get_window().size = Vector2i(int(size[0]), int(size[1]))
+	await _windowed(Vector2i(int(size[0]), int(size[1])))
 	# macOS stops drawing a window that is covered, and the capture would wait forever.
 	get_window().always_on_top = true
 
@@ -29,6 +29,24 @@ func _ready() -> void:
 	else:
 		push_error("capture: pass --scene=res://... or --model=path")
 	get_tree().quit()
+
+
+## The window at exactly this size. A player's "fullscreen" setting (applied by Settings at start)
+## would ignore --size, and macOS finishes going fullscreen a moment later, undoing an early request.
+func _windowed(want: Vector2i) -> void:
+	var since := -1.0
+	for i in 2000:
+		var w := get_window()
+		if w.mode == Window.MODE_WINDOWED and w.size == want:
+			var now := Time.get_ticks_msec() / 1000.0
+			since = now if since < 0.0 else since
+			if now - since >= 1.5:   # held a moment: no fullscreen transition still under way
+				return
+		else:
+			since = -1.0
+			w.mode = Window.MODE_WINDOWED
+			w.size = want
+		await get_tree().process_frame
 
 
 func _capture_scene(path: String) -> void:

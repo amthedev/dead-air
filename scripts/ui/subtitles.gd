@@ -4,6 +4,14 @@ extends CanvasLayer
 ## player's setting, optional background. Also shows short system notes (saved, locked door).
 
 const CHARS_PER_SECOND := 15.0
+## Controls that hold a piece of the top of the screen (the objective line in the corner). A note
+## across the top that would share their band drops below them (playtest 13/10, 1280×720: "NOVO
+## SINAL" was written across the objective and neither could be read).
+const TOP_GROUP := "hud_top"
+const NOTE_TOP := 60.0
+const NOTE_GAP := 12.0
+## The note's band (with "subtitle background" on): readable over a lit screen or paper.
+const NOTE_PAD := Vector2(12.0, 3.0)
 
 var _panel: PanelContainer
 var _label: RichTextLabel
@@ -11,11 +19,13 @@ var _note: Label
 var _queue: Array[String] = []
 var _time_left: float = 0.0
 var _note_left: float = 0.0
+var _note_top: float = 0.0   # where the note on screen stands: it may drop, never climb, until the next
 
 
 func _ready() -> void:
 	layer = 6
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 1   # after the objective line has its text and height for this frame
 	_panel = PanelContainer.new()
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,6 +54,19 @@ func _ready() -> void:
 	_panel.visible = false
 	Settings.changed.connect(func(_k: String) -> void: _apply_style())
 	_apply_style()
+	# A page can open after this frame's _process (the document reader comes from a tween's end):
+	# looked at again just before drawing, so nothing of this layer is drawn on the page's first frame.
+	RenderingServer.frame_pre_draw.connect(_follow_pause)
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_follow_pause):
+		RenderingServer.frame_pre_draw.disconnect(_follow_pause)
+
+
+## Under a page (a document, the pause menu, the ending card: all pause the night) the HUD steps aside.
+func _follow_pause() -> void:
+	visible = not get_tree().paused
 
 
 func _apply_style() -> void:
@@ -54,6 +77,13 @@ func _apply_style() -> void:
 	style.bg_color = Color(0, 0, 0, 0.62 if Settings.get_value("game/subtitle_background") else 0.0)
 	style.set_content_margin_all(14)
 	_panel.add_theme_stylebox_override("panel", style)
+	var band := StyleBoxFlat.new()
+	band.bg_color = Color(0, 0, 0, 0.45 if Settings.get_value("game/subtitle_background") else 0.0)
+	band.content_margin_left = NOTE_PAD.x
+	band.content_margin_right = NOTE_PAD.x
+	band.content_margin_top = NOTE_PAD.y
+	band.content_margin_bottom = NOTE_PAD.y
+	_note.add_theme_stylebox_override("normal", band)
 
 
 ## Fed by the radio console, so subtitles only show what the receiver actually picked up.
@@ -94,24 +124,50 @@ func show_note(text: String, seconds: float = 3.0) -> void:
 
 ## The note across the top, wrapped inside the screen whatever its width.
 func _set_note(text: String) -> void:
-	var w := minf(1000.0, get_viewport().get_visible_rect().size.x - 80.0)
 	_note.text = text
+	_note_top = 0.0
+	_place_note()
+
+
+## Centred at the top, as wide as its text (up to 1000 px or the screen), and below anything in
+## TOP_GROUP that it would otherwise cross. Run every frame: the objective changes and the window may.
+func _place_note() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var room := maxf(200.0, minf(1000.0, screen.x - 80.0))
+	var font := _note.get_theme_font("font")
+	var text_w := font.get_multiline_string_size(_note.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+		_note.get_theme_font_size("font_size")).x
+	var w := minf(room, ceilf(text_w) + 2.0 * (_note.get_theme_constant("outline_size") + NOTE_PAD.x) + 4.0)
+	var left := (screen.x - w) * 0.5
+	var top := NOTE_TOP
+	for node in get_tree().get_nodes_in_group(TOP_GROUP):
+		var held := node as Control
+		if held == null or not held.is_visible_in_tree():
+			continue
+		var r := held.get_global_rect()
+		if r.position.x < left + w and r.end.x > left:   # the same columns: keep to the band below
+			top = maxf(top, r.end.y + NOTE_GAP)
+	top = maxf(top, _note_top)   # a shorter objective does not pull a note up while it is read
+	_note_top = top
 	# Offsets from its anchor (the top centre); `position` would be from the screen's corner.
 	_note.offset_left = -w * 0.5
 	_note.offset_right = w * 0.5
-	_note.offset_top = 60.0
-	_note.offset_bottom = 60.0
+	_note.offset_top = top
+	_note.offset_bottom = top
 
 
 func _process(delta: float) -> void:
+	_follow_pause()
+	if get_tree().paused:   # its clocks stop too: a note or a line resumes once the page is gone
+		return
 	_note_left -= delta
 	if _note_left <= 0.0 and not _notes.is_empty():
 		var next: Dictionary = _notes.pop_front()
 		_set_note(str(next["text"]))
 		_note_left = float(next["seconds"])
 	_note.visible = _note_left > 0.0
-	if get_tree().paused:
-		return
+	if _note.visible:
+		_place_note()
 	_time_left -= delta
 	if _time_left > 0.0:
 		return
