@@ -17,7 +17,8 @@ O **Allan** é o dono do projeto. Ele aprova nos portões, testa os builds e faz
 1. `CLAUDE.md`, que já é carregado: comandos, pipeline do Meshy, convenções e limites.
 2. `DEAD_AIR.md`, o design. Siga-o. Proponha mudanças só com justificativa clara.
 3. `docs/STATUS.md`: onde o projeto está e qual é a próxima tarefa.
-4. A memória do projeto, carregada automaticamente.
+4. `docs/PONTOS_CEGOS.md`: o que você não vê, não ouve e não sente, e como medir no lugar.
+5. A memória do projeto, carregada automaticamente.
 
 Depois confirme o ambiente:
 
@@ -253,7 +254,7 @@ O Allan faz as partes de conta, pagamento, termos e publicação.
 
 ## 8. Áudio (o Meshy não faz áudio)
 
-- **Base procedural** com AudioStreamGenerator: estática, chiado de rádio, bipes, zumbido elétrico e relés. Combina com o tema e não depende de licença.
+- **Base procedural**: estática, chiado de rádio, bipes, zumbido elétrico e relés. Combina com o tema e não depende de licença. Hoje os sons são gerados fora do jogo por `tools/audio/foundry.py` (44,1 kHz, várias versões do que se repete, loops sem clique) e medidos por `tools/audio/report.py`, porque você não ouve (`docs/PONTOS_CEGOS.md` §2).
 - **Efeitos de som:** bibliotecas CC0 ou royalty-free, registradas em `docs/CREDITS.md`.
 - **Música:** drones ambientes. Trilha original só se o Allan decidir contratar.
 - **Voz da Hellem:** decisão do Allan no Portão A. Até lá, use legendas com trechos de rádio processado.

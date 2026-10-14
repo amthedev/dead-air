@@ -9,6 +9,7 @@ Jogo de investigação sistêmica com suspense psicológico, feito em **Godot 4.
 | `DEAD_AIR.md` | Design: história, mecânicas, capítulos e as restrições "não pode parecer FNAF". |
 | `PROMPT_MESTRE.md` | Missão, barra de qualidade, fases e portões de aprovação. |
 | `docs/STATUS.md` | **Estado atual e próxima tarefa.** Leia no início de toda sessão e atualize no fim de cada bloco de trabalho. |
+| `docs/PONTOS_CEGOS.md` | O que a IA não vê, não ouve e não sente, e como medir no lugar. Leia antes de mexer em qualquer coisa que se veja ou se ouça. |
 | `docs/` (criados na Fase 0) | `ART_BIBLE.md`, `TECH_DESIGN.md`, `ASSET_LIST.md`, `MISSION_01.md` |
 
 ## Máquina (do Allan)
@@ -69,6 +70,14 @@ $GODOT --path . res://dev/probe_shadow_light.tscn -- --focus=<console> --rect=x,
 
 # "Amassado" de cada modelo (índice em graus) antes e depois de MeshFixes.smooth_crumples
 $GODOT --headless --path . --script res://dev/mesh_quality.gd [-- --only=<nome>]
+
+# Som (a IA não ouve: mede). Gerar os arquivos de assets/audio/sfx, medir (volume, pico, emenda de loop,
+# graves que somem no notebook, espectrograma em PNG para olhar) e recalcular o reverb das salas
+uv run --with numpy --with scipy python3 tools/audio/foundry.py [nome ...]
+uv run --with numpy --with scipy --with pillow python3 tools/audio/report.py assets/audio/sfx --png=dev/out/audio/png
+uv run --with numpy --with scipy python3 tools/audio/reverb_fit.py
+# Gravar a mixagem real do jogo (headless, tempo real); --impulse mede o reverb da sala (report.py --rt60)
+$GODOT --headless --path . res://dev/audio_capture.tscn -- --scene=res://scenes/station/station.tscn --secs=8 --out=dev/out/audio/x.wav [--impulse] [--view=...]
 
 # Inspeção de cenários: objetos flutuando, atravessando ou com faces piscando (também roda nos testes)
 $GODOT --headless --path . res://dev/qa_world.tscn -- --target=bridge|yard|metro|tunnel|station [--mission=m02] --nomerge

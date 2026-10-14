@@ -12,6 +12,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 ## Próxima tarefa
 
+0. **O Allan ouvir o som novo** (de fone e no alto-falante do Mac), andando da sala de rádio pelo corredor até a sala de energia: as salas soam diferentes? O reverb está demais ou de menos (`mix_offset_db` em `data/acoustics.json`)? Algum som cansa ou pula? Lista em `docs/PONTOS_CEGOS.md` §3.
 1. **O Allan jogar a campanha inteira em ordem** (1 → 5), pelo menu. O capítulo 5 cita as escolhas reais das noites anteriores, e o final oculto exige as cinco peças guardadas. No capítulo 3: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso?
 2. **Fase 5 (lançamento), a parte do Allan** (lista completa em `docs/STEAM.md` §2):
    - conta Steamworks e o app (US$ 100);
@@ -86,6 +87,33 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 14/10/2026 — Pontos cegos da IA (prompt mestre) e som realista (pedido do Allan, sessão da nuvem)
+
+Pedido: "termine o que as outras sessões não terminaram: a prompt mestre, pontos cegos, IA para desenvolver jogos 3D e som realista para jogo". Feito numa sessão da nuvem (Linux, Godot 4.6.2 headless, sem janela): nada aqui foi olhado em captura de tela; o som foi medido, não ouvido.
+- **`docs/PONTOS_CEGOS.md`:** o prompt mestre do que a IA não vê, não ouve e não sente, e como medir no lugar, para 3D e para som, com os achados reais deste projeto e um bloco pronto para colar em qualquer outro jogo. Ligado no `PROMPT_MESTRE.md` (leia primeiro) e no `CLAUDE.md`.
+- **Sons novos** (`assets/audio/sfx/`, 71 arquivos, 9 MB): gerados por `tools/audio/foundry.py`, procedurais e originais (registrado em `CREDITS.md`).
+  - 44,1 kHz (a síntese antiga era de 22 kHz); várias versões do que se repete, e o `AudioDirector` nunca toca a mesma duas vezes seguidas.
+  - Recriados pela física: relé com batida e repique dos contatos; disjuntor com o estalo e o tranco do armário de chapa; passos de bota (calcanhar e ponta) em concreto, concreto úmido, poça e chapa de aço; gota com a bolha que sobe de tom; porta de aço rangendo; gaveta de arquivo de aço; estante arrastada; página virando.
+  - Gerador diesel de 60 Hz a 1800 rpm (explosões a 90 Hz), em duas versões, leve e carregado; ventilação com a frequência das pás; motor do braço; elevador; estática com estalos; voz de rádio com formantes; maçarico; o Eco com harmônicos (a varredura grave sumia em alto-falante de notebook).
+  - Medido pelo `tools/audio/report.py`: nenhum pico acima de −1 dBFS, nenhum loop com clique, DC zero; o volume de cada som igual ao do som antigo que ele substitui, para os volumes do jogo continuarem certos.
+  - O import de WAV agora é PCM (`[importer_defaults]` no `project.godot`).
+- **Acústica das salas** (`RoomAcoustics`, `data/acoustics.json`, `tools/audio/reverb_fit.py`): reverb de cada sala pela fórmula de Sabine (volume e materiais), aplicado nos buses SFX e Rádio e deslizando de sala para sala. Medido no próprio Godot com um pulso: rádio 1,73 s, arquivo 0,79 s, energia 1,83 s, oficina 2,08 s, corredor 3,20 s (alvo de Sabine: 1,64 / 0,76 / 1,75 / 1,98 / 3,03).
+- **Paredes abafam:** um som 3D com parede no caminho toca no bus "Muffled" do próprio bus (passa-baixas de 700 Hz, −6 dB). O gerador se ouve pela porta da sala de energia, não pela parede.
+- **Mixagem:** limitador no Master (teto de −1 dB); o ambiente abaixa 3,6 dB quando a voz do rádio fala (compressor com sidechain no Ambience, medido contra um tom fixo). Mixagem medida: −22,6 LUFS na sala de rádio, −19,4 na sala do gerador, −33,5 no fundo do corredor.
+- **Gerador diesel (`GeneratorSound`):** o regulador segura a rotação. A carga deixa o motor mais pesado (troca entre as duas versões), cai 3 % de tom em carga cheia e dá uma engasgada quando entra carga grande. Antes o tom subia 20 % com a carga e continuava tocando com o gerador desligado; agora ele desacelera até parar.
+- **Passos no pé (`FootPlants`):** o operador e a Hellem pisam quando o osso do pé desce e para no chão (em qualquer velocidade, e também ao girar no lugar), no piso de baixo; a Hellem pisa em ferro nos degraus da K-49.
+- **Bugs achados medindo:**
+  - o elevador do robô começava um loop novo a cada 0,45 s e nenhum parava: ~13 zumbidos por viagem, tocando para sempre. Agora um som curto nunca vive mais que o próprio som, e o elevador tem um motor que liga e desliga com ele;
+  - o Eco antigo passava de 0 dB (+2,6 dBTP);
+  - passos, pancadas e o disjuntor tinham 90 a 97 % da energia abaixo de 120 Hz, que alto-falante de notebook e do Deck não toca;
+  - zumbido de 50 Hz num lugar e 60 Hz no outro.
+- **Ferramentas:** `dev/audio_capture.tscn` (exporta os sons e grava a mixagem real do jogo, também headless); `tools/audio/report.py` (LUFS, pico real, DC, emenda de loop, graves, RT60, espectrograma em PNG).
+- **Testes novos:** `test_audio_assets`, `test_room_acoustics`, `test_station_audio`.
+- **Não verificado (precisa do Allan):**
+  - ouvir de fone e no alto-falante do Mac;
+  - se o reverb ficou na medida: é um número só, `mix_offset_db` em `data/acoustics.json`; depois rodar `reverb_fit.py`;
+  - o inspetor de acabamento não rodou: a nuvem não tem tela, e a mudança é só de som.
 
 ### 14/10/2026 — Noite 2 destravada: o registrador diz o que espera e o objetivo marca os passos (PLAYTEST_02, "Por que a noite 2 parou")
 
