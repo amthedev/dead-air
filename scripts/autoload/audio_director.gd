@@ -1,42 +1,100 @@
 extends Node
-## Procedural sound (PROMPT_MESTRE §8): every effect and loop is synthesized at startup into
-## AudioStreamWAV, so the prototype needs no sound files and no licences. Real recordings can
-## replace any entry later by putting res://assets/audio/sfx/<name>.ogg in place.
+## Sound (PROMPT_MESTRE §8, docs/PONTOS_CEGOS.md §2). Every effect and loop is a file in
+## res://assets/audio/sfx/, made by tools/audio/foundry.py: procedural (no recordings, no
+## licences), 44.1 kHz, loops that join without a click, and several takes of whatever repeats
+## (<name>_1.wav, <name>_2.wav...), of which a different one plays each time. tools/audio/report.py
+## measures them (the AI cannot hear). A name with no file falls back to the old in-code synthesis
+## below, so a missing file never means silence.
 
-const RATE := 22050
+const SFX_DIR := "res://assets/audio/sfx/"
+const RATE := 22050   # the fallback synthesis only
+## Every name the game plays. The foundry makes a file (or takes) for each; tests check it.
+const NAMES := ["click", "relay", "breaker", "step", "step_concrete", "step_wet", "step_puddle",
+	"step_metal", "chair", "page", "drawer", "door_creak", "shelf_slide", "beep", "blip", "button",
+	"thunk", "tape", "hum", "hum_load", "lift", "static", "drone", "motor", "babble", "drip", "vent",
+	"torch", "eco"]
+const ALIASES := {"step": "step_concrete"}
+## Players in this group are 3D sounds whose line to the listener RoomAcoustics checks for walls
+## (meta "dry_bus": the bus they play on when nothing is in the way).
+const OCCLUDABLE := "occludable_sound"
 
-var _streams: Dictionary = {}
-var _loops: Dictionary = {}   # name -> AudioStreamPlayer
+## A one-shot 3D sound placed in the world, before it starts (RoomAcoustics checks it for walls).
+signal placed(player: AudioStreamPlayer3D)
+
+var _takes: Dictionary = {}    # name -> Array[AudioStream] (its files, found on first use)
+var _last: Dictionary = {}     # name -> the take played last (never the same twice in a row)
+var _synth: Dictionary = {}    # name -> AudioStreamWAV (the fallback, made on first use)
+var _loops: Dictionary = {}    # name -> AudioStreamPlayer
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_streams["click"] = _wav(_transient(0.03, 2600.0, 0.9, 140.0))
-	_streams["relay"] = _wav(_concat([_transient(0.025, 1800.0, 1.0, 90.0), _silence(0.035), _transient(0.04, 900.0, 0.7, 60.0)]))
-	_streams["breaker"] = _wav(_concat([_transient(0.09, 500.0, 1.0, 45.0), _transient(0.25, 120.0, 0.6, 30.0)]))
-	_streams["step"] = _wav(_transient(0.09, 380.0, 0.8, 70.0))
-	_streams["chair"] = _wav(_sweep(0.22, 260.0, 190.0, 0.25))
-	_streams["beep"] = _wav(_tone(0.12, 1046.0, 0.35))
-	_streams["blip"] = _wav(_tone(0.05, 1568.0, 0.25))
-	_streams["button"] = _wav(_transient(0.012, 4000.0, 0.6, 400.0))
-	_streams["thunk"] = _wav(_transient(0.18, 160.0, 1.0, 25.0))
-	_streams["tape"] = _wav(_noise_loop(1.0, 0.12, 0.6), true)
-	_streams["hum"] = _wav(_hum(1.0), true)
-	_streams["static"] = _wav(_noise_loop(2.0, 0.5, 0.0), true)
-	_streams["drone"] = _wav(_drone(4.0), true)
-	_streams["motor"] = _wav(_motor(1.0), true)
-	_streams["babble"] = _wav(_babble(3.0), true)
-	_streams["drip"] = _wav(_drip(0.35))
-	_streams["vent"] = _wav(_vent(3.0), true)
-	_streams["torch"] = _wav(_noise_loop(1.0, 0.3, 0.55), true)   # a gas torch's roar
-	_streams["eco"] = _wav(_eco(5.0))
 
 
 func stream(name: String) -> AudioStream:
-	var override := "res://assets/audio/sfx/%s.ogg" % name
-	if ResourceLoader.exists(override):
-		return load(override)
-	return _streams.get(name)
+	var takes := takes_of(name)
+	if takes.is_empty():
+		return synth(name)
+	if takes.size() == 1:
+		return takes[0]
+	var i := randi() % takes.size()
+	if _last.has(name):
+		i = randi() % (takes.size() - 1)
+		if i >= int(_last[name]):
+			i += 1
+	_last[name] = i
+	return takes[i]
+
+
+## The files for `name`: <name>.ogg / <name>.wav, or its numbered takes.
+func takes_of(name: String) -> Array:
+	name = ALIASES.get(name, name)
+	if not _takes.has(name):
+		var found: Array = []
+		for ext in ["ogg", "wav"]:
+			if ResourceLoader.exists(SFX_DIR + name + "." + ext):
+				found.append(load(SFX_DIR + name + "." + ext))
+				break
+		if found.is_empty():
+			var k := 1
+			while ResourceLoader.exists("%s%s_%d.wav" % [SFX_DIR, name, k]):
+				found.append(load("%s%s_%d.wav" % [SFX_DIR, name, k]))
+				k += 1
+		_takes[name] = found
+	return _takes[name]
+
+
+## The old in-code synthesis (22 kHz, one take), kept as the fallback for a name with no file.
+func synth(name: String) -> AudioStream:
+	name = ALIASES.get(name, name)
+	if _synth.has(name):
+		return _synth[name]
+	var s: AudioStreamWAV
+	match name:
+		"click": s = _wav(_transient(0.03, 2600.0, 0.9, 140.0))
+		"relay": s = _wav(_concat([_transient(0.025, 1800.0, 1.0, 90.0), _silence(0.035), _transient(0.04, 900.0, 0.7, 60.0)]))
+		"breaker": s = _wav(_concat([_transient(0.09, 500.0, 1.0, 45.0), _transient(0.25, 120.0, 0.6, 30.0)]))
+		"step_concrete", "step_wet", "step_puddle", "step_metal": s = _wav(_transient(0.09, 380.0, 0.8, 70.0))
+		"chair", "page", "drawer", "door_creak", "shelf_slide": s = _wav(_sweep(0.22, 260.0, 190.0, 0.25))
+		"beep": s = _wav(_tone(0.12, 1046.0, 0.35))
+		"blip": s = _wav(_tone(0.05, 1568.0, 0.25))
+		"button": s = _wav(_transient(0.012, 4000.0, 0.6, 400.0))
+		"thunk": s = _wav(_transient(0.18, 160.0, 1.0, 25.0))
+		"tape": s = _wav(_noise_loop(1.0, 0.12, 0.6), true)
+		"hum", "hum_load", "lift": s = _wav(_hum(1.0), true)
+		"static": s = _wav(_noise_loop(2.0, 0.5, 0.0), true)
+		"drone": s = _wav(_drone(4.0), true)
+		"motor": s = _wav(_motor(1.0), true)
+		"babble": s = _wav(_babble(3.0), true)
+		"drip": s = _wav(_drip(0.35))
+		"vent": s = _wav(_vent(3.0), true)
+		"torch": s = _wav(_noise_loop(1.0, 0.3, 0.55), true)   # a gas torch's roar
+		"eco": s = _wav(_eco(5.0))
+		_:
+			push_warning("AudioDirector: no sound called '%s'" % name)
+			return null
+	_synth[name] = s
+	return s
 
 
 func play_sfx(name: String, volume_db: float = 0.0, pitch: float = 1.0, bus: String = "SFX") -> void:
@@ -47,7 +105,7 @@ func play_sfx(name: String, volume_db: float = 0.0, pitch: float = 1.0, bus: Str
 	player.bus = bus
 	add_child(player)
 	player.play()
-	player.finished.connect(player.queue_free)
+	_free_when_done(player, player.stream, pitch)
 
 
 func play_at(name: String, position: Vector3, parent: Node, volume_db: float = 0.0, pitch: float = 1.0) -> void:
@@ -57,10 +115,25 @@ func play_at(name: String, position: Vector3, parent: Node, volume_db: float = 0
 	player.pitch_scale = pitch
 	player.bus = "SFX"
 	player.unit_size = 3.0
+	_occludable(player)
 	parent.add_child(player)
 	player.global_position = position
+	placed.emit(player)
 	player.play()
-	player.finished.connect(player.queue_free)
+	_free_when_done(player, player.stream, pitch)
+
+
+## A one-shot never outlives its sound: a looping stream played as one (the lift's motor used to
+## start a loop every 0.45 s and never stop them) plays one pass, fades and goes.
+func _free_when_done(player: Node, s: AudioStream, pitch: float) -> void:
+	player.connect("finished", player.queue_free)
+	var wav := s as AudioStreamWAV
+	if wav and wav.loop_mode != AudioStreamWAV.LOOP_DISABLED:
+		var pass_s := s.get_length() / maxf(pitch, 0.05)
+		var t := player.create_tween()
+		t.tween_interval(maxf(pass_s - 0.05, 0.0))
+		t.tween_property(player, "volume_db", -60.0, 0.05)
+		t.tween_callback(player.queue_free)
 
 
 ## A looping 3D emitter attached to `parent` (generator hum, pump motor...).
@@ -71,8 +144,14 @@ func loop_3d(name: String, parent: Node3D, bus: String = "Ambience", volume_db: 
 	player.volume_db = volume_db
 	player.unit_size = 4.0
 	player.autoplay = true
+	_occludable(player)
 	parent.add_child(player)
 	return player
+
+
+func _occludable(player: AudioStreamPlayer3D) -> void:
+	player.add_to_group(OCCLUDABLE)
+	player.set_meta("dry_bus", player.bus)
 
 
 ## A global 2D loop by name, created on first use.
@@ -164,15 +243,15 @@ func _noise_loop(length: float, amp: float, smooth: float) -> PackedFloat32Array
 	return out
 
 
-## Mains hum: 50 Hz with harmonics; one second holds whole cycles, so it loops cleanly.
+## Mains hum: 60 Hz (Brazil) with harmonics; one second holds whole cycles, so it loops cleanly.
 func _hum(length: float) -> PackedFloat32Array:
 	var n := int(length * RATE)
 	var out := PackedFloat32Array()
 	out.resize(n)
 	for i in n:
 		var t := float(i) / RATE
-		out[i] = (sin(TAU * 50.0 * t) * 0.5 + sin(TAU * 100.0 * t) * 0.3 + sin(TAU * 150.0 * t) * 0.15
-			+ sin(TAU * 250.0 * t) * 0.06 + randf_range(-0.03, 0.03)) * 0.5
+		out[i] = (sin(TAU * 60.0 * t) * 0.5 + sin(TAU * 120.0 * t) * 0.3 + sin(TAU * 180.0 * t) * 0.15
+			+ sin(TAU * 300.0 * t) * 0.06 + randf_range(-0.03, 0.03)) * 0.5
 	return out
 
 

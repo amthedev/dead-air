@@ -97,7 +97,7 @@ func _button(text: String, action: Callable) -> Button:
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(state, INK if state != "font_hover_color" else Color(0.55, 0.25, 0.12))
 	b.pressed.connect(func() -> void:
-		AudioDirector.play_sfx("chair", -16.0, 1.8)   # a page turning
+		AudioDirector.play_sfx("page", -16.0)
 		action.call())
 	return b
 

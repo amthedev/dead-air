@@ -94,7 +94,7 @@ func open_door() -> Tween:
 		t.tween_callback(func() -> void: AudioDirector.play_at("thunk", DOOR_HINGE, self, -2.0, 0.6))
 	t.tween_interval(0.3)
 	t.tween_property(door_pivot, "rotation_degrees:y", 100.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	AudioDirector.play_at("chair", DOOR_HINGE, self, -2.0, 0.35)
+	AudioDirector.play_at("door_creak", DOOR_HINGE, self, -2.0, 0.8)
 	return t
 
 

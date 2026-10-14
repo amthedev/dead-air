@@ -37,6 +37,9 @@ occlusion_culling/use_occlusion_culling=true
 scene={
 "import_script/path": "res://scripts/tools/meshy_post_import.gd"
 }
+wav={
+"compress/mode": 0
+}
 
 [autoload]
 

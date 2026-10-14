@@ -15,7 +15,7 @@ var lift: AnimatableBody3D
 var lift_state: String = "up"
 var _feed_cam: Camera3D
 var _levers: Array[Node3D] = []
-var _lift_sound: float = 0.0
+var _lift_motor: AudioStreamPlayer3D   # the hoist's motor, riding the lift while it moves
 var _feed: ScreenSurface
 var _telemetry: Label
 var _hint: Label
@@ -121,7 +121,14 @@ func _move_lift(state: String) -> void:
 	var depth := Station.TUNNEL_DEPTH if station else 4.0
 	var to_y := -depth if state == "lowering" else 0.0
 	AudioDirector.play_at("relay", lift.global_position, self, -2.0, 0.6)
-	_lift_sound = 0.0
+	if _lift_motor == null:
+		_lift_motor = AudioDirector.loop_3d("lift", lift, "SFX", -80.0)
+	_lift_motor.play()
+	var hoist := create_tween()
+	hoist.tween_property(_lift_motor, "volume_db", -12.0, 0.4)
+	hoist.tween_interval(LIFT_SECONDS - 0.8)
+	hoist.tween_property(_lift_motor, "volume_db", -80.0, 0.4)
+	hoist.tween_callback(_lift_motor.stop)
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(lift, "position:y", to_y, LIFT_SECONDS)
 	t.tween_callback(func() -> void:
@@ -137,10 +144,6 @@ func _update_lift() -> void:
 	var robot := tunnel.robot
 	if robot.carried:
 		robot.global_position.y = lift.global_position.y + 0.02
-		_lift_sound -= get_process_delta_time()
-		if _lift_sound <= 0.0:
-			_lift_sound = 0.45
-			AudioDirector.play_at("hum", lift.global_position, self, -14.0, 0.5)
 	var station := get_tree().get_first_node_in_group("station")
 	if station:
 		_turn_beacon(station.get_node_or_null("LiftBeacon") as Node3D)

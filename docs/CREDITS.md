@@ -8,6 +8,10 @@ _Registro de toda obra de terceiros e de toda geração por IA usada no jogo. At
 |---|---|---|
 | Meshy (plano Pro), API | Modelos 3D e imagens de conceito. A lista por asset está em `assets_src/meshy/ledger.jsonl`. | Uso comercial; os modelos pertencem ao autor (termos do plano Pro). |
 
+## Sons
+
+Todos os efeitos e ambientes (`assets/audio/sfx/`) são **originais do projeto**: sintetizados por código (`tools/audio/foundry.py`), sem gravações nem bibliotecas de terceiros e sem IA generativa. Nada a licenciar nem a declarar.
+
 ## Engine e plugins
 
 | Item | Licença |

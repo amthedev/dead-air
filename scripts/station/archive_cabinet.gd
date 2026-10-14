@@ -58,7 +58,7 @@ func _on_used(_player: Node) -> void:
 	var drawer_signal := str(sim.mission_data().get("cabinet_signal", ""))
 	if _opened and drawer_signal != "" and sim.signals.is_defined(drawer_signal):
 		Sim.intent({"type": "signal.observe", "id": drawer_signal})
-	AudioDirector.play_sfx("chair", -10.0, 1.4)
+	AudioDirector.play_sfx("drawer", -10.0)
 	var body := StoryText.line("doc.traction.body")
 	var title := StoryText.line("doc.traction.title")
 	if _opened:   # the forced drawer is what stands open now
