@@ -18,6 +18,24 @@ const BAND_MAX := 175.0
 const LOCK_WIDTH := 0.06
 const ROUTES := ["deck", "walkway", "tunnel", "long"]
 const TEO_PLANS := ["aurora", "viaduto", "ficar"]   # chapter 3: which way Teo's group goes
+# Reply menu rows: one line each, all the same height, so nothing below a row moves when its text
+# or its mark changes (playtest 13/10: a mark that wrapped pushed every choice under it down).
+const ROW_W := 366.0
+const ROW_H := 27.0          # one line at 22 px with the button's frame
+const ROW_H2 := 47.0         # two lines at 20 px: a text too long for one readable line
+const ROW_FONT := 22
+const ROW_FONT_MIN := 18     # a long row shrinks its letters this far (still legible at 720p)...
+const ROW_FONT_TWO := 20     # ...and past that takes two lines, never "…" (later chapters' signals)
+const LABEL_LINE := 20.0     # a 20 px status line, and 3 px between lines (Label)
+const CLICK_SHIELD := 0.5    # s: rows just replaced take no click this long (a double click lands nowhere; macOS ~0.5 s)
+const SWAP_BLANK := 0.15     # s: the list is dark this long when its rows are replaced (TAA would ghost the old ones)...
+const SWAP_BLANK_FRAMES := 6 # ...and at least this many frames: the smoothing fades per frame, not per second
+const MARK_W := 24.0         # the right-hand column of ✓ / ✗ / ↻, never part of the text
+const MARK_OK := "✓"
+const MARK_TRIED := "✗"      # tried here and it would fail the same way again
+const MARK_RETRY := "↻"      # tried and failed, but what made it fail has changed since
+const MARK_LIFT := -1.0      # the marks' vertical nudge to the row's middle (measured on captures)
+const MARK_LIFT_RETRY := -3.0
 
 var frequency: float = 144.10
 var _left: ScreenSurface
@@ -26,10 +44,21 @@ var _freq_label: Label
 var _meter: Label
 var _head: Label
 var _log: RichTextLabel
-var _menu: VBoxContainer
+var _menu: Control            # the whole reply screen: the list of choices and the fixed footer
+var _list: VBoxContainer      # the rows of the menu on screen
+var _rows: VBoxContainer      # where the rows being built go (compared with _list, see _rebuild_menu_if_needed)
+var _scroll: ScrollContainer
+var _wait: Button             # AGUARDAR: in the footer, never where a choice was
+var _title: Label
+var _legend_line: RichTextLabel   # what the marks mean, on the title line while a menu shows any
+var _shield_left: float = 0.0     # rows take no click while > 0 (see _settle_rows)
+var _blank_left: float = 0.0      # the list stays dark while this or _blank_frames is > 0
+var _blank_frames: int = 0
 var _menu_state: String = "root"
 var _menu_route: String = ""
-var _menu_sig: String = ""
+var _shown_menu: String = ""  # state|route the rows on screen were built for
+var _menu_ids: Array[String] = []   # the evidence an argument menu lists, fixed while it is open
+var _marks_seen: Dictionary = {}
 var _log_lines: Array[String] = []
 var _static: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
@@ -147,18 +176,48 @@ func _build_left() -> void:
 
 func _build_right() -> void:
 	var root := UiTheme.screen_root(_right.viewport)
-	var title := UiTheme.label(tr("radio.reply"), 22, UiTheme.PHOSPHOR_DIM)
-	title.position = Vector2(14, 6)
-	root.add_child(title)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(10, 34)
-	scroll.size = Vector2(380, 258)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	_menu = VBoxContainer.new()
-	_menu.custom_minimum_size = Vector2(366, 0)
-	_menu.add_theme_constant_override("separation", 4)
-	scroll.add_child(_menu)
+	_menu = root
+	_title = UiTheme.label(tr("radio.reply"), 22, UiTheme.PHOSPHOR_DIM)
+	_title.position = Vector2(14, 6)
+	root.add_child(_title)
+	_legend_line = RichTextLabel.new()
+	_legend_line.bbcode_enabled = true
+	_legend_line.scroll_active = false
+	_legend_line.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_legend_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_legend_line.add_theme_font_size_override("normal_font_size", 22)   # as legible as the title it replaces
+	_legend_line.add_theme_color_override("default_color", UiTheme.PHOSPHOR)
+	_legend_line.position = Vector2(14, 8)
+	_legend_line.size = Vector2(372, 24)
+	_legend_line.visible = false
+	root.add_child(_legend_line)
+	var footer_y := float(_right.viewport.size.y) - 6.0 - ROW_H
+	_scroll = ScrollContainer.new()
+	_scroll.position = Vector2(10, 34)
+	_scroll.size = Vector2(380, footer_y - 6.0 - 34.0)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(_scroll)
+	_list = VBoxContainer.new()
+	_list.custom_minimum_size = Vector2(ROW_W, 0)
+	_list.add_theme_constant_override("separation", 4)
+	_scroll.add_child(_list)
+	var rule := ColorRect.new()   # the list ends here; below it, time
+	rule.color = Color(UiTheme.PHOSPHOR_DIM, 0.6)
+	rule.position = Vector2(10, footer_y - 4.0)
+	rule.size = Vector2(ROW_W, 1)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(rule)
+	# Waiting is apart from the choices and always in the same place (playtest 13/10: when a choice
+	# left the list, the clicks meant for PROPOR landed on AGUARDAR and ran time at 12×).
+	_wait = _make_button(tr("radio.wait"), Callable())
+	_wait.toggle_mode = true
+	_wait.toggled.connect(func(on: bool) -> void: Sim.fast_forward = on)
+	var theme := UiTheme.screen_theme()   # on and pointed at: lit like any row under the pointer
+	_wait.add_theme_stylebox_override("hover_pressed", theme.get_stylebox("hover", "Button"))
+	_wait.add_theme_color_override("font_hover_pressed_color", Color.BLACK)
+	root.add_child(_wait)   # in the tree first: its height then comes from the screen's font
+	_wait.position = Vector2(10, footer_y)
+	_wait.size = Vector2(ROW_W, ROW_H)
 
 
 # ---------------------------------------------------------------- tuning
@@ -250,7 +309,7 @@ func _refresh(delta: float) -> void:
 		if _call_beep <= 0.0:
 			_call_beep = 3.0
 			AudioDirector.play_at("beep", global_position + Vector3(0, 1.0, 0), self, -6.0)
-	_rebuild_menu_if_needed()
+	_rebuild_menu_if_needed(delta)
 	_animate_meters(sim, strength, delta)
 
 
@@ -362,23 +421,34 @@ func set_state(state: Dictionary) -> void:
 var _menu_signature: String = ""
 
 
-func _rebuild_menu_if_needed() -> void:
+func _rebuild_menu_if_needed(delta: float = 0.0) -> void:
 	var sim := Sim.sim
-	var sig := "%s|%s|%s|%s|%s|%s%s|%s|%s|%d" % [_menu_state, _menu_route, sim.world.is_flag("mara.doubts_deck"), sim.world.is_flag("mara.calling"),
+	_wait.set_pressed_no_signal(Sim.fast_forward)   # the menu changes often; the footer stays truthful
+	_shield_left = maxf(0.0, _shield_left - delta)
+	_blank_left = maxf(0.0, _blank_left - delta)
+	_blank_frames = maxi(0, _blank_frames - 1)
+	_list.modulate.a = 0.0 if _blank_left > 0.0 or _blank_frames > 0 else 1.0
+	var menu := "%s|%s" % [_menu_state, _menu_route]
+	var sig := "%s|%s|%s|%s|%s%s|%s|%s|%d" % [menu, sim.world.is_flag("mara.doubts_deck"), sim.world.is_flag("mara.calling"),
 		sim.world.is_flag("mara.contacted"), sim.mara.state, sim.mara.is_at_start(), sim.world.is_flag("mara.knows_overpass"),
 		tuned_to(MARA_FREQ), sim.signals.discovered_ids().size()]
-	sig += "|%s|%s|%s|%s" % [sim.task.get("id", ""), int(float(sim.task.get("left", 0.0)) / 5.0), sim.mara_condition(),
-		sim.power.feeder_on.get("B", true) and sim.power.breaker_ok]
-	sig += "|%s|%s|%s|%s|%s|%s|%s|%s" % [sim.world.is_flag("teo.calling"), sim.world.is_flag("teo.contacted"), tuned_to(TEO_FREQ),
-		sim.group.state, sim.group.route_id, sim.world.flag("group.plan"), sim.world.is_flag("group.hold"), _menu_route]
+	sig += "|%s|%s|%s|%s|%s" % [sim.task.get("id", ""), _task_seconds_left(), sim.mara_condition(),
+		sim.power.feeder_on.get("B", true) and sim.power.breaker_ok, sim.mara.route_id]
+	sig += "|%s|%s|%s|%s|%s|%s|%s" % [sim.world.is_flag("teo.calling"), sim.world.is_flag("teo.contacted"), tuned_to(TEO_FREQ),
+		sim.group.state, sim.group.route_id, sim.world.flag("group.plan"), sim.world.is_flag("group.hold")]
 	sig += "|%s|%s|%s|%s|%s|%s" % [sim.open_claims(), sim.world.flag("ensaio.hold"), sim.world.is_flag("broadcast.on"),
 		sim.act_available("broadcast"), sim.act_available("send_d1"), sim.eco_active]
-	sig += "|%s|%s" % [sim.night_settled(), Sim.wait_for_eco]
+	sig += "|%s|%s|%s" % [sim.night_settled(), Sim.wait_for_eco, _marks_signature()]
 	if sig == _menu_signature:
 		return
+	if menu == _shown_menu and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return   # a click is on its way down: the row under it stays put until it lands
 	_menu_signature = sig
-	for c in _menu.get_children():
-		c.queue_free()
+	var opened := menu != _shown_menu
+	if opened:   # an argument menu lists what was in hand when it opened; a new find never pushes rows down
+		_menu_ids.assign(sim.signals.discovered_ids())
+	_marks_seen.clear()
+	_rows = VBoxContainer.new()
 	match _menu_state:
 		"root":
 			_root_menu()
@@ -388,22 +458,22 @@ func _rebuild_menu_if_needed() -> void:
 				_button(tr("route.%s" % route), func() -> void: _menu_route = route; _menu_state = "evidence")
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 		"contest":
-			_menu.add_child(_wrapped(tr("radio.contest_q")))
-			for id in sim.signals.discovered_ids():
+			_add(_wrapped(tr("radio.contest_q")))
+			for id in _menu_ids:
 				var sid: String = id
-				_evidence_button(sid, "contest", func() -> void: _contest(sid))
-			_button(tr("radio.trust_me"), func() -> void: _contest("trust"))
+				_argument_row(_signal_text(sid), "contest", sid, func() -> void: _contest(sid))
+			_argument_row(tr("radio.trust_me"), "contest", "trust", func() -> void: _contest("trust"))
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 		"evidence":
-			_menu.add_child(_wrapped(tr("radio.argument") % tr("route.%s" % _menu_route)))
-			for id in sim.signals.discovered_ids():
+			_add(_wrapped(tr("radio.argument") % tr("route.%s" % _menu_route)))
+			for id in _menu_ids:
 				var sid: String = id
-				_evidence_button(sid, _menu_route, func() -> void: _propose(sid))
-			_button(tr("radio.trust_me"), func() -> void: _propose("trust"))
-			_button(tr("radio.no_argument"), func() -> void: _propose(""))
+				_argument_row(_signal_text(sid), _menu_route, sid, func() -> void: _propose(sid))
+			_argument_row(tr("radio.trust_me"), _menu_route, "trust", func() -> void: _propose("trust"))
+			_argument_row(tr("radio.no_argument"), _menu_route, "none", func() -> void: _propose(""))
 			_button(tr("ui.back"), func() -> void: _menu_state = "route")
 		"tasks":
-			_menu.add_child(_wrapped(_mara_status()))
+			_add(_wrapped(_mara_status()))
 			for id in _available_tasks():
 				var task_id: String = id
 				var b := _button(tr("task.%s" % task_id), func() -> void:
@@ -412,28 +482,31 @@ func _rebuild_menu_if_needed() -> void:
 				b.disabled = not sim.task.is_empty() or sim.mara_condition() == "asleep"
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 		"ensaio":
-			_menu.add_child(_wrapped(tr("radio.ensaio_q")))
+			_add(_wrapped(tr("radio.ensaio_q")))
 			for c in sim.open_claims():
 				var claim: String = c
-				_button("%s  %s" % [claim, tr("sig.%s.short" % claim)], func() -> void:
+				_button(_signal_text(claim), func() -> void:
 					_menu_route = claim
 					_menu_state = "ensaio_evidence")
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 		"ensaio_evidence":
-			_menu.add_child(_wrapped(tr("radio.ensaio_evidence") % tr("sig.%s.short" % _menu_route)))
-			for id in sim.signals.discovered_ids():
+			_add(_wrapped(tr("radio.ensaio_evidence") % tr("sig.%s.short" % _menu_route)))
+			for id in _menu_ids:
 				var sid: String = id
 				if sid.begins_with("E") or sim.world.is_flag("burned.%s" % sid):
 					continue   # its own claims, and what it has already rewritten
 				var tried := sim.world.is_flag("dodged.%s.%s" % [_menu_route, sid])
-				var b := _button("%s  %s%s" % [sid, tr("sig.%s.short" % sid), ("  ✗ " + tr("radio.tried")) if tried else ""], func() -> void:
+				var b := _button(_signal_text(sid), func() -> void:
 					Sim.intent({"type": "debate.counter", "claim": _menu_route, "evidence": sid})
 					AudioDirector.play_sfx("blip", -10.0)
 					_menu_state = "root")
+				_set_mark(b, MARK_TRIED if tried else "")
 				b.disabled = tried
+				if tried:
+					_marks_seen[MARK_TRIED] = true
 			_button(tr("ui.back"), func() -> void: _menu_state = "ensaio")
 		"teo_plan":
-			_menu.add_child(_wrapped(tr("radio.teo_plan_q")))
+			_add(_wrapped(tr("radio.teo_plan_q")))
 			for p in TEO_PLANS:
 				var plan: String = p
 				_button(tr("plan.%s" % plan), func() -> void:
@@ -444,64 +517,139 @@ func _rebuild_menu_if_needed() -> void:
 						_menu_state = "teo_evidence")
 			_button(tr("ui.back"), func() -> void: _menu_state = "root")
 		"teo_evidence":
-			_menu.add_child(_wrapped(tr("radio.teo_argument") % tr("plan.%s" % _menu_route)))
-			for id in sim.signals.discovered_ids():
+			_add(_wrapped(tr("radio.teo_argument") % tr("plan.%s" % _menu_route)))
+			for id in _menu_ids:
 				var sid: String = id
-				_button("%s  %s" % [sid, tr("sig.%s.short" % sid)], func() -> void:
+				_button(_signal_text(sid), func() -> void:
 					_teo({"type": "group.propose", "plan": _menu_route, "evidence": sid}))
 			_button(tr("radio.trust_me"), func() -> void: _teo({"type": "group.propose", "plan": _menu_route, "evidence": "trust"}))
 			_button(tr("radio.no_argument"), func() -> void: _teo({"type": "group.propose", "plan": _menu_route, "evidence": ""}))
 			_button(tr("ui.back"), func() -> void: _menu_state = "teo_plan")
+	_settle_rows(opened)
+	_shown_menu = menu
+	_show_legend()
 
 
-## Chapter 3: Teo's call and his group's plan, on 151.10.
+## Puts the rows just built on screen. Within the same menu, the rows that are still the same kind
+## as before are updated where they are (the row under the pointer keeps its hover and its click, the
+## list its scroll) and only the tail that changed is replaced; a menu just opened replaces them all
+## and starts at its top. Whenever a row the pointer may be over is replaced, or a button there
+## changes what it says, its rows take no click for CLICK_SHIELD seconds (the pointer still hovers
+## and the wheel still scrolls): the second click of a double click meant for the old row lands
+## nowhere (inspection 14/10: it told Hellem about the overpass). Replaced rows also start dark for
+## SWAP_BLANK, or the screen's temporal smoothing shows the old menu through the new one.
+func _settle_rows(opened: bool) -> void:
+	var old := _list.get_children()
+	var fresh := _rows.get_children()
+	var keep := 0
+	if not opened:
+		while keep < mini(old.size(), fresh.size()) and _same_kind(old[keep] as Control, fresh[keep] as Control):
+			keep += 1
+	var replaced := opened or keep < old.size()
+	var changed := replaced
+	for i in keep:
+		changed = _copy_row(fresh[i] as Control, old[i] as Control) or changed
+	for i in range(keep, old.size()):
+		_list.remove_child(old[i])   # out at once: the list never holds two menus for a frame
+		old[i].queue_free()
+	for i in range(keep, fresh.size()):
+		_rows.remove_child(fresh[i])
+		_list.add_child(fresh[i])
+	_rows.free()
+	_rows = null
+	if opened:
+		_scroll.scroll_vertical = 0
+	if changed and _shown_menu != "":
+		_shield_left = CLICK_SHIELD
+	if replaced and _shown_menu != "":
+		_blank_left = SWAP_BLANK
+		_blank_frames = SWAP_BLANK_FRAMES
+		_list.modulate.a = 0.0
+	# Lay the list out now: the ScrollContainer sizes its bar from the list size it measured last
+	# (in its minimum size, recomputed only later in the frame), so the old menu's bar stayed a frame.
+	_list.update_minimum_size()
+	_scroll.update_minimum_size()
+	_scroll.get_combined_minimum_size()
+	_scroll.notification(Container.NOTIFICATION_SORT_CHILDREN)
+
+
+func _same_kind(a: Control, b: Control) -> bool:
+	return a.get_class() == b.get_class() and a.has_node("Mark") == b.has_node("Mark") \
+		and a.custom_minimum_size.y == b.custom_minimum_size.y
+
+
+## Copies what a freshly built row says and does onto the one on screen; true when a button now says
+## something else.
+func _copy_row(src: Control, dst: Control) -> bool:
+	dst.modulate = src.modulate
+	if src is Label:
+		(dst as Label).text = (src as Label).text
+		return false
+	var s := src as Button
+	var d := dst as Button
+	var changed := d.text != s.text
+	d.text = s.text
+	d.autowrap_mode = s.autowrap_mode
+	d.disabled = s.disabled
+	d.toggle_mode = s.toggle_mode
+	d.set_pressed_no_signal(s.button_pressed)
+	d.add_theme_font_size_override("font_size", s.get_theme_font_size("font_size"))
+	for key in ["font_color", "font_disabled_color"]:
+		if s.has_theme_color_override(key):
+			d.add_theme_color_override(key, s.get_theme_color(key))
+		else:
+			d.remove_theme_color_override(key)
+	d.set_meta("action", s.get_meta("action"))
+	if s.has_node("Mark"):
+		_set_mark(d, (s.get_node("Mark") as Label).text)
+	return changed
+
+
+## Chapter 3: Teo's call and his group's plan, on 151.10. Once he is on the air his rows stay put
+## all night, greyed out when they do not apply (tuned elsewhere, the group under way, a signal
+## already given), and the status above them keeps its two lines whatever it says.
 func _teo_menu() -> void:
 	var sim := Sim.sim
 	if sim.world.is_flag("teo.calling") and not sim.world.is_flag("teo.contacted"):
 		var answer := _button(StoryText.fill(tr("radio.teo_answer")), func() -> void: _teo({"type": "group.answer"}))
 		answer.disabled = not tuned_to(TEO_FREQ)
-		if answer.disabled:
-			_menu.add_child(_wrapped(tr("radio.teo_tune")))
+		_add(_status(tr("radio.teo_tune") if answer.disabled else ""))
 		return
 	if not sim.world.is_flag("teo.contacted"):
 		return
-	_menu.add_child(_wrapped(tr("radio.teo_status") % _group_status()))
-	if not tuned_to(TEO_FREQ):
-		_menu.add_child(_wrapped(tr("radio.teo_tune")))
-		return
+	var tuned := tuned_to(TEO_FREQ)
+	_add(_status(tr("radio.teo_status") % _group_status() if tuned else tr("radio.teo_tune")))
 	var g := sim.group
 	var plan := str(sim.world.flag("group.plan")) if sim.world.flag("group.plan") != null else "aurora"
-	if g.has_routes() and g.is_at_start() and not sim.eco_active:
-		_button(tr("radio.teo_plan"), func() -> void: _menu_state = "teo_plan")
-		if plan != "ficar":
-			if not sim.world.is_flag("group.hold") and g.state == MaraAgent.IDLE:
-				_button(tr("radio.teo_hold"), func() -> void: _teo({"type": "group.propose", "plan": "esperar"}))
-			_button(tr("radio.teo_go"), func() -> void: _teo({"type": "group.propose", "plan": "agora"}))
-	_button(tr("radio.teo_ask"), func() -> void: _teo({"type": "group.ask"}))
+	var deciding := tuned and g.has_routes() and g.is_at_start() and not sim.eco_active
+	var held := sim.world.is_flag("group.hold")
+	var change := _button(tr("radio.teo_plan"), func() -> void: _menu_state = "teo_plan")
+	change.disabled = not deciding
+	var hold := _button(tr("radio.teo_hold"), func() -> void: _teo({"type": "group.propose", "plan": "esperar"}))
+	hold.disabled = not deciding or plan == "ficar" or held or g.state != MaraAgent.IDLE
+	_set_mark(hold, MARK_OK if held and plan != "ficar" else "")
+	var go := _button(tr("radio.teo_go"), func() -> void: _teo({"type": "group.propose", "plan": "agora"}))
+	go.disabled = not deciding or plan == "ficar"
+	var ask := _button(tr("radio.teo_ask"), func() -> void: _teo({"type": "group.ask"}))
+	ask.disabled = not tuned
 
 
-## Chapter 5: the ENSAIO's hold, its open claims, the broadcast over the Eco and, if everything was
-## kept, the frozen D1 frame.
+## Chapter 5: the ENSAIO's hold, its open claims and the broadcast over the Eco, each in a place of
+## its own (the frozen D1 frame, when everything was kept, goes at the end of the list: _root_menu).
 func _ensaio_menu() -> void:
 	var sim := Sim.sim
-	if sim.act_available("send_d1"):
-		var send := _button(tr("radio.send_d1"), func() -> void:
-			Sim.intent({"type": "act", "id": "send_d1"})
-			AudioDirector.play_sfx("beep", -4.0, 0.8))
-		send.add_theme_color_override("font_color", UiTheme.AMBER)
-	_menu.add_child(_wrapped(tr("radio.hold") % int(sim.world.flag("ensaio.hold"))))
-	if not sim.open_claims().is_empty() and not sim.eco_active:
-		_button(tr("radio.ensaio"), func() -> void: _menu_state = "ensaio")
+	_add(_status(tr("radio.hold") % int(sim.world.flag("ensaio.hold")), 1))
+	var answer := _button(tr("radio.ensaio"), func() -> void: _menu_state = "ensaio")
+	answer.disabled = sim.open_claims().is_empty() or sim.eco_active
 	if sim.world.is_flag("broadcast.on"):
-		_menu.add_child(_wrapped(tr("radio.broadcast_on")))
 		_button(tr("radio.broadcast_stop"), func() -> void: Sim.intent({"type": "act", "id": "broadcast_stop"}))
+		_add(_status(tr("radio.broadcast_on"), 1))
 	else:
 		var go := _button(tr("radio.broadcast"), func() -> void:
 			Sim.intent({"type": "act", "id": "broadcast"})
 			AudioDirector.play_sfx("relay", -4.0, 0.8))
 		go.disabled = not sim.act_available("broadcast")
-		if go.disabled:
-			_menu.add_child(_wrapped(tr("radio.broadcast_need")))
+		_add(_status(tr("radio.broadcast_need") if go.disabled else "", 1))
 
 
 func _group_status() -> String:
@@ -525,34 +673,49 @@ func _teo(intent: Dictionary) -> void:
 
 func _root_menu() -> void:
 	var sim := Sim.sim
-	if sim.world.is_flag("mara.calling") and not sim.world.is_flag("mara.contacted"):
+	var contacted := sim.world.is_flag("mara.contacted")
+	if sim.world.is_flag("mara.calling") and not contacted:
 		var answer := _button(StoryText.line("radio.answer"), func() -> void: Sim.intent({"type": "radio.answer"}))
 		answer.disabled = not tuned_to(MARA_FREQ)
-		if answer.disabled:
-			_menu.add_child(_wrapped(tr("radio.tune_hint")))
-	if sim.world.is_flag("mara.contacted") and sim.mara.is_at_start():
-		if not sim.world.is_flag("mara.doubts_deck"):
-			_button(tr("radio.contest"), func() -> void: _menu_state = "contest")
-		_button(tr("radio.propose"), func() -> void: _menu_state = "route")
-	var long_ok := sim.mara.is_at_start() or sim.mara.route_id == "long"
-	if sim.signals.is_discovered("S07") and not sim.world.is_flag("mara.knows_overpass") and long_ok \
-			and sim.world.is_flag("mara.contacted"):
-		_button(tr("radio.overpass"), func() -> void: Sim.intent({"type": "radio.tell_overpass"}))
+		if answer.disabled:   # nothing to click under it until she is on the line
+			_add(_status(tr("radio.tune_hint")))
+	# Hellem's decisions keep their places all night: settled, or out of reach while she walks, they
+	# stay greyed out, so a click meant for one never lands on its neighbour (playtest 13/10: "THE ROAD
+	# IS NOT SAFE" left the list, PROPOSE moved up, and its old place held WAIT). Only on a night she
+	# walks a route to the station (chapter 1); inside the station she is "contacted" too.
+	if contacted and sim.mara.has_routes():
+		var listening := sim.mara.is_at_start()
+		var doubts := sim.world.is_flag("mara.doubts_deck")
+		var contest := _button(tr("radio.contest"), func() -> void: _menu_state = "contest")
+		contest.disabled = doubts or not listening
+		_set_mark(contest, MARK_OK if doubts else "")
+		var propose := _button(tr("radio.propose"), func() -> void: _menu_state = "route")
+		propose.disabled = not listening
+		if sim.signals.is_discovered("S07"):
+			var told := sim.world.is_flag("mara.knows_overpass")
+			var long_ok := listening or sim.mara.route_id == "long"
+			# Its own shorter text (m01.csv): "radio.overpass" took two lines, or 15 px letters on one.
+			var warn := _button(tr("m01.radio.overpass"), func() -> void: Sim.intent({"type": "radio.tell_overpass"}))
+			warn.disabled = told or not long_ok
+			_set_mark(warn, MARK_OK if told else "")
 	if sim.mission_data().has("debate"):
 		_ensaio_menu()
 	if sim.group.has_routes() or sim.world.is_flag("teo.calling") or sim.world.is_flag("teo.contacted"):
 		_teo_menu()
-	if sim.world.is_flag("mara.in_station"):
-		_menu.add_child(_wrapped(_mara_status()))
+	if sim.world.is_flag("mara.in_station"):   # the button first: its status under it, out of its way
 		_button(tr("radio.intercom"), func() -> void: _menu_state = "tasks")
-	if sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_at_start():
-		_menu.add_child(_wrapped(tr("radio.mara_moving") % tr("route.%s" % sim.mara.route_id)))
+		_add(_status(_mara_status()))
+	# What comes and goes goes last, where it pushes nothing.
 	if sim.night_settled() and not Sim.wait_for_eco:
 		_button(tr("radio.wait_eco"), func() -> void: Sim.wait_for_eco = true)
-	var wait := _button(tr("radio.wait"), func() -> void: pass)
-	wait.toggle_mode = true
-	wait.button_pressed = Sim.fast_forward   # the menu is rebuilt often; keep the button truthful
-	wait.toggled.connect(func(on: bool) -> void: Sim.fast_forward = on)
+	if sim.act_available("send_d1"):   # chapter 5, everything kept: the frozen D1 frame
+		var send := _button(tr("radio.send_d1"), func() -> void:
+			Sim.intent({"type": "act", "id": "send_d1"})
+			AudioDirector.play_sfx("beep", -4.0, 0.8))
+		send.add_theme_color_override("font_color", UiTheme.AMBER)
+	if sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_at_start():
+		_add(_status(tr("radio.mara_moving") % tr("route.%s" % sim.mara.route_id)))
+	# WAIT is not here: it has its own place under the list (_build_right).
 
 
 ## The errands that make sense right now (B can only be held open while it is closed, etc.).
@@ -579,13 +742,19 @@ func _available_tasks() -> Array[String]:
 	return out
 
 
+## Hellem's errand countdown as the screen shows it: real seconds (Allan, 14/10), like every wait on
+## the station's screens; times of day stay in mission time.
+func _task_seconds_left() -> int:
+	return ceili(PowerConsole.real(float(Sim.sim.task.get("left", 0.0))))
+
+
 func _mara_status() -> String:
 	var sim := Sim.sim
 	var cond := sim.mara_condition()
 	if cond == "asleep":
 		return tr("radio.mara_asleep")
 	if not sim.task.is_empty():
-		return tr("radio.mara_busy") % [tr("task.%s" % sim.task["id"]), int(ceil(float(sim.task["left"])))]
+		return tr("radio.mara_busy") % [tr("task.%s" % sim.task["id"]), _task_seconds_left()]
 	return tr("radio.mara_drowsy") if cond == "drowsy" else tr("radio.mara_ready")
 
 
@@ -608,26 +777,183 @@ func _propose(evidence: String) -> void:
 	_menu_state = "root"
 
 
-## A piece of evidence in the argument menus: tried already here, it says so (and how it went), so
-## the player does not pay for the same refusal twice without meaning to.
-func _evidence_button(id: String, context: String, action: Callable) -> Button:
-	var tried := str(Sim.sim.world.flags.get("tried.%s.%s" % [context, id], ""))
-	var mark := "" if tried == "" else ("  ✓" if tried == "ok" else "  ✗ " + tr("radio.tried"))
-	var b := _button("%s  %s%s" % [id, tr("sig.%s.short" % id), mark], action)
-	if tried == "no":
-		b.modulate = Color(1, 1, 1, 0.55)
+## A way to argue in the argument menus (a signal, "trust me", no argument), with what came of it
+## the last time in a column of its own: ✓ it worked; ✗ it failed and would fail the same way now
+## (dim letters, so the player does not pay for the same refusal twice); ↻ it failed, but what made
+## it fail has changed since, so trying again is invited, in amber (playtest 13/10: S03 kept "✗
+## already tried" after S01's metadata made it the winning argument, and the player gave up on it).
+func _argument_row(text: String, context: String, key: String, action: Callable) -> Button:
+	var b := _button(text, action)
+	var mark := _argument_mark(context, key)
+	_set_mark(b, mark)
+	if mark == MARK_TRIED:
+		b.add_theme_color_override("font_color", UiTheme.PHOSPHOR_DIM)   # the ✗ itself stays bright
+	elif mark == MARK_RETRY:   # amber, the station's "look here" (the call lamp, the bulletin)
+		b.add_theme_color_override("font_color", UiTheme.AMBER)
+	if mark != "":
+		_marks_seen[mark] = true
 	return b
+
+
+## The mark for an argument already tried in this context ("contest" or a route): the Simulation's
+## own judgement of it now, never a guess made here.
+func _argument_mark(context: String, key: String) -> String:
+	var sim := Sim.sim
+	var tried := str(sim.world.flags.get("tried.%s.%s" % [context, key], ""))
+	if tried == "ok":
+		return MARK_OK
+	if tried != "no":
+		return ""
+	var evidence := "" if key == "none" else key
+	var verdict := sim.judge_contest(evidence) if context == "contest" else sim.judge_route(context, evidence)
+	return MARK_RETRY if bool(verdict["accepted"]) else MARK_TRIED
+
+
+## The argument menus' marks, so the menu is redrawn when one changes (S01 inspected at the board
+## while the radio still shows the contest menu, trust gained...).
+func _marks_signature() -> String:
+	if _menu_state != "contest" and _menu_state != "evidence":
+		return ""
+	var context := "contest" if _menu_state == "contest" else _menu_route
+	var out := ""
+	for key in _menu_ids + ["trust", "none"]:
+		out += _argument_mark(context, str(key))
+	return out
+
+
+## What the marks on screen mean, on the title line (always in view, never in the list), in the
+## marks' own colours; the title comes back when the menu shows none.
+func _show_legend() -> void:
+	var parts: Array[String] = []
+	if _marks_seen.has(MARK_TRIED):
+		parts.append("[color=#%s]%s[/color] %s" % [UiTheme.ALERT.to_html(false), MARK_TRIED, tr("radio.tried")])
+	if _marks_seen.has(MARK_RETRY):
+		parts.append("[color=#%s]%s[/color] %s" % [UiTheme.AMBER.to_html(false), MARK_RETRY, tr("m01.radio.changed")])
+	_legend_line.text = "   ".join(parts)
+	_legend_line.visible = not parts.is_empty()
+	_title.visible = parts.is_empty()
+
+
+func _signal_text(id: String) -> String:
+	return "%s  %s" % [id, StoryText.fill(tr("sig.%s.short" % id))]
+
+
+func _add(row: Control) -> void:
+	_rows.add_child(row)
 
 
 func _button(text: String, action: Callable) -> Button:
+	var b := _make_button(text, action)
+	# The click shield: a left click on a row that just appeared is swallowed before the button sees it.
+	b.gui_input.connect(func(event: InputEvent) -> void:
+		if _shield_left > 0.0 and event is InputEventMouseButton \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			b.accept_event())
+	_rows.add_child(b)
+	return b
+
+
+## A status line in the root menu: it keeps the height of `lines` lines whatever it says (a countdown,
+## a route name, nothing at all), so the choices under it never move.
+func _status(text: String, lines: int = 2) -> Label:
+	var l := _wrapped(text)
+	l.max_lines_visible = lines
+	l.custom_minimum_size.y = lines * LABEL_LINE + (lines - 1) * 3.0
+	return l
+
+
+## A reply row, always the same height for the same text: one line at 22 px, shrinking to 18 px if it
+## must; a text that still does not fit takes a row of two lines (ROW_H2), never "…". The height
+## depends only on the row's own text, never on its mark or on the state, so nothing under it moves.
+## The action is kept in a meta so a row updated in place (_copy_row) does what its new text says.
+func _make_button(text: String, action: Callable) -> Button:
 	var b := Button.new()
-	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 22)
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.custom_minimum_size = Vector2(360, 0)
+	b.clip_text = true
+	b.set_meta("action", action)
+	_fit_text(b, text)
 	b.pressed.connect(func() -> void:
 		AudioDirector.play_sfx("button", -12.0)
-		action.call())
-	_menu.add_child(b)
+		var act: Callable = b.get_meta("action")
+		if act.is_valid():
+			act.call())
 	return b
+
+
+func _fit_text(b: Button, text: String) -> void:
+	b.text = text
+	var room := ROW_W - 20.0 - (MARK_W + 4.0 if b.has_node("Mark") else 0.0)   # 10 px margins (UiTheme)
+	var font := UiTheme.mono()
+	var px := ROW_FONT
+	while px > ROW_FONT_MIN and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+		px -= 1
+	var two := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room
+	if two:
+		px = ROW_FONT_TWO
+		while px > ROW_FONT_MIN and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, px).y \
+				> 2.0 * font.get_height(px) + 0.5:
+			px -= 1
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if two else TextServer.AUTOWRAP_OFF
+	b.custom_minimum_size = Vector2(ROW_W, ROW_H2 if two else ROW_H)
+	b.add_theme_font_size_override("font_size", px)
+
+
+## The fixed right-hand column of a row, with its mark ("" leaves the column empty).
+func _set_mark(b: Button, mark: String) -> void:
+	var l := b.get_node_or_null("Mark") as Label
+	if l == null:
+		l = UiTheme.label("", ROW_FONT + 4)   # the symbols come from a fallback font, smaller than VT323
+		l.name = "Mark"
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.anchor_left = 1.0
+		l.anchor_right = 1.0
+		l.anchor_bottom = 1.0
+		l.offset_left = -MARK_W - 8.0
+		l.offset_right = -8.0
+		l.grow_vertical = Control.GROW_DIRECTION_BOTH   # taller than the row: grows up as much as down
+		b.add_child(l)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			b.add_theme_stylebox_override(state, _marked_box(state))
+		b.mouse_entered.connect(func() -> void: _color_mark(b, true))
+		b.mouse_exited.connect(func() -> void: _color_mark(b, false))
+		_fit_text(b, b.text)
+	l.text = mark
+	# A settled choice (✓, greyed out) is still read: full letters, only its frame is dark.
+	if mark == MARK_OK:
+		b.add_theme_color_override("font_disabled_color", UiTheme.PHOSPHOR)
+	else:
+		b.remove_theme_color_override("font_disabled_color")
+	_color_mark(b, b.is_inside_tree() and b.is_hovered())
+
+
+func _color_mark(b: Button, hovered: bool) -> void:
+	var l := b.get_node_or_null("Mark") as Label
+	if l == null:
+		return
+	var c := UiTheme.PHOSPHOR
+	if l.text == MARK_TRIED:
+		c = UiTheme.ALERT
+	elif l.text == MARK_RETRY:
+		c = UiTheme.AMBER
+	l.add_theme_color_override("font_color", Color.BLACK if hovered and not b.disabled else c)
+	# The fallback font draws ↻ small and low: larger, and lifted to the row's middle.
+	var retry := l.text == MARK_RETRY
+	l.add_theme_font_size_override("font_size", ROW_FONT + (10 if retry else 4))
+	l.offset_top = MARK_LIFT_RETRY if retry else MARK_LIFT
+	l.offset_bottom = l.offset_top
+
+
+static var _marked_boxes: Dictionary = {}
+
+
+## The screen theme's button frames with room on the right for the mark column.
+static func _marked_box(state: String) -> StyleBox:
+	if not _marked_boxes.has(state):
+		var theme := UiTheme.screen_theme()
+		var base := theme.get_stylebox(state if theme.has_stylebox(state, "Button") else "pressed", "Button")
+		var box := base.duplicate() as StyleBox
+		box.content_margin_right = base.content_margin_right + MARK_W + 4.0
+		_marked_boxes[state] = box
+	return _marked_boxes[state]

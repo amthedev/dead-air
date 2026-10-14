@@ -349,27 +349,10 @@ func _contest_deck(evidence: String) -> Dictionary:
 		return {"ok": false, "reason": "already_convinced"}
 	if evidence != "" and evidence != "trust" and not signals.is_discovered(evidence):
 		return {"ok": false, "reason": "evidence_unknown"}
-	var rules: Dictionary = _contest.get("evidence", {})
-	var accepted := false
-	var line := ""
-	if evidence == "trust":
-		if world.trust >= int(_contest.get("trust_me_min", 100)):
-			accepted = true
-			world.add_trust(int(_trust_rules.get("trust_me", -10)))
-			line = "m01.mara.trust_me_ok"
-		else:
-			line = "m01.mara.trust_me_no"
-	elif rules.has(evidence):
-		var rule: Dictionary = rules[evidence]
-		if Condition.evaluate(rule.get("requires", {}), self):
-			accepted = true
-			world.add_trust(int(_trust_rules.get("evidence_accepted", 5)))
-			line = str(rule.get("line", _contest.get("accept_line", "")))
-		else:
-			line = str(rule.get("counter", _contest.get("refuse_line", "")))
-	else:
-		world.add_trust(int(_trust_rules.get("weak_argument", -3)))
-		line = str(_contest.get("refuse_line", "m01.mara.how_know"))
+	var verdict := judge_contest(evidence)
+	var accepted := bool(verdict["accepted"])
+	var line := str(verdict["line"])
+	world.add_trust(int(verdict["trust"]))
 	if line != "":
 		_say(line)
 	world.set_flag("tried.contest.%s" % (evidence if evidence != "" else "none"), "ok" if accepted else "no")
@@ -378,6 +361,26 @@ func _contest_deck(evidence: String) -> Dictionary:
 		if mara.route_id == "deck":
 			mara.cancel()
 	return {"ok": true, "accepted": accepted, "line": line}
+
+
+## What Mara would answer to "the road is not safe" with this evidence right now, without saying or
+## changing anything: {"accepted", "line", "trust" (the change it would cost or earn)}. The radio asks
+## it to keep its "already tried" marks honest (playtest 13/10: S03 lost "two against one", S01's
+## metadata then made it win, and the menu still said it had failed).
+func judge_contest(evidence: String) -> Dictionary:
+	var rules: Dictionary = _contest.get("evidence", {})
+	if evidence == "trust":
+		if world.trust >= int(_contest.get("trust_me_min", 100)):
+			return {"accepted": true, "line": "m01.mara.trust_me_ok", "trust": int(_trust_rules.get("trust_me", -10))}
+		return {"accepted": false, "line": "m01.mara.trust_me_no", "trust": 0}
+	if rules.has(evidence):
+		var rule: Dictionary = rules[evidence]
+		if Condition.evaluate(rule.get("requires", {}), self):
+			return {"accepted": true, "line": str(rule.get("line", _contest.get("accept_line", ""))),
+				"trust": int(_trust_rules.get("evidence_accepted", 5))}
+		return {"accepted": false, "line": str(rule.get("counter", _contest.get("refuse_line", ""))), "trust": 0}
+	return {"accepted": false, "line": str(_contest.get("refuse_line", "m01.mara.how_know")),
+		"trust": int(_trust_rules.get("weak_argument", -3))}
 
 
 ## Mara weighs a route proposal against the evidence offered (MISSION_01 §6).
@@ -391,22 +394,41 @@ func _propose(route: String, evidence: String) -> Dictionary:
 		return {"ok": false, "reason": "unknown_route"}
 	if evidence != "" and evidence != "trust" and not signals.is_discovered(evidence):
 		return {"ok": false, "reason": "evidence_unknown"}
-	var rule: Dictionary = _persuasion[route]
+	var verdict := judge_route(route, evidence)
+	var line := str(verdict["line"])
+	if bool(verdict["gate"]):   # she has not let go of the road yet (or already has): nothing weighed
+		_say(line)
+		return {"ok": true, "accepted": false, "line": line}
+	var accepted := bool(verdict["accepted"])
+	world.add_trust(int(verdict["trust"]))
+	if line != "":
+		_say(line)
+	world.set_flag("tried.%s.%s" % [route, evidence if evidence != "" else "none"], "ok" if accepted else "no")
+	if accepted:
+		mara.start_route(route)
+	return {"ok": true, "accepted": accepted, "line": line}
+
+
+## What Mara would answer to this route proposal right now, without saying or changing anything:
+## {"accepted", "line", "trust", "gate"}; "gate" when she does not weigh it at all (any route but the
+## road before she doubts it, the road after). An accepted route says its "accept_line" from
+## routes.json (playtest 13/10: only "trust me" had an answer; with real evidence she went silent).
+func judge_route(route: String, evidence: String) -> Dictionary:
+	var rule: Dictionary = _persuasion.get(route, {})
+	var doubts := world.is_flag("mara.doubts_deck")
+	if route != "deck" and not doubts:   # first she has to stop believing in the road
+		return {"accepted": false, "line": "m01.mara.why_not_deck", "trust": 0, "gate": true}
+	if route == "deck" and doubts:
+		return {"accepted": false, "line": "m01.mara.deck_no", "trust": 0, "gate": true}
 	var accepted := false
 	var line := ""
-	var doubts := world.is_flag("mara.doubts_deck")
-	if route != "deck" and not doubts:
-		_say("m01.mara.why_not_deck")   # first she has to stop believing in the road
-		return {"ok": true, "accepted": false, "line": "m01.mara.why_not_deck"}
-	if route == "deck" and doubts:
-		_say("m01.mara.deck_no")
-		return {"ok": true, "accepted": false, "line": "m01.mara.deck_no"}
+	var trust := 0
 	if bool(rule.get("always", false)):
 		accepted = true
 	elif evidence == "trust":
 		if world.trust >= int(rule.get("trust_me_min", 100)):
 			accepted = true
-			world.add_trust(int(_trust_rules.get("trust_me", -10)))
+			trust = int(_trust_rules.get("trust_me", -10))
 			line = "m01.mara.trust_me_ok"
 		else:
 			line = "m01.mara.trust_me_no"
@@ -414,21 +436,18 @@ func _propose(route: String, evidence: String) -> Dictionary:
 		line = str(rule["counters"][evidence])   # true but not enough: she says why
 	elif evidence != "" and (rule.get("evidence", []) as Array).has(evidence):
 		accepted = true
-		world.add_trust(int(_trust_rules.get("evidence_accepted", 5)))
+		trust = int(_trust_rules.get("evidence_accepted", 5))
 		if evidence == "S12":
 			line = "m01.mara.voice_q"
 	elif rule.has("accept_when") and Condition.evaluate(rule["accept_when"], self):
 		accepted = true
 	if not accepted:
-		world.add_trust(int(_trust_rules.get("refused", -5)))
+		trust = int(_trust_rules.get("refused", -5))
 		if line == "":
 			line = str(rule.get("refuse_line", "m01.mara.how_know"))
-	if line != "":
-		_say(line)
-	world.set_flag("tried.%s.%s" % [route, evidence if evidence != "" else "none"], "ok" if accepted else "no")
-	if accepted:
-		mara.start_route(route)
-	return {"ok": true, "accepted": accepted, "line": line}
+	elif line == "":
+		line = str(rule.get("accept_line", ""))
+	return {"accepted": accepted, "line": line, "trust": trust, "gate": false}
 
 
 func _tell_overpass() -> Dictionary:

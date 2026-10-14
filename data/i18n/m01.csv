@@ -48,3 +48,9 @@ m01.mara.paper_vs_sign,A paper from last year against the sign in front of me? S
 m01.mara.seen_on_tape,You have me on tape crossing the yard? ...Then you know I'm telling the truth.,Você tem uma gravação minha atravessando o pátio? ...Então sabe que eu estou falando a verdade.
 m01.mara.voice_not_walkway,"A voice on a tape saying the walkway holds isn't the walkway holding. Show me something from tonight: the strain gauge, your robot, anything.","Uma voz numa fita dizendo que a passarela aguenta não é a passarela aguentando. Me mostra alguma coisa de hoje: o extensômetro, o seu robô, qualquer coisa."
 m01.intro,"Day three. 03:00. RK-7, the last relay station of a city gone silent. Somewhere on the North Bridge, someone is about to call on 147.30.","Dia três. 03:00. RK-7, a última estação de retransmissão de uma cidade calada. Em algum lugar da Ponte Norte, alguém vai chamar em 147,30."
+m01.mara.accept_deck,"The road, then. Like the bulletin says.","Pela pista, então. Como diz o boletim."
+m01.mara.accept_walkway,"The walkway, sign and all. Okay... I'm trusting you on this.","A passarela, com placa e tudo. Tá… vou confiar em você."
+m01.mara.accept_tunnel,"The tunnel, then. I'll go down to the stairs and look at the water.","O túnel, então. Vou até a escada ver a água."
+m01.mara.accept_long,"Through the yard, then. It's going to be long. Stay with me on the radio.","Pelo pátio, então. Vai ser longo. Fica comigo no rádio."
+m01.radio.changed,(changed: try again),(mudou: tente de novo)
+m01.radio.overpass,"WARN: GATE CHAINED, USE THE OVERPASS","AVISAR: PORTÃO FECHADO, USE O VIADUTO"

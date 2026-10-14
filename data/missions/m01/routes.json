@@ -226,7 +226,8 @@
 				"S02"
 			],
 			"always": true,
-			"trust_me_min": 0
+			"trust_me_min": 0,
+			"accept_line": "m01.mara.accept_deck"
 		},
 		"walkway": {
 			"evidence": [
@@ -234,6 +235,7 @@
 				"S10"
 			],
 			"trust_me_min": 60,
+			"accept_line": "m01.mara.accept_walkway",
 			"refuse_line": "m01.mara.map_says",
 			"counters": {
 				"S11": "m01.mara.paper_vs_sign",
@@ -249,6 +251,7 @@
 				"power_on": "pump"
 			},
 			"trust_me_min": 40,
+			"accept_line": "m01.mara.accept_tunnel",
 			"refuse_line": "m01.mara.tunnel_water"
 		},
 		"long": {
@@ -256,7 +259,8 @@
 				"S07",
 				"S15"
 			],
-			"trust_me_min": 0
+			"trust_me_min": 0,
+			"accept_line": "m01.mara.accept_long"
 		}
 	},
 	"trust": {
