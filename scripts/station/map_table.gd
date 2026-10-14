@@ -151,30 +151,34 @@ class MapView:
 		draw_line(Vector2(300, 120), Vector2(800, 120), C, 4.0)
 		draw_string(font, Vector2(610, 108), tr("map.rail_bridge"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C)
 		draw_line(Vector2(380, 360), Vector2(720, 360), C, 6.0)
-		draw_string(font, Vector2(600, 392), tr("map.deck"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C)
+		_knockout(font, Vector2(385, 392), tr("map.deck"), 22, C)   # west of the canal: east of it, CAM-01
 		draw_line(Vector2(380, 330), Vector2(720, 330), AMBER, 2.0)
-		draw_string(font, Vector2(600, 322), tr("map.walkway_closed"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER)
+		_knockout(font, Vector2(385, 318), tr("map.walkway_closed"), 20, AMBER)   # east of the canal the yard road crossed it
 		_dashed(Vector2(240, 560), Vector2(780, 560), C)
 		draw_string(font, Vector2(600, 590), tr("map.tunnel_dry"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER)
 		# East bank: bridgehead, yard, street. West bank: Linha Norte, RK-7.
 		draw_rect(Rect2(730, 330, 70, 50), C, false, 2.0)
-		draw_string(font, Vector2(812, 362), tr("map.bridgehead"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C)
+		draw_string(font, Vector2(812, 380), tr("map.bridgehead"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C)
 		draw_rect(Rect2(760, 130, 250, 130), C, false, 2.0)
 		draw_string(font, Vector2(772, 160), tr("map.yard"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C)
-		draw_string(font, Vector2(772, 250), tr("map.yard_gate_open"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER)
+		draw_string(font, Vector2(772, 250), tr("map.yard_gate_open"), HORIZONTAL_ALIGNMENT_LEFT, 232, 18, AMBER)   # inside the yard's box
 		draw_line(Vector2(800, 330), Vector2(860, 260), C, 2.0)
 		draw_rect(Rect2(150, 300, 200, 110), C, false, 2.0)
-		draw_string(font, Vector2(160, 330), tr("map.linha_norte"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C)
+		draw_string(font, Vector2(160, 398), tr("map.linha_norte"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C)   # low in its box: the opened route card covers its top
 		draw_rect(Rect2(150, 520, 120, 80), C, false, 2.0)
 		draw_string(font, Vector2(160, 552), "RK-7", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, C)
 		draw_line(Vector2(250, 410), Vector2(210, 520), DIM, 2.0)
 		draw_line(Vector2(300, 120), Vector2(250, 300), C, 2.0)
 		# Cameras.
-		for cam in [["CAM-01", Vector2(760, 395)], ["CAM-02", Vector2(990, 275)], ["CAM-03", Vector2(330, 425)]]:
+		for cam in [["CAM-01", Vector2(760, 395), Vector2(-26, 32)], ["CAM-02", Vector2(990, 275), Vector2(12, 8)], ["CAM-03", Vector2(330, 425), Vector2(12, 8)]]:
 			draw_circle(cam[1], 7.0, C)
-			draw_string(font, cam[1] + Vector2(12, 8), cam[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C)
+			draw_string(font, cam[1] + cam[2], cam[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, C)
 		# Route times (Hellem on foot, from the route data), on an index card taped over the map's
-		# west corner; the route being discussed is gone over in red pencil, on top of everything.
+		# west corner; the route being discussed is gone over in red pencil (drawn just above).
+		if selected != "":   # gone over in red pencil: under the index card taped on top, not across its text
+			var pts: Array = PATHS[selected]
+			for i in pts.size() - 1:
+				draw_line(pts[i], pts[i + 1], Color(AMBER, 0.85), 6.0)
 		var lines := 7 if selected != "" else 4
 		var card := Rect2(14, 46, 452, 136 + lines * 24)
 		draw_rect(Rect2(card.position + Vector2(3, 4), card.size), Color(0, 0, 0, 0.18))
@@ -198,9 +202,6 @@ class MapView:
 		draw_string(font, Vector2(26, y), tr("map.eco") % [MissionClock.format(sim.clock.time_s + to_eco * 60.0), int(ceil(to_eco))], HORIZONTAL_ALIGNMENT_LEFT, 430, 19, Color(0.8, 0.2, 0.15))
 		if selected != "":
 			draw_multiline_string(font, Vector2(26, y + 30), tr("map.req.%s" % selected), HORIZONTAL_ALIGNMENT_LEFT, 430, 18, -1, AMBER)
-			var pts: Array = PATHS[selected]
-			for i in pts.size() - 1:
-				draw_line(pts[i], pts[i + 1], Color(AMBER, 0.85), 6.0)
 		else:
 			draw_multiline_string(font, Vector2(26, y + 30), tr("map.click_hint"), HORIZONTAL_ALIGNMENT_LEFT, 430, 18, -1, DIM)
 		# Mara's last reported position.
@@ -209,8 +210,15 @@ class MapView:
 			draw_circle(p + Vector2(3, 4), 10.0, Color(0, 0, 0, 0.3))
 			draw_circle(p, 10.0, AMBER)
 			draw_circle(p + Vector2(-3, -3), 3.0, Color(1, 0.75, 0.7))
-			draw_string(font, p + Vector2(16, -10), tr("map.mara_last"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER)
+			draw_string(font, Vector2(maxf(p.x + 16.0, 806.0), p.y - 10.0), tr("map.mara_last"), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER)   # right of the bridgehead box's edge
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	## A label printed over the canal: the water is knocked out behind it, as on a printed map, so the
+	## banks do not run through the letters.
+	func _knockout(font: Font, at: Vector2, text: String, font_size: int, color: Color) -> void:
+		var box := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		draw_rect(Rect2(at + Vector2(-4, -font.get_ascent(font_size) - 1), box + Vector2(8, 2)), PAPER)
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 	func _dashed(a: Vector2, b: Vector2, color: Color) -> void:
 		var n := int(a.distance_to(b) / 20.0)
