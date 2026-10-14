@@ -87,6 +87,21 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 14/10/2026 — Noite 2 destravada: o registrador diz o que espera e o objetivo marca os passos (PLAYTEST_02, "Por que a noite 2 parou")
+
+- **K2 vem ao ver o salto da 3ª pena**, não depois de 30 s reais olhando em silêncio. Em foco no registrador ligado (depois de a câmera parar), com a carga fantasma no papel, o salto visto por meio segundo registra o K2; os saltos vêm a cada 20 s reais. Se o salto demorar, 12 s reais lendo o papel (somados entre visitas) bastam, mas só depois que um salto inteiro já está desenhado nele. Os cinco olhares do Allan (15, 17, 9, 6 e 5 s) dariam o K2 no primeiro. A regra fica em `scripts/sim/recorder_watch.gd` (`RecorderWatch`), testável sem tela.
+- **O papel diz o que espera:**
+  - a 3ª faixa pergunta "PENA 3: ???";
+  - em foco: "OBSERVANDO A PENA 3", um cursor piscando, 8 quadradinhos que enchem até o momento do registro e "PRÓXIMO SALTO EM N s" ("SALTO!" durante o salto);
+  - as pontas das penas ficam 24 px para dentro do papel; a da 3ª sobe com mola a cada salto (+4 U) e o gabinete dá um clique;
+  - ao registrar: "SALTO REGISTRADO" (ou "TRAÇO REGISTRADO", pela leitura do papel), a faixa vira "K · SEM RÓTULO · SALTA A CADA 40 s" e sai o "NOVO SINAL" de sempre;
+  - os textos têm fundo escuro (nenhum traço passa por cima) e somem 0,15 s antes de trocar (sem fantasma do texto antigo); tamanhos 22/24 px.
+  - Os picos da 3ª pena agora saem do nível em que ela estava (antes, o primeiro flutuava 9 px acima da linha por 40 minutos).
+- **O K8 saiu do registrador:** ele afirma que a CAM-03 segue no ar com o B aberto, e o registrador não mostra câmera nenhuma. Com o B aberto, o papel só diz "B ABERTO · PENA 3 SEGUE · VEJA A CAM-03". O K8 pelas câmeras não exige mais o registrador ligado: desligá-lo para aliviar a carga travava o experimento sem aviso.
+- **Objetivo com passos marcados** (`"steps"` nas regras de `data/hints/*.json`, cada passo com `"done"`): "Para onde vai a energia a mais?" (registrador, planta, ANALISE), "Teste a dois" (B segurado, CAM-03) e "Siga a linha K" (etiqueta, estantes, túnel). As caixas são `[ ]`/`[✓]`, da própria IBM Plex Sans (☐/☑ não existem nela e vinham da fonte do sistema). Uma lista concluída fica 3 s com tudo marcado antes da próxima.
+- Testes novos: `tests/scenarios/test_m02_recorder_watch.gd` e `tests/integration/test_station_recorder.gd`.
+- **Fica para quem cuida dos avisos:** o blip do "NOVO SINAL" toca na descoberta, não quando o aviso entra na tela, se houver avisos na fila (`station.gd`).
+
 ### 14/10/2026 — Interface em 1280×720 e ritmo da noite 1 (PLAYTEST_02, itens 9, 10, 17, 18 e 21)
 
 - **Avisos do alto sobre o objetivo (17):** o objetivo do canto ocupa uma faixa fixa (620 px, `ObjectiveHint.WIDTH`) e entra no grupo `Subtitles.TOP_GROUP`. Um aviso do centro ("NOVO SINAL", "CONFLITO") tem a largura do próprio texto e, se cair nas mesmas colunas do objetivo, desce para baixo dele. Num monitor largo, um aviso curto continua no alto. Teste de 1280×720 a 4K (`test_station_help`).

@@ -395,6 +395,14 @@ recorder.scale,40 min per screen · 0–12 U,40 min por tela · 0–12 U
 recorder.lane_a,A · STATION,A · ESTAÇÃO
 recorder.lane_b,B · CITY LINK,B · ENLACE DA CIDADE
 recorder.lane_k,— (no label),— (sem rótulo)
+recorder.lane_k_unknown,PEN 3: ???,PENA 3: ???
+recorder.lane_k_known,K · NO LABEL · JUMPS EVERY 40 s,K · SEM RÓTULO · SALTA A CADA 40 s
+recorder.watching,WATCHING PEN 3,OBSERVANDO A PENA 3
+recorder.b_open,B OPEN · PEN 3 GOES ON · SEE CAM-03,B ABERTO · PENA 3 SEGUE · VEJA A CAM-03
+recorder.next_jump,NEXT JUMP IN %d s,PRÓXIMO SALTO EM %d s
+recorder.jump,JUMP!,SALTO!
+recorder.seen,JUMP RECORDED,SALTO REGISTRADO
+recorder.seen_trace,TRACE RECORDED,TRAÇO REGISTRADO
 power.ammeter,GENERATOR %d U · PANEL %d U · CAP. %d U,GERADOR %d U · QUADRO %d U · CAP. %d U
 power.switch_A,FEEDER A,ALIM. A
 power.switch_B,FEEDER B,ALIM. B
@@ -455,12 +463,20 @@ obj.m01.safe,Hellem is safe. Wait for the Eco at 04:12.,A Hellem está segura. E
 obj.m01.lost,Silence on the radio. Wait.,Silêncio no rádio. Espere.
 obj.m02.wait,Explore the station and keep an eye on the generator.,Explore a estação e fique de olho no gerador.
 obj.m02.ammeter,The generator draws more than the panel adds up. Read the ammeter on the power room panel.,O gerador gasta mais do que o painel soma. Leia o amperímetro no painel da sala de Energia.
-obj.m02.feeders,"Where does the extra power go? Watch the recorder (radio room), read the electrical plan (archive desk), then ANALYZE the conflict on the Board.","Para onde vai a energia a mais? Observe o registrador (sala de Rádio), leia a planta elétrica (mesa do Arquivo) e depois ANALISE o conflito no Quadro."
-obj.m02.experiment,"Two-person test: on the intercom, ask Hellem to hold feeder B open, and watch the cameras.","Teste a dois: pelo interfone, peça à Hellem para segurar o alimentador B desligado e observe as câmeras."
-obj.m02.follow_k,"Follow line K: the cable tag in the corridor, the archive shelves and, with the robot, the tunnel.","Siga a linha K: a etiqueta do cabo no corredor, as estantes do Arquivo e, com o robô, o túnel."
+obj.m02.feeders,Where does the extra power go?,Para onde vai a energia a mais?
+obj.m02.experiment,"Two-person test, with Hellem:","Teste a dois, com a Hellem:"
+obj.m02.follow_k,Follow line K:,Siga a linha K:
 obj.m02.decide,"You found Sala K. Decide before 04:12: cut line K (its fuse, by robot), isolate it (switch S-49 on the power panel, once the experiment has shown K is not on our feeders) or leave it.","Você achou a Sala K. Decida até as 04:12: cortar a linha K (o fusível, pelo robô), isolá-la (chave S-49 no painel de energia, depois que o experimento mostrar que K não está nos nossos alimentadores) ou deixar como está."
 obj.m02.asleep,Hellem fell asleep: the air is bad. Switch the ventilation back on at the panel.,A Hellem dormiu: o ar está ruim. Religue a ventilação no painel.
 obj.m02.teo,Someone is transmitting near 151 MHz. Tune the radio.,Tem alguém transmitindo perto de 151 MHz. Sintonize o rádio.
+obj.m02.step.recorder,Recorder (radio room): wait for pen 3 to jump,Registrador (sala de Rádio): espere a pena 3 saltar
+obj.m02.step.plan,Electrical plan (archive desk),Planta elétrica (mesa do Arquivo)
+obj.m02.step.analyze,ANALYZE the conflict on the Board,ANALISE o conflito no Quadro
+obj.m02.step.hold_b,Intercom: ask her to hold feeder B open,Interfone: peça que ela segure o B desligado
+obj.m02.step.cam03,Cameras: is CAM-03 still on the air?,Câmeras: a CAM-03 continua no ar?
+obj.m02.step.k_tag,"The cable tag, in the corridor","A etiqueta do cabo, no corredor"
+obj.m02.step.k_shelves,The archive shelves,As estantes do Arquivo
+obj.m02.step.k_tunnel,"The tunnel, with the robot","O túnel, com o robô"
 settings.objective,Show current objective (help),Mostrar objetivo atual (ajuda)
 pause.manual,Station manual,Manual da estação
 menu.manual,Station manual,Manual da estação

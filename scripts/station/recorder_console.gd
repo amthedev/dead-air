@@ -5,19 +5,29 @@ extends Console
 ## third pen that is on no drawing. The third pen jumps every 40 s, with the CAM-03 refresh.
 ## It hangs on feeder A itself ("recorder" load): when A or the breaker drops, the chart has a gap.
 ##
-## Watching it records signals: K2 after a minute with the phantom load on the paper, K8 when the
-## city link is open and the third pen keeps going.
+## Watching it records K2 (RecorderWatch): on seeing one of the third pen's jumps with the phantom
+## load on the paper (or, if the next one is late, on reading the jumps already drawn). Until then the
+## paper says what it waits for: the third lane asks "PEN 3: ???", and at the recorder a line reads
+## WATCHING PEN 3 with ticks filling and the seconds to the next jump; the pen's tip springs up with
+## each jump and the cabinet clicks (playtest 13/10: a silent minute of staring). With feeder B open
+## it says the third pen goes on and points to CAM-03 (the experiment itself is K8, on the cameras).
 
 const WINDOW := 2400.0         # game seconds shown across the chart
-const PULSE_PERIOD := 40.0
-const PULSE_WIDTH := 2.0
-const K2_WATCH := 60.0         # game seconds of watching before K2 is recorded
-const K8_WATCH := 10.0
+const PULSE_PERIOD := RecorderWatch.PULSE_PERIOD
+const PULSE_WIDTH := RecorderWatch.PULSE_WIDTH
+const SEEN_NOTE := 4.0         # real seconds "JUMP RECORDED" stays on the paper
+## Once K2 is seen, the ticks stay full this long before the line turns to "recorded" (and the
+## NEW SIGNAL note comes with that line, not before it).
+const FULL_TICKS := 0.25
+const SCREEN_POS := Vector3(0, 1.12, -0.12)
 
 var _chart: StripChart
 var _status: Label
-var _watch: float = 0.0
-var _b_watch: float = 0.0
+var _watcher := RecorderWatch.new()
+var _focus_age: float = 0.0    # real seconds in focus: watching starts once the camera has settled
+var _was_jumping: bool = false
+var _announcing: String = ""   # K2 seen (how), not yet on the paper and announced
+var _announce_left: float = 0.0
 
 
 func _build() -> void:
@@ -26,7 +36,7 @@ func _build() -> void:
 	var cabinet := Kit.scene("utility_box_01").instantiate() as Node3D
 	add_child(cabinet)
 	align_model(cabinet, -0.2, 0.0)
-	var screen := add_tv(Vector3(0, 1.12, -0.12))
+	var screen := add_tv(SCREEN_POS)
 	add_blocker(Vector3(0.55, 1.55, 0.45), Vector3(0, 0.77, 0.0))
 	add_interactable("console.recorder", Vector3(0.6, 0.6, 0.4), Vector3(0, 1.25, 0.2))
 	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.03, 0.42)).looking_at(screen.position, Vector3.UP)
@@ -50,24 +60,58 @@ func _refresh(delta: float) -> void:
 	_chart.history = p.history
 	_chart.live = {"A": p.feeder_load("A"), "B": p.feeder_load("B"), "K": p.feeder_load("K")}
 	_chart.recording = p.is_powered("recorder")
-	_chart.queue_redraw()
 	_status.text = "%s  ·  %s" % [MissionClock.format(sim.clock.time_s), tr("recorder.scale")]
-	if not focused or not _chart.recording:
-		_watch = 0.0
-		_b_watch = 0.0
-		return
-	var game_dt := delta * sim.clock.scale
-	_watch += game_dt
-	if _watch >= K2_WATCH and sim.is_available("K2") and not sim.signals.is_discovered("K2"):
-		Sim.intent({"type": "signal.observe", "id": "K2"})
-	_b_watch = _b_watch + game_dt if sim.is_available("K8") else 0.0
-	if _b_watch >= K8_WATCH and not sim.signals.is_discovered("K8"):
-		Sim.intent({"type": "signal.observe", "id": "K8"})
+	_focus_age = _focus_age + delta if focused else 0.0
+	var watching := focused and _focus_age >= Player.FOCUS_TIME and _chart.recording
+	var jumping := RecorderWatch.pulsing(p.clock_time) and p.feeder_load("K") > 0
+	if jumping and not _was_jumping and focused and _chart.recording:   # the pen's relay, in the cabinet
+		AudioDirector.play_at("click", to_global(SCREEN_POS), self, -16.0, 1.6)
+	_was_jumping = jumping
+	var pending := RecorderWatch.pending(sim)
+	# Waits on the screens are real seconds (PowerConsole.real), and so is the watch.
+	var progress := _watcher.progress(sim, sim.clock.scale)   # before the step: a jump seen now fills it
+	if _announcing == "":
+		var seen := _watcher.step(sim, watching, delta)
+		if seen != "":   # the ticks fill, then the line says it, then the note
+			_announcing = seen
+			_announce_left = FULL_TICKS + StripChart.SWAP_BLANK
+	if _announcing != "":
+		progress = 1.0
+		_announce_left -= delta
+		if _announce_left <= StripChart.SWAP_BLANK and _chart.seen_left <= 0.0:
+			_chart.seen = _announcing
+			_chart.seen_left = SEEN_NOTE + StripChart.SWAP_BLANK
+		if _announce_left <= 0.0:
+			Sim.intent({"type": "signal.observe", "id": RecorderWatch.SIGNAL})
+			_announcing = ""
+	else:
+		_chart.seen_left = maxf(0.0, _chart.seen_left - delta)
+	# What the third lane says: its plain label before the phantom load, a question while it waits to
+	# be seen, what was seen once K2 is in.
+	if sim.signals.is_discovered(RecorderWatch.SIGNAL):
+		_chart.k_label = tr("recorder.lane_k_known")
+	elif pending:
+		_chart.k_label = tr("recorder.lane_k_unknown")
+	else:
+		_chart.k_label = ""
+	if _chart.seen_left > 0.0:
+		_chart.row = "seen"
+	elif (watching and pending) or _announcing != "":
+		_chart.row = "watch"
+	elif watching and sim.signals.is_defined("K8") and sim.is_available("K8") and not sim.signals.is_discovered("K8"):
+		_chart.row = "b_open"
+	else:
+		_chart.row = ""
+	_chart.progress = progress
+	_chart.next_jump_s = ceili(PowerConsole.real(RecorderWatch.to_next_jump(p.clock_time)))
+	_chart.jumping = jumping
+	_chart.tick(delta)
+	_chart.queue_redraw()
 
 
 ## True while the third pen is in one of its 40-second jumps (shared with the CAM-03 refresh).
 static func pulsing(t: float) -> bool:
-	return fmod(t, PULSE_PERIOD) < PULSE_WIDTH
+	return RecorderWatch.pulsing(t)
 
 
 ## The paper: three lanes, time running right to left, minute ticks and hh:mm marks.
@@ -77,82 +121,240 @@ class StripChart:
 	const LANES := ["A", "B", "K"]
 	const INK := {"A": Color(0.45, 1.0, 0.62), "B": Color(1.0, 0.7, 0.28), "K": Color(0.82, 0.86, 1.0)}
 	const FULL_SCALE := 12.0
+	const JUMP_UNITS := 4.0        # how far the third pen jumps over its level
+	## The lanes' share of the paper's height (the third one is taller: its label and the watch line
+	## sit in a band of their own above its trace, KEY_BAND), and the hh:mm marks' strip below them.
+	const LANE_SHARE := [0.29, 0.29, 0.42]
+	const KEY_BAND := {"A": 0.0, "B": 0.0, "K": 62.0}
+	const HOURS_BAND := 16.0
+	## Where the pens write, in from the paper's right edge: their tips whole on the paper, clear of
+	## the screen's curved corner (inspection 14/10: half the tip was cut off there).
+	const PEN_MARGIN := 24.0
+	## Text on the paper, in the CRT's 640×480: big enough to read at 1280×720 from the chair
+	## (the old 18 px lane labels were a blur there).
+	const LABEL_SIZE := 22
+	const WATCH_SIZE := 24
+	const BACKING := Color(0.02, 0.06, 0.04, 0.9)   # behind text, so no trace runs through it
+	## A line that changes is dark this long before the new words (the old ones would linger as a
+	## ghost under the screen's temporal smoothing).
+	const SWAP_BLANK := 0.15
+	## The pen tips' spring: quick and with a little overshoot, like a light arm with some mass.
+	const NIB_OMEGA := 26.0
+	const NIB_DAMPING := 0.6
 
 	var now: float = 0.0
 	var history: Array = []
 	var live: Dictionary = {}
 	var recording: bool = true
+	var k_label: String = ""      # the third lane's label ("" = its plain one)
+	## The line under it: "" (nothing), "watch" (watching for K2), "b_open" (feeder B open), "seen".
+	var row: String = ""
+	var progress: float = 0.0     # of the watch, 0 to 1 (ticks), full when K2 is recorded
+	var next_jump_s: int = 0      # real seconds to the third pen's next jump
+	var jumping: bool = false
+	var seen: String = ""         # how K2 was seen (RecorderWatch.BY_JUMP / BY_TRACE)
+	var seen_left: float = 0.0    # the "recorded" line stays this long
+	var _slot_value: Dictionary = {}
+	var _slot_blank: Dictionary = {}
+	var _nib_y: Dictionary = {}
+	var _nib_v: Dictionary = {}
+
+	## Real time for what moves on its own: the pen tips and the blanks between two lines.
+	func tick(delta: float) -> void:
+		for slot in _slot_blank:
+			_slot_blank[slot] = maxf(0.0, float(_slot_blank[slot]) - delta)
+		for i in 3:
+			var lane: String = LANES[i]
+			var target := _nib_target(lane)
+			if not _nib_y.has(lane):
+				_nib_y[lane] = target
+				_nib_v[lane] = 0.0
+			var left := minf(delta, 0.1)
+			while left > 0.0:   # small steps: the spring stays stable at any frame rate
+				var dt := minf(left, 1.0 / 240.0)
+				left -= dt
+				var y := float(_nib_y[lane])
+				var v := float(_nib_v[lane])
+				v += (NIB_OMEGA * NIB_OMEGA * (target - y) - 2.0 * NIB_DAMPING * NIB_OMEGA * v) * dt
+				_nib_y[lane] = y + v * dt
+				_nib_v[lane] = v
+
+	## Shown pen-tip height of a lane (paper px), for checks.
+	func nib_y(lane: String) -> float:
+		return float(_nib_y.get(lane, 0.0))
 
 	func _draw() -> void:
-		var lane_h := size.y / 3.0
 		var grid := Color(0.2, 0.55, 0.32, 0.25)
+		var lanes_bottom := size.y - HOURS_BAND
 		for i in 3:
-			var top := i * lane_h
-			draw_rect(Rect2(Vector2(0, top + 2), Vector2(size.x, lane_h - 4)), Color(0.02, 0.06, 0.04, 0.6))
+			var lane: String = LANES[i]
+			var band := lane_band(i)
+			draw_rect(Rect2(Vector2(0, band.x + 2), Vector2(size.x, band.y - 4)), Color(0.02, 0.06, 0.04, 0.6))
 			for u in [0.25, 0.5, 0.75]:
-				var y: float = top + lane_h - 6 - u * (lane_h - 12)
+				var y := _y(lane, u * FULL_SCALE)
 				draw_line(Vector2(0, y), Vector2(size.x, y), grid, 1.0)
-		# Minute ticks; hh:mm every 10 minutes.
+		# Minute ticks across the lanes; hh:mm every 10 minutes in the strip below them, clear of
+		# every trace (inspection 14/10: their backing hid the third pen's 1 U line).
 		var font := UiTheme.mono()
 		var minute := floorf(now / 60.0) * 60.0
 		while minute > now - WINDOW:
 			var x := _x(minute)
 			var ten := int(minute / 60.0) % 10 == 0
-			draw_line(Vector2(x, 0), Vector2(x, size.y), grid if not ten else Color(0.2, 0.55, 0.32, 0.5), 1.0)
+			draw_line(Vector2(x, 0), Vector2(x, lanes_bottom), grid if not ten else Color(0.2, 0.55, 0.32, 0.5), 1.0)
 			if ten:
-				draw_string(font, Vector2(x + 3, size.y - 4), MissionClock.format(_clock_of(minute)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiTheme.PHOSPHOR_DIM)
+				draw_string(font, Vector2(x + 3, size.y - 2), MissionClock.format(roundf(_clock_of(minute))),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiTheme.PHOSPHOR_DIM)
 			minute -= 60.0
 		for i in 3:
+			_trace(LANES[i])
+		if recording:
+			for i in 3:
+				_nib(LANES[i])
+		for i in 3:
 			var lane: String = LANES[i]
-			var top := i * lane_h
-			draw_string(font, Vector2(6, top + 22), tr("recorder.lane_%s" % lane.to_lower()), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, INK[lane].darkened(0.25))
-			_trace(lane, top, lane_h)
+			var label := tr("recorder.lane_%s" % lane.to_lower())
+			var ink: Color = INK[lane].darkened(0.25)
+			if lane == "K" and k_label != "":   # the question on the paper, then its answer: full ink
+				label = k_label
+				ink = INK[lane]
+			if lane != "K" or _show("k_label", label):
+				_text(font, Vector2(6, lane_band(i).x + 24), label, LABEL_SIZE, ink)
+		_watch_line(font, lane_band(2).x)
+
+	## A lane's top and height on the paper.
+	func lane_band(i: int) -> Vector2:
+		var lanes_h := size.y - HOURS_BAND
+		var top := 0.0
+		for k in i:
+			top += float(LANE_SHARE[k]) * lanes_h
+		return Vector2(top, float(LANE_SHARE[i]) * lanes_h)
+
+	## The pen's tip where it writes; the third one springs up with each jump.
+	func _nib(lane: String) -> void:
+		var tip := Vector2(_x(now) + 1.0, nib_y(lane))
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(14, -6), tip + Vector2(14, 6)]), INK[lane])
+
+	func _nib_target(lane: String) -> float:
+		var u := float(live.get(lane, 0))
+		if lane == "K" and u > 0.0 and RecorderWatch.pulsing(now):
+			u += JUMP_UNITS
+		return _y(lane, u)
+
+	## Under the third lane's label: WATCHING PEN 3 ▌ [ticks] NEXT JUMP IN 14 s (JUMP! during one);
+	## JUMP RECORDED (or TRACE RECORDED) for a moment once K2 is in; with B open, what that shows.
+	func _watch_line(font: Font, top: float) -> void:
+		var pos := Vector2(6, top + 52)
+		var text := ""
+		match row:
+			"seen":
+				text = tr("recorder.seen_trace" if seen == RecorderWatch.BY_TRACE else "recorder.seen")
+			"watch":
+				text = tr("recorder.watching")
+			"b_open":
+				text = tr("recorder.b_open")
+		if not _show("row", row + text) or text == "":
+			return
+		var ink: Color = INK["K"]
+		if row == "seen":
+			_text(font, pos, text, WATCH_SIZE, UiTheme.PHOSPHOR)
+			return
+		var x := _text(font, pos, text, WATCH_SIZE, ink) + 6.0
+		if row != "watch":
+			return
+		# A cursor blinks after the words (the words themselves stay still and readable).
+		if int(Time.get_ticks_msec() / 500) % 2 == 0:
+			draw_rect(Rect2(Vector2(x, pos.y - 16.0), Vector2(8, 17)), ink)
+		x += 20.0
+		const TICKS := 8
+		var lit := int(floorf(progress * TICKS + 0.001))
+		draw_rect(Rect2(Vector2(x - 3.0, pos.y - 19.0), Vector2(TICKS * 12.0 + 3.0, 23.0)), BACKING)
+		for k in TICKS:
+			var box := Rect2(Vector2(x + k * 12.0, pos.y - 15.0), Vector2(9, 15))
+			if k < lit:
+				draw_rect(box, ink)
+			else:
+				draw_rect(box, ink.darkened(0.45), false, 1.0)
+		x += TICKS * 12.0 + 12.0
+		var counting := "jump" if jumping else "count"
+		if not _show("right", counting):
+			return
+		if jumping:
+			_text(font, Vector2(x, pos.y), tr("recorder.jump"), WATCH_SIZE, UiTheme.AMBER)
+		else:
+			_text(font, Vector2(x, pos.y), tr("recorder.next_jump") % next_jump_s, WATCH_SIZE, ink)
+
+	## Text over a dark backing; returns where it ends.
+	func _text(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> float:
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var asc := font.get_ascent(font_size)
+		draw_rect(Rect2(pos + Vector2(-3, -asc - 1), Vector2(w + 6, asc + font.get_descent(font_size) + 2)), BACKING)
+		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+		return pos.x + w
+
+	## False for SWAP_BLANK after a slot's words change from one thing to another (not from nothing).
+	func _show(slot: String, value: String) -> bool:
+		var was := str(_slot_value.get(slot, ""))
+		if was != value:
+			_slot_value[slot] = value
+			if was != "" and value != "":
+				_slot_blank[slot] = SWAP_BLANK
+		return float(_slot_blank.get(slot, 0.0)) <= 0.0
 
 	## Clock time of a recorder timestamp (the recorder counts from the mission start).
 	func _clock_of(t: float) -> float:
 		return Sim.sim.clock.time_s - (now - t) if Sim.sim else t
 
 	func _x(t: float) -> float:
-		return size.x - (now - t) / WINDOW * size.x
+		var pen_x := size.x - PEN_MARGIN
+		return pen_x - (now - t) / WINDOW * pen_x
 
-	func _y(lane_top: float, lane_h: float, units: float) -> float:
-		return lane_top + lane_h - 6 - clampf(units / FULL_SCALE, 0.0, 1.0) * (lane_h - 12)
+	## Height of `units` in a lane: from 6 px over its bottom up to 6 px under its top, or under its
+	## key band (the third lane's label and watch line keep clear of every trace of it).
+	func _y(lane: String, units: float) -> float:
+		var band := lane_band(LANES.find(lane))
+		var low := band.x + band.y - 6.0
+		var high := band.x + 6.0 + float(KEY_BAND[lane])
+		return low - clampf(units / FULL_SCALE, 0.0, 1.0) * (low - high)
 
-	func _trace(lane: String, top: float, lane_h: float) -> void:
+	func _trace(lane: String) -> void:
 		var points := PackedVector2Array()
 		var last_t := -INF
+		var held := 0.0   # the level the pen held since the last sample
 		var segments: Array[PackedVector2Array] = []
 		var samples: Array = history.duplicate()
 		if recording:
 			samples.append({"t": now, lane: live.get(lane, 0)})
-		for row in samples:
-			var t := float(row["t"])
+		for row_data in samples:
+			var t := float(row_data["t"])
 			if t < now - WINDOW:
 				continue
 			if t - last_t > 45.0 and not points.is_empty():   # the recorder was dark: a gap
 				segments.append(points)
 				points = PackedVector2Array()
-			var u := float(row.get(lane, 0))
+			# K's jumps while the pen held its last level: spikes off that level, before the step.
+			if lane == "K" and held > 0.0 and not points.is_empty():
+				_pulses(points[points.size() - 1].y, last_t, t, held)
+			var u := float(row_data.get(lane, 0))
 			if not points.is_empty():
 				points.append(Vector2(_x(t), points[points.size() - 1].y))   # pen holds, then steps
-			points.append(Vector2(_x(t), _y(top, lane_h, u)))
-			if lane == "K" and u > 0.0:
-				_pulses(points, last_t, t, top, lane_h, u)
+			points.append(Vector2(_x(t), _y(lane, u)))
+			held = u
 			last_t = t
 		segments.append(points)
 		for seg in segments:
 			if seg.size() >= 2:
 				draw_polyline(seg, INK[lane], 2.0, true)
 
-	## K's jumps every 40 s between two samples, drawn as narrow spikes over its level.
-	func _pulses(points: PackedVector2Array, from_t: float, to_t: float, top: float, lane_h: float, u: float) -> void:
-		if from_t == -INF:
-			return
-		var base := points[points.size() - 1]
+	## K's jumps every 40 s between two samples, drawn as narrow spikes over the level it held. The
+	## one under way is drawn only as high as the pen's tip has got (the ink never ahead of the pen).
+	func _pulses(base_y: float, from_t: float, to_t: float, u: float) -> void:
 		var t := ceilf(from_t / PULSE_PERIOD) * PULSE_PERIOD
+		var full := _y("K", u + JUMP_UNITS)
 		while t < to_t:
 			var x := _x(t)
-			var peak := _y(top, lane_h, u + 2.5)
-			draw_line(Vector2(x, base.y), Vector2(x + 1.5, peak), INK["K"], 1.5, true)
-			draw_line(Vector2(x + 1.5, peak), Vector2(x + 3.0, base.y), INK["K"], 1.5, true)
+			var peak := full
+			if now - t < PULSE_WIDTH and _nib_y.has("K"):
+				peak = clampf(nib_y("K"), full, base_y)
+			draw_line(Vector2(x, base_y), Vector2(x + 1.5, peak), INK["K"], 1.5, true)
+			draw_line(Vector2(x + 1.5, peak), Vector2(x + 3.0, base_y), INK["K"], 1.5, true)
 			t += PULSE_PERIOD

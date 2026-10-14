@@ -46,7 +46,12 @@
 					}
 				]
 			},
-			"text": "obj.m02.feeders"
+			"text": "obj.m02.feeders",
+			"steps": [
+				{"text": "obj.m02.step.recorder", "done": {"discovered": "K2"}},
+				{"text": "obj.m02.step.plan", "done": {"discovered": "K0"}},
+				{"text": "obj.m02.step.analyze", "done": {"discovered": "K3"}}
+			]
 		},
 		{
 			"when": {
@@ -61,7 +66,11 @@
 					}
 				]
 			},
-			"text": "obj.m02.experiment"
+			"text": "obj.m02.experiment",
+			"steps": [
+				{"text": "obj.m02.step.hold_b", "done": {"not": {"feeder_on": "B"}}},
+				{"text": "obj.m02.step.cam03", "done": {"discovered": "K8"}}
+			]
 		},
 		{
 			"when": {
@@ -76,7 +85,12 @@
 					}
 				]
 			},
-			"text": "obj.m02.follow_k"
+			"text": "obj.m02.follow_k",
+			"steps": [
+				{"text": "obj.m02.step.k_tag", "done": {"discovered": "K4"}},
+				{"text": "obj.m02.step.k_shelves", "done": {"discovered": "K5"}},
+				{"text": "obj.m02.step.k_tunnel", "done": {"discovered": "K6"}}
+			]
 		},
 		{
 			"when": {

@@ -57,7 +57,7 @@ Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à S
 | ID | Fonte | Afirma | Como se obtém |
 |---|---|---|---|
 | K1 | Amperímetro do gerador | carga total = soma + X | Ler o painel de energia |
-| K2 | Registrador de carga | X está no alimentador K | Ler o registrador por 1 min |
+| K2 | Registrador de carga | X está no alimentador K | Ver no registrador um salto da 3ª pena (ou 12 s reais lendo o papel, somados, quando um salto já está desenhado), com o papel mostrando "OBSERVANDO A PENA 3" e a contagem (14/10) |
 | K3 | Registrador + CAM-03 | os pulsos de K coincidem com a CAM-03 | Analisar o conflito K1 × soma das cargas |
 | K4 | Etiqueta da calha de cabos | "LINHA K — NÃO DESLIGAR — ord. 49/K" | Hellem segue o cabo, ou o jogador com a lanterna |
 | K5 | Porta lacrada atrás das estantes do Arquivo | sala não consta na planta da RK-7 | Hellem ou o jogador |
@@ -80,7 +80,7 @@ Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à S
 
 | Coisa | Lugar |
 |---|---|
-| Registrador de carga (K2, K8) | Sala de Rádio, parede norte, à esquerda do rádio |
+| Registrador de carga (K2; com o B aberto, aponta a CAM-03 para o K8) | Sala de Rádio, parede norte, à esquerda do rádio |
 | Amperímetro do gerador (K1), alimentadores A/B, gerador, chave S-49 | Painel da sala de Energia (S-49 aparece depois da etiqueta K4 ou do rack K6) |
 | Planta elétrica de 1971 (K0) | Mesa do Arquivo |
 | Etiqueta da linha K (K4) | Cabo no teto do corredor, entre a Energia e o Arquivo |

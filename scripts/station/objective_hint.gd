@@ -12,8 +12,20 @@ extends CanvasLayer
 ## Its width (the text wraps inside it), kept for the corner whatever the screen.
 const WIDTH := 620.0
 
+## The boxes in front of a rule's steps: still to do, done. Glyphs of the objective's own font (IBM
+## Plex Sans has no ☐/☑: they came from the system's fallback, ~1 px of tick at 1280×720; its ✓ reads
+## as a "V" at 20 px); the en space makes the empty box exactly as wide as the ticked one.
+const STEP_TODO := "[\u2002]"
+const STEP_DONE := "[x]"
+## A rule whose steps were all just ticked stays this long before the next one: its last box is
+## ticked by the very thing that ends it (inspection 14/10: it was never seen ticked).
+const HOLD_DONE_MS := 3000
+
 var _rules: Array = []
 var _line: Label
+var _rule_index: int = -1
+var _held_index: int = -1
+var _held_until_ms: int = 0
 
 
 func _ready() -> void:
@@ -61,9 +73,43 @@ func _update() -> void:
 			_line.reset_size()   # as tall as its lines now: a shorter objective frees the band below it
 
 
-## The line for the mission's present state ("" when no rule matches).
+## The line for the mission's present state ("" when no rule matches). A rule may list its steps
+## ("steps": [{"text", "done"}]), one per line under it, each ticked once its "done" condition holds
+## (playtest 13/10: one sentence with three errands in it never said which were already done). When
+## a rule ends with all its steps ticked, it stays HOLD_DONE_MS, all ticked, before the next one.
 func current() -> String:
-	for rule in _rules:
-		if Condition.evaluate((rule as Dictionary).get("when", {}), Sim.sim):
-			return "▸ " + InputHints.format(tr(str(rule["text"])))
-	return ""
+	var index := -1
+	for i in _rules.size():
+		if Condition.evaluate((_rules[i] as Dictionary).get("when", {}), Sim.sim):
+			index = i
+			break
+	if index != _rule_index:
+		if _rule_index >= 0 and _all_done(_rules[_rule_index]):
+			_held_index = _rule_index
+			_held_until_ms = Time.get_ticks_msec() + HOLD_DONE_MS
+		_rule_index = index
+	if _held_index >= 0 and _held_index != index and Time.get_ticks_msec() < _held_until_ms:
+		return _text_of(_rules[_held_index])
+	_held_index = -1
+	return _text_of(_rules[index]) if index >= 0 else ""
+
+
+func _text_of(rule: Dictionary) -> String:
+	var text := "▸ " + InputHints.format(tr(str(rule["text"])))
+	for step in rule.get("steps", []):
+		text += "\n      %s  %s" % [STEP_DONE if _done(step) else STEP_TODO, InputHints.format(tr(str(step["text"])))]
+	return text
+
+
+func _done(step: Dictionary) -> bool:
+	return step.has("done") and Condition.evaluate(step["done"], Sim.sim)
+
+
+func _all_done(rule: Dictionary) -> bool:
+	var steps: Array = rule.get("steps", [])
+	if steps.is_empty():
+		return false
+	for step in steps:
+		if not _done(step):
+			return false
+	return true

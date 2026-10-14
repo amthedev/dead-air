@@ -38,7 +38,7 @@
 			"available_when": {"flag": "tape.k_loop"}},
 		{"id": "K8", "source": "experiment", "observed_at": "live",
 			"claims": [{"fact": "cam03.alimentacao", "value": "k"}],
-			"available_when": {"all": [{"phantom_gte": 1}, {"not": {"feeder_on": "B"}}, {"power_on": "recorder"}]}}
+			"available_when": {"all": [{"phantom_gte": 1}, {"not": {"feeder_on": "B"}}]}}
 	],
 	"inferences": [
 		{"fact": "estacao.alimentadores", "needs": ["K0", "K2"], "produces": "K3"}
