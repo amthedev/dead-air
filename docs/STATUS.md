@@ -87,6 +87,27 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 14/10/2026 — Primeiro playtest humano e partida "como pessoa" (sessão Pontos cegos)
+
+- **Relatório completo:** `docs/PLAYTEST_02.md`. Junta os registros reais do Allan (noites 1 e 2) e a noite 1 jogada pelo `dev/human_play.gd`, com teclado e mouse simulados e cada quadro gravado.
+- **Corrigido:**
+  - **Continuar uma noite salva montava a estação da noite 1** (crítico; 721f63a).
+  - **O registrador da noite 2 exigia 30 s parado, sem aviso.** Era o motivo de o Allan ter travado. Agora o K2 vem do salto da pena 3, com indicação na tela, e o objetivo marca os passos.
+  - **Menus do rádio:** a marca "já tentou" diz a verdade e as listas não mudam de lugar.
+  - **Interface:** os avisos não cobrem o objetivo; a anomalia da CAM-03 dura 10 s com aviso; o fim da noite foi acelerado.
+  - **Noite 2:** acabou o spam de sinais; o disjuntor bloqueado avisa e o ANALISAR responde.
+  - **Relatório do fim:** não acusa mais quem acertou.
+  - **Visual e outros:** mesa do mapa; prancheta das anotações; quadro cinza entre o menu e a estação; menu em 720 px; fone novo realista na bancada; piso de preto (a tela nunca fica 100% preta).
+  - **Decisões do Allan:** esperas em tempo real; o Teo sai sozinho com plano novo depois das 03:30.
+- **Ferramentas:**
+  - `dev/human_play.gd`: jogar como pessoa, numa cópia APFS com pasta de dados própria.
+  - `tools/playtest_report.py` lê os registros de playtest.
+  - Os cliques do `human_play` falham quando a janela perde o foco para janelas de outras sessões. O jogo em si responde: o ANALISAR foi conferido pelo caminho 3D.
+- **Aberto:**
+  - **Cadeira do rádio sem colisão e prancheta sem mão ao levantar.** O agente parou no limite de uso; a lista está em `docs/PLAYTEST_02.md`.
+  - **Itens menores ainda abertos** em `docs/PLAYTEST_02.md`.
+  - **A noite 2 inteira ainda não foi jogada do começo ao fim** depois das correções.
+
 ### 14/10/2026 — Noite 2 destravada: o registrador diz o que espera e o objetivo marca os passos (PLAYTEST_02, "Por que a noite 2 parou")
 
 - **K2 vem ao ver o salto da 3ª pena**, não depois de 30 s reais olhando em silêncio. Em foco no registrador ligado (depois de a câmera parar), com a carga fantasma no papel, o salto visto por meio segundo registra o K2; os saltos vêm a cada 20 s reais. Se o salto demorar, 12 s reais lendo o papel (somados entre visitas) bastam, mas só depois que um salto inteiro já está desenhado nele. Os cinco olhares do Allan (15, 17, 9, 6 e 5 s) dariam o K2 no primeiro. A regra fica em `scripts/sim/recorder_watch.gd` (`RecorderWatch`), testável sem tela.
