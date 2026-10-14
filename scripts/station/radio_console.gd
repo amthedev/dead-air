@@ -53,7 +53,8 @@ func _build() -> void:
 	mic.position = Vector3(0.33, 0.735, 0.22)
 	mic.rotation_degrees.y = -24.0
 	var headset := preload("res://assets/models/props/headset.glb").instantiate() as Node3D
-	headset.position = Vector3(-0.2, 0.735, 0.3)
+	headset.name = "Headset"
+	headset.position = Vector3(-0.14, 0.735, 0.3)   # 5 cm clear of the shift notes' clipboard, 4 cm as it lifts
 	headset.rotation_degrees.y = 35.0
 	add_child(headset)
 	# Collision that hugs the model (measured on radio_console.scn): the desk up to its worktop
@@ -63,8 +64,10 @@ func _build() -> void:
 	add_profile_blocker(PackedVector2Array([Vector2(-0.423, 0.7), Vector2(-0.423, 1.195), Vector2(-0.125, 1.195),
 			Vector2(-0.085, 1.15), Vector2(-0.05, 1.05), Vector2(-0.025, 0.95), Vector2(0.0, 0.9), Vector2(0.02, 0.85),
 			Vector2(0.035, 0.8), Vector2(0.05, 0.74), Vector2(0.05, 0.7)]), 1.23)
-	# The panel above the worktop, not the worktop: the shift notes lie on it and must be reachable.
-	add_interactable("console.radio", Vector3(1.3, 0.6, 0.16), Vector3(0, 1.06, 0.08))
+	# The panel above the worktop and the cabinet's top (y 0.76..1.45, back to the wall), not the
+	# worktop: the shift notes lie on it and must be reachable. Up to 1.45 so the crosshair keeps the
+	# radio as the head dips on stopping at the worktop (it crossed the panel's front over 1.36).
+	add_interactable("console.radio", Vector3(1.3, 0.69, 0.59), Vector3(0, 1.105, -0.135))
 	_left = add_fitted_screen(model, "screen_left", Vector2i(400, 300))
 	_right = add_fitted_screen(model, "screen_right", Vector2i(400, 300))
 	# Lean in close: the two CRTs fill the view.
