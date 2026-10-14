@@ -63,6 +63,11 @@ func load_slot(slot: String) -> bool:
 	return true
 
 
+## The night a save belongs to ("" when there is none or it cannot be read).
+func mission_of(slot: String) -> String:
+	return str((read(slot).get("sim", {}) as Dictionary).get("mission", ""))
+
+
 func latest_slot() -> String:
 	var best := ""
 	var best_time := 0

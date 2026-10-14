@@ -245,7 +245,7 @@ func _continue(resume: Dictionary) -> void:
 	if resume.has("slot"):
 		_leave(func() -> void:
 			Engine.get_main_loop().set_meta("load_slot", str(resume["slot"]))
-			Sim.new_game()
+			Sim.new_game(SaveSystem.mission_of(str(resume["slot"])))   # the saved night, not night 1
 			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
 	else:
 		var mission := str(resume["mission"])

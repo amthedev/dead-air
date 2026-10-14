@@ -109,6 +109,14 @@ func _ready() -> void:
 			Sim.new_game(arg.trim_prefix("--mission="))
 	if Sim.sim == null:
 		Sim.new_game()
+	# A save about to be loaded decides which night this station is: it is built from the
+	# Simulation's mission (consoles, Hellem, the objective's rules), and "Continue" used to build
+	# night 1's station and then load a later night into it (playthrough 14/10: no load recorder
+	# on night 2, night 1's objective on screen).
+	if Engine.get_main_loop().has_meta("load_slot"):
+		var saved := SaveSystem.mission_of(str(Engine.get_main_loop().get_meta("load_slot")))
+		if saved != "" and saved != Sim.sim.mission_id:
+			Sim.new_game(saved)
 	_build_environment()
 	Settings.changed.connect(func(key: String) -> void:
 		if key == "video/quality":
