@@ -18,6 +18,15 @@ _13/10/2026. Duas fontes:_
 
 **Bug que só o registro revelou:** 2.991 intenções `signal.observe` recusadas ("unknown_signal") na noite 2, uma a cada ~1,4 s: o painel de sensores pedia S03/S04, que são da noite 1.
 
+## Por que a noite 2 parou (achado na partida da noite 2)
+
+A cadeia da noite 2 é: K1 (amperímetro) → K0 (planta elétrica) + **K2 (registrador de carga)** → ANALISAR "alimentadores" no Quadro → K3. O registrador só registra o K2 depois de **60 s de jogo seguidos em foco (30 s reais, medido)**, sem nenhum sinal de progresso. O Allan entrou nele cinco vezes, por 15, 17, 9, 6 e 5 s. Nunca teve o K2, então nunca o K3, e a noite não andou. Além disso, a planta elétrica dá o K0, mas o objetivo ("leia a planta... e depois ANALISE") não diz o que procurar no registrador nem marca o que já foi feito. Um agente está corrigindo: o K2 passa a vir ao ver o salto da 3ª pena, com indicação na tela, e o objetivo passa a marcar os passos.
+
+Outros achados da noite 2:
+- **A abertura** diz que a Hellem "cochila em pé perto da mesa do mapa", mas ela está sentada ao lado do registrador.
+- **Tela preta contra a parede, também sem lanterna:** a câmera fica 0,21 m à frente do corpo e só 0,09 m da colisão. Onde a face visível da parede está à frente da colisão (parede norte do corredor, junto ao arquivo), a câmera entra na parede. Repassado à sessão da Hellem e do jogador.
+- **No menu em 1280×720**, com "Continuar" e "Créditos", o "SAIR" encosta no rodapé "De turno".
+
 ## O que a partida "como pessoa" achou (noite 1, desfecho A ROTA LONGA)
 
 ### Enigma e clareza (o mais importante)
