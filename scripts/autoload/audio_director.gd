@@ -1,9 +1,12 @@
 extends Node
 ## Procedural sound (PROMPT_MESTRE §8): every effect and loop is synthesized at startup into
-## AudioStreamWAV, so the prototype needs no sound files and no licences. Real recordings can
-## replace any entry later by putting res://assets/audio/sfx/<name>.ogg in place.
+## AudioStreamWAV, so the game needs no sound files and no licences. The design is physically
+## modelled — a relay is two metal impacts and a spring, a transformer hum is magnetostriction
+## harmonics, a torch is coloured gas turbulence — to read as real analogue equipment (the
+## Iron Lung / Alien: Isolation register), not as "game" beeps.
+## Any entry can still be overridden by dropping res://assets/audio/sfx/<name>.ogg in place.
 
-const RATE := 22050
+const RATE := 44100
 
 var _streams: Dictionary = {}
 var _loops: Dictionary = {}   # name -> AudioStreamPlayer
@@ -11,24 +14,29 @@ var _loops: Dictionary = {}   # name -> AudioStreamPlayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_streams["click"] = _wav(_transient(0.03, 2600.0, 0.9, 140.0))
-	_streams["relay"] = _wav(_concat([_transient(0.025, 1800.0, 1.0, 90.0), _silence(0.035), _transient(0.04, 900.0, 0.7, 60.0)]))
-	_streams["breaker"] = _wav(_concat([_transient(0.09, 500.0, 1.0, 45.0), _transient(0.25, 120.0, 0.6, 30.0)]))
-	_streams["step"] = _wav(_transient(0.09, 380.0, 0.8, 70.0))
-	_streams["chair"] = _wav(_sweep(0.22, 260.0, 190.0, 0.25))
-	_streams["beep"] = _wav(_tone(0.12, 1046.0, 0.35))
-	_streams["blip"] = _wav(_tone(0.05, 1568.0, 0.25))
-	_streams["button"] = _wav(_transient(0.012, 4000.0, 0.6, 400.0))
-	_streams["thunk"] = _wav(_transient(0.18, 160.0, 1.0, 25.0))
-	_streams["tape"] = _wav(_noise_loop(1.0, 0.12, 0.6), true)
-	_streams["hum"] = _wav(_hum(1.0), true)
-	_streams["static"] = _wav(_noise_loop(2.0, 0.5, 0.0), true)
-	_streams["drone"] = _wav(_drone(4.0), true)
-	_streams["motor"] = _wav(_motor(1.0), true)
-	_streams["babble"] = _wav(_babble(3.0), true)
-	_streams["drip"] = _wav(_drip(0.35))
-	_streams["vent"] = _wav(_vent(3.0), true)
-	_streams["torch"] = _wav(_noise_loop(1.0, 0.3, 0.55), true)   # a gas torch's roar
+	seed(0x1D4A17)   # deterministic synthesis: the sound bank is identical every run
+	# --- short mechanical one-shots ----------------------------------------------------------
+	_streams["click"] = _wav(_key_click())               # a panel key / switch bottoming out
+	_streams["button"] = _wav(_button())                 # a small momentary push-button
+	_streams["relay"] = _wav(_relay())                   # armature pull-in + spring release
+	_streams["breaker"] = _wav(_breaker())               # a breaker handle slamming over
+	_streams["thunk"] = _wav(_thunk())                   # a heavy object set down on metal
+	_streams["step"] = _wav(_footstep())                 # a boot on gritty concrete
+	_streams["chair"] = _wav(_chair_creak())             # a steel chair taking weight / a page
+	_streams["drip"] = _wav(_drip())                     # a water drop into a puddle
+	# --- console tones ------------------------------------------------------------------------
+	_streams["beep"] = _wav(_beep(880.0, 0.12))          # a call / confirm beep
+	_streams["blip"] = _wav(_beep(1480.0, 0.05))         # a short notification blip
+	# --- loops --------------------------------------------------------------------------------
+	_streams["hum"] = _wav(_hum(0.5), true)              # mains transformer hum (50 Hz + even harmonics)
+	_streams["drone"] = _wav(_drone(6.0), true)          # the station's low room tone
+	_streams["static"] = _wav(_radio_static(2.0), true)  # radio band hiss
+	_streams["motor"] = _wav(_motor(0.5), true)          # a small electric motor / pump
+	_streams["vent"] = _wav(_vent(4.0), true)            # ventilation: air rush + fan blade-pass
+	_streams["torch"] = _wav(_torch(1.0), true)          # an oxy-cutting torch's roar
+	_streams["tape"] = _wav(_tape(1.0), true)            # reel-to-reel transport hiss + flutter
+	_streams["babble"] = _wav(_babble(3.0), true)        # Hellem's radio voice (kept synthetic by design)
+	# --- the Eco ------------------------------------------------------------------------------
 	_streams["eco"] = _wav(_eco(5.0))
 
 
@@ -97,7 +105,7 @@ func stop_all_loops() -> void:
 		(_loops[name] as AudioStreamPlayer).stop()
 
 
-# ---------------------------------------------------------------- synthesis (float arrays −1..1)
+# ================================================================ synthesis (float arrays −1..1)
 
 func _wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
@@ -114,25 +122,54 @@ func _wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
 	return wav
 
 
-## Click/knock: filtered noise burst with a decaying low "body" tone.
-func _transient(length: float, brightness: float, amp: float, body_hz: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
+# ---------------------------------------------------------------- building blocks
+
+func _buf(length: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	out.resize(n)
-	var lp := 0.0
-	var a := clampf(brightness / RATE * TAU, 0.0, 1.0)
-	for i in n:
-		var t := float(i) / RATE
-		var env := exp(-t / (length * 0.25))
-		lp += (randf_range(-1.0, 1.0) - lp) * a
-		out[i] = (lp * 0.8 + sin(TAU * body_hz * t) * 0.6 * exp(-t / (length * 0.5))) * env * amp
+	out.resize(int(length * RATE))
 	return out
 
 
-func _tone(length: float, hz: float, amp: float) -> PackedFloat32Array:
+## One-pole low-pass coefficient for a cutoff in Hz.
+func _lp_coef(hz: float) -> float:
+	return clampf(hz / RATE * TAU, 0.0, 1.0)
+
+
+## A struck metal body: a bank of inharmonic modes that ring and decay. This is what gives
+## relays, breakers and thunks a real "tink/clack" instead of a filtered noise puff.
+func _metal_hit(out: PackedFloat32Array, start: int, modes: Array, decay: float, amp: float) -> void:
+	var phases := PackedFloat32Array()
+	phases.resize(modes.size())
+	for i in range(start, out.size()):
+		var t := float(i - start) / RATE
+		var env := exp(-t / decay)
+		if env < 0.0008:
+			break
+		var s := 0.0
+		for m in modes.size():
+			var mode: Array = modes[m]            # [freq_hz, rel_amp, rel_decay]
+			phases[m] += TAU * float(mode[0]) / RATE
+			s += sin(phases[m]) * float(mode[1]) * exp(-t / (decay * float(mode[2])))
+		out[i] += s * env * amp
+
+
+## A noise click: a short filtered-noise transient (the contact/air part of an impact).
+func _noise_click(out: PackedFloat32Array, start: int, length: float, bright_hz: float, amp: float) -> void:
+	var a := _lp_coef(bright_hz)
+	var lp := 0.0
 	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
+	for k in n:
+		var i := start + k
+		if i >= out.size():
+			break
+		var t := float(k) / RATE
+		lp += (randf_range(-1.0, 1.0) - lp) * a
+		out[i] += lp * exp(-t / (length * 0.3)) * amp
+
+
+func _tone(length: float, hz: float, amp: float) -> PackedFloat32Array:
+	var out := _buf(length)
+	var n := out.size()
 	for i in n:
 		var t := float(i) / RATE
 		var env := minf(1.0, t * 200.0) * minf(1.0, (length - t) * 60.0)
@@ -140,78 +177,276 @@ func _tone(length: float, hz: float, amp: float) -> PackedFloat32Array:
 	return out
 
 
-func _sweep(length: float, from_hz: float, to_hz: float, amp: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var phase := 0.0
-	for i in n:
-		var t := float(i) / n
-		phase += TAU * lerpf(from_hz, to_hz, t) / RATE
-		var grit := 0.6 + 0.4 * randf()
-		out[i] = sin(phase) * sin(PI * t) * amp * grit
-	return out
-
-
-func _noise_loop(length: float, amp: float, smooth: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var lp := 0.0
-	for i in n:
-		lp = lerpf(randf_range(-1.0, 1.0), lp, smooth)
-		out[i] = lp * amp
-	return out
-
-
-## Mains hum: 50 Hz with harmonics; one second holds whole cycles, so it loops cleanly.
-func _hum(length: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	for i in n:
-		var t := float(i) / RATE
-		out[i] = (sin(TAU * 50.0 * t) * 0.5 + sin(TAU * 100.0 * t) * 0.3 + sin(TAU * 150.0 * t) * 0.15
-			+ sin(TAU * 250.0 * t) * 0.06 + randf_range(-0.03, 0.03)) * 0.5
-	return out
-
-
-## Low room tone for the station: brown noise plus a faint 40 Hz.
-func _drone(length: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var brown := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		brown = clampf(brown + randf_range(-0.02, 0.02), -1.0, 1.0)
-		out[i] = brown * 0.5 + sin(TAU * 40.0 * t) * 0.12 * (0.7 + 0.3 * sin(TAU * 0.25 * t))
-	# Crossfade the ends so the loop has no click.
-	var fade := int(0.2 * RATE)
+## Make a loop seamless. The buffer passed in is `fade` samples LONGER than the final loop:
+## we fold that extra tail back over the head with an equal-power crossfade and return only the
+## first `len - fade` samples, so the loop's last sample meets its first with no step and no
+## clicks from a discontinuity. Callers that build `L` seconds of a loop pass a buffer of
+## `L + fade_s` seconds (use `_loop_buf`).
+func _seamless(out: PackedFloat32Array, fade_s: float) -> PackedFloat32Array:
+	var full := out.size()
+	var fade := mini(int(fade_s * RATE), full / 3)
+	var n := full - fade                       # the looped length
 	for i in fade:
-		var w := float(i) / fade
-		out[i] = out[i] * w + out[n - fade + i] * (1.0 - w)
+		var w := float(i) / fade                # 0..1 across the fade
+		# equal-power crossfade keeps the level steady through the join
+		var a := cos(w * PI * 0.5)              # weight of the folded tail
+		var b := sin(w * PI * 0.5)              # weight of the head
+		out[i] = out[n + i] * a + out[i] * b
+	out.resize(n)
 	return out
 
 
-## Pump/robot motor: a buzzing 33 Hz pulse train.
-func _motor(length: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
+## A loop buffer of `length` seconds plus `fade_s` extra for the seamless fold.
+func _loop_buf(length: float, fade_s: float) -> PackedFloat32Array:
+	return _buf(length + fade_s)
+
+
+# ---------------------------------------------------------------- mechanical one-shots
+
+## A panel key / rocker switch bottoming out: a tiny noise tick over a short plastic knock.
+func _key_click() -> PackedFloat32Array:
+	var out := _buf(0.045)
+	_noise_click(out, 0, 0.006, 5500.0, 0.7)
+	_metal_hit(out, 0, [[220.0, 1.0, 1.0], [540.0, 0.5, 0.7], [1300.0, 0.25, 0.4]], 0.012, 0.6)
+	return out
+
+
+## A small momentary push-button: brighter, even shorter, a crisp "tk".
+func _button() -> PackedFloat32Array:
+	var out := _buf(0.03)
+	_noise_click(out, 0, 0.004, 7000.0, 0.6)
+	_metal_hit(out, 0, [[900.0, 1.0, 1.0], [1700.0, 0.4, 0.6]], 0.006, 0.45)
+	return out
+
+
+## An electromechanical relay: the armature snaps in (a bright metallic click with a short body
+## ring), then a few ms later the contacts and spring release with a softer, lower tick. Two
+## distinct events a few tens of ms apart is exactly what reads as "relay".
+func _relay() -> PackedFloat32Array:
+	var out := _buf(0.12)
+	# pull-in: coil energises, armature slams the core
+	_noise_click(out, 0, 0.004, 6000.0, 0.8)
+	_metal_hit(out, 0, [[1850.0, 1.0, 1.0], [3100.0, 0.5, 0.6], [820.0, 0.6, 1.2]], 0.018, 0.75)
+	# contact bounce: a faint second tick ~7 ms later
+	_noise_click(out, int(0.007 * RATE), 0.003, 4500.0, 0.3)
+	# release: spring returns the armature, lower and softer, ~55 ms later
+	var rel := int(0.055 * RATE)
+	_noise_click(out, rel, 0.004, 3500.0, 0.45)
+	_metal_hit(out, rel, [[640.0, 1.0, 1.0], [1150.0, 0.4, 0.7]], 0.02, 0.5)
+	return out
+
+
+## A moulded-case breaker thrown over: a heavy mechanical clack (handle + toggle mechanism)
+## with a spring snap and a low cabinet thud that the enclosure resonates.
+func _breaker() -> PackedFloat32Array:
+	var out := _buf(0.3)
+	# the handle's first hard knock
+	_noise_click(out, 0, 0.008, 4000.0, 0.9)
+	_metal_hit(out, 0, [[320.0, 1.0, 1.2], [760.0, 0.6, 0.7], [1500.0, 0.3, 0.4]], 0.03, 0.95)
+	# the over-centre spring snaps ~12 ms in
+	var snap := int(0.012 * RATE)
+	_noise_click(out, snap, 0.004, 6000.0, 0.5)
+	_metal_hit(out, snap, [[1100.0, 1.0, 0.8]], 0.012, 0.5)
+	# the enclosure thuds: a low decaying body under it all
+	var thud := _buf(0.3)
+	for i in thud.size():
+		var t := float(i) / RATE
+		thud[i] = sin(TAU * 70.0 * t) * exp(-t / 0.05) * 0.55 + sin(TAU * 110.0 * t) * exp(-t / 0.035) * 0.3
+	for i in out.size():
+		out[i] += thud[i]
+	return out
+
+
+## A heavy object set down on a metal surface: a blunt low thud with a short metallic ring.
+func _thunk() -> PackedFloat32Array:
+	var out := _buf(0.2)
+	_noise_click(out, 0, 0.01, 2500.0, 0.5)
+	_metal_hit(out, 0, [[95.0, 1.0, 1.3], [160.0, 0.7, 1.0], [410.0, 0.3, 0.5], [900.0, 0.15, 0.3]], 0.06, 0.95)
+	return out
+
+
+## A boot on gritty concrete: a low heel knock with a scatter of grit noise over it.
+func _footstep() -> PackedFloat32Array:
+	var out := _buf(0.14)
+	# heel body
+	_metal_hit(out, 0, [[90.0, 1.0, 1.0], [150.0, 0.5, 0.7]], 0.03, 0.7)
+	# grit: a brief burst of band-limited noise with a fast decay
+	var lp := 0.0
+	var hp := 0.0
+	var a := _lp_coef(3500.0)
+	for i in out.size():
+		var t := float(i) / RATE
+		lp += (randf_range(-1.0, 1.0) - lp) * a
+		var hpf := lp - hp
+		hp += lp * _lp_coef(600.0)
+		out[i] += hpf * exp(-t / 0.02) * 0.45
+	return out
+
+
+## A steel-framed chair taking weight (also used, high-pitched, as a page turn): a creak that
+## is a resonant mode whose pitch drifts, plus a little rubbing noise.
+func _chair_creak() -> PackedFloat32Array:
+	var out := _buf(0.26)
+	var f := _Resonator.new(300.0, 0.985)
+	var lp := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var env := sin(PI * clampf(t / 0.26, 0.0, 1.0))
+		# a slow pitch drift makes it read as timber/steel under strain, not a tone
+		f.set_freq(260.0 + 90.0 * sin(TAU * 3.5 * t) + 40.0 * t)
+		lp += (randf_range(-1.0, 1.0) - lp) * 0.5
+		out[i] = f.process(lp * 0.6) * env * 0.9
+	return out
+
+
+## A water drop into a puddle: a falling-pitch "plink" (the cavity resonance rising as the
+## bubble collapses) with a soft splash of noise at the front.
+func _drip() -> PackedFloat32Array:
+	var out := _buf(0.3)
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		# the classic water-drop chirp: pitch rises then the resonance decays
+		var f := lerpf(850.0, 1700.0, minf(t / 0.03, 1.0))
+		phase += TAU * f / RATE
+		out[i] = sin(phase) * exp(-t / 0.05) * 0.6
+		out[i] += randf_range(-1.0, 1.0) * exp(-t / 0.006) * 0.12   # splash
+	return out
+
+
+# ---------------------------------------------------------------- console tones
+
+## A console beep/blip: a soft-edged sine with a touch of second harmonic (a VU/call tone),
+## not a square buzzer.
+func _beep(hz: float, length: float) -> PackedFloat32Array:
+	var out := _buf(length)
+	var n := out.size()
 	for i in n:
 		var t := float(i) / RATE
-		var saw := fmod(t * 33.0, 1.0) * 2.0 - 1.0
-		out[i] = (saw * 0.35 + sin(TAU * 99.0 * t) * 0.2 + randf_range(-0.05, 0.05)) * 0.6
+		var env := minf(1.0, t / 0.004) * minf(1.0, (length - t) / 0.01)
+		out[i] = (sin(TAU * hz * t) * 0.8 + sin(TAU * hz * 2.0 * t) * 0.12) * env * 0.35
 	return out
 
 
-## Mara's "radio voice" (Allan chose subtitles + processed radio, Portão A): noise shaped by two
-## moving formants and a syllable envelope. It reads as speech buried in static without words.
+# ---------------------------------------------------------------- loops
+
+## Mains transformer hum: a 50 Hz fundamental with strong even harmonics (magnetostriction
+## buzzes at twice the line frequency), a faint high "sizzle" of the laminations, and almost no
+## broadband noise. One tenth of a second holds whole cycles of every harmonic, so it loops.
+func _hum(length: float) -> PackedFloat32Array:
+	var out := _buf(length)
+	for i in out.size():
+		var t := float(i) / RATE
+		var s := sin(TAU * 50.0 * t) * 0.35
+		s += sin(TAU * 100.0 * t) * 0.5          # 2× line: the loudest, the real "transformer buzz"
+		s += sin(TAU * 200.0 * t) * 0.22
+		s += sin(TAU * 300.0 * t) * 0.12
+		s += sin(TAU * 400.0 * t) * 0.06
+		# a faint lamination sizzle keyed to the 100 Hz cycle
+		s += sin(TAU * 1500.0 * t) * 0.02 * (0.5 + 0.5 * sin(TAU * 100.0 * t))
+		out[i] = s * 0.5
+	return out
+
+
+## The station's low room tone: brown noise shaped dark, a slow 40 Hz swell and a breath of
+## air. This is the bed the whole station sits on; it must be seamless and featureless.
+func _drone(length: float) -> PackedFloat32Array:
+	var out := _loop_buf(length, 0.3)
+	var brown := 0.0
+	var lp := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		brown = clampf(brown + randf_range(-0.015, 0.015), -1.0, 1.0)
+		lp += (brown - lp) * 0.02          # keep it dark
+		var swell := 0.7 + 0.3 * sin(TAU * 0.13 * t)
+		out[i] = lp * 0.55 * swell + sin(TAU * 40.0 * t) * 0.1 * swell
+	return _seamless(out, 0.3)
+
+
+## Radio band hiss: shaped noise with a gentle band emphasis and a slow level wander, so it
+## sounds like an open channel rather than white noise. The Radio bus adds the band-pass/drive.
+func _radio_static(length: float) -> PackedFloat32Array:
+	var out := _loop_buf(length, 0.1)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var w := randf_range(-1.0, 1.0)
+		lp += (w - lp) * _lp_coef(5500.0)      # roll off the top so there is no near-Nyquist fizz
+		lp2 += (lp - lp2) * _lp_coef(8000.0)
+		var hp := lp - lp2 * 0.6               # thin out the lows: an open channel, not a rumble
+		var wander := 0.8 + 0.2 * sin(TAU * 0.7 * t + sin(TAU * 0.11 * t) * 3.0)
+		out[i] = hp * 0.6 * wander
+	return _seamless(out, 0.1)
+
+
+## A small electric motor / pump: a fundamental rotation with its harmonics (the commutation
+## buzz) plus a little bearing rumble. 30 Hz = whole cycles in a 0.5 s loop.
+func _motor(length: float) -> PackedFloat32Array:
+	var out := _loop_buf(length, 0.03)
+	var rumble := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var s := sin(TAU * 30.0 * t) * 0.3
+		s += sin(TAU * 60.0 * t) * 0.22
+		s += sin(TAU * 120.0 * t) * 0.14
+		# commutation buzz: a bright tone amplitude-gated by the rotation
+		s += sin(TAU * 480.0 * t) * 0.06 * (0.5 + 0.5 * sin(TAU * 30.0 * t))
+		rumble = clampf(rumble + randf_range(-0.03, 0.03), -1.0, 1.0)
+		s += rumble * 0.08
+		out[i] = s * 0.6
+	return _seamless(out, 0.03)
+
+
+## Ventilation: a steady rush of air (low-passed noise) with a fan blade-pass beat on top and
+## a faint motor tone. Loops seamlessly.
+func _vent(length: float) -> PackedFloat32Array:
+	var out := _loop_buf(length, 0.3)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		lp += (randf_range(-1.0, 1.0) - lp) * 0.06
+		lp2 += (lp - lp2) * 0.08           # a soft air rush
+		# blade-pass: 6 blades × ~8 rev/s = 48 Hz, modulating the rush
+		var blade := 0.85 + 0.15 * sin(TAU * 48.0 * t)
+		out[i] = lp2 * 1.7 * blade + sin(TAU * 48.0 * t) * 0.03 + sin(TAU * 96.0 * t) * 0.02
+	return _seamless(out, 0.3)
+
+
+## An oxy-cutting torch: a loud low roar of turbulent combustion (brown-ish noise pushed hard)
+## with a high gas sibilance and an unsteady flutter, so it breathes like a real flame.
+func _torch(length: float) -> PackedFloat32Array:
+	var out := _loop_buf(length, 0.08)
+	var brown := 0.0
+	var hiss := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		brown = clampf(brown * 0.96 + randf_range(-0.08, 0.08), -1.0, 1.0)
+		hiss += (randf_range(-1.0, 1.0) - hiss) * _lp_coef(7000.0)
+		var flutter := 0.75 + 0.25 * sin(TAU * 17.0 * t + sin(TAU * 5.0 * t) * 2.0)
+		out[i] = (brown * 0.8 + hiss * 0.35) * flutter
+	return _seamless(out, 0.08)
+
+
+## Reel-to-reel transport: a low tape hiss with a slow wow/flutter wander and a faint capstan
+## tick, quiet enough to sit under dialogue.
+func _tape(length: float) -> PackedFloat32Array:
+	var out := _loop_buf(length, 0.05)
+	var lp := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		lp += (randf_range(-1.0, 1.0) - lp) * _lp_coef(4000.0)
+		var wow := 0.85 + 0.15 * sin(TAU * 3.3 * t)
+		out[i] = lp * 0.13 * wow + sin(TAU * 60.0 * t) * 0.01
+	return _seamless(out, 0.05)
+
+
+## Hellem's "radio voice" (Allan chose subtitles + processed radio, Portão A): noise shaped by
+## two moving formants and a syllable envelope. It reads as speech buried in static, no words.
 func _babble(length: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
+	var out := _buf(length)
+	var n := out.size()
 	var f1 := _Resonator.new(600.0, 0.97)
 	var f2 := _Resonator.new(1500.0, 0.96)
 	var syllable := 0.0
@@ -258,47 +493,13 @@ class _Resonator:
 		return y
 
 
-## A water drop on a puddle: a short falling sine "plink" with a soft splash.
-func _drip(length: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var phase := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var f := lerpf(1900.0, 900.0, minf(t / 0.05, 1.0))
-		phase += TAU * f / RATE
-		out[i] = sin(phase) * exp(-t / 0.035) * 0.6 + randf_range(-1.0, 1.0) * exp(-t / 0.01) * 0.15
-	return out
-
-
-## Ventilation: low-passed noise with a slow fan beat; loops seamlessly via crossfade.
-func _vent(length: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var lp := 0.0
-	var lp2 := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		lp += (randf_range(-1.0, 1.0) - lp) * 0.08
-		lp2 += (lp - lp2) * 0.1
-		out[i] = lp2 * 1.6 * (0.85 + 0.15 * sin(TAU * 2.0 * t)) + sin(TAU * 60.0 * t) * 0.03
-	var fade := int(0.3 * RATE)
-	for i in fade:
-		var w := float(i) / fade
-		out[i] = out[i] * w + out[n - fade + i] * (1.0 - w)
-	return out
-
-
 ## The Eco: a downward sub sweep under a swelling wall of static that cuts to nothing.
 func _eco(length: float) -> PackedFloat32Array:
-	var n := int(length * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
+	var out := _buf(length)
+	var n := out.size()
 	var phase := 0.0
 	for i in n:
-		var t := float(i) / length / RATE
+		var t := float(i) / n
 		phase += TAU * lerpf(90.0, 28.0, t) / RATE
 		var swell := smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(0.82, 0.86, t))
 		out[i] = (sin(phase) * 0.7 + randf_range(-1.0, 1.0) * 0.45 * swell) * swell
@@ -306,9 +507,7 @@ func _eco(length: float) -> PackedFloat32Array:
 
 
 func _silence(length: float) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(int(length * RATE))
-	return out
+	return _buf(length)
 
 
 func _concat(parts: Array) -> PackedFloat32Array:
