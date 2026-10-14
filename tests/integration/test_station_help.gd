@@ -67,7 +67,7 @@ func test_way_out_reminder_only_at_a_console() -> void:
 
 
 func test_hint_rules_have_text_in_both_languages() -> void:
-	for mission in ["m01", "m02"]:
+	for mission in ["m01", "m02", "m03", "m04", "m05"]:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/hints/%s.json" % mission))
 		var sim := Simulation.create(mission)
 		for rule in data["objectives"]:
@@ -167,3 +167,27 @@ func test_a_note_holds_its_place_while_read() -> void:
 	station._subtitles._set_note(tr("ui.saved"))
 	await wait_frames(2)
 	assert_eq(station._subtitles._note.offset_top, Subtitles.NOTE_TOP, "the next note starts up top")
+
+
+## Playtest 13/10: CAM-03's anomaly went by unseen. With its feed powered, the bank tears CAM-03's
+## picture and the note comes in the frame the anomaly reaches the screen, never before.
+func test_cam03_anomaly_is_announced_with_its_picture() -> void:
+	var bank := station.consoles["cameras"] as CameraBank
+	Sim.sim.advance(Sim.sim.time_until("03:24:01"))
+	assert_true(Sim.sim.world.is_flag("cam03.anomaly"))
+	assert_true(bank._anomaly_cue, "the cue waits for the bank's next refresh")
+	bank._refresh(0.016)
+	assert_false(bank._anomaly_cue)
+	var feed: Dictionary = bank._feeds[2]
+	assert_gt(float(feed["glitch"]), 0.0, "CAM-03 tears as the picture changes")
+	var said := tr("note.cam03_irregular")
+	var notes: Array = station._subtitles._notes.map(func(n: Dictionary) -> String: return str(n["text"]))
+	assert_true(station._subtitles._note.text == said or notes.has(said), "the note is on screen or next in line")
+
+
+func test_a_dark_cam03_says_nothing() -> void:
+	var bank := station.consoles["cameras"] as CameraBank
+	Sim.intent({"type": "power.switch", "load": "cam03", "on": false})
+	Sim.sim.advance(Sim.sim.time_until("03:24:01"))
+	assert_false(bank._anomaly_cue, "nothing on the screen, nothing to announce")
+

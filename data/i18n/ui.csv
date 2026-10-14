@@ -1028,3 +1028,6 @@ credits.engine_parts,Third-party components of Godot Engine,Componentes de terce
 credits.meshy,Meshy (meshy.ai) — AI-generated 3D models and concept images,Meshy (meshy.ai) — modelos 3D e imagens de conceito gerados por IA
 settings.max_fps,Frame rate limit,Limite de quadros
 settings.max_fps.none,None,Sem limite
+note.cam03_irregular,CAM-03: IRREGULAR SIGNAL,CAM-03: SINAL IRREGULAR
+obj.eco_started,The Echo has begun. The night ends in moments.,O Eco começou. A noite acaba em instantes.
+obj.m05.eco,The Echo has begun. Hold to what you chose until it passes.,O Eco começou. Mantenha o que você escolheu até ele passar.

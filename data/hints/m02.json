@@ -2,6 +2,12 @@
 	"objectives": [
 		{
 			"when": {
+				"eco_active": true
+			},
+			"text": "obj.eco_started"
+		},
+		{
+			"when": {
 				"flag": "radio.on_air"
 			},
 			"text": "obj.m02.teo"

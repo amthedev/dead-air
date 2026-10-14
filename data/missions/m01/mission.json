@@ -5,6 +5,7 @@
 	"start": "03:00",
 	"eco_at": "04:12",
 	"end_after_eco_seconds": 180,
+	"live_when": {"flag": "cam03.anomaly"},
 	"time_scale": 2.0,
 	"trust_start": 50,
 	"recorder_trust_min": 60,

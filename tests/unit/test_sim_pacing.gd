@@ -54,3 +54,72 @@ func test_speech_stops_the_fast_forward() -> void:
 	Sim.fast_forward = true
 	Sim.sim.line_requested.emit("m01.mara.first", true)
 	assert_false(Sim.fast_forward)
+
+
+## Chapter 1's CAM-03 anomaly (03:24, 20 game seconds) is played at the clock's own pace: no walk's
+## 4×, no 12× wait, no skip (playtest 13/10: 2.5 real seconds, missed by everyone).
+func test_cam03_anomaly_is_never_hurried() -> void:
+	Sim.new_game("m01")
+	Sim.traveling = true
+	assert_eq(Sim.pace(), Sim.TRAVEL_SPEEDUP, "a walk hurries the clock")
+	Sim.fast_forward = true
+	assert_eq(Sim.pace(), Sim.WAIT_SPEEDUP, "and so does waiting")
+	Sim.sim.advance(Sim.sim.time_until("03:24:01"))
+	assert_true(Sim.sim.world.is_flag("cam03.anomaly"), "the anomaly is on")
+	assert_true(Sim.live_moment())
+	assert_eq(Sim.pace(), 1.0, "neither the walk nor the wait hurries it")
+	Sim.skip_to_eco = true
+	assert_eq(Sim.pace(), 1.0, "nor the skip to the Eco")
+	Sim.skip_to_eco = false
+	Sim._process(0.1)
+	assert_false(Sim.fast_forward, "the wait stops, as when someone speaks")
+	Sim.sim.advance(Sim.sim.time_until("03:24:21"))
+	assert_false(Sim.live_moment(), "over after its 20 seconds")
+	Sim.traveling = true
+	assert_eq(Sim.pace(), Sim.TRAVEL_SPEEDUP, "the walk hurries again")
+
+
+func test_other_chapters_have_no_live_moment_by_default() -> void:
+	Sim.new_game("m02")
+	Sim.sim.world.set_flag("cam03.anomaly", true)
+	assert_false(Sim.live_moment(), "only where mission.json asks for it")
+
+
+## After the Eco nothing is left to decide: its first moments at their own pace, then the closing
+## minutes hurry wherever the player is (playtest 13/10: ~90 real seconds of waiting).
+func test_the_closing_minutes_hurry_after_the_eco() -> void:
+	for mission in ["m01", "m02", "m03", "m04"]:
+		Sim.new_game(mission)
+		Sim.sim.advance(Sim.sim.time_until("04:12:01"))
+		assert_true(Sim.sim.eco_active, "%s: the Eco has begun" % mission)
+		for i in int(Sim.ECO_GRACE) - 1:
+			Sim._update_after_eco(1.0)
+		assert_eq(Sim.pace(), 1.0, "%s: the Eco itself at its own pace" % mission)
+		Sim._update_after_eco(2.0)
+		assert_true(Sim.hurry_after_eco, mission)
+		assert_eq(Sim.pace(), Sim.WAIT_SPEEDUP, "%s: then the rest of the night hurries" % mission)
+
+
+func test_the_last_chapter_plays_its_eco_out() -> void:
+	Sim.new_game("m05")
+	Sim.sim.advance(Sim.sim.time_until("04:12:01"))
+	assert_true(Sim.sim.eco_active)
+	Sim._update_after_eco(60.0)
+	assert_false(Sim.hurry_after_eco, "its last three minutes still count (resolve_at_end)")
+	assert_eq(Sim.pace(), 1.0)
+
+## After the Eco the objective no longer waits for it (playtest 13/10: "Wait for the Eco at 04:12"
+## through the closing minutes), in every chapter.
+func test_the_objective_knows_the_eco_has_begun() -> void:
+	for mission in ["m01", "m02", "m03", "m04", "m05"]:
+		Sim.new_game(mission)
+		var hint := ObjectiveHint.new()
+		add_child_autofree(hint)
+		Sim.sim.advance(Sim.sim.time_until("04:12:01"))
+		assert_true(Sim.sim.eco_active, mission)
+		var text := hint.current()
+		assert_false(text.contains("04:12"), "%s: %s" % [mission, text])
+		var expected := "obj.m05.eco" if mission == "m05" else "obj.eco_started"
+		if mission == "m05" and int(Sim.sim.world.flag("ensaio.hold")) <= 0:
+			expected = "obj.m05.d1"
+		assert_eq(text, "▸ " + InputHints.format(tr(expected)), mission)

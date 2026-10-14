@@ -2,6 +2,12 @@
 	"objectives": [
 		{
 			"when": {
+				"eco_active": true
+			},
+			"text": "obj.eco_started"
+		},
+		{
+			"when": {
 				"all": [
 					{
 						"flag": "mara.calling"

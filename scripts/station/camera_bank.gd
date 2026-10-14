@@ -30,6 +30,7 @@ var _watch_frame: Array[String] = ["", "", ""]
 var _notifier: VisibleOnScreenNotifier3D
 var _sync_timer: float = 0.0
 var _stick: Node3D
+var _anomaly_cue: bool = false   # CAM-03's picture just went wrong: show it, tear, click and say so
 
 
 func _build() -> void:
@@ -75,6 +76,31 @@ func _build() -> void:
 	# One live signal meter over each screen, two on the desk (feeds up, station load).
 	for part in ["feed_0", "feed_1", "feed_2", "feeds_up", "load"]:
 		_meters.append(add_fitted_gauge(model, part, Gauge.Style.VU))
+	Sim.event_emitted.connect(_on_sim_event)
+
+
+## When CAM-03's picture goes wrong (chapter 1's anomaly, event "cam03_anomaly_start") the bank's
+## relay clicks and a note says so: its 20 seconds were missed from across the room (playtest 13/10).
+## Only with the feed powered: a dark CAM-03 shows nothing, and the board's relay log is all there is.
+## The cue waits for this frame's _refresh, which first puts the new picture on the screen.
+func _on_sim_event(event_name: String) -> void:
+	if event_name == "cam03_anomaly_start" and Sim.sim != null and Sim.sim.power.is_powered("cam03"):
+		_anomaly_cue = true
+
+
+## The anomaly reaches CAM-03's screen in this very frame (its city synced and drawn now, not at the
+## next 0.2 s sync or CCTV frame), torn for a moment like CAM-04's jumps; then the relay behind the
+## tube clicks and the note comes, never ahead of the picture (finishing inspector 14/10).
+func _cue_anomaly(f: Dictionary) -> void:
+	_anomaly_cue = false
+	if f["set"] != null:
+		(f["set"] as CitySet).sync(Sim.sim)
+	f["timer"] = 0.0
+	f["glitch"] = GLITCH
+	AudioDirector.play_at("relay", to_global(Vector3(0.325, 1.1, -0.15)), self, 5.0, 0.85)   # heard across the room
+	var station := get_tree().get_first_node_in_group("station")
+	if station:
+		station.note(tr("note.cam03_irregular"), 5.0)
 
 
 ## The three feeds on the bank this chapter (mission.json "cameras", default CAM-01..03).
@@ -151,6 +177,8 @@ func _refresh(delta: float) -> void:
 		var def: Dictionary = f["def"]
 		var screen: ScreenSurface = f["screen"]
 		var powered := sim.power.is_powered(def["id"])
+		if _anomaly_cue and def["id"] == "cam03":
+			_cue_anomaly(f)
 		# Chapter 2: CAM-03 really hangs on feeder K (own cells): it ignores the panel and the
 		# city link, refreshes only on K's 40-second pulses, and dies when K is cut.
 		var k_cam: bool = def["id"] == "cam03" and bool(sim.mission_data().get("cam03_on_k", false)) and def["set"] != "station_eye"
@@ -172,9 +200,9 @@ func _refresh(delta: float) -> void:
 			if frame != str(f.get("frame", "")):
 				f["frame"] = frame
 				f["glitch"] = GLITCH
-			f["glitch"] = maxf(0.0, float(f.get("glitch", 0.0)) - delta)
-			if float(f["glitch"]) > 0.0:
-				quality *= 0.25
+		f["glitch"] = maxf(0.0, float(f.get("glitch", 0.0)) - delta)
+		if float(f["glitch"]) > 0.0:
+			quality *= 0.25
 		screen.set_signal_quality(quality)
 		var overlay: Dictionary = f["overlay"]
 		(overlay["nosignal"] as Label).visible = quality < 0.08 and float(f.get("glitch", 0.0)) <= 0.0

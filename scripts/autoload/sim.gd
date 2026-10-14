@@ -13,12 +13,18 @@ const WAIT_SPEEDUP := 12.0
 const SKIP_SPEEDUP := 45.0
 ## Multiplier while Mara walks a stretch (playtest 1: minutes of dead waiting otherwise).
 const TRAVEL_SPEEDUP := 4.0
+## Real seconds of the Eco at its own pace (the jolt, its sound, the last words on the radio) before
+## the closing minutes hurry.
+const ECO_GRACE := 12.0
 
 var sim: Simulation
 var fast_forward: bool = false
 var skip_to_eco: bool = false
 ## The player asked to wait for the Eco (the night is settled): the clock hurries until it begins.
 var wait_for_eco: bool = false
+## The Eco has begun and played its first moments: the rest of the night runs at WAIT_SPEEDUP.
+var hurry_after_eco: bool = false
+var _since_eco: float = 0.0
 var _settled_told: bool = false
 var _since_arrival: float = 0.0
 var traveling: bool = false
@@ -89,21 +95,51 @@ func intent(data: Dictionary) -> Dictionary:
 func _process(delta: float) -> void:
 	if is_running():
 		_update_skip(delta)
+		_update_after_eco(delta)
 		var walking := sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_waiting() and not sim.eco_active
 		var group_walking := sim.group.state == MaraAgent.EN_ROUTE and not sim.group.is_waiting() and not sim.eco_active
 		if (walking or group_walking) and not traveling:
 			event_emitted.emit("group_travel_started" if group_walking and not walking else "travel_started")
 		walking = walking or group_walking
 		traveling = walking
-		var speed := 1.0
-		if skip_to_eco:
-			speed = SKIP_SPEEDUP
-		else:
-			if traveling:
-				speed = TRAVEL_SPEEDUP
-			if fast_forward:
-				speed = maxf(speed, WAIT_SPEEDUP)
-		sim.step(delta * speed)
+		if fast_forward and live_moment():
+			fast_forward = false   # as when someone speaks: nothing is missed at 12×
+		sim.step(delta * pace())
+
+
+## The clock's multiplier now, on top of the mission's own time scale.
+func pace() -> float:
+	if live_moment():
+		return 1.0
+	if skip_to_eco:
+		return SKIP_SPEEDUP
+	var speed := TRAVEL_SPEEDUP if traveling else 1.0
+	if fast_forward or hurry_after_eco:
+		speed = maxf(speed, WAIT_SPEEDUP)
+	return speed
+
+
+## A moment the night wants seen as it happens (mission.json "live_when"): no speed-up of any kind
+## while it lasts. Chapter 1: CAM-03's anomaly, 20 game seconds that a walk's 4× on the clock's 2×
+## made 2.5 real ones (playtest 13/10: the tester and the playthrough both missed it).
+func live_moment() -> bool:
+	if sim == null:
+		return false
+	var when: Variant = sim.mission_data().get("live_when")
+	return when is Dictionary and Condition.evaluate(when, sim)
+
+
+## Once the Eco has begun nothing is left to decide (the radio is dead and the outcome settled), so
+## after its first moments the closing minutes hurry wherever the player is (playtest 13/10: ~90 real
+## seconds that only sped up inside a console). Not on a night whose last minutes still count
+## (mission.json "resolve_at_end", chapter 5).
+func _update_after_eco(delta: float) -> void:
+	if not sim.eco_active or bool(sim.mission_data().get("resolve_at_end", false)):
+		_since_eco = 0.0
+		hurry_after_eco = false
+		return
+	_since_eco += delta
+	hurry_after_eco = _since_eco >= ECO_GRACE
 
 
 ## Once Mara is safe there is nothing left to decide: after her line lands (10 s), hurry the
@@ -135,6 +171,9 @@ func stop() -> void:
 	fast_forward = false
 	skip_to_eco = false
 	wait_for_eco = false
+	hurry_after_eco = false
+	_since_eco = 0.0
+	traveling = false
 
 
 func _attach(s: Simulation) -> void:
@@ -144,6 +183,9 @@ func _attach(s: Simulation) -> void:
 	_settled_told = false
 	fast_forward = false
 	_since_arrival = 0.0
+	hurry_after_eco = false
+	_since_eco = 0.0
+	traveling = false
 	sim.line_requested.connect(func(key: String, heard: bool) -> void:
 		if heard:
 			fast_forward = false   # waiting stops when someone speaks: nothing is missed at 12×

@@ -87,6 +87,16 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 14/10/2026 — Interface em 1280×720 e ritmo da noite 1 (PLAYTEST_02, itens 9, 10, 17, 18 e 21)
+
+- **Avisos do alto sobre o objetivo (17):** o objetivo do canto ocupa uma faixa fixa (620 px, `ObjectiveHint.WIDTH`) e entra no grupo `Subtitles.TOP_GROUP`. Um aviso do centro ("NOVO SINAL", "CONFLITO") tem a largura do próprio texto e, se cair nas mesmas colunas do objetivo, desce para baixo dele. Num monitor largo, um aviso curto continua no alto. Teste de 1280×720 a 4K (`test_station_help`).
+- **Objetivo sobre a folha (18):** ele se esconde enquanto a noite está pausada sob uma página (documento, pausa, cartela do fim), já no primeiro quadro dela. Os avisos e as legendas também: somem, e o tempo deles para até a página fechar. O "Jogo salvo." da pausa aparece na própria pausa.
+- **Acabamento dos avisos (inspetor, 14/10):** um aviso se posiciona depois do objetivo no mesmo quadro; enquanto é lido, só desce, nunca sobe; e tem uma faixa preta a 0,45 por trás (com "fundo da legenda" ligado), para ser lido sobre telas claras.
+- **Primeiro início (21):** a pergunta do objetivo já vem com "Mostrar" selecionado.
+- **CAM-03 (9):** `mission.json` ganhou `"live_when"` (no cap. 1, `{"flag": "cam03.anomaly"}`): enquanto vale, o relógio não acelera de jeito nenhum (caminhada, espera, salto para o Eco). Os 20 s de jogo duram ~10 s reais. Quando a anomalia começa com a CAM-03 ligada, a imagem dela rasga e já mostra a anomalia no mesmo quadro; então o relé atrás do tubo estala e aparece o aviso "CAM-03: SINAL IRREGULAR". O alerta do LOG R5 no quadro continua igual.
+- **Depois do Eco (10):** todos os capítulos têm o objetivo "O Eco começou. A noite acaba em instantes." (no 5: "Mantenha o que você escolheu até ele passar."). Depois de 12 s reais de Eco (`Sim.ECO_GRACE`), o fim da noite corre a 12× em qualquer lugar, não só num console. O cap. 5 (`resolve_at_end`) não acelera, porque os minutos finais ainda contam.
+- **`dev/capture.tscn`** sai da tela cheia antes de capturar (com `video/fullscreen` ligado, o `--size` era ignorado).
+
 ### 13/10/2026 — Defeitos do primeiro playtest humano (Allan, noite 2, 35 min)
 
 Lidos no registro `user://playtests/2026-10-13_17-33-12_m02.json` (`tools/playtest_report.py`):
