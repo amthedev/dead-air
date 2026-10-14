@@ -21,7 +21,7 @@ Você é o inspetor de acabamento do DEAD AIR (Godot 4.6, em `/Users/allanmatheu
   `$GODOT --path . --write-movie dev/out/acabamento/<nome>.avi --fixed-fps 30 --resolution 1920x1080 <cena> -- <args>`
   (para tomadas do trailer: `res://dev/trailer.tscn -- --shot=<nome> ...`, veja `tools/trailer_record.sh`).
   Depois extraia quadros a cada 0,1 a 0,2 s com ffmpeg (`/opt/homebrew/bin/ffmpeg -ss <t> -i x.avi -frames:v 1 ...`), incluindo o antes e o depois da ação.
-- **No máximo 2 janelas do Godot ao mesmo tempo**: mais que isso trava o Mac do Allan por falta de memória.
+- **No máximo 2 janelas do Godot ao mesmo tempo no Mac inteiro**, somando todas as sessões: mais que isso trava o Mac do Allan por falta de memória. Abra toda janela pelo `tools/godot_slot.sh` (por exemplo `tools/godot_slot.sh $GODOT --path . --write-movie ...`), que espera uma vaga.
 - **Dois ângulos no mínimo**: o do jogador (ou da câmera do robô ou da CCTV) e um close externo do ponto de contato.
 - **Recorte e amplie** os pontos de contato (mão no objeto, garra no volante, ponta do maçarico na solda, pés no chão, mochila na cadeira) e **olhe cada recorte com Read**. Nunca afirme nada que você não viu numa imagem.
 - Na luz do jogo: no escuro, com a lanterna, na visão noturna, se ela existir.

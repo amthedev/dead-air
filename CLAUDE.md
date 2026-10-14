@@ -152,7 +152,10 @@ python3 tools/meshy/meshy.py library walk injured   # busca nas 678 animações 
 
 - Padrão: `docs/ACABAMENTO.md`. Toda ação animada tem de ter contato real, tempo certo (o efeito só depois da causa), peso, colisão e luz com corpo. Nenhuma exceção porque algo "ficou bonito".
 - Depois de mexer em qualquer coisa que se mova ou apareça na tela, rode o agente **`inspetor-acabamento`** (`.claude/agents/inspetor-acabamento.md`) sobre a ação inteira e corrija o que ele achar **antes** do commit.
-- Gravações e capturas usam **no máximo 2 janelas do Godot ao mesmo tempo**: mais que isso trava o Mac por falta de memória.
+- Gravações e capturas usam **no máximo 2 janelas do Godot ao mesmo tempo no Mac inteiro**, somando todas as sessões: mais que isso trava o Mac por falta de memória.
+  - Abra toda janela pelo `tools/godot_slot.sh`, que espera uma vaga, por exemplo: `tools/godot_slot.sh $GODOT --path . --write-movie ...`.
+  - `tools/godot_slot.sh --count` mostra quantas janelas estão abertas.
+  - Rodadas `--headless` não contam.
 
 ## Convenções de código
 
