@@ -24,6 +24,9 @@ var _t: float = 0.0
 var _fade: ColorRect
 var _entries: Array[Button] = []
 var _leaving: bool = false
+## A short window (1280x720, 1366x768): the menu is drawn tighter so its last entry clears the foot
+## of the screen (with Continue and Credits it reached "On shift" at 720 px).
+var _compact: bool = false
 
 
 func _ready() -> void:
@@ -102,10 +105,11 @@ void fragment() {
 
 
 func _build_menu() -> void:
+	_compact = get_viewport().get_visible_rect().size.y < 860.0
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 150)
-	margin.add_theme_constant_override("margin_bottom", 70)
+	margin.add_theme_constant_override("margin_bottom", 56 if _compact else 70)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
 	var column := VBoxContainer.new()
@@ -117,7 +121,7 @@ func _build_menu() -> void:
 	column.add_child(_main)
 	# The title, with two colour-split copies under it that show only while it tears.
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(700, 150)
+	holder.custom_minimum_size = Vector2(700, 116 if _compact else 150)
 	_main.add_child(holder)
 	for tint in [Color(0.9, 0.15, 0.1, 0.0), Color(0.2, 0.75, 0.9, 0.0)]:
 		var ghost := _title_label(tint)
@@ -137,7 +141,7 @@ func _build_menu() -> void:
 	readout.add_theme_color_override("font_color", Color(UiTheme.PHOSPHOR_DIM, 0.8))
 	_main.add_child(readout)
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 46)
+	gap.custom_minimum_size = Vector2(0, 14 if _compact else 46)
 	_main.add_child(gap)
 	# What to do.
 	var resume := SaveSystem.resume()
@@ -162,7 +166,7 @@ func _build_menu() -> void:
 	var foot := HBoxContainer.new()
 	_foot = foot
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	foot.position = Vector2(150, -64)
+	foot.position = Vector2(150, -40 if _compact else -64)
 	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	foot.add_theme_constant_override("separation", 14)
 	add_child(foot)
@@ -182,7 +186,7 @@ func _title_label(color: Color) -> Label:
 	var l := Label.new()
 	l.text = "DEAD AIR"
 	l.add_theme_font_override("font", UiTheme.stencil())
-	l.add_theme_font_size_override("font_size", 138)
+	l.add_theme_font_size_override("font_size", 110 if _compact else 138)
 	l.add_theme_color_override("font_color", color)
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -207,7 +211,7 @@ func _entry(text: String, detail: String, action: Callable) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	_main.add_child(box)
-	var b := MenuTheme.entry_button(text, ENTRY_SIZE)
+	var b := MenuTheme.entry_button(text, ENTRY_SIZE - 4 if _compact else ENTRY_SIZE)
 	b.pressed.connect(func() -> void:
 		if not _leaving:
 			action.call())
