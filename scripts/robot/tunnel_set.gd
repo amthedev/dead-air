@@ -299,7 +299,10 @@ func _build_sala_k() -> void:
 	var grate := b.box(self, Vector3(0.04, 1.0, 1.0), Vector3(-0.85, 0.03, K_DUCT_Z + 0.1), b.surface("rust"))
 	grate.rotation_degrees = Vector3(0, 12, 84)   # kicked in, lying on the tunnel floor
 	# The room: 4.4 × 6 m, 2.4 m high.
-	b.box(self, Vector3(4.7, 0.2, 6.3), Vector3(-9.8, -0.1, -12.0), floor_mat, true)   # under the walls, not flush with their faces
+	# Under the walls, not flush with their faces; on the south side it stops where the K ramp starts
+	# (−15.11): reaching 4 cm further, its edge stood 1 cm proud of the ramp and the robot coming up
+	# backwards caught on it (Allan: "it can't get up the ramp").
+	b.box(self, Vector3(4.7, 0.2, 6.26), Vector3(-9.8, -0.1, -11.98), floor_mat, true)
 	b.box(self, Vector3(4.4, 0.2, 6.0), Vector3(-9.8, 2.5, -12.0), wall, true)
 	b.box(self, Vector3(0.2, 2.6, 6.0), Vector3(-12.1, 1.2, -12.0), wall, true)
 	var gap := _ramp_gap()

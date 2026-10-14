@@ -41,6 +41,11 @@ var _speed: float = 0.0          # m/s along its heading (negative: backing up)
 var _yaw_rate: float = 0.0       # rad/s (positive: turning left)
 var _trail: PackedVector3Array = []
 var returning: bool = false
+const TRACK_R := 0.07   # the tracks' rounded rails (collision)
+## Going home: how long it has made no headway towards the next point of its trail (stuck on
+## something), and how many points it has skipped to get free.
+var _stuck: float = 0.0
+var _unstick: float = 0.0
 var tunnel: Node3D             # the TunnelSet the robot drives in (for the flooded stretch)
 ## Riding the lift: the lift sets the height and the robot does not drive.
 var carried: bool = false
@@ -228,12 +233,29 @@ func _ready() -> void:
 	# Before its tunnel each frame: what the arm moves (a handwheel, a shutter, a repeater set down)
 	# shows in the same frame as the arm that moves it, and the feed's camera reads this frame's head.
 	process_priority = -1
+	# The hull's box stops 12 cm above the ground; under it each track is a rounded rail (a capsule
+	# along the track) whose bottom is the robot's origin. A square box's lower edges caught on every
+	# lip and on the kink at the foot of a ramp (Allan: it stalled at the lift and would not climb);
+	# the round ends ride up over them like a track's front idler does.
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.5, 0.42, 0.62)
+	box.size = Vector3(0.5, 0.30, 0.62)
 	shape.shape = box
-	shape.position.y = 0.21   # its floor is the robot's origin: the tracks stand on the ground (they sank 2 cm)
+	shape.position.y = 0.12 + 0.15   # the hull stays level on the K ramp (16°): its ends clear it by 3 cm
 	add_child(shape)
+	for side: float in [-1.0, 1.0]:
+		var track := CollisionShape3D.new()
+		var rail := CapsuleShape3D.new()
+		rail.radius = TRACK_R
+		rail.height = 0.62
+		track.shape = rail
+		track.rotation_degrees.x = 90.0   # its long axis along the robot (Z)
+		track.position = Vector3(side * 0.18, TRACK_R, 0.0)
+		add_child(track)
+	floor_snap_length = 0.12
+	floor_max_angle = deg_to_rad(40.0)
+	floor_constant_speed = true
+	floor_block_on_wall = false
 	var chassis := CHASSIS.instantiate() as Node3D
 	chassis.rotation_degrees.y = 90.0
 	add_child(chassis)
@@ -2657,6 +2679,16 @@ func is_moving() -> bool:
 func start_return() -> void:
 	stop()
 	returning = true
+	_stuck = 0.0
+	_unstick = 0.0
+
+
+## The operator takes the levers back (R again, or driving): it stops where it is.
+func cancel_return() -> void:
+	returning = false
+	_stuck = 0.0
+	_unstick = 0.0
+	stop()
 
 
 ## Backs up along its trail: its tail swings round to the next point and it reverses onto it, easing
@@ -2679,8 +2711,25 @@ func _follow_trail(delta: float) -> bool:
 	var want := -SPEED * clampf(cos(err) * 2.0 - 1.0, 0.0, 1.0)   # reverses once its tail is round
 	if _trail.size() == 1:
 		want *= clampf(to.length() / 0.8, 0.25, 1.0)
+	if _unstick > 0.0:
+		# Stuck: pull forward a little (off what it caught on), then try again.
+		_unstick -= delta
+		want = 0.35 * SPEED
 	_speed = move_toward(_speed, want, (ACCEL if absf(want) > absf(_speed) else BRAKE) * delta)
+	var before := global_position
 	_roll()
+	# No headway while it means to move: after 1.2 s it backs off 0.5 s and, if that fails too, gives
+	# up the point it cannot reach for the next one (the lift's centre is always the last).
+	var made := Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	if _unstick <= 0.0 and absf(want) > 0.2 and made < absf(want) * delta * 0.25:
+		_stuck += delta
+		if _stuck > 1.2:
+			_stuck = 0.0
+			_unstick = 0.5
+			if _trail.size() > 1:
+				_trail.remove_at(_trail.size() - 1)
+	elif made > 0.0:
+		_stuck = maxf(0.0, _stuck - delta)
 	return true
 
 

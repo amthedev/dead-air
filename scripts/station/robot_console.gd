@@ -301,7 +301,11 @@ func focus_input(event: InputEvent) -> bool:
 		AudioDirector.play_sfx("click", -10.0)
 		return true
 	if event.is_action_pressed("robot_return"):
-		robot.start_return()
+		# R again cancels the trip home (Allan: when it got stuck there was no way to stop it).
+		if robot.returning:
+			robot.cancel_return()
+		else:
+			robot.start_return()
 		return true
 	if event.is_action_pressed("robot_repeater") and Sim.sim.robot_in_k:
 		_repeater_action()
@@ -389,6 +393,9 @@ func _refresh(delta: float) -> void:
 	var docked := lift_state == "up" and robot_on_lift()
 	var drive := 0.0
 	var turn := 0.0
+	# Driving takes the levers back from the trip home.
+	if focused and robot.returning and (absf(Input.get_axis("move_back", "move_forward")) > 0.3 or absf(Input.get_axis("move_left", "move_right")) > 0.3):
+		robot.cancel_return()
 	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried:
 		drive = Input.get_axis("move_back", "move_forward")
 		turn = Input.get_axis("move_left", "move_right")
