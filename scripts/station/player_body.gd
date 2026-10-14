@@ -16,7 +16,11 @@ const BODY_SCENE := preload("res://assets/models/characters/operator.glb")
 ## Standing still: a calm breathing idle, feet side by side, facing front. (The rig's "Idle" is a
 ## guard stance: feet half a metre apart front to back, hips turned 43° and the torso swinging
 ## from −56° to +99° every four seconds — Allan: "it sways too much and stands sideways".)
-const IDLE := "Long_Breathe_and_Look_Around"
+## Standing: a calm idle facing ahead (Meshy library "Idle 9" on his rig, 14/10). Allan, 12/10: "o idle
+## balança demais e ele não fica de frente, fica de lado meio torto" (the look-around clip turned the
+## hips 21° and swayed 11 cm).
+const IDLE := "x/Idle_9"
+const IDLE_CLIP := preload("res://assets/animations/operator_idle.res")
 const WALK := "Casual_Walk"
 const RUN := "Run_02"
 const TURN_LEFT := "Idle_Turn_Left"
@@ -41,6 +45,11 @@ const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight.glb")
 const GRIP_SIDE := 0.17
 const GRIP_AHEAD := 0.27
 const LENS_AHEAD := 0.15
+const GRIP_BACK := -0.12   # the farthest the fist comes back (behind the eyes, at the chest)
+const LOW_AT_WALL := 0.32   # pressed back, how far below the eyes the fist drops (the upper chest)
+const SIDE_AT_WALL := 0.03   # and how far right of them (the forearm across the chest)
+const SIDE_CLEAR := 0.25     # the fist's centre from a wall on its right (the wrist and sleeve are ~20 cm out)
+const SPRING := 12.0         # how quickly the fist settles where it is going (1/s)
 const HAND_LAG := 11.0                          # how quickly the hand catches up with the eyes (1/s)
 ## The right glove's fingers and thumb (HandRig, measured on the operator's rest pose, cm in the hand
 ## bone's space): knuckles 14.8 cm out, the fingers' middle joint 3.4 cm on, the thumb standing off
@@ -52,6 +61,7 @@ const GLOVE := {"knuckle": 14.8, "mid": 3.4, "across": -2.5, "depth": -0.3, "thu
 const FIST := Vector3(-2.0, 13.4, 5.3)   # (towards the thumb, along the fingers, out of the palm)
 const CURL_REST := Vector2(10.0, 12.0)
 const THUMB_REST := 0.1
+const SETTLE_OUT := 0.3   # seconds for the eyes to go from the steadied head back to the moving one
 const RAISE := 3.2                              # how fast the arm comes up (1 / seconds)
 
 var _visible_body: Node3D
@@ -76,6 +86,13 @@ var _lens := Vector3.ZERO        # the lens on the model, in its own space (the 
 var _gloves: Array = []          # per copy: [skeleton, finger bone ids] (HandRig)
 var _glass: Array[MeshInstance3D] = []   # the lens glass, lit while the beam is on
 var _grip_world := Vector3.INF   # where the hand is (it trails the eyes a little)
+var _held := Vector3.INF         # where the fist is going, in the eyes' space (sprung)
+var _held_v := Vector3.ZERO
+var _lag := Quaternion.IDENTITY   # the eyes' turn as the hand follows it (a little behind)
+var _lag_set: bool = false
+var _hang := Vector3(0.22, 0.85, 0.0)   # the hanging right hand, in this body's space (from the clip)
+var _room_last: float = -1.0
+var _closing: float = 0.0        # how fast a wall ahead is coming (m/s)
 var _aim_world := Vector3.FORWARD
 
 
@@ -163,39 +180,103 @@ func _arm_hold(body: Node3D, first_person: bool) -> void:
 
 ## Called by the player every frame: `on` raises the arm with the flashlight (or lowers it), aimed
 ## along the camera.
-func hold_light(cam: Transform3D, fov: float, room: float, on: bool, delta: float) -> void:
+func hold_light(cam: Transform3D, fov: float, room: float, side_room: float, on: bool, delta: float) -> void:
 	_hold = move_toward(_hold, 1.0 if on else 0.0, RAISE * delta)
 	var eased := _hold * _hold * (3.0 - 2.0 * _hold)
 	var right := cam.basis.x
-	# `room`: how far ahead of the eyes is free (a wall): the fist comes back towards the chest so
-	# the flashlight stops 5 cm short of it, never through it.
-	var ahead := clampf(room - 0.05 - LENS_AHEAD, 0.1, GRIP_AHEAD)
-	var down := tan(deg_to_rad(fov * 0.5 * 0.7)) * (ahead + LENS_AHEAD)
-	# The hand trails the eyes a little (a turn of the head leads, the hand and beam follow).
-	var want := cam * Vector3(GRIP_SIDE, -down, -ahead)
+	# `room`: how far ahead of the eyes is free (a wall): the fist comes back so the lens stops 5 cm
+	# short of it, never through it (13/10 playtest: 15 cm from a wall the lens was 10 cm inside
+	# it, its beam lit the far side and the view went black). Pressed back it drops to the chest,
+	# the forearm across it and the elbow out at its side, the flashlight's head below the view
+	# (14/10 finishing audit: kept at the screen's height it rose to the cheek, the elbow winged
+	# out at the shoulder and the head showed as a black blot at the edge of the view).
+	# `side_room`: how far to the right is free (a wall alongside): the fist and the elbow keep in.
+	# (walking up to a wall the fist starts back early enough to stop softly, not at the wall)
+	if _room_last >= 0.0:
+		_closing = lerpf(_closing, maxf((_room_last - room) / maxf(delta, 0.001), 0.0), minf(1.0, 8.0 * delta))
+	_room_last = room
+	var ahead := clampf(room - 0.05 - LENS_AHEAD - _closing * 0.12, GRIP_BACK, GRIP_AHEAD)
+	var tight := (GRIP_AHEAD - ahead) / (GRIP_AHEAD - GRIP_BACK)   # 0 held out … 1 pressed back
+	var side := minf(lerpf(GRIP_SIDE, SIDE_AT_WALL, tight), maxf(side_room - SIDE_CLEAR, SIDE_AT_WALL))
+	# (in a corner, a wall alongside as well, it comes lower still: folded at the chest the elbow
+	# had nowhere to go but out through the wall at the side)
+	var cornered := clampf((0.45 - side_room) * 1.5, 0.0, 0.2)
+	var down := lerpf(tan(deg_to_rad(fov * 0.5 * 0.7)) * (GRIP_AHEAD + LENS_AHEAD), LOW_AT_WALL + cornered, tight)
+	# The fist goes there on a critically damped spring (no snap when a wall comes into view or
+	# leaves it), in the eyes' space ...
+	var target := Vector3(side, -down, -ahead)
+	if _held == Vector3.INF:
+		_held = target
+	var x := _held - target
+	var e := exp(-SPRING * delta)
+	var lead := (_held_v + x * SPRING) * delta
+	_held = target + (x + lead) * e
+	_held_v = (_held_v - lead * SPRING) * e
+	# ... never past the wall itself (the lens touching it) nor back behind the cheek.
+	var limit := Vector3(maxf(side_room - SIDE_CLEAR + 0.03, SIDE_AT_WALL), 0.0, minf(LENS_AHEAD - room, -GRIP_BACK))
+	if _held.z < limit.z or _held.z > -GRIP_BACK:
+		_held.z = clampf(_held.z, limit.z, -GRIP_BACK)
+		_held_v.z = 0.0
+	if _held.x > limit.x:
+		_held.x = limit.x
+		_held_v.x = minf(_held_v.x, 0.0)
+	# The hand trails the eyes a little as they turn (a turn of the head leads, the hand and beam
+	# follow), but not as they move: it keeps with the body walking and running (14/10 finishing
+	# audit: trailing in the world, a walk took it out of view and stopping shot it 25 cm on).
+	# Held to the same limits.
 	var follow := 1.0 - exp(-HAND_LAG * delta)
-	_grip_world = want if _grip_world == Vector3.INF else _grip_world.lerp(want, follow)
-	_aim_world = _aim_world.slerp(-cam.basis.z, follow).normalized()
+	var eyes := Quaternion(cam.basis.orthonormalized())
+	_lag = eyes if not _lag_set else _lag.slerp(eyes, follow)
+	_lag_set = true
+	var now := Basis(eyes).inverse() * (Basis(_lag) * _held)
+	now = Vector3(minf(now.x, limit.x), now.y, clampf(now.z, limit.z, -GRIP_BACK))
+	var held_world := cam.origin + cam.basis * now
+	# Raising it (or lowering it), the arm's target travels from where the hanging hand is up to
+	# the grip, a little out in front of the body on the way as far as the room ahead allows; the
+	# IK takes over the arm at the start of it (14/10 finishing audit: blending the clip's arm with
+	# the IK's, the fist swung 35 cm forward through a wall when the flashlight was switched on or
+	# off pressed to one).
+	if _hold <= 0.0:
+		_hang = global_transform.affine_inverse() * (_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("RightHand")).origin)
+	var grip := (global_transform * _hang).lerp(held_world, eased)
+	var on_way := cam.affine_inverse() * grip
+	on_way.z = maxf(on_way.z - 0.1 * sin(PI * eased) * (1.0 - tight), limit.z)
+	grip = cam * on_way
+	_grip_world = grip
+	_aim_world = -Basis(_lag).z
 	var fwd := _aim_world
-	var grip := _grip_world
 	# The fist round the barrel, the barrel pointing ahead: the hand's thumb side forward, its
 	# fingers' base down and in, its palm up and in; the wrist up and to the right of the barrel,
-	# where the forearm comes from.
-	var fingers := -cam.basis.y * 0.75 - right * 0.65
+	# where the forearm comes from. Pressed back, the hand turns palm up under the barrel, the
+	# wrist below and to the right of it and the elbow down at the side (with the wrist level with
+	# the fist it sat at the shoulder, and the elbow, undecided, swung out through a wall in a turn).
+	var fingers := (-cam.basis.y * 0.75 - right * 0.65).lerp(cam.basis.y * 0.7 - right * 0.7, tight)
 	fingers = (fingers - fwd * fingers.dot(fwd)).normalized()
 	var palm := fwd.cross(fingers)
 	_grip_target.global_position = grip - (fwd * FIST.x + fingers * FIST.y + palm * FIST.z) * 0.01
-	_grip_pole.global_position = grip + right * 0.45 - cam.basis.y * 0.45 + fwd * 0.05   # elbow out and down
+	# The elbow, from the shoulder: out and down, held out; pressed back, down at the side and a
+	# little behind, by the ribs (taken from the grip, with the wrist under the shoulder it was no
+	# direction at all, and the turning clip's shoulder moving about swung the elbow in behind the
+	# back or out through a wall). A wall alongside keeps it in, 12 cm off.
+	var shoulder := cam.affine_inverse() * (_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("RightArm")).origin)
+	var pole := shoulder + Vector3(0.3, -0.4, 0.0).lerp(Vector3(0.18, -0.25, 0.15), tight)   # (the eyes' space)
+	pole.x = minf(pole.x, side_room - 0.12)
+	_grip_pole.global_position = cam * pole
 	for glove: Array in _gloves:
 		if not (glove[1] as Array).is_empty():
 			HandRig.pose(glove[0], glove[1], "Right", GLOVE, eased, CURL_REST, THUMB_REST)
 	for i in _iks.size():
-		_iks[i].influence = eased
+		_iks[i].influence = minf(eased * 4.0, 1.0)
 		_aims[i].influence = eased
 		_aims[i].fingers = fingers
 		_aims[i].palm = palm
 		_lamps[i].visible = _hold > 0.0 and _visible_body.visible
 		_glass[i].visible = on and _hold >= 1.0
+
+
+## The flashlight is in the visible hand (up, or on its way up or down): its lens can carry the beam.
+func holding() -> bool:
+	return _hold > 0.0 and _visible_body.visible
 
 
 ## The arm is up and the flashlight in front: the beam can come on.
@@ -219,6 +300,10 @@ func _make_body(shadow_mode: int, hide_head: bool) -> Node3D:
 		(mi as MeshInstance3D).cast_shadow = shadow_mode
 		(mi as MeshInstance3D).layers = 1 << ((LAYER_FIRST_PERSON if hide_head else LAYER_THIRD_PERSON) - 1)
 	var ap := body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	if not ap.has_animation_library("x"):
+		var lib := AnimationLibrary.new()
+		lib.add_animation("Idle_9", IDLE_CLIP)
+		ap.add_animation_library("x", lib)
 	for clip in [IDLE, WALK, RUN, TURN_LEFT, TURN_RIGHT]:
 		ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_players.append(ap)
@@ -261,13 +346,13 @@ func drive(local_velocity: Vector3, delta: float) -> void:
 	if speed < 0.15:
 		if absf(_turn_rate) > 1.2:   # turning in place: the feet shuffle round
 			_play(TURN_LEFT if _turn_rate > 0.0 else TURN_RIGHT, clampf(absf(_turn_rate) / 2.5, 0.7, 1.6))
-			_settle = 0.0
+			_settle = move_toward(_settle, 0.0, delta / SETTLE_OUT)
 		else:
 			_play(IDLE, 1.0)
 			_settle = move_toward(_settle, 1.0, delta)
 		_leg_yaw = lerp_angle(_leg_yaw, 0.0, 8.0 * delta)
 	else:
-		_settle = 0.0
+		_settle = move_toward(_settle, 0.0, delta / SETTLE_OUT)
 		var backwards := flat.y > 0.1
 		var dir := -flat if backwards else flat
 		var target := clampf(atan2(-dir.x, -dir.y), deg_to_rad(-75.0), deg_to_rad(75.0))

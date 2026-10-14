@@ -10,15 +10,38 @@ const SPRINT_SPEED := 3.6
 const ACCEL := 10.0
 const GRAVITY := 9.8
 const EYE_HEIGHT := 1.62
+const EYE_CLEAR := 0.2   # the eyes come no closer than this to a wall (they ride ahead of the body)
 const REACH := 2.3
 const FOCUS_TIME := 0.45
 const CURSOR_SPEED := 900.0
+const ROOM_FREE := 0.6       # how far ahead (and to the right) the arm's room is measured
+const ROOM_LOOKAHEAD := 0.15  # seconds of a turn the arm's room is also measured at, ahead of it
+const BOUNCE_FADE := 0.1      # seconds for the thrown-back light to move over to another surface
+const BODY_AWAY := 0.15       # at a console, the body steps aside once the hand is down out of view
+const BOUNCE_ENERGY := 0.35   # the flashlight's light thrown back off a wall right in front of it
+const BOUNCE_RANGE := 0.8
+const BOUNCE_OFF := 0.3       # how far off the surface it comes from (a wash, not a second spot)
+const BOUNCE_NEAR := 0.15     # full while the wall is this close to the lens, none from BOUNCE_REACH
+const BOUNCE_REACH := 0.6
+## The beam held up (energy, cone, edge) and at a console, where the hand lowers it to the chest and
+## it washes the desk wide and dim (13/10 playtest: aimed straight at the board it burnt out the
+## paper and the cards, and the camera bank's frame).
+const BEAM := Vector3(2.2, 26.0, 1.6)
+const BEAM_AT_CONSOLE := Vector3(0.5, 50.0, 0.9)
 
 var head: Node3D
 var body: PlayerBody
 var arms: ConsoleArms
 var camera: Camera3D
 var flashlight: SpotLight3D
+var _eye_ball := SphereShape3D.new()   # (for the eyes' clearance from walls)
+var _bounce_beam: bool = false
+var _turn_rate: float = 0.0   # how fast the eyes turn (rad/s, + left)
+var _yaw_last: float = 0.0
+var _bounces: Array[OmniLight3D] = []   # the light thrown back: two, to cross over between surfaces
+var _bounce_i: int = 0
+var _lowered: float = 0.0  # 0 the beam from the hand … 1 lowered at a console
+var _beam_from := Transform3D()   # where the beam was when the hand began to lower it
 var light_on: bool = false   # the flashlight switched on (its beam shows once it is in the hand)
 var console: Console = null           # focused console
 var _hover: Interactable = null
@@ -58,15 +81,27 @@ func _ready() -> void:
 	head.add_child(camera)
 	flashlight = SpotLight3D.new()
 	flashlight.light_color = Color(1.0, 0.95, 0.85)
-	flashlight.light_energy = 2.2
+	flashlight.light_energy = BEAM.x
 	flashlight.spot_range = 9.0
-	flashlight.spot_angle = 26.0
-	flashlight.spot_angle_attenuation = 1.6
+	flashlight.spot_angle = BEAM.y
+	flashlight.spot_angle_attenuation = BEAM.z
 	flashlight.shadow_enabled = true
 	flashlight.light_volumetric_fog_energy = 0.6
 	flashlight.position = Vector3(0.18, -0.12, 0.0)
 	flashlight.visible = false
 	camera.add_child(flashlight)
+	for i in 2:
+		var bounce := OmniLight3D.new()
+		bounce.light_color = Color(1.0, 0.92, 0.8)
+		bounce.omni_range = BOUNCE_RANGE
+		bounce.light_specular = 0.0   # a dull wash, no highlight of its own
+		bounce.light_energy = 0.0
+		bounce.light_cull_mask = PlayerBody.ALL_LAYERS & ~(1 << (PlayerBody.LAYER_THIRD_PERSON - 1))
+		bounce.shadow_enabled = false
+		bounce.visible = false
+		bounce.top_level = true
+		add_child(bounce)
+		_bounces.append(bounce)
 	_build_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Settings.changed.connect(func(key: String) -> void:
@@ -217,27 +252,107 @@ func _physics_process(delta: float) -> void:
 
 
 ## The flashlight in the right hand: up first, then the click and the beam from its lens. At a
-## console (the body steps aside) the beam stays with the eyes.
+## console the hand lowers it to the chest and the beam washes the desk wide and dim; leaving, it
+## stays on while the arm comes back up (14/10 finishing audit: it went out for 0.3 s, two clicks).
 func _hold_flashlight(delta: float) -> void:
-	# How much room there is in front of the eyes for the arm and the flashlight (walls, consoles).
-	# Measured towards where the flashlight's head goes (ahead, low and to the right).
 	var eye := camera.global_transform
-	var toward := (eye.basis * Vector3(0.17, -0.17, -0.42)).normalized()
-	var q := PhysicsRayQueryParameters3D.create(eye.origin, eye.origin + toward * 0.7)
-	q.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	var room := 0.6
-	if not hit.is_empty():
-		room = eye.origin.distance_to(hit["position"]) * toward.dot(-eye.basis.z)
-	body.hold_light(eye, camera.fov, room, light_on and console == null, delta)
-	var beam := light_on and (console != null or body.light_ready())
+	var space := get_world_3d().direct_space_state
+	# How much room there is for the arm and the flashlight (walls, consoles): ahead, towards where
+	# its head goes and where it will be a moment on in a turn (turning towards a wall, the hand
+	# starts back before the flashlight gets there; a wall alongside does not count while still),
+	# and to the right at the chest, where the forearm and the elbow go, out, a little ahead and
+	# behind (a wall in front is not one alongside).
+	var yaw_now := camera.global_rotation.y
+	_turn_rate = lerpf(_turn_rate, angle_difference(_yaw_last, yaw_now) / maxf(delta, 0.001), minf(1.0, 12.0 * delta))
+	_yaw_last = yaw_now
+	var room := ROOM_FREE
+	for yaw: float in [0.0, clampf(_turn_rate * ROOM_LOOKAHEAD, -0.6, 0.6)]:
+		var toward := (eye.basis * (Basis(Vector3.UP, yaw) * Vector3(0.17, -0.17, -0.42))).normalized()
+		var hit := _ray(space, eye.origin, eye.origin + toward * ROOM_FREE / toward.dot(-eye.basis.z))
+		if not hit.is_empty():
+			room = minf(room, (hit["position"] - eye.origin).dot(-eye.basis.z))
+	var flat_right := Vector3(eye.basis.x.x, 0.0, eye.basis.x.z).normalized()
+	var flat_fwd := Vector3(-eye.basis.z.x, 0.0, -eye.basis.z.z).normalized()
+	var chest := eye.origin - Vector3.UP * 0.2
+	var side := ROOM_FREE
+	var soon := Basis(Vector3.UP, clampf(_turn_rate * ROOM_LOOKAHEAD, -0.6, 0.6))
+	for turn: Basis in [Basis.IDENTITY, soon]:   # (now, and a moment on in a turn)
+		var r: Vector3 = turn * flat_right
+		var f: Vector3 = turn * flat_fwd
+		for dir: Vector3 in [r, (r - f * 0.6).normalized(), (r + f * 0.35).normalized()]:
+			var hit := _ray(space, chest, chest + dir * ROOM_FREE / dir.dot(r))
+			if not hit.is_empty():
+				side = minf(side, (hit["position"] - chest).dot(r))
+	body.hold_light(eye, camera.fov, room, side, light_on and console == null, delta)
+	_lowered = move_toward(_lowered, 1.0 if console != null else 0.0, delta / FOCUS_TIME)
+	var beam := light_on and (console != null or _lowered > 0.0 or body.light_ready())
 	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
 		AudioDirector.play_sfx("click", -8.0)
 	flashlight.visible = beam
-	if console == null and body.light_ready():
-		flashlight.global_transform = body.lens()
-	else:
-		flashlight.transform = Transform3D(Basis(), Vector3(0.18, -0.12, 0.0))
+	# From the lens while the hand holds it up; at a console it goes to the chest (clipped to the
+	# vest's strap) as the hand comes down, and back to the lens as the hand comes up again (14/10
+	# finishing audit: on the way out it stayed at the chest with the flashlight already in view).
+	if body.holding():
+		_beam_from = eye.affine_inverse() * body.lens()
+	var at_chest := 1.0 - smoothstep(0.0, 1.0, body._hold)   # (on from where it last was, once the body steps aside)
+	var low := Transform3D(Basis.looking_at(Vector3(-0.15, 0.22, -0.75).normalized()), Vector3(0.15, -0.25, 0.0))
+	flashlight.transform = _beam_from.interpolate_with(low, at_chest) if light_on else low
+	# Pressed flat against a wall the lens can still be past it: the light then starts this side.
+	var wall := _ray(space, eye.origin, flashlight.global_position)
+	if not wall.is_empty():
+		var stop: Vector3 = wall["position"]
+		flashlight.global_position = eye.origin + (stop - eye.origin) * maxf(1.0 - 0.03 / maxf(eye.origin.distance_to(stop), 0.03), 0.0)
+	var k := minf(smoothstep(0.0, 1.0, _lowered), at_chest)
+	var how := BEAM.lerp(BEAM_AT_CONSOLE, k)
+	flashlight.light_energy = how.x
+	flashlight.spot_angle = how.y
+	flashlight.spot_angle_attenuation = how.z
+	_throw_back(beam, 1.0 - k, delta)
+
+
+## Face to a wall, the beam lights the wall round its spot too (13/10 playtest: the spot was off at
+## the edge of the view and the rest black): a soft light off the surface the beam lands on, only
+## while that is right in front of the lens; on the room and on the player's own hand and flashlight,
+## not on the body others see. It comes and goes with the beam's click, and crosses over to another
+## surface rather than sliding through a wall to get there. (14/10 finishing audits: further off it
+## washed the beam's edge away; it lit the body from inside the head; sweeping off a door's edge it
+## slid through the wall into the next room; restarting from nothing at a corner, the view dipped
+## by half; it lagged the click by a quarter of a second.)
+func _throw_back(beam: bool, share: float, delta: float) -> void:
+	var energy := 0.0
+	var at := Vector3.INF
+	if beam:
+		var from := flashlight.global_position
+		var hit := _ray(get_world_3d().direct_space_state, from, from - flashlight.global_basis.z * BOUNCE_REACH)
+		if not hit.is_empty():
+			at = hit["position"] + (hit["normal"] as Vector3) * BOUNCE_OFF
+			energy = BOUNCE_ENERGY * share * (1.0 - smoothstep(BOUNCE_NEAR, BOUNCE_REACH, from.distance_to(hit["position"])))
+	var cur := _bounces[_bounce_i]
+	var other := _bounces[1 - _bounce_i]
+	var switched := beam != _bounce_beam
+	_bounce_beam = beam
+	if at != Vector3.INF:
+		if cur.light_energy <= 0.0:
+			cur.global_position = at
+		elif cur.global_position.distance_to(at) > 0.25:   # another surface: cross over to it
+			_bounce_i = 1 - _bounce_i
+			other = cur
+			cur = _bounces[_bounce_i]
+			cur.light_energy = 0.0
+			cur.global_position = at
+		else:
+			cur.global_position = cur.global_position.lerp(at, 1.0 - exp(-14.0 * delta))
+	var step := BOUNCE_ENERGY / BOUNCE_FADE * delta
+	cur.light_energy = energy if switched else move_toward(cur.light_energy, energy, step)
+	other.light_energy = 0.0 if switched else move_toward(other.light_energy, 0.0, step)
+	for light in _bounces:
+		light.visible = light.light_energy > 0.0
+
+
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = [get_rid()]
+	return space.intersect_ray(q)
 
 
 ## The eyes ride on the body's head bone (the animation provides the natural bob), a little in
@@ -250,7 +365,33 @@ func _follow_head(delta: float) -> void:
 	var eye := to_local(body.steady_head_position(delta)) + Vector3(0, 0.07 - 0.06 * down, -0.13 - 0.14 * down)
 	if Settings.get_value("access/reduce_effects"):
 		eye.y = EYE_HEIGHT
-	head.position = head.position.lerp(eye, minf(1.0, 18.0 * delta))
+	# Walking into a wall the head leans on past the body's capsule: the eyes stop short of it
+	# instead (14/10 playtest: 9 cm from a wall, and from trims standing proud of their collision);
+	# where they are going is held back (no snap when turning in a corner), and where they are,
+	# should they lag into one, by a little less.
+	var wanted := Vector2(eye.x, eye.z).length()
+	eye = _clear_of_walls(eye, EYE_CLEAR)
+	# Looking down at a wall, the eyes cannot lean out over the chest: they stay up instead of
+	# sinking into it (14/10 finishing audit: the view filled with the inside of the vest).
+	eye.y += minf(wanted - Vector2(eye.x, eye.z).length(), 0.14 * down) * 0.8
+	head.position = _clear_of_walls(head.position.lerp(eye, minf(1.0, 18.0 * delta)), EYE_CLEAR * 0.5)
+
+
+## `at` (this body's space) brought back towards its axis until a ball of `radius` round it clears
+## what the body stops at.
+func _clear_of_walls(at: Vector3, radius: float) -> Vector3:
+	var axis := to_global(Vector3(0, at.y, 0))
+	_eye_ball.radius = radius
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _eye_ball
+	q.transform = Transform3D(Basis(), axis)
+	q.motion = to_global(at) - axis
+	q.collision_mask = collision_mask   # what the body itself stops at
+	q.exclude = [get_rid()]
+	var free := get_world_3d().direct_space_state.cast_motion(q)
+	if free.is_empty() or free[0] >= 1.0:
+		return at
+	return Vector3(at.x * free[0], at.y, at.z * free[0])
 
 
 func _footsteps(delta: float, moving: bool) -> void:
@@ -320,7 +461,11 @@ func enter_focus(target: Console) -> void:
 	var vp_size := get_viewport().get_visible_rect().size
 	get_viewport().warp_mouse(vp_size * 0.5)
 	_glide(target.focus.global_transform)
-	body.show_body(false)
+	# The body steps aside once the hand is down out of view (14/10 finishing audit: the glove and
+	# the flashlight vanished in one frame, the beam still coming from where they had been).
+	get_tree().create_timer(BODY_AWAY).timeout.connect(func() -> void:
+		if console == target:
+			body.show_body(false))
 	target.on_focus_entered()
 	focus_changed.emit(target)
 	Sim.intent({"type": "operator.focus", "console": str(target.name)})   # chapter 5: it says so first

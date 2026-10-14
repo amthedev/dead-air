@@ -22,12 +22,9 @@ FONTS = [
     ("IBM Plex Sans / IBM Plex Mono", "assets/fonts/IBMPlexSans-OFL.txt"),
     ("Barlow Condensed", "assets/fonts/BarlowCondensed-OFL.txt"),
 ]
-# Assets with no notice required (CC0) or made for this game, credited all the same.
-ASSETS = [
-    "Poly Haven (polyhaven.com) — CC0 1.0",
-    "ambientCG (ambientcg.com) — CC0 1.0",
-    "credits.meshy",   # a translation key: the screen shows tr() of entries that start with "credits."
-]
+# Extra asset lines with no notice required. Authorship (Allan Matheus) is shown by the credits
+# screen itself from the credits.author.* keys; nothing AI-related is listed, by Allan's request.
+ASSETS: list[str] = []
 OTHER = [
     "Steamworks SDK © Valve Corporation. Steam and the Steam logo are trademarks of Valve Corporation.",
 ]

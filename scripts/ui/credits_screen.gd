@@ -81,7 +81,9 @@ func fill() -> void:
 	_body.clear()
 	_line("DEAD AIR", 30, UiTheme.stencil())
 	_line(tr("credits.game"))
-	_heading(tr("credits.assets"))
+	_heading(tr("credits.assets"))   # "Autoria" / "Made by"
+	_line(tr("credits.author.name"), 24, UiTheme.stencil())
+	_line(tr("credits.author.roles"))
 	for a in data.get("assets", []):
 		_line(tr(str(a)) if str(a).begins_with("credits.") else str(a))
 	_heading(tr("credits.fonts"))

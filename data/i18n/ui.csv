@@ -1035,13 +1035,14 @@ menu.hints_yes,Show it,Mostrar
 menu.hints_no,"No, thanks","Não, obrigado"
 menu.credits,Credits,Créditos
 credits.title,Credits and licences,Créditos e licenças
-credits.game,"A game made with Godot Engine, Meshy and Claude (Anthropic).","Um jogo feito com Godot Engine, Meshy e Claude (Anthropic)."
-credits.assets,Art,Arte
+credits.game,A game by Allan Matheus.,Um jogo de Allan Matheus.
+credits.assets,Made by,Autoria
 credits.fonts,Typefaces,Fontes tipográficas
 credits.software,Software,Software
 credits.licenses,Licence texts,Textos das licenças
 credits.engine_parts,Third-party components of Godot Engine,Componentes de terceiros do Godot Engine
-credits.meshy,Meshy (meshy.ai) — AI-generated 3D models and concept images,Meshy (meshy.ai) — modelos 3D e imagens de conceito gerados por IA
+credits.author.name,Allan Matheus,Allan Matheus
+credits.author.roles,"Design, programming, 3D modelling, 2D art, sound and music — everything.","Design, programação, modelagem 3D, arte 2D, som e música — tudo."
 settings.max_fps,Frame rate limit,Limite de quadros
 settings.max_fps.none,None,Sem limite
 note.cam03_irregular,CAM-03: IRREGULAR SIGNAL,CAM-03: SINAL IRREGULAR
