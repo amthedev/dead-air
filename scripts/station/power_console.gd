@@ -135,8 +135,17 @@ func _reset_breaker() -> void:
 
 
 ## A time left on a screen: "4:23".
+## A wait of `seconds` of mission time as it lasts for the player: the mission clock runs
+## clock.scale times faster than real time (Allan, 14/10: a lockout shown as "5:00" was over in 2:30).
+## Waits are shown in real time; times of day (the clocks, "Eco 04:12") stay in mission time.
+static func real(seconds: float) -> float:
+	var scale := Sim.sim.clock.scale if Sim.sim else 1.0
+	return seconds / maxf(scale, 0.001)
+
+
+## A wait of `seconds` of mission time as m:ss of real time.
 static func mmss(seconds: float) -> String:
-	var s := int(ceil(maxf(seconds, 0.0)))
+	var s := int(ceil(maxf(real(seconds), 0.0)))
 	return "%d:%02d" % [s / 60, s % 60]
 
 
@@ -209,7 +218,7 @@ func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
 		b.set_pressed_no_signal(bool(states[id]))
 		var label := tr("power.switch_%s" % id)
 		if id == "B" and p.reclose_left.has("B"):
-			label += " %d" % int(ceil(float(p.reclose_left["B"])))
+			label += " %d" % int(ceil(real(float(p.reclose_left["B"]))))
 		b.text = "%s %s" % ["[■]" if states[id] else "[ ]", label]
 	# S-49 isolates line K: it shows once the two-person experiment proved K is not on the station's
 	# feeders (K8; 13/10 audit: the 90-second cable errand used to give it away).

@@ -28,9 +28,11 @@ func refresh(power: PowerGrid) -> void:
 		row.set_pressed_no_signal(power.is_switched(id))
 		var note := ""
 		if def.has("pulse_seconds"):
-			note = tr("power.pulse") % int(def["pulse_seconds"]) if power.pulse_left(id) <= 0.0 else tr("power.pulsing") % int(power.pulse_left(id))
+			# seconds the player waits, not mission seconds (PowerConsole.real)
+			note = tr("power.pulse") % ceili(PowerConsole.real(float(def["pulse_seconds"]))) if power.pulse_left(id) <= 0.0 \
+					else tr("power.pulsing") % ceili(PowerConsole.real(power.pulse_left(id)))
 		elif def.has("warmup_seconds") and power.is_switched(id) and power.warmup_left(id) > 0.0:
-			note = tr("power.warming") % int(power.warmup_left(id))
+			note = tr("power.warming") % ceili(PowerConsole.real(power.warmup_left(id)))
 		if _armed.has(id) and Time.get_ticks_msec() < int(_armed[id]):
 			note = tr("power.overload") % [int(def["units"]), maxi(power.free_units(), 0)]
 			row.modulate = Color(1.0, 0.55, 0.45)
