@@ -1,0 +1,119 @@
+{
+	"_doc": "Room acoustics of the station (docs/PONTOS_CEGOS.md §2.6). Each room's reverberation time comes from Sabine's formula, RT60 = 0.161 V / A, with V from the room's size in Station (RADIO_ROOM...) and A = the sum of surface x absorption plus 'furnishing' (m² sabins: consoles, shelves of paper, machines). tools/audio/reverb_fit.py turns that into Godot reverb settings ('godot', written by the script; do not edit by hand) using a model of Godot 4.6's own reverb (servers/audio/effects/reverb_filter.cpp). 'mix_offset_db' is the one number to tune by ear: physics would put the room's tail louder than the direct sound past ~0.5 m in bare concrete; games keep the direct sound in front.",
+	"absorption": {
+		"concrete": 0.02,
+		"plaster": 0.03,
+		"painted_block": 0.06,
+		"board_concrete": 0.03,
+		"steel": 0.03
+	},
+	"height": 3.0,
+	"reference_distance_m": 1.5,
+	"mix_offset_db": -12.0,
+	"rooms": {
+		"radio": {
+			"floor": "concrete",
+			"ceiling": "concrete",
+			"walls": "plaster",
+			"furnishing": 12.0,
+			"brightness": 0.5
+		},
+		"archive": {
+			"floor": "concrete",
+			"ceiling": "concrete",
+			"walls": "concrete",
+			"furnishing": 16.0,
+			"brightness": 0.25
+		},
+		"energy": {
+			"floor": "concrete",
+			"ceiling": "concrete",
+			"walls": "painted_block",
+			"furnishing": 5.0,
+			"brightness": 0.6
+		},
+		"workshop": {
+			"floor": "concrete",
+			"ceiling": "concrete",
+			"walls": "board_concrete",
+			"furnishing": 6.0,
+			"brightness": 0.6
+		},
+		"corridor": {
+			"floor": "concrete",
+			"ceiling": "concrete",
+			"walls": "concrete",
+			"furnishing": 4.0,
+			"brightness": 0.55
+		}
+	},
+	"sizes": {
+		"radio": [
+			8.0,
+			7.25
+		],
+		"archive": [
+			5.5,
+			5.25
+		],
+		"energy": [
+			6.5,
+			6.25
+		],
+		"workshop": [
+			6.5,
+			6.25
+		],
+		"corridor": [
+			24.0,
+			2.5
+		]
+	},
+	"godot": {
+		"radio": {
+			"room_size": 0.6573,
+			"damping": 0.5,
+			"wet": 0.4741,
+			"predelay_ms": 12.0,
+			"hipass": 0.02,
+			"rt60": 1.64,
+			"tail_vs_direct_db": -3.8
+		},
+		"archive": {
+			"room_size": 0.232,
+			"damping": 0.25,
+			"wet": 0.7486,
+			"predelay_ms": 12.0,
+			"hipass": 0.02,
+			"rt60": 0.76,
+			"tail_vs_direct_db": -4.2
+		},
+		"energy": {
+			"room_size": 0.6714,
+			"damping": 0.6,
+			"wet": 0.5393,
+			"predelay_ms": 12.0,
+			"hipass": 0.02,
+			"rt60": 1.75,
+			"tail_vs_direct_db": -2.0
+		},
+		"workshop": {
+			"room_size": 0.7134,
+			"damping": 0.6,
+			"wet": 0.5514,
+			"predelay_ms": 12.0,
+			"hipass": 0.02,
+			"rt60": 1.98,
+			"tail_vs_direct_db": -1.5
+		},
+		"corridor": {
+			"room_size": 0.8442,
+			"damping": 0.55,
+			"wet": 0.5019,
+			"predelay_ms": 12.0,
+			"hipass": 0.02,
+			"rt60": 3.03,
+			"tail_vs_direct_db": -1.3
+		}
+	}
+}

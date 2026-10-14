@@ -1,5 +1,28 @@
 [gd_resource type="AudioBusLayout" format=3 uid="uid://dcon3tnsmtq3j"]
 
+[sub_resource type="AudioEffectHardLimiter" id="master_limit"]
+resource_name = "MasterLimit"
+ceiling_db = -1.0
+
+[sub_resource type="AudioEffectCompressor" id="ambience_duck"]
+resource_name = "DuckUnderVoice"
+threshold = -40.0
+ratio = 2.0
+attack_us = 20000.0
+release_ms = 400.0
+sidechain = &"Voice"
+
+[sub_resource type="AudioEffectReverb" id="sfx_room"]
+resource_name = "Room"
+predelay_msec = 12.0
+predelay_feedback = 0.0
+room_size = 0.6573
+damping = 0.5
+spread = 1.0
+hipass = 0.02
+dry = 1.0
+wet = 0.4741
+
 [sub_resource type="AudioEffectBandPassFilter" id="radio_band"]
 resource_name = "RadioBand"
 cutoff_hz = 1500.0
@@ -16,19 +39,62 @@ resource_name = "RadioComp"
 threshold = -18.0
 ratio = 6.0
 
+[sub_resource type="AudioEffectReverb" id="radio_room"]
+resource_name = "Room"
+predelay_msec = 12.0
+predelay_feedback = 0.0
+room_size = 0.6573
+damping = 0.5
+spread = 1.0
+hipass = 0.02
+dry = 1.0
+wet = 0.4741
+
+[sub_resource type="AudioEffectLowPassFilter" id="wall_sfx"]
+resource_name = "Wall"
+cutoff_hz = 700.0
+resonance = 0.5
+
+[sub_resource type="AudioEffectLowPassFilter" id="wall_ambience"]
+resource_name = "Wall"
+cutoff_hz = 700.0
+resonance = 0.5
+
+[sub_resource type="AudioEffectLowPassFilter" id="wall_radio"]
+resource_name = "Wall"
+cutoff_hz = 700.0
+resonance = 0.5
+
+[sub_resource type="AudioEffectLowPassFilter" id="wall_voice"]
+resource_name = "Wall"
+cutoff_hz = 700.0
+resonance = 0.5
+
 [resource]
+bus/0/name = &"Master"
+bus/0/solo = false
+bus/0/mute = false
+bus/0/bypass_fx = false
+bus/0/volume_db = 0.0
+bus/0/send = &""
+bus/0/effect/0/effect = SubResource("master_limit")
+bus/0/effect/0/enabled = true
 bus/1/name = &"Ambience"
 bus/1/solo = false
 bus/1/mute = false
 bus/1/bypass_fx = false
 bus/1/volume_db = 0.0
 bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("ambience_duck")
+bus/1/effect/0/enabled = true
 bus/2/name = &"SFX"
 bus/2/solo = false
 bus/2/mute = false
 bus/2/bypass_fx = false
 bus/2/volume_db = 0.0
 bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("sfx_room")
+bus/2/effect/0/enabled = true
 bus/3/name = &"Radio"
 bus/3/solo = false
 bus/3/mute = false
@@ -41,6 +107,8 @@ bus/3/effect/1/effect = SubResource("radio_drive")
 bus/3/effect/1/enabled = true
 bus/3/effect/2/effect = SubResource("radio_comp")
 bus/3/effect/2/enabled = true
+bus/3/effect/3/effect = SubResource("radio_room")
+bus/3/effect/3/enabled = true
 bus/4/name = &"Voice"
 bus/4/solo = false
 bus/4/mute = false
@@ -59,3 +127,35 @@ bus/6/mute = false
 bus/6/bypass_fx = false
 bus/6/volume_db = 0.0
 bus/6/send = &"Master"
+bus/7/name = &"SFX Muffled"
+bus/7/solo = false
+bus/7/mute = false
+bus/7/bypass_fx = false
+bus/7/volume_db = -6.0
+bus/7/send = &"SFX"
+bus/7/effect/0/effect = SubResource("wall_sfx")
+bus/7/effect/0/enabled = true
+bus/8/name = &"Ambience Muffled"
+bus/8/solo = false
+bus/8/mute = false
+bus/8/bypass_fx = false
+bus/8/volume_db = -6.0
+bus/8/send = &"Ambience"
+bus/8/effect/0/effect = SubResource("wall_ambience")
+bus/8/effect/0/enabled = true
+bus/9/name = &"Radio Muffled"
+bus/9/solo = false
+bus/9/mute = false
+bus/9/bypass_fx = false
+bus/9/volume_db = -6.0
+bus/9/send = &"Radio"
+bus/9/effect/0/effect = SubResource("wall_radio")
+bus/9/effect/0/enabled = true
+bus/10/name = &"Voice Muffled"
+bus/10/solo = false
+bus/10/mute = false
+bus/10/bypass_fx = false
+bus/10/volume_db = -6.0
+bus/10/send = &"Voice"
+bus/10/effect/0/effect = SubResource("wall_voice")
+bus/10/effect/0/enabled = true

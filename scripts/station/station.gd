@@ -59,7 +59,7 @@ var epilogue_light: float = 1.0     # the epilogue dims (or raises) every room l
 var clock_override: float = -1.0    # the wall clocks show this time instead of the night's (≥ 0)
 var hint: ObjectiveHint
 var _autosave_timer: float = 0.0
-var _hum: AudioStreamPlayer3D
+var _hum: GeneratorSound
 var _tube: OmniLight3D
 var robot: RobotBody
 var tunnel: TunnelSet
@@ -160,6 +160,7 @@ func _ready() -> void:
 	add_child(vent_box)
 	_vent = AudioDirector.loop_3d("vent", vent_box, "Ambience", -10.0)
 	_vent.max_distance = 30.0
+	add_child(RoomAcoustics.new())   # each room's reverb, walls muffling, the floor under each foot
 	apply_quality(str(Settings.get_value("video/quality")))
 	var fresh := not Engine.get_main_loop().has_meta("load_slot")
 	_apply_dev_args()
@@ -947,7 +948,7 @@ func _update_k_door(sim: Simulation) -> void:
 			t.parallel().tween_property(bead, "transparency", 1.0, 0.8)
 		t.tween_callback(func() -> void: (door.get_node("Welds") as Node3D).visible = false)
 		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4)
-		AudioDirector.play_at("chair", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.5)
+		AudioDirector.play_at("door_creak", door.global_position + Vector3(0, 1, 0), self, -2.0)
 		note(tr("station.k49_open"), 4.0)
 
 
@@ -1132,7 +1133,7 @@ func _reveal_k_door() -> void:
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	t.tween_property(shelf, "position", shelf.position + Vector3(0.3, 0, 1.05), 2.2)
 	t.parallel().tween_property(shelf, "rotation_degrees:y", 10.0, 2.2)
-	AudioDirector.play_at("chair", shelf.global_position + Vector3(0, 0.5, 0), self, -4.0, 0.55)
+	AudioDirector.play_at("shelf_slide", shelf.global_position + Vector3(0, 0.5, 0), self, -4.0)
 
 
 ## The frequency card the operators taped to the wall beside the radio (the station explains
@@ -1397,8 +1398,9 @@ func _build_props() -> void:
 	gen.position = Vector3(-8.3, 0, 6.3)
 	_generator = gen
 	b.box(self, Vector3(2.1, 1.5, 1.15), Vector3(-8.3, 0.75, 6.3), b.paint(Color.BLACK), true).visible = false
-	_hum = AudioDirector.loop_3d("hum", gen, "Ambience", -6.0)
+	_hum = GeneratorSound.new()   # the diesel: its labour follows the load, its governor the speed
 	_hum.position.y = 0.8
+	gen.add_child(_hum)
 	# Blast door at the east end of the corridor (elevator side, locked).
 	var door := preload("res://assets/models/articulated/blast_door.scn").instantiate() as Node3D   # its wheel turns
 	add_child(door)
@@ -1494,8 +1496,7 @@ func _process(delta: float) -> void:
 		_drip_timer = randf_range(1.5, 5.0)
 		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
-	_hum.pitch_scale = 0.9 + 0.2 * load if sim.power.breaker_ok else 0.6
-	_hum.volume_db = -8.0 + 6.0 * load if sim.power.breaker_ok else -30.0
+	_hum.update(load if sim.power.breaker_ok else 0.0, sim.power.generator_on, delta)
 	_autosave_timer += delta * sim.clock.scale
 	if _autosave_timer >= 300.0 and not sim.ended:
 		_autosave_timer = 0.0

@@ -29,6 +29,7 @@ var _prompt: Label
 var _leave_hint: Label
 var _dot: ColorRect
 var _step_timer: float = 0.0
+var _feet: FootPlants
 var _bob: float = 0.0
 var _look_grace: float = 0.3   # ignore the mouse jump when the window grabs the cursor
 
@@ -253,7 +254,21 @@ func _follow_head(delta: float) -> void:
 	head.position = head.position.lerp(eye, minf(1.0, 18.0 * delta))
 
 
+## A step sounds when a foot of the body lands (FootPlants: in time with the walk or run clip, and
+## the shuffle of turning on the spot), on what is under it (RoomAcoustics.surface_at).
 func _footsteps(delta: float, moving: bool) -> void:
+	if _feet == null and is_inside_tree():
+		var skel := body.find_children("*", "Skeleton3D", true, false)
+		if not skel.is_empty():
+			_feet = FootPlants.new(skel[0] as Skeleton3D, self)
+	if _feet != null and _feet.valid():
+		var pace := Vector2(velocity.x, velocity.z).length()
+		for foot in _feet.update(delta):
+			if is_on_floor() and console == null:
+				var volume := -20.0 if pace < 0.3 else (-10.0 if pace > WALK_SPEED * 1.2 else -14.0)
+				var surface := RoomAcoustics.surface_at(_feet.foot_position(foot), get_tree())
+				AudioDirector.play_sfx("step_" + surface, volume, randf_range(0.95, 1.05))
+		return
 	if not moving:
 		_step_timer = 0.0
 		return

@@ -493,6 +493,7 @@ static func puddle(parent: Node, pos: Vector3, size: Vector2 = Vector2(1.4, 1.0)
 	d.texture_albedo = _puddle_tex
 	d.texture_orm = _puddle_orm
 	d.size = Vector3(size.x, 0.3, size.y)
+	d.add_to_group("puddle")   # a foot here splashes (RoomAcoustics.surface_at)
 	parent.add_child(d)
 	d.global_position = pos
 
