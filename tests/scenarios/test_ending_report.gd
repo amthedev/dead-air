@@ -208,12 +208,13 @@ func test_stayed_by_the_players_plan_keeps_the_old_lines() -> void:
 	_assert_report(["end.ficaram.decided", "end.ficaram.other"], ["end.ficaram.decided.waited"])
 
 
-func test_stayed_waiting_for_go_now() -> void:
+func test_a_new_plan_after_half_three_sets_them_off() -> void:
+	# (Allan, 14/10: past 03:30 a new plan no longer waits for "go now" — Teo goes on it at once.)
 	_m03()
 	_do({"type": "group.propose", "plan": "ficar", "evidence": "T1"})
 	_until("03:31")
 	assert_true(_do({"type": "group.propose", "plan": "viaduto", "evidence": "T1"})["accepted"])
+	sim.advance(5.0)
+	assert_eq(sim.group.route_id, "viaduto", "Teo leaves on the new plan without waiting for the word")
 	_until("04:15")
-	assert_eq(sim.outcome, "ficaram", "past 03:30 nobody sends them but the operator")
-	_assert_report(["end.ficaram.decided.waited", "end.ficaram.other.waited"],
-		["end.ficaram.decided", "end.ficaram.other"])
+	assert_ne(sim.outcome, "ficaram")

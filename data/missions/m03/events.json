@@ -18,6 +18,8 @@
 		{"id": "rehearsal_missed", "at": "03:36", "when": {"not": {"group_route": "aurora"}}, "do": [{"set_flag": {"aurora.diverged": true}}]},
 		{"id": "leave_late", "at": "03:50", "when": {"all": [{"group_state": "idle"}, {"flag": "group.hold"}, {"not": {"flag": "group.plan", "eq": "ficar"}}]},
 			"do": [{"teo_say": "m03.teo.leaving_late"}, {"if": {"flag": "group.plan", "eq": "viaduto"}, "then": [{"group_route": "viaduto"}], "else": [{"group_route": "aurora"}]}]},
+		{"id": "leave_replanned", "when": {"all": [{"clock_after": "03:30:30"}, {"group_state": "idle"}, {"not": {"flag": "group.plan", "eq": "ficar"}}, {"not": {"flag": "group.hold"}}]},
+			"do": [{"teo_say": "m03.teo.leaving_replanned"}, {"if": {"flag": "group.plan", "eq": "viaduto"}, "then": [{"group_route": "viaduto"}], "else": [{"group_route": "aurora"}]}]},
 		{"id": "hellem_fire", "when": {"flag": "aurora.merged"}, "do": [{"mara_say": "m03.mara.fire"}]},
 		{"id": "hellem_safe", "when": {"flag": "group.safe"}, "do": [{"mara_say": "m03.mara.safe"}]},
 		{"id": "mara_drowsy", "when": {"mara_condition": "drowsy"}, "do": [{"mara_say": "m02.mara.air"}]},
