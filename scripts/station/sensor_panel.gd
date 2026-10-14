@@ -164,12 +164,18 @@ class ChartPaper:
 	const GRID := Color(0.55, 0.66, 0.78, 0.55)
 	const INK := Color(0.15, 0.15, 0.16)
 
+	const STAMP_SIZE := 18
+	const STAMP_GAP := 18.0          # paper px kept clear between two stamps on one line
+
 	var _trace: Array = [[], []]     # per channel: [x offset from the pen, y]
-	var _stamps: Array = []          # [x offset, y, text, colour]
-	var _stamp_timer: float = 1.0
-	var _row: int = 0
-	var _last: Array[String] = ["", ""]
+	var _stamps: Array = []          # [x offset, y, text, colour, width]: its end marks its moment
+	var _stamp_timer: Array[float] = [1.0, 1.0]   # per channel
+	var _last: Array[String] = ["", ""]           # per channel: the reading last stamped
+	var _row_last: Array = [[], []]  # per channel, per line: the last stamp printed on it
+	var _row: Array[int] = [0, 0]    # per channel: the line used last
 	var _shift: float = 0.0          # grid phase
+	var _font: Font
+	static var _numbers: RegEx       # the digits in a reading (see _kind)
 
 	func feed(delta: float, vs: float, vs_note: String, sg: float, sg_note: String, link: bool) -> void:
 		var dx := SPEED * delta
@@ -187,19 +193,54 @@ class ChartPaper:
 			s[0] += dx
 		while not _stamps.is_empty() and _stamps[0][0] > PEN_X:
 			_stamps.pop_front()
-		# The printer stamps a reading when it changes, or every 20 s; the two lines of each band
-		# alternate so stamps never print over each other.
-		_stamp_timer -= delta
-		var changed := vs_note.get_slice(" ", 0) != _last[0].get_slice(" ", 0) or sg_note.get_slice(" ", 0) != _last[1].get_slice(" ", 0)
-		if _stamp_timer <= 0.0 or changed:
-			_stamp_timer = 20.0
-			_row = 1 - _row
-			_last = [vs_note, sg_note]
-			if vs_note != "":
-				_stamps.append([0.0, BANDS[0].x + 4.0 + _row * 26.0, vs_note, RED if link else INK])
-			if sg_note != "":
-				_stamps.append([0.0, BANDS[1].x + 4.0 + _row * 26.0, sg_note, BLUE])
+		# Each pen's printer stamps its reading when the kind of reading changes (compared by its first
+		# word, "4.1" against "4.2", it stamped every frame: two thick bars of smeared ink across the
+		# paper, playthrough 13/10), at most every 2 s, or every 20 s. A stamp ends where the paper
+		# was at that moment, on one of the band's two lines, and only once that line is clear of the
+		# last stamp on it; until then it waits.
+		for ch in 2:
+			var note := vs_note if ch == 0 else sg_note
+			_stamp_timer[ch] -= delta
+			if note == "":
+				_last[ch] = ""
+				continue
+			var changed := _kind(note) != _kind(_last[ch])
+			if _stamp_timer[ch] > 0.0 and not (changed and _stamp_timer[ch] <= 18.0):
+				continue
+			var width := _stamp_font().get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, STAMP_SIZE).x
+			var row := _clear_row(ch, width)
+			if row < 0:
+				continue
+			_stamp_timer[ch] = 20.0
+			_last[ch] = note
+			_row[ch] = row
+			var stamp := [0.0, BANDS[ch].x + 4.0 + row * 26.0, note, (RED if link else INK) if ch == 0 else BLUE, width]
+			_stamps.append(stamp)
+			_row_last[ch].resize(2)
+			_row_last[ch][row] = stamp
 		queue_redraw()
+
+	## The other line first (they alternate), then the same; -1 while neither is clear for `width`.
+	func _clear_row(ch: int, width: float) -> int:
+		var lines: Array = _row_last[ch]
+		lines.resize(2)
+		for row in [1 - _row[ch], _row[ch]]:
+			var last: Variant = lines[row]
+			if last == null or float(last[0]) > width + STAMP_GAP:
+				return row
+		return -1
+
+	func _stamp_font() -> Font:
+		if _font == null:
+			_font = load("res://assets/fonts/IBMPlexMono-Regular.ttf")
+		return _font
+
+	## A reading without its numbers: "4.1 mm/s OVER LIMIT" and "4.3 mm/s OVER LIMIT" are one kind,
+	## "WARMING 3:59" and "WARMING 3:58" too.
+	static func _kind(note: String) -> String:
+		if _numbers == null:
+			_numbers = RegEx.create_from_string("[0-9.,:%]+")
+		return _numbers.sub(note, "", true)
 
 	func _draw() -> void:
 		var font: Font = load("res://assets/fonts/IBMPlexMono-Regular.ttf")
@@ -236,13 +277,20 @@ class ChartPaper:
 			draw_polyline(pts, RED if ch == 0 else BLUE, 2.6, true)
 		# Stamped readings.
 		for s in _stamps:
-			draw_string(font, Vector2(PEN_X - float(s[0]) - 470.0, float(s[1]) + 22.0), str(s[2]), HORIZONTAL_ALIGNMENT_LEFT, 460, 18, s[3])
+			draw_string(font, Vector2(PEN_X - float(s[0]) - float(s[4]) - 6.0, float(s[1]) + 22.0), str(s[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, STAMP_SIZE, s[3])
 		# Pens on their carriage.
 		for ch in 2:
 			var list: Array = _trace[ch]
 			var y: float = list[list.size() - 1][1] if not list.is_empty() else BANDS[ch].y
 			draw_rect(Rect2(PEN_X - 3, y - 16, 10, 22), RED if ch == 0 else BLUE)
 		draw_line(Vector2(PEN_X + 2, PAPER.position.y), Vector2(PEN_X + 2, PAPER.end.y), Color(0.2, 0.2, 0.2, 0.5), 3.0)
+		# Ink stays on the paper: a stamped reading creeping out past its left edge was drawn on over
+		# the black behind the window (red and blue bars in the bezel, playthrough 13/10).
+		var black := Color(0.03, 0.03, 0.03)
+		draw_rect(Rect2(0, 0, PAPER.position.x, size.y), black)
+		draw_rect(Rect2(PAPER.end.x, 0, size.x - PAPER.end.x, size.y), black)
+		draw_rect(Rect2(0, 0, size.x, PAPER.position.y), black)
+		draw_rect(Rect2(0, PAPER.end.y, size.x, size.y - PAPER.end.y), black)
 		# The drum: the paper turns away from the glass at the right edge.
 		for k in 30:
 			var w := 4.0

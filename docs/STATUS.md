@@ -44,6 +44,7 @@ tools/run_tests.sh -gdir=res://tests -ginclude_subdirs -gexit        # 130 teste
 | `--focus=<console>` | Entra em foco num console |
 | `--zoom=<0-2>` | Aproxima uma câmera do banco de câmeras |
 | `--intents=<json>;<json>` | Aplica intenções na simulação |
+| `--analyze=<fato>` | Aperta ANALISAR na nota desse conflito no quadro de sinais (ex.: `cam03.alimentacao`, depois de `--intents` achar os cartões) |
 | `--perf=1` | Mede desempenho |
 | `--lights=off` | Desliga as luzes |
 | `--quality=high\|medium\|low` | Preset gráfico |
@@ -85,6 +86,19 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 ```
 
 ## Feito
+
+### 13/10/2026 — Defeitos do primeiro playtest humano (Allan, noite 2, 35 min)
+
+Lidos no registro `user://playtests/2026-10-13_17-33-12_m02.json` (`tools/playtest_report.py`):
+- **3.000 intenções recusadas no save:** o registrador de carga pedia os sinais S03/S04 do capítulo 1 a cada quadro em que era olhado (e o quadro da rede pedia S14, a mesa do mapa S05). Causa: `Simulation.is_available()` dizia "sim" para um sinal que o capítulo não define. Agora um sinal de outro capítulo nunca está disponível, e quem pedia sem conferir confere.
+- **REARMAR sem resposta:** quatro toques em quatro segundos com o disjuntor bloqueado (a armadilha do gerador trava por 5 min). A contagem existia, mas no capítulo 2 ficava escondida atrás do botão, e o aviso mandava "desligar algo". Agora:
+  - o botão diz `BLOQUEADO — 4:56` contando, apagado, ou `CARGA 13/12 U`; só acende (verde, pulsando) quando o rearme funciona;
+  - a linha diz `DESARMADO · RELÉS ESFRIANDO` (ou `DESLIGUE ALGO`, se a carga também passou);
+  - o toque recusado avisa por quanto tempo; o desarme sem nada a desligar avisa "os relés travam o rearme por 5:00"; os comandos de campo mostram o bloqueio.
+- **ANALISAR "sem fazer nada":** os conflitos `cam03.alimentacao` e `sala_k` não tinham conclusão, e a mesma linha pequena voltava a cada toque. Agora o carimbo da nota vira o veredito (`DEDUÇÃO: K3 ›`, `ANALISADO ›`, `SEM CONCLUSÃO ›`, com uma pancada) e a folha da direita mostra a análise: os dois lados com seus cartões e quantas fontes independentes (uma dedução não conta como fonte), e o `NOVO CARTÃO`, a nota do capítulo (`analysis_hints`, duas novas no cap. 2) ou o que falta. Tocar de novo sem cartão novo mostra a mesma resposta, sem nova intenção.
+- **Registrador dos sensores da ponte:** carimbava a leitura a cada quadro (duas barras grossas de tinta, saindo para a moldura). Agora cada pena carimba quando o tipo de leitura muda ou a cada 20 s, numa linha livre, terminando no instante que marca; nada sai do papel.
+- **Para decidir (Allan):** as contagens (bloqueio, aquecimento) estão em segundos do relógio da missão, que corre 2× no cap. 2: "5:00" dura 2:30 reais.
+- **Visto e não mexido:** com a escala de render 0,5 (MetalFX temporal), o texto que muda numa tela fica "fantasma" por ~0,5 s (`settings.gd`); o texto dos cartões do quadro passa da borda do cartão.
 
 ### 13/10/2026 — Pontos cegos: memória de vídeo, save, Steam Cloud, .exe, telas grandes, jogador aleatório (pedido do Allan)
 
