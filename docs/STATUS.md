@@ -108,6 +108,15 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
   - **Itens menores ainda abertos** em `docs/PLAYTEST_02.md`.
   - **A noite 2 inteira ainda não foi jogada do começo ao fim** depois das correções.
 
+### 14/10/2026 — Som mais realista (pedido do Allan: "som em tudo, realista") — branch `audio-realista`, sem push
+
+Reescrevi o banco de sons sintéticos do `AudioDirector` (`scripts/autoload/audio_director.gd`) para soar como equipamento analógico de verdade, no registro Iron Lung / Alien: Isolation. Decisão (com o Allan): sem baixar da web — o Freesound exigia login que não completou, e as fontes CC0 sem-login eram ou "som de jogo" (Kenney) ou de licença arriscada para um jogo comercial (Internet Archive). A síntese local não gasta crédito do Meshy e dá controle total.
+- **relé** (o mais usado, 12×): armadura batendo + repique de contato + mola soltando, com corpo metálico ressonante (`_metal_hit`); **disjuntor**: clack + estalo da mola + thud grave do gabinete; **zumbido**: 50/100/200 Hz de transformador (magnetostrição), sem o hiss; **ventilação**: rush de ar + batida de pá; **motor**: rotação + comutação; **maçarico**: turbulência + sibilo; **passo/cadeira/pingo/batida** refeitos com física de impacto.
+- Taxa 22050→44100 (metais mais limpos). `_seamless` reescrito (fold-and-trim equal-power) → loops sem clique na emenda.
+- A substituição por arquivo continua valendo: `assets/audio/sfx/<nome>.ogg` tem prioridade sobre o som sintético.
+- **Verificado:** análise espectral (zumbido domina 100 Hz, nada clipa ≤0,98, loops sem clique na junção), a estação sobe limpa e o import headless do projeto não acusa erro. A tela de ajustes já tem volume de Radio/Ambience/SFX. Ferramenta nova: `dev/audio_dump.tscn` exporta os 19 streams para WAV.
+- **Falta:** ouvir no jogo rodando e conferir a sincronia som×causa nas ações audíveis (relé no clique do console, disjuntor, maçarico do cap. 5, o Eco), rodando o inspetor de acabamento; depois `git push` da branch.
+
 ### 14/10/2026 — Noite 2 destravada: o registrador diz o que espera e o objetivo marca os passos (PLAYTEST_02, "Por que a noite 2 parou")
 
 - **K2 vem ao ver o salto da 3ª pena**, não depois de 30 s reais olhando em silêncio. Em foco no registrador ligado (depois de a câmera parar), com a carga fantasma no papel, o salto visto por meio segundo registra o K2; os saltos vêm a cada 20 s reais. Se o salto demorar, 12 s reais lendo o papel (somados entre visitas) bastam, mas só depois que um salto inteiro já está desenhado nele. Os cinco olhares do Allan (15, 17, 9, 6 e 5 s) dariam o K2 no primeiro. A regra fica em `scripts/sim/recorder_watch.gd` (`RecorderWatch`), testável sem tela.
@@ -1064,6 +1073,10 @@ O Allan **negou créditos agora**, então tudo veio de CC0 (Poly Haven, ambientC
 - Godot 4.6.2, git + LFS (repositório privado `amthedev/dead-air`), pipeline do Meshy, ferramenta de captura e importação.
 
 ## Em andamento
+
+- **Robô, etapas que faltam (parado por falta de créditos, 14/10):** mecanismos do túnel (volante emperra e cede, travas, veneziana), suporte para 3 repetidores, esteiras. O braço (etapa 1) está no commit f81d346. A edição pela metade da etapa 2 está guardada em `dev/out/wip/fixtures_partial.patch` (não aplicada).
+- **Física de máquina compartilhada (`Motion`):** rascunho em `dev/out/wip/motion.gd` + `test_motion.gd` (4 testes ainda falham: follow, velocity, detent). Depois: painéis, sala de força, bobinas (defeito no modo pátio), joystick, gaveta, Linha K (fita duplicada 1,2 s), luminárias e gerador (arquivo `station_motion.gd`, ganchos combinados com a outra sessão).
+- **Outra sessão:** braço do operador com a lanterna, lanterna da Hellem e Hellem bebendo.
 
 Nada. Esperando o Allan jogar o capítulo 2.
 
