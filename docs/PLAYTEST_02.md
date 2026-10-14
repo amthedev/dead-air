@@ -24,7 +24,11 @@ A cadeia da noite 2 é: K1 (amperímetro) → K0 (planta elétrica) + **K2 (regi
 
 Outros achados da noite 2:
 - **A abertura** diz que a Hellem "cochila em pé perto da mesa do mapa", mas ela está sentada ao lado do registrador.
-- **Tela preta contra a parede, também sem lanterna:** a câmera fica 0,21 m à frente do corpo e só 0,09 m da colisão. Onde a face visível da parede está à frente da colisão (parede norte do corredor, junto ao arquivo), a câmera entra na parede. Repassado à sessão da Hellem e do jogador.
+- **Tela preta contra a parede, também sem lanterna.**
+  - A causa é a **iluminação**, não a câmera dentro da parede (medido pela sessão do jogador; corrigindo o diagnóstico anterior, que tinha tomado a caixa da malha pela face da parede).
+  - Nesse trecho do corredor nenhuma luz chega à parede e o ambiente da estação é 0,02, por isso os pixels ficam exatamente em 0. Com a lanterna, a mesma parede aparece.
+  - Ficou feita uma guarda: a câmera agora para a 0,20 m da parede (antes, 0,09 m).
+  - **Decisão do Allan:** subir a luz ambiente (0,02 → ~0,05) para a tela nunca ficar 100% preta, sabendo que isso muda o visual da estação inteira.
 - **No menu em 1280×720**, com "Continuar" e "Créditos", o "SAIR" encosta no rodapé "De turno".
 
 ## O que a partida "como pessoa" achou (noite 1, desfecho A ROTA LONGA)
