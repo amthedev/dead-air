@@ -100,7 +100,7 @@ Pedido: "termine o que as outras sessões não terminaram: a prompt mestre, pont
   - O import de WAV agora é PCM (`[importer_defaults]` no `project.godot`).
 - **Acústica das salas** (`RoomAcoustics`, `data/acoustics.json`, `tools/audio/reverb_fit.py`): reverb de cada sala pela fórmula de Sabine (volume e materiais), aplicado nos buses SFX e Rádio e deslizando de sala para sala. Medido no próprio Godot com um pulso: rádio 1,73 s, arquivo 0,79 s, energia 1,83 s, oficina 2,08 s, corredor 3,20 s (alvo de Sabine: 1,64 / 0,76 / 1,75 / 1,98 / 3,03).
 - **Paredes abafam:** um som 3D com parede no caminho toca no bus "Muffled" do próprio bus (passa-baixas de 700 Hz, −6 dB). O gerador se ouve pela porta da sala de energia, não pela parede.
-- **Mixagem:** limitador no Master (teto de −1 dB); o ambiente abaixa 3,6 dB quando a voz do rádio fala (compressor com sidechain no Ambience, medido contra um tom fixo). Mixagem medida: −22,6 LUFS na sala de rádio, −19,4 na sala do gerador, −33,5 no fundo do corredor.
+- **Mixagem:** limitador no Master (teto de −1 dB); o ambiente abaixa 3,6 dB quando a voz do rádio fala (compressor com sidechain no Ambience, medido contra um tom fixo). Mixagem medida: −22,7 LUFS na sala de rádio, −19,4 na sala do gerador, −33,3 no fundo do corredor.
 - **Gerador diesel (`GeneratorSound`):** o regulador segura a rotação. A carga deixa o motor mais pesado (troca entre as duas versões), cai 3 % de tom em carga cheia e dá uma engasgada quando entra carga grande. Antes o tom subia 20 % com a carga e continuava tocando com o gerador desligado; agora ele desacelera até parar.
 - **Passos no pé (`FootPlants`):** o operador e a Hellem pisam quando o osso do pé desce e para no chão (em qualquer velocidade, e também ao girar no lugar), no piso de baixo; a Hellem pisa em ferro nos degraus da K-49.
 - **Bugs achados medindo:**
@@ -110,6 +110,9 @@ Pedido: "termine o que as outras sessões não terminaram: a prompt mestre, pont
   - zumbido de 50 Hz num lugar e 60 Hz no outro.
 - **Ferramentas:** `dev/audio_capture.tscn` (exporta os sons e grava a mixagem real do jogo, também headless); `tools/audio/report.py` (LUFS, pico real, DC, emenda de loop, graves, RT60, espectrograma em PNG).
 - **Testes novos:** `test_audio_assets`, `test_room_acoustics`, `test_station_audio`.
+- **Bateria completa (Linux headless):** 378 de 380 passando, com 2 falhas que não são do som:
+  - `test_station_help` › `test_the_objective_steps_aside_under_a_page`, "on while the night runs" (linha 129): já falhava antes desta sessão, no mesmo ponto;
+  - `test_texture_imports`, só num clone novo: as texturas extraídas do `headset.glb` (`assets/models/props/headset_Image_0..2.jpg` e os `.import`) **não estão no git**, ao contrário das de todos os outros modelos. O import as recria sem compressão. Com `python3 tools/compress_textures.py` e o import, o teste passa. **Para a sessão do Mac:** dar `git add` nesses 6 arquivos, que lá já existem. Não subi daqui porque os uid dos `.import` seriam outros e o pull no Mac esbarraria nos arquivos locais.
 - **Não verificado (precisa do Allan):**
   - ouvir de fone e no alto-falante do Mac;
   - se o reverb ficou na medida: é um número só, `mix_offset_db` em `data/acoustics.json`; depois rodar `reverb_fit.py`;

@@ -97,7 +97,7 @@ func test_a_foot_lands_once_per_step() -> void:
 	assert_true(feet.valid())
 	var landings := 0
 	var dt := 1.0 / 60.0
-	for frame in 240:   # two strides a second for two seconds: the foot lifts 15 cm and comes down
+	for frame in 120:   # two strides a second for two seconds: the foot lifts 15 cm and comes down
 		var phase := fmod(frame * dt * 2.0, 1.0)
 		var lift := maxf(0.0, sin(phase * TAU)) * 0.15
 		skel.set_bone_pose_position(0, Vector3(0, 0.1 + lift, 0))

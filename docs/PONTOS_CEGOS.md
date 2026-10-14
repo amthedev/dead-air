@@ -84,7 +84,7 @@ Cada item: **o erro típico da IA → como aparece → como medir aqui.**
   - nenhum arquivo passa de **−1 dBFS** de pico (o teste `test_audio_assets` confere);
   - a mixagem gravada do jogo (`dev/audio_capture.tscn`) fica perto de **−24 LUFS** integrado, a referência da ASWG-R001 para jogos de PC e console, com pico abaixo de −1 dBTP;
   - o bus Master tem um limitador (teto de −1 dB) para o pior caso.
-- **Achado (14/10):** o Eco antigo chegava a **+2,6 dBTP** (distorce no conversor). Na sala de rádio, a mixagem medida dá −22,6 LUFS.
+- **Achado (14/10):** o Eco antigo chegava a **+2,6 dBTP** (distorce no conversor). Na sala de rádio, a mixagem medida dá −22,7 LUFS.
 
 ### 2.2 Cliques
 - **Erro:** loop cuja ponta não encaixa no começo; som que começa ou para de repente; nível de corrente contínua (DC) no sinal.
