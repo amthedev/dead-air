@@ -1189,3 +1189,10 @@ Nada. Esperando o Allan jogar o capítulo 2.
 - **Saldo:** confira com `meshy.py balance`, porque o Allan também usa o site. Em 12/10, depois do capítulo 2: **322** (22 mensais + 300 permanentes). Renova em 11/11/2026.
 - **Ledger:** 326 no total. Fase 0: 57. Equipamentos: 264 (6 conceitos de 9 + 6 modelos de 30 + 1 nova tentativa de 30). Teste do pipeline: 5.
 - **Diferença de 36:** uso do Allan no site do Meshy (confirmado em 12/10). A conta é compartilhada, então sempre conferir o saldo real antes de um lote.
+
+## Personagens: poses do Meshy (15/10/2026, sessão de animação)
+- Toda pose vem do Meshy (text-to-motion no rig de cada um); o código só cruza os clipes (0,35 s) e põe o objeto na mão. IK de braço, GripAim, ArmRelax e LampAim saíram.
+- Lanterna nova em ângulo (MX-991, `props/flashlight_angle`): o punho de polegar para cima a segura com a lente para a frente.
+- 1ª pessoa: cópia só do braço direito, deslocada inteira para a tela.
+- Hellem: sombreado suavizado (`smooth` no `mara.glb`), caminhada e idle próprios do Meshy com os braços junto ao corpo.
+- Falta: operador ao desligar a lanterna (some da mão), giro com a lanterna (tronco tomba), Hellem pegando a lanterna da alça (`z/lamp_take`), corte seco ao entrar em `z/torch_idle` no modo `--hellem`, cabeça da lanterna pouco visível em 1ª pessoa.
