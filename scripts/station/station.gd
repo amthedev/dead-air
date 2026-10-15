@@ -1349,11 +1349,28 @@ func _clock_hands(clock: Node3D) -> void:
 	_clocks.append(hands)
 
 
+## The second hand as drawn, in turns: while the clock hurries (ClockPacer, up to 400 game seconds a
+## real one) it would flash about the dial in 40° leaps, so it never turns faster than one turn a
+## real second, always forward, like a clock being set by hand, and catches up within a second once
+## the clock is back at its own pace (finishing inspector 15/10).
+var _second_turn: float = -1.0
+const SECOND_HAND_MAX_TURNS := 1.0
+
+
+func _second_hand(t: float) -> float:
+	var target := fmod(t, 60.0) / 60.0
+	if _second_turn < 0.0:
+		_second_turn = target
+	_second_turn = fmod(_second_turn + minf(fposmod(target - _second_turn, 1.0), SECOND_HAND_MAX_TURNS * get_process_delta_time()), 1.0)
+	return _second_turn
+
+
 func _update_clocks(sim: Simulation) -> void:
 	var t := fmod(clock_override if clock_override >= 0.0 else sim.clock.time_s, 43200.0)
+	var second := _second_hand(t)
 	for c in _clocks:
 		for part: String in c:
-			var turn: float = {"second": fmod(t, 60.0) / 60.0, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
+			var turn: float = {"second": second, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
 			var pivot := c[part] as Node3D
 			pivot.rotation.z = float(pivot.get_meta("rest")) - TAU * turn   # +z turns it anticlockwise, seen from the front
 
@@ -1660,6 +1677,11 @@ func _exit_tree() -> void:
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 
 
+## The clock hurrying by itself through dead time (ClockPacer) is said once per night in full, then
+## in a word each time it starts again; the wall clocks' hands and the radio's ▶▶ show it meanwhile.
+var _hurry_told: bool = false
+
+
 func _on_sim_event(event_name: String) -> void:
 	match event_name:
 		"eco_start":
@@ -1679,6 +1701,12 @@ func _on_sim_event(event_name: String) -> void:
 			note(tr("m01.mara.safe"), 6.0)
 		"night_settled":
 			note(tr("note.night_settled"), 6.0)
+		"hurry_started":
+			note(tr("note.hurry" if _hurry_told else "note.hurry_first"), 2.5 if _hurry_told else 6.0)
+			_hurry_told = true
+		"hurry_ended":   # back to the clock's own pace: the note saying they run goes too
+			_subtitles.drop_note(tr("note.hurry_first"))
+			_subtitles.drop_note(tr("note.hurry"))
 		"se07_reclosed":
 			note(tr("note.se07_reclosed"), 5.0)
 			AudioDirector.play_sfx("relay", -4.0, 0.8)

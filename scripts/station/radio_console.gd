@@ -270,6 +270,7 @@ func tune_by(step: float) -> void:
 	_sweep_to = -1.0   # a hand on the arrows takes over from the memory button
 	frequency = clampf(snappedf(frequency + step, 0.05), BAND_MIN, BAND_MAX)
 	_tuned_time = 0.0
+	Sim.pacer.beat()   # turning the dial is acting: the clocks stop running fast
 	reach("right", _knob, 0.9)
 	AudioDirector.play_sfx("button", -14.0)
 
@@ -421,7 +422,12 @@ func _refresh(delta: float) -> void:
 			_memory.text = text
 	var to_eco := int(ceil(sim.seconds_to_eco() / 60.0))
 	var eco := (tr("radio.eco_in") % to_eco) if to_eco > 0 else tr("radio.eco_now")
-	_head.text = "%s · %s · %s%s" % [tr("radio.title"), MissionClock.format(sim.clock.time_s), eco, "  ▶▶" if Sim.fast_forward else ""]
+	# While the clock runs fast ([T], or by itself through dead time) the ▶▶ takes the Eco countdown's
+	# place beside the clock: both did not fit inside the tube's curve (finishing inspector 15/10).
+	if Sim.fast_forward or Sim.hurrying():
+		_head.text = "%s · %s ▶▶" % [tr("radio.title"), MissionClock.format(sim.clock.time_s)]
+	else:
+		_head.text = "%s · %s · %s" % [tr("radio.title"), MissionClock.format(sim.clock.time_s), eco]
 	var strength := _strength()
 	var bars := int(round(strength * 8.0))
 	_meter.text = tr("radio.signal") + " " + "|".repeat(bars) + ".".repeat(8 - bars)

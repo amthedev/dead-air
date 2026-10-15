@@ -204,6 +204,40 @@ func seconds_to_eco() -> float:
 	return maxf(0.0, time_until(str(_mission.get("eco_at", "04:12"))))
 
 
+## The clock time of the next thing tonight that is known to come by the clock alone: a timed event
+## (events.json "at"), a walker reaching a line, a hazard or the end of a stretch, Hellem finishing a
+## task, a counter filling (mission.json "accumulators"), the Eco. INF when nothing is due. The
+## clock's hurry (ClockPacer) eases down to land on it; a beat no clock can foresee (a condition
+## coming true) stops the hurry where it happens instead.
+func next_beat_at() -> float:
+	var now := clock.time_s
+	var best := scheduler.next_at(now, self)
+	if not eco_active and not ended:
+		best = minf(best, MissionClock.parse(str(_mission.get("eco_at", "04:12"))))
+	best = minf(best, now + mara.seconds_to_next_mark(self))
+	best = minf(best, now + group.seconds_to_next_mark(self))
+	if not task.is_empty():
+		best = minf(best, now + maxf(0.0, float(task["left"])))
+	for id in _accumulators:
+		var acc: Dictionary = _accumulators[id]
+		var def: Dictionary = acc["def"]
+		if not acc["done"] and float(def["gain_rate"]) > 0.0 and Condition.evaluate(def["gain_when"], self):
+			best = minf(best, now + maxf(0.0, float(def["target"]) - float(acc["progress"])) / float(def["gain_rate"]))
+	return maxf(best, now)
+
+
+## Something is going wrong that the player could still stop: a meter rising (the air, with the
+## ventilation off) or the station's breaker down. The clock never hurries through it.
+func building_up() -> bool:
+	if not power.breaker_ok:
+		return true
+	for id in _meter_defs:
+		var def: Dictionary = _meter_defs[id]
+		if float(meters[id]) < float(def.get("max", 1e9)) and Condition.evaluate(def["gain_when"], self):
+			return true
+	return false
+
+
 # ---------------------------------------------------------------- intents
 
 ## Applies a player intent. Returns {"ok": bool, "reason"?: String, ...}.

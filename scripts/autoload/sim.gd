@@ -31,6 +31,15 @@ var traveling: bool = false
 ## Hellem's hints for a player who is stuck (data/nudges/<mission>.json; Nudges).
 var nudges: Nudges
 var _log: PlaytestLog
+## Hurries the clock by itself through dead time (mission.json "idle_when"; ClockPacer).
+var pacer := ClockPacer.new()
+## A line is being said or read on screen (the Subtitles set it): nothing hurries meanwhile.
+var presenting: bool = false
+## Whether the clock was hurrying at the end of the last frame: a hurry ended by the player acting
+## (between frames) is told on the next one.
+var _was_hurrying: bool = false
+## Intents that only report what the station shows or where things are, not the player acting.
+const PASSIVE_INTENTS := ["signal.observe", "signal.read", "robot.at", "robot.state", "operator.focus", "wait"]
 
 
 func _ready() -> void:
@@ -92,6 +101,8 @@ func intent(data: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "no_simulation"}
 	var result := sim.apply(data)
 	_log.intent(data, result)
+	if bool(result.get("ok", false)) and not PASSIVE_INTENTS.has(str(data.get("type", ""))):
+		pacer.beat()   # the player acted: back to the clock's own pace
 	return result
 
 
@@ -107,7 +118,14 @@ func _process(delta: float) -> void:
 		traveling = walking
 		if fast_forward and live_moment():
 			fast_forward = false   # as when someone speaks: nothing is missed at 12×
-		sim.step(delta * pace())
+		if pacer.update(delta, sim, presenting):
+			event_emitted.emit("hurry_started")
+		pacer.advance(sim, delta * sim.clock.scale * pace())
+		# Back at the clock's pace since the last frame (a beat in this one, or the player acting in
+		# between): its note leaves with it (finishing inspector 15/10).
+		if _was_hurrying and not pacer.hurrying():
+			event_emitted.emit("hurry_ended")
+		_was_hurrying = pacer.hurrying()
 		_update_nudges(delta)
 
 
@@ -121,15 +139,22 @@ func _update_nudges(delta: float) -> void:
 
 
 ## The clock's multiplier now, on top of the mission's own time scale.
+## The skip to the Eco (chapter 1 once she is safe, or asked for on the radio) waits while a line is
+## said, and leaves dead time (ClockPacer.idle) to the pacer, which eases into every beat on the way.
 func pace() -> float:
 	if live_moment():
 		return 1.0
-	if skip_to_eco:
+	if skip_to_eco and not presenting and not ClockPacer.idle(sim):
 		return SKIP_SPEEDUP
 	var speed := TRAVEL_SPEEDUP if traveling else 1.0
 	if fast_forward or hurry_after_eco:
 		speed = maxf(speed, WAIT_SPEEDUP)
-	return speed
+	return maxf(speed, pacer.pace)
+
+
+## The clock is hurrying by itself through dead time (the radio's ▶▶).
+func hurrying() -> bool:
+	return pacer.hurrying()
 
 
 ## A moment the night wants seen as it happens (mission.json "live_when"): no speed-up of any kind
@@ -188,6 +213,8 @@ func stop() -> void:
 	hurry_after_eco = false
 	_since_eco = 0.0
 	traveling = false
+	pacer = ClockPacer.new()
+	_was_hurrying = false
 
 
 func _attach(s: Simulation) -> void:
@@ -200,6 +227,9 @@ func _attach(s: Simulation) -> void:
 	hurry_after_eco = false
 	_since_eco = 0.0
 	traveling = false
+	pacer = ClockPacer.new()
+	_was_hurrying = false
+	pacer.watch(sim)
 	sim.line_requested.connect(func(key: String, heard: bool) -> void:
 		if heard:
 			fast_forward = false   # waiting stops when someone speaks: nothing is missed at 12×

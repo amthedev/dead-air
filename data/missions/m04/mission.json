@@ -5,6 +5,7 @@
 	"start": "02:50",
 	"eco_at": "04:12",
 	"settled_when": {"all": [{"robot_docked": true}, {"any": [{"flag": "lab.tape_home"}, {"flag": "lab.video_recorded"}, {"discovered": "L2"}]}]},
+	"idle_when": {"all": [{"all": [{"robot_docked": true}, {"any": [{"flag": "lab.tape_home"}, {"flag": "lab.video_recorded"}, {"discovered": "L2"}]}]}, {"not": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}}]},
 	"end_after_eco_seconds": 120,
 	"time_scale": 2.0,
 	"trust_start": 55,

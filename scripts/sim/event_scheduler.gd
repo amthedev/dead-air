@@ -38,6 +38,17 @@ func collect(from_t: float, to_t: float, sim: Simulation) -> Array[Dictionary]:
 	return due
 
 
+## The clock time of the next timed event still to come after `now` whose condition holds now (one
+## whose condition fails is passed over silently when its time comes); INF when none is left.
+func next_at(now: float, sim: Simulation) -> float:
+	var best := INF
+	for ev in _events:
+		if ev.has("_at_s") and not _fired.has(str(ev["id"])) and float(ev["_at_s"]) > now \
+				and float(ev["_at_s"]) < best and Condition.evaluate(ev.get("when", {}), sim):
+			best = float(ev["_at_s"])
+	return best
+
+
 func has_fired(id: String) -> bool:
 	return _fired.has(id)
 
