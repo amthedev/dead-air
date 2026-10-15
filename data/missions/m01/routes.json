@@ -257,11 +257,33 @@
 		"long": {
 			"evidence": [
 				"S07",
-				"S15"
+				"S15",
+				"S05"
 			],
-			"trust_me_min": 0,
-			"accept_line": "m01.mara.accept_long"
+			"evidence_lines": {
+				"S05": "m01.mara.accept_long_map"
+			},
+			"trust_me_min": 60,
+			"accept_line": "m01.mara.accept_long",
+			"refuse_line": "m01.mara.long_how",
+			"trust_refuse_line": "m01.mara.long_trust_no"
 		}
+	},
+	"overpass_known_when": {
+		"any": [
+			{
+				"flag": "read.S07"
+			},
+			{
+				"flag": "read.S15"
+			},
+			{
+				"inspected": "S07"
+			},
+			{
+				"inspected": "S15"
+			}
+		]
 	},
 	"trust": {
 		"evidence_accepted": 5,

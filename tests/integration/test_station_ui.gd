@@ -56,6 +56,7 @@ func test_radio_answer_requires_tuning() -> void:
 
 func test_radio_propose_route_with_evidence() -> void:
 	var radio := station.consoles["radio"] as RadioConsole
+	radio.frequency = RadioConsole.MARA_FREQ   # she hears replies only on her frequency
 	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
 	Sim.intent({"type": "radio.answer"})
 	Sim.intent({"type": "signal.observe", "id": "S03"})
@@ -239,6 +240,38 @@ func test_an_inconclusive_analysis_says_what_is_missing() -> void:
 	assert_not_null(_button_with(board._conflicts, tr("board.verdict.open")), "the note says there is no conclusion")
 	assert_string_contains(board._detail.text, tr("board.inconclusive"), "and the sheet says what it needs")
 	assert_false(board._inspect.visible, "the sheet shows the analysis, not a card")
+
+
+## Playtest 02 (item 3): the count beside each claim is spelled out, and the sheet says what it means
+## ("two against one" rests on it).
+func test_a_card_explains_its_independent_sources() -> void:
+	for id in ["S01", "S02"]:
+		Sim.sim.signals.discover(id, Sim.sim.clock.time_s)
+	var board := station.consoles["board"] as SignalBoard
+	board._selected = "S01"
+	board._signature = ""
+	board._refresh(0.1)
+	assert_string_contains(board._detail.text, tr("board.sources_many") % 2, "S01 and S02 agree: two, until S01's metadata")
+	assert_string_contains(board._detail.text, tr("board.support_note"))
+	Sim.intent({"type": "signal.inspect", "id": "S01"})
+	board._signature = ""
+	board._refresh(0.1)
+	assert_false(board._detail.text.contains(tr("board.sources_many") % 2), "S01 copies S02: one source, not two")
+
+
+## Playtest 02 (item 7): a card read at the board in focus is recorded as read (the radio's overpass
+## warning waits for S07's).
+func test_reading_a_card_at_the_board_records_it() -> void:
+	Sim.sim.signals.discover("S07", Sim.sim.clock.time_s)
+	var board := station.consoles["board"] as SignalBoard
+	board._selected = "S07"
+	board._refresh(0.5)
+	assert_false(Sim.sim.world.is_flag("read.S07"), "not in focus: nobody is reading it")
+	board.focused = true
+	for i in 5:
+		board._refresh(0.5)
+	board.focused = false
+	assert_true(Sim.sim.world.is_flag("read.S07"))
 
 
 func test_cam02_tape_plays_and_records_s15() -> void:

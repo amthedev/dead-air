@@ -12,7 +12,7 @@ Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; 
 - **[ruído]** / **[static]** e "..." = pausa ou falha do sinal: deixe o silêncio, não leia a palavra.
 - Grave 2 ou 3 versões das falas mais importantes (marcadas pela emoção da cena); a gente escolhe.
 
-## HELLEM: 107 falas (~1533 palavras)
+## HELLEM: 111 falas (~1610 palavras)
 
 Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo rádio com o operador. Cansada, com medo, mas teimosa e com vontade própria: discute, desconfia, às vezes ironiza. Nada de grito de filme de terror; o medo é contido, voz baixa, respiração. Carrega culpa por algo que aconteceu às 23:47.
 
@@ -125,6 +125,10 @@ Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo r�
 | 105 | Noite 5 | `m05.hellem.epi_come` | Tá clareando. Vem, [NOME]. Você nunca viu isso de fora. | It's getting light. Come on, [NOME]. You've never seen it from outside. |  |
 | 106 | Noite 5 | `m05.hellem.epi_air` | Tá funcionando. ...Agora é a sua voz lá fora. | It's working. ...That's your voice out there now. |  |
 | 107 | Noite 5 | `m05.hellem.epi_leave` | Eu não vou ficar pra ver dar a volta de novo. ...Tchau, [NOME]. | I'm not staying to watch it go round again. ...Goodbye, [NOME]. |  |
+| 108 | Noite 1 | `m01.mara.plan` | Meu plano: atravessar a ponte pela pista, direto, e pegar o elevador da Linha Norte do outro lado. Vinte minutos. Só preciso desse portão aberto. | My plan: straight over the bridge on the road, then the Linha Norte elevator on the other side. Twenty minutes. I just need that gate open. |  |
+| 109 | Noite 1 | `m01.mara.accept_long_map` | O mapa diz que o portão oeste do pátio está aberto... Tá, volto pelo pátio. É longe. Fica comigo no rádio. | The map has the yard's west gate open... Fine, back through the yard. It's a long way. Stay with me on the radio. |  |
+| 110 | Noite 1 | `m01.mara.long_how` | Voltar pelo pátio? É meia hora a mais na chuva. Me mostra que dá pra passar: a câmera do pátio, o mapa, alguma coisa. | Back through the yard? That's half an hour more in the rain. Show me the way is clear: the yard camera, the map, something. |  |
+| 111 | Noite 1 | `m01.mara.long_trust_no` | Meia hora na chuva por um palpite? Não. Me mostra o pátio: a câmera, o mapa, qualquer coisa. | Half an hour in the rain on a hunch? No. Show me the yard: the camera, the map, anything. |  |
 
 ## TEO: 47 falas (~742 palavras)
 

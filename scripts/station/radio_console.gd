@@ -4,6 +4,9 @@ extends Console
 ## A Mara line reached the receiver; `audible` is false when it arrived as noise (not tuned / no
 ## power / Eco). Subtitles follow this so they never show more than the radio could.
 signal line_received(key: String, audible: bool)
+## Hellem spoke while the receiver was off her frequency (after first contact): a note for the HUD,
+## which says where to tune.
+signal off_tune(text: String)
 ## The main radio (MISSION_01 §9/§11). Left CRT: frequency, signal meter and the radio log.
 ## Right CRT: what the operator can say. Tuning is local presentation state; everything that
 ## changes the world goes through Sim intents.
@@ -16,6 +19,10 @@ const TEO_FREQ := 151.10      # chapter 2: a second survivor, central hospital
 const BAND_MIN := 140.0
 const BAND_MAX := 175.0
 const LOCK_WIDTH := 0.06
+const NEAR_WIDTH := 0.6       # MHz: inside this a station still bleeds through, in fragments (the meter rises)
+const REPEAT_AFTER := 1.0     # s locked on 147.30 before Hellem repeats what was missed
+const MISSED_KEEP := 2        # she repeats at most her last two lines
+const OFF_TUNE_NOTE_GAP := 8.0   # s between two HUD notes about the tuning
 const ROUTES := ["deck", "walkway", "tunnel", "long"]
 const TEO_PLANS := ["aurora", "viaduto", "ficar"]   # chapter 3: which way Teo's group goes
 # Reply menu rows: one line each, all the same height, so nothing below a row moves when its text
@@ -77,6 +84,11 @@ var _vu: Array[Gauge] = []
 var _dial: Node3D
 var _knob: Node3D
 var _tuned_station: String = "-"   # what the Simulation was last told the receiver is locked onto
+## Hellem's lines that reached the set while it was tuned elsewhere (after first contact): she says
+## them again once the receiver is back on 147.30, so tuning costs time, never the night (playtest
+## 13/10: on 149.30, "SIGNAL ........", every line still came through clear).
+var _missed: Array[String] = []
+var _note_cooldown: float = 0.0
 
 
 func _build() -> void:
@@ -245,10 +257,41 @@ func tuned_to(f: float) -> bool:
 	return absf(frequency - f) < LOCK_WIDTH
 
 
-## After first contact the receiver keeps Mara's channel locked (MISSION_01: her lines are
-## never lost to tuning once she is in contact).
+## Hellem is heard only on her frequency. Off it, after first contact, her lines come through in
+## fragments (near it) or not at all, the log says so and where to tune, and she repeats them once the
+## receiver is back on 147.30 (REPEAT_AFTER): tuning matters, and nothing she says is lost for good.
 func hears_mara() -> bool:
-	return tuned_to(MARA_FREQ) or Sim.sim.world.is_flag("mara.contacted")
+	return tuned_to(MARA_FREQ)
+
+
+## Reaching Hellem needs her frequency too: a reply sent elsewhere goes nowhere, and the log says why.
+## Returns true when she can hear the operator.
+func _reach_mara() -> bool:
+	if tuned_to(MARA_FREQ) or not Sim.sim.world.is_flag("mara.contacted") or Sim.sim.world.is_flag("mara.in_station"):
+		return true
+	_append("[color=#ffb347]%s[/color]" % (tr("radio.not_heard") % [_freq_text(frequency), _freq_text(MARA_FREQ)]))
+	AudioDirector.play_sfx("blip", -16.0, 0.6)
+	_menu_state = "root"
+	return false
+
+
+## A frequency as the screens write it, in the player's language ("147.30" / "147,30").
+static func _freq_text(f: float) -> String:
+	return TranslationServer.translate("radio.freq_fmt") % ("%.2f" % f).replace(".", TranslationServer.translate("radio.decimal"))
+
+
+## What is left of a line heard off frequency: whole words kept with probability `clarity`, the rest
+## "…" (runs of lost words fold into one). Deterministic for a given seed, so a repeat reads the same.
+static func garble(text: String, clarity: float, seed: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var out: Array[String] = []
+	for word in text.split(" ", false):
+		if rng.randf() < clarity:
+			out.append(word)
+		elif out.is_empty() or out[out.size() - 1] != "…":
+			out.append("…")
+	return " ".join(out)
 
 
 func focus_input(event: InputEvent) -> bool:
@@ -299,6 +342,9 @@ func _refresh(delta: float) -> void:
 			Sim.intent({"type": "signal.observe", "id": "S01"})
 			_append("[color=#ffb347]%s[/color] %s" % [tr("radio.dc"), tr("m01.bulletin")])
 	_listen_teo(sim, on)
+	_note_cooldown = maxf(0.0, _note_cooldown - delta)
+	if not _missed.is_empty() and tuned_to(MARA_FREQ) and on and _tuned_time > REPEAT_AFTER:
+		_repeat_missed()
 	var station := "teo" if tuned_to(TEO_FREQ) else ""
 	if station != _tuned_station:   # chapter 3: Teo's lines reach the Simulation's "heard" only here
 		_tuned_station = station
@@ -403,6 +449,9 @@ func _on_line(key: String, heard: bool) -> void:
 		_append("[color=#73ff9e]%s (%s):[/color] %s" % [tr("speaker.hellem"), tr("sub.intercom"), StoryText.line(key)])
 		line_received.emit(key, true)
 		return
+	if heard and not hears_mara() and Sim.sim.world.is_flag("mara.contacted"):
+		_heard_off_tune(key)
+		return
 	if not heard or not hears_mara():
 		_append("[color=#2f6b40]%s[/color]" % tr("radio.lost"))
 		line_received.emit(key, false)
@@ -410,6 +459,35 @@ func _on_line(key: String, heard: bool) -> void:
 	_append("[color=#73ff9e]%s:[/color] %s" % [tr("speaker.hellem"), StoryText.line(key)])
 	line_received.emit(key, true)
 	_voice_left = clampf(tr(key).length() / 15.0, 1.5, 7.0)
+
+
+## A Hellem line that reached a set tuned elsewhere: fragments in the log near her frequency, only
+## her call sign far from it, and the frequency to go back to; kept for her to repeat.
+func _heard_off_tune(key: String) -> void:
+	var clarity := clampf(1.0 - absf(frequency - MARA_FREQ) / NEAR_WIDTH, 0.0, 1.0) * 0.6
+	var where := _freq_text(MARA_FREQ)
+	if clarity > 0.05:
+		_append("[color=#2f6b40]%s:[/color] [color=#2f6b40]%s[/color]" % [tr("radio.hellem_weak"),
+			garble(StoryText.line(key), clarity, hash(key))])
+	_append("[color=#ffb347]%s[/color]" % (tr("radio.off_tune") % where))
+	line_received.emit(key, false)
+	_missed.append(key)
+	while _missed.size() > MISSED_KEEP:
+		_missed.pop_front()
+	if _note_cooldown <= 0.0:
+		_note_cooldown = OFF_TUNE_NOTE_GAP
+		off_tune.emit(tr("radio.off_tune_note") % where)
+
+
+## Back on 147.30: she says again what the set missed, marked as a repeat in the log.
+func _repeat_missed() -> void:
+	var keys := _missed.duplicate()
+	_missed.clear()
+	_append("[color=#2f6b40]%s[/color]" % tr("radio.repeats"))
+	for k in keys:
+		_append("[color=#73ff9e]%s:[/color] %s" % [tr("speaker.hellem"), StoryText.line(str(k))])
+		line_received.emit(str(k), true)
+		_voice_left = clampf(tr(str(k)).length() / 15.0, 1.5, 7.0)
 
 
 ## The recorded voice of a line, as its subtitle comes up (Subtitles.line_started). Your own voice
@@ -438,12 +516,13 @@ func _append(line: String) -> void:
 
 ## Save/load: the tuning and the log are part of what the player remembers.
 func get_state() -> Dictionary:
-	return {"frequency": frequency, "log": _log_lines.duplicate()}
+	return {"frequency": frequency, "log": _log_lines.duplicate(), "missed": _missed.duplicate()}
 
 
 func set_state(state: Dictionary) -> void:
 	frequency = float(state.get("frequency", frequency))
 	_log_lines.assign(state.get("log", []))
+	_missed.assign(state.get("missed", []))
 	_log.text = "\n".join(_log_lines)
 
 
@@ -469,7 +548,7 @@ func _rebuild_menu_if_needed(delta: float = 0.0) -> void:
 		sim.group.state, sim.group.route_id, sim.world.flag("group.plan"), sim.world.is_flag("group.hold")]
 	sig += "|%s|%s|%s|%s|%s|%s" % [sim.open_claims(), sim.world.flag("ensaio.hold"), sim.world.is_flag("broadcast.on"),
 		sim.act_available("broadcast"), sim.act_available("send_d1"), sim.eco_active]
-	sig += "|%s|%s|%s" % [sim.night_settled(), Sim.wait_for_eco, _marks_signature()]
+	sig += "|%s|%s|%s|%s" % [sim.night_settled(), Sim.wait_for_eco, _marks_signature(), sim.overpass_known()]
 	if sig == _menu_signature:
 		return
 	if menu == _shown_menu and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -722,11 +801,13 @@ func _root_menu() -> void:
 		_set_mark(contest, MARK_OK if doubts else "")
 		var propose := _button(tr("radio.propose"), func() -> void: _menu_state = "route")
 		propose.disabled = not listening
-		if sim.signals.is_discovered("S07"):
+		if sim.overpass_known():   # read on the board, not just on file (CAM-02 cannot show the chain)
 			var told := sim.world.is_flag("mara.knows_overpass")
 			var long_ok := listening or sim.mara.route_id == "long"
 			# Its own shorter text (m01.csv): "radio.overpass" took two lines, or 15 px letters on one.
-			var warn := _button(tr("m01.radio.overpass"), func() -> void: Sim.intent({"type": "radio.tell_overpass"}))
+			var warn := _button(tr("m01.radio.overpass"), func() -> void:
+				if _reach_mara():
+					Sim.intent({"type": "radio.tell_overpass"}))
 			warn.disabled = told or not long_ok
 			_set_mark(warn, MARK_OK if told else "")
 	if sim.mission_data().has("debate"):
@@ -797,12 +878,16 @@ func _wrapped(text: String) -> Label:
 
 
 func _contest(evidence: String) -> void:
+	if not _reach_mara():
+		return
 	Sim.intent({"type": "radio.contest", "evidence": evidence})
 	AudioDirector.play_sfx("blip", -10.0)
 	_menu_state = "root"
 
 
 func _propose(evidence: String) -> void:
+	if not _reach_mara():
+		return
 	Sim.intent({"type": "radio.propose", "route": _menu_route, "evidence": evidence})
 	AudioDirector.play_sfx("blip", -10.0)
 	_menu_state = "root"

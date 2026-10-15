@@ -52,5 +52,9 @@ m01.mara.accept_deck,"The road, then. Like the bulletin says.","Pela pista, ent�
 m01.mara.accept_walkway,"The walkway, sign and all. Okay... I'm trusting you on this.","A passarela, com placa e tudo. Tá… vou confiar em você."
 m01.mara.accept_tunnel,"The tunnel, then. I'll go down to the stairs and look at the water.","O túnel, então. Vou até a escada ver a água."
 m01.mara.accept_long,"Through the yard, then. It's going to be long. Stay with me on the radio.","Pelo pátio, então. Vai ser longo. Fica comigo no rádio."
+m01.mara.plan,"My plan: straight over the bridge on the road, then the Linha Norte elevator on the other side. Twenty minutes. I just need that gate open.","Meu plano: atravessar a ponte pela pista, direto, e pegar o elevador da Linha Norte do outro lado. Vinte minutos. Só preciso desse portão aberto."
+m01.mara.accept_long_map,"The map has the yard's west gate open... Fine, back through the yard. It's a long way. Stay with me on the radio.","O mapa diz que o portão oeste do pátio está aberto... Tá, volto pelo pátio. É longe. Fica comigo no rádio."
+m01.mara.long_how,"Back through the yard? That's half an hour more in the rain. Show me the way is clear: the yard camera, the map, something.","Voltar pelo pátio? É meia hora a mais na chuva. Me mostra que dá pra passar: a câmera do pátio, o mapa, alguma coisa."
+m01.mara.long_trust_no,"Half an hour in the rain on a hunch? No. Show me the yard: the camera, the map, anything.","Meia hora na chuva por um palpite? Não. Me mostra o pátio: a câmera, o mapa, qualquer coisa."
 m01.radio.changed,(changed: try again),(mudou: tente de novo)
 m01.radio.overpass,"WARN: GATE CHAINED, USE THE OVERPASS","AVISAR: PORTÃO FECHADO, USE O VIADUTO"

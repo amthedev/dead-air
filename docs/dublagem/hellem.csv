@@ -106,3 +106,7 @@
 105,Noite 5,m05.hellem.epi_come.wav,"Tá clareando. Vem, [NOME]. Você nunca viu isso de fora.","It's getting light. Come on, [NOME]. You've never seen it from outside.",
 106,Noite 5,m05.hellem.epi_air.wav,Tá funcionando. ...Agora é a sua voz lá fora.,It's working. ...That's your voice out there now.,
 107,Noite 5,m05.hellem.epi_leave.wav,"Eu não vou ficar pra ver dar a volta de novo. ...Tchau, [NOME].","I'm not staying to watch it go round again. ...Goodbye, [NOME].",
+108,Noite 1,m01.mara.plan.wav,"Meu plano: atravessar a ponte pela pista, direto, e pegar o elevador da Linha Norte do outro lado. Vinte minutos. Só preciso desse portão aberto.","My plan: straight over the bridge on the road, then the Linha Norte elevator on the other side. Twenty minutes. I just need that gate open.",
+109,Noite 1,m01.mara.accept_long_map.wav,"O mapa diz que o portão oeste do pátio está aberto... Tá, volto pelo pátio. É longe. Fica comigo no rádio.","The map has the yard's west gate open... Fine, back through the yard. It's a long way. Stay with me on the radio.",
+110,Noite 1,m01.mara.long_how.wav,"Voltar pelo pátio? É meia hora a mais na chuva. Me mostra que dá pra passar: a câmera do pátio, o mapa, alguma coisa.","Back through the yard? That's half an hour more in the rain. Show me the way is clear: the yard camera, the map, something.",
+111,Noite 1,m01.mara.long_trust_no.wav,"Meia hora na chuva por um palpite? Não. Me mostra o pátio: a câmera, o mapa, qualquer coisa.","Half an hour in the rain on a hunch? No. Show me the yard: the camera, the map, anything.",

@@ -45,6 +45,8 @@ var _links: Array = []               # [note index, signal id, colour index]
 ## and pressing it shows the analysis again without a new intent.
 var _results: Dictionary = {}
 var _reading: String = ""            # the conflict whose analysis the sheet shows ("" = the card's file)
+var _read_for: float = 0.0           # s the selected card's file has been in front of the player
+var _read_id: String = ""            # ...and which card that was
 var _fresh: String = ""              # a verdict just typed: its stamp thumps once
 
 
@@ -274,7 +276,8 @@ func _stamp_button(text: String, size: int) -> Button:
 
 # ---------------------------------------------------------------- refresh
 
-func _refresh(_delta: float) -> void:
+func _refresh(delta: float) -> void:
+	_note_reading(delta)
 	var sim := Sim.sim
 	_header.text = "%s   %s %d" % [tr("board.title"), tr("cam.day"), int(sim.mission_data().get("day", 3))]
 	_relay_log.visible = sim.world.is_flag("cam03.anomaly_logged") and not sim.signals.is_discovered("S13")
@@ -300,6 +303,25 @@ func _refresh(_delta: float) -> void:
 	_pins.queue_redraw()
 	if not focused:
 		_board.bake.call_deferred()
+
+
+## A card's file read at the board in focus for READ_SECONDS tells the Simulation (flag "read.<id>"):
+## what it claims is then something the player has seen, not just something on file (night 1: the
+## chained yard gate, which CAM-02 cannot show, offers its radio warning only after this).
+const READ_SECONDS := 1.5
+
+
+func _note_reading(delta: float) -> void:
+	var sim := Sim.sim
+	if not focused or _reading != "" or _selected == "" or _selected != _read_id \
+			or sim.world.is_flag("read.%s" % _selected):
+		_read_for = 0.0
+		_read_id = _selected
+		return
+	_read_for += delta
+	if _read_for >= READ_SECONDS:
+		_read_for = 0.0
+		Sim.intent({"type": "signal.read", "id": _selected})
 
 
 func _rebuild_cards(ids: Array) -> void:
@@ -556,7 +578,10 @@ func _detail_text(sim: Simulation, id: String) -> String:
 	out.append("\n[b]%s:[/b]" % tr("board.claims"))
 	for claim in def.get("claims", []):
 		var support := sim.signals.independent_support(claim["fact"], claim["value"])
-		out.append("  • %s: %s  [color=#5b5649](%s %d)[/color]" % [tr("fact.%s" % claim["fact"]), tr("val.%s" % claim["value"]), tr("board.support"), support])
+		var count := tr("board.sources_one") if support == 1 else tr("board.sources_many") % support
+		out.append("  • %s: %s  [color=#5b5649](%s)[/color]" % [tr("fact.%s" % claim["fact"]), tr("val.%s" % claim["value"]), count])
+	if not def.get("claims", []).is_empty():   # what the count means: "two against one" rests on it
+		out.append("[color=#5b5649]› %s[/color]" % tr("board.support_note"))
 	var note_key := "sig.%s.note" % id
 	if def.get("claims", []).is_empty() or def["source"] == "analysis" or tr(note_key) != note_key:
 		out.append("  • %s" % StoryText.fill(tr(note_key)))

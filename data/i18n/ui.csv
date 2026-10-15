@@ -23,6 +23,13 @@ radio.dc,CIVIL DEFENSE:,DEFESA CIVIL:
 radio.lost,[transmission lost],[transmissão perdida]
 radio.answer,"ANSWER: ""This is {operator}, station RK-7""","RESPONDER: ""Aqui é {operator}, estação RK-7"""
 radio.tune_hint,Tune the emergency frequency first (see shift notes).,Sintonize antes a frequência de emergência (veja as anotações de turno).
+radio.freq_fmt,%s MHz,%s MHz
+radio.decimal,.,","
+radio.hellem_weak,HELLEM (weak),HELLEM (fraco)
+radio.off_tune,[Hellem calling on %s: off frequency],[Hellem chamando em %s: fora de sintonia]
+radio.off_tune_note,HELLEM IS CALLING ON %s: TUNE THE RADIO,A HELLEM ESTÁ CHAMANDO EM %s: SINTONIZE O RÁDIO
+radio.repeats,[back on her frequency: Hellem repeats],[de volta à frequência dela: a Hellem repete]
+radio.not_heard,"[not heard: you are on %s, Hellem is on %s]","[ela não ouviu: você está em %s, a Hellem em %s]"
 radio.propose,PROPOSE A ROUTE,PROPOR UMA ROTA
 radio.argument,Route: %s — your argument?,Rota: %s — seu argumento?
 radio.trust_me,"""TRUST ME""","""CONFIE EM MIM"""
@@ -293,6 +300,7 @@ board.inconclusive,"The sources disagree and nothing on the board shows which on
 board.analysis,ANALYSIS,ANÁLISE
 board.sources_one,1 independent source,1 fonte independente
 board.sources_many,%d independent sources,%d fontes independentes
+board.support_note,"Independent sources: how many cards say the same thing without one copying another. If a card depends on another (OPEN METADATA), the two count as one.","Fontes independentes: quantos cartões dizem a mesma coisa sem que um copie o outro. Se um cartão depende de outro (ABRIR METADADOS), os dois contam como um só."
 board.result.deduced,NEW CARD: %s,NOVO CARTÃO: %s
 board.result.noted,ANALYST'S NOTE,NOTA DA ANÁLISE
 board.result.open,NO CONCLUSION YET,SEM CONCLUSÃO AINDA
@@ -510,9 +518,11 @@ Pausa: {pause}"
 book.receiver.title,1. The receiver,1. O receptor
 book.receiver.body,"The receiver covers 140 to 175 MHz. Turn the tuning (◄ ► on its screen, or the arrow keys) until the SIGNAL meter rises.
 When a station calls on the frequency you are on, the amber lamp beside the screens blinks.
-The left screen keeps a log of everything heard. The right screen lists what the operator can transmit.","O receptor cobre de 140 a 175 MHz. Gire a sintonia (◄ ► na tela, ou as setas do teclado) até o medidor de SINAL subir.
+The left screen keeps a log of everything heard. The right screen lists what the operator can transmit.
+A station is heard, and hears you, only on its own frequency. Tuned elsewhere, its calls arrive in fragments or not at all; come back and the call is repeated.","O receptor cobre de 140 a 175 MHz. Gire a sintonia (◄ ► na tela, ou as setas do teclado) até o medidor de SINAL subir.
 Quando alguém chama na frequência em que você está, a lâmpada âmbar ao lado das telas pisca.
-A tela da esquerda guarda o registro de tudo o que foi ouvido. A da direita lista o que o operador pode transmitir."
+A tela da esquerda guarda o registro de tudo o que foi ouvido. A da direita lista o que o operador pode transmitir.
+Uma estação só é ouvida, e só ouve você, na frequência dela. Sintonizado em outra, o chamado chega em pedaços ou nem chega; volte e ela repete."
 book.cameras.title,2. City cameras,2. Câmeras da cidade
 book.cameras.body,"Three street cameras reach the station through relays. Click a picture to lean in.
 Each picture carries the camera's own day and time stamp and its signal strength. Check the stamp: the station clock and the camera clock are different things.","Três câmeras de rua chegam à estação por relés. Clique numa imagem para chegar mais perto.
@@ -520,8 +530,10 @@ Cada imagem traz o carimbo de dia e hora da própria câmera e a força do sinal
 book.board.title,3. Signal board,3. Quadro de sinais
 book.board.body,"Everything the operator confirms goes on the board as a signal: what it claims, its source, and the chain it came through.
 When two sources claim different things, the board flags a CONFLICT. ANALYZE crosses a conflict with the other signals on record.
+Beside each claim the board counts its independent sources: cards that say the same thing without one copying another. OPEN METADATA on a card shows what it depends on; a copy does not count twice.
 House rule: a piece of information is worth what its source is worth.","Tudo o que o operador confirma entra no quadro como um sinal: o que ele afirma, a fonte e a cadeia por onde passou.
 Quando duas fontes afirmam coisas diferentes, o quadro acusa um CONFLITO. ANALISAR cruza o conflito com os outros sinais registrados.
+Ao lado de cada afirmação, o quadro conta as fontes independentes: cartões que dizem a mesma coisa sem que um copie o outro. ABRIR METADADOS num cartão mostra de quem ele depende; uma cópia não conta duas vezes.
 Regra da casa: uma informação vale o que vale a fonte dela."
 book.power.title,4. Power,4. Energia
 book.power.body,"Generator G-1 gives 12 units (U). Every piece of equipment switched on draws some; the list shows how much.

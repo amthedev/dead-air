@@ -22,6 +22,7 @@ func after_each() -> void:
 
 ## Hellem on the line, the given signals in hand.
 func _contact(ids: Array) -> void:
+	radio.frequency = RadioConsole.MARA_FREQ   # she hears the operator only on her frequency
 	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
 	Sim.intent({"type": "radio.answer"})
 	for id in ids:
@@ -276,6 +277,7 @@ func test_judging_an_argument_changes_nothing() -> void:
 ## A double click: the second click, on a menu that just replaced the one clicked, lands nowhere.
 func test_the_second_click_of_a_double_click_lands_nowhere() -> void:
 	_contact(["S01", "S02", "S03", "S07"])
+	Sim.intent({"type": "signal.read", "id": "S07"})   # the warning row is there, under the click
 	await _open("contest")
 	for i in 6:   # past the click shield (0.1 s a refresh)
 		await _refresh()
@@ -397,3 +399,72 @@ func test_the_click_shield_keeps_hover_and_the_swap_blanks_briefly() -> void:
 	for i in 8:
 		await _refresh()
 	assert_eq(radio._list.modulate.a, 1.0, "the new rows show after the blank")
+
+
+## Playtest 02 (item 8): Hellem is heard only on 147.30. Off it, after contact, her line is missed,
+## the log says where to tune, and she repeats it once the receiver is back on her frequency.
+func test_off_frequency_lines_are_missed_and_repeated_on_retune() -> void:
+	_contact([])
+	await _refresh()
+	var heard: Array = []
+	radio.line_received.connect(func(key: String, audible: bool) -> void: heard.append([key, audible]))
+	var notes: Array[String] = []
+	radio.off_tune.connect(func(text: String) -> void: notes.append(text))
+	radio.frequency = 149.30   # the playtest's tuning: "SIGNAL ........"
+	Sim.sim.line_requested.emit("m01.mara.impatient", true)
+	assert_eq(heard, [["m01.mara.impatient", false]], "off frequency the line is not heard")
+	assert_true(radio._log.text.contains(tr("radio.off_tune") % RadioConsole._freq_text(RadioConsole.MARA_FREQ)),
+		"the log says she is calling, and where")
+	assert_false(radio._log.text.contains(tr("m01.mara.impatient")), "and not what she said")
+	assert_eq(notes.size(), 1, "a note on the screen says to tune the radio")
+	radio.frequency = RadioConsole.MARA_FREQ
+	radio._tuned_time = 0.0
+	await _refresh()
+	assert_eq(heard.size(), 1, "not repeated before the receiver settles on her")
+	for i in 12:
+		await _refresh()
+	assert_eq(heard.back(), ["m01.mara.impatient", true], "back on 147.30 she says it again")
+	assert_true(radio._log.text.contains(tr("m01.mara.impatient")))
+	assert_true(radio._missed.is_empty(), "said once, not again")
+
+
+## Near her frequency a line bleeds through in fragments; far from it, only the call.
+func test_near_her_frequency_a_line_comes_in_fragments() -> void:
+	var text := "one two three four five six seven eight nine ten"
+	var some := RadioConsole.garble(text, 0.5, 7)
+	assert_ne(some, text)
+	assert_true(some.contains("…"))
+	assert_eq(some, RadioConsole.garble(text, 0.5, 7), "the same fragments every time")
+	assert_eq(RadioConsole.garble(text, 1.0, 7), text)
+	assert_eq(RadioConsole.garble(text, 0.0, 7), "…")
+
+
+## A reply sent off her frequency reaches no one: nothing is argued, and the log says why.
+func test_a_reply_off_frequency_is_not_heard() -> void:
+	_contact(["S01", "S03"])
+	Sim.intent({"type": "signal.inspect", "id": "S01"})
+	await _open("contest")
+	radio.frequency = 160.0
+	for i in 6:
+		await _refresh()
+	_row("S03").pressed.emit()
+	assert_false(Sim.sim.world.is_flag("mara.doubts_deck"), "she did not hear the argument")
+	assert_false(Sim.sim.world.flags.has("tried.contest.S03"), "nor was it counted as tried")
+	assert_true(radio._log.text.contains(RadioConsole._freq_text(160.0)), "the log says where the set is tuned")
+	radio.frequency = RadioConsole.MARA_FREQ
+	await _open("contest")
+	for i in 6:
+		await _refresh()
+	_row("S03").pressed.emit()
+	assert_true(Sim.sim.world.is_flag("mara.doubts_deck"), "on her frequency the same argument lands")
+
+
+## Playtest 02 (item 7): the overpass warning shows only once the chained gate was read on the board.
+func test_overpass_row_waits_for_the_chain_to_be_read() -> void:
+	_contact(["S01", "S03", "S07"])
+	await _refresh()
+	assert_null(_row(tr("m01.radio.overpass")), "S07 on file, not read: no warning to give")
+	Sim.intent({"type": "signal.read", "id": "S07"})
+	for i in 6:
+		await _refresh()
+	assert_not_null(_row(tr("m01.radio.overpass")), "read on the board: the warning is offered")

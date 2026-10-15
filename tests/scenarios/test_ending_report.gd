@@ -74,6 +74,7 @@ func test_long_way_led_by_the_player() -> void:
 	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S07"})
 	assert_true(_do({"type": "radio.propose", "route": "long", "evidence": "S07"})["accepted"])
+	_do({"type": "signal.read", "id": "S07"})   # the chained gate read on the board
 	_do({"type": "radio.tell_overpass"})
 	_ride_elevator()
 	_run_to_end()
@@ -89,6 +90,7 @@ func test_long_way_she_took_alone_keeps_the_old_lines() -> void:
 	for i in 4:   # arguments that prove nothing: 50 − 4×3 = 38, she leaves at 03:35
 		_do({"type": "radio.contest", "evidence": "S02"})
 	_do({"type": "signal.observe", "id": "S07"})
+	_do({"type": "signal.read", "id": "S07"})   # the chained gate read on the board
 	_do({"type": "radio.tell_overpass"})   # over the overpass she makes it before the Eco
 	_until("03:36")
 	assert_eq(sim.mara.route_id, "long", "she left on her own")
@@ -106,6 +108,7 @@ func test_long_way_alone_after_she_doubted_the_road() -> void:
 	for i in 4:   # a walkway with nothing to show for it, four times: 55 − 4×5 = 35
 		assert_false(_do({"type": "radio.propose", "route": "walkway"})["accepted"])
 	_do({"type": "signal.observe", "id": "S07"})
+	_do({"type": "signal.read", "id": "S07"})   # the chained gate read on the board
 	_do({"type": "radio.tell_overpass"})
 	_until("03:36")
 	assert_eq(sim.mara.route_id, "long", "she left on her own")

@@ -36,6 +36,7 @@ var intent_log: Array[Dictionary] = []
 var _mission: Dictionary = {}
 var _persuasion: Dictionary = {}
 var _contest: Dictionary = {}
+var _overpass_when: Dictionary = {}   # routes.json "overpass_known_when": the player has the chained gate
 var _inferences: Array = []
 var _trust_rules: Dictionary = {}
 var _accumulators: Dictionary = {}   # id -> {def, progress, done}
@@ -79,6 +80,7 @@ func setup(data: MissionData) -> void:
 	mara.setup(data.routes["routes"])
 	_persuasion = data.routes.get("persuasion", {})
 	_contest = data.routes.get("contest", {})
+	_overpass_when = data.routes.get("overpass_known_when", {"discovered": "S07"})
 	_inferences = data.signals.get("inferences", [])
 	_trust_rules = data.routes.get("trust", {})
 	scheduler.setup(data.events)
@@ -222,6 +224,11 @@ func apply(intent: Dictionary) -> Dictionary:
 			return _observe(str(intent["id"]))
 		"signal.inspect":
 			return {"ok": signals.inspect(str(intent["id"]))}
+		"signal.read":   # the board had this card's claims in front of the player (flag "read.<id>")
+			if not signals.is_discovered(str(intent["id"])):
+				return {"ok": false, "reason": "evidence_unknown"}
+			world.set_flag("read.%s" % intent["id"], true)
+			return {"ok": true}
 		"signal.analyze":
 			return _analyze(str(intent["fact"]))
 		"radio.contest":
@@ -444,8 +451,8 @@ func judge_route(route: String, evidence: String) -> Dictionary:
 			accepted = true
 			trust = int(_trust_rules.get("trust_me", -10))
 			line = "m01.mara.trust_me_ok"
-		else:
-			line = "m01.mara.trust_me_no"
+		else:   # a route may say what she would need instead (playtest 13/10: refusals point somewhere)
+			line = str(rule.get("trust_refuse_line", "m01.mara.trust_me_no"))
 	elif evidence != "" and (rule.get("counters", {}) as Dictionary).has(evidence):
 		line = str(rule["counters"][evidence])   # true but not enough: she says why
 	elif evidence != "" and (rule.get("evidence", []) as Array).has(evidence):
@@ -453,6 +460,7 @@ func judge_route(route: String, evidence: String) -> Dictionary:
 		trust = int(_trust_rules.get("evidence_accepted", 5))
 		if evidence == "S12":
 			line = "m01.mara.voice_q"
+		line = str((rule.get("evidence_lines", {}) as Dictionary).get(evidence, line))
 	elif rule.has("accept_when") and Condition.evaluate(rule["accept_when"], self):
 		accepted = true
 	if not accepted:
@@ -464,8 +472,15 @@ func judge_route(route: String, evidence: String) -> Dictionary:
 	return {"accepted": accepted, "line": line, "trust": trust, "gate": false}
 
 
+## The player has found out the yard's west gate is chained (routes.json "overpass_known_when"):
+## CAM-02 cannot show the chain itself (the gate stands behind the tipped car), so the warning waits
+## until a card that says so was read on the board (playtest 13/10: the button gave the find away).
+func overpass_known() -> bool:
+	return Condition.evaluate(_overpass_when, self)
+
+
 func _tell_overpass() -> Dictionary:
-	if not signals.is_discovered("S07"):
+	if not overpass_known():
 		return {"ok": false, "reason": "evidence_unknown"}
 	if not can_talk():
 		return {"ok": false, "reason": "radio_off"}

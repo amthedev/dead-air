@@ -126,6 +126,7 @@ func test_long_route_guided_over_the_overpass() -> void:
 	_doubt_deck()
 	_do({"type": "signal.observe", "id": "S07"})
 	assert_true(_do({"type": "radio.propose", "route": "long", "evidence": "S07"})["accepted"])
+	_do({"type": "signal.read", "id": "S07"})   # the chained gate read on the board
 	_do({"type": "radio.tell_overpass"})
 	assert_almost_eq(sim.mara.minutes_left(sim), 33.0, 0.1, "30 min walk + 3 min elevator")
 	_ride_elevator(["cam01"])
@@ -284,6 +285,7 @@ func test_overpass_warning_mid_yard_gives_no_free_time() -> void:
 	_do({"type": "radio.propose", "route": "long", "evidence": "S07"})
 	sim.advance(12 * 60.0 + 15 * 60.0)   # yard street, then 15 min into the 18-min yard crossing
 	assert_eq(sim.mara.current_segment()["id"], "yard_cross")
+	_do({"type": "signal.read", "id": "S07"})   # the chained gate read on the board
 	_do({"type": "radio.tell_overpass"})
 	sim.advance(1.0)
 	assert_almost_eq(sim.mara.minutes_left(sim), 13.0, 0.1, "6 rail bridge + 4 to metro + 3 elevator")
@@ -428,6 +430,7 @@ func test_intent_log_replays_to_same_state() -> void:
 	_do({"type": "signal.observe", "id": "S07"})
 	_do({"type": "radio.propose", "route": "long", "evidence": "S07"})
 	sim.advance(500.0)
+	_do({"type": "signal.read", "id": "S07"})   # the chained gate read on the board
 	_do({"type": "radio.tell_overpass"})
 	sim.advance(300.0)
 	var replay := Simulation.create("m01")
@@ -450,3 +453,55 @@ func test_the_tx_reel_alone_does_not_prove_the_walkway() -> void:
 	var r := _do({"type": "radio.propose", "route": "walkway", "evidence": "S12"})
 	assert_false(r["accepted"])
 	assert_eq(r["line"], "m01.mara.voice_not_walkway")
+
+
+## Playtest 02 (item 4): right after asking for the gate, Hellem says which way she means to go.
+func test_hellem_states_her_plan_with_the_gate_request() -> void:
+	_contact()
+	_until("03:06:05")
+	var ask := lines.find("m01.mara.ask_gate")
+	assert_gt(ask, -1, "she asks for the road gate")
+	assert_eq(lines.find("m01.mara.plan"), ask + 1, "and says her plan right after: the road, then the elevator")
+
+
+## Playtest 02 (item 5): the long way back through the yard is argued with evidence. The official
+## map (the west gate "open") counts, CAM-02 counts; "trust me" needs trust, and a refusal says what
+## she wants to see.
+func test_long_route_wants_evidence_and_trust_me_needs_trust() -> void:
+	_contact()
+	_doubt_deck()
+	assert_lt(sim.world.trust, 60, "an honest start leaves trust under the bar")
+	var r := _do({"type": "radio.propose", "route": "long", "evidence": "trust"})
+	assert_false(r["accepted"], "'trust me' alone is not enough for half an hour in the rain")
+	assert_eq(r["line"], "m01.mara.long_trust_no", "and she says what she would need")
+	r = _do({"type": "radio.propose", "route": "long"})
+	assert_false(r["accepted"])
+	assert_eq(r["line"], "m01.mara.long_how", "no argument: she asks for the camera or the map")
+	_do({"type": "signal.observe", "id": "S05"})
+	r = _do({"type": "radio.propose", "route": "long", "evidence": "S05"})
+	assert_true(r["accepted"], "the official map says the yard gate is open")
+	assert_eq(r["line"], "m01.mara.accept_long_map")
+	assert_eq(sim.mara.route_id, "long")
+
+
+func test_long_route_trust_me_works_with_enough_trust() -> void:
+	_contact()
+	_doubt_deck()
+	sim.world.trust = 65
+	assert_true(_do({"type": "radio.propose", "route": "long", "evidence": "trust"})["accepted"])
+	assert_eq(sim.world.trust, 55, "and it costs trust")
+
+
+## Playtest 02 (item 7): CAM-02 cannot show the chain (the gate is behind the tipped car), so the
+## warning waits until a card that says it was read on the board.
+func test_overpass_warning_waits_until_the_chain_was_read() -> void:
+	_contact()
+	_doubt_deck()
+	_do({"type": "signal.observe", "id": "S07"})
+	assert_false(sim.overpass_known(), "S07 on file is not yet S07 read")
+	assert_false(sim.apply({"type": "radio.tell_overpass"})["ok"])
+	assert_false(sim.apply({"type": "signal.read", "id": "S15"})["ok"], "a card not found cannot be read")
+	_do({"type": "signal.read", "id": "S07"})
+	assert_true(sim.overpass_known())
+	_do({"type": "radio.tell_overpass"})
+	assert_true(sim.world.is_flag("mara.knows_overpass"))

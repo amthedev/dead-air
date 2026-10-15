@@ -139,6 +139,7 @@ func _ready() -> void:
 	_subtitles = Subtitles.new()
 	add_child(_subtitles)
 	(consoles["radio"] as RadioConsole).line_received.connect(_subtitles.on_radio_line)
+	(consoles["radio"] as RadioConsole).off_tune.connect(func(text: String) -> void: note(text, 4.0))
 	_subtitles.line_started.connect((consoles["radio"] as RadioConsole).play_recorded)
 	(consoles["radio"] as RadioConsole).line_received.connect(func(key: String, _audible: bool) -> void:
 		if key.contains(".ensaio."):
@@ -1817,6 +1818,8 @@ func _apply_dev_args() -> void:
 			"analyze":   # dev: press ANALYZE on the board's note for this fact 1 s in (once --intents found its cards)
 				var fact := parts[1]
 				get_tree().create_timer(1.0).timeout.connect(func() -> void: (consoles["board"] as SignalBoard)._analyze(fact))
+			"freq":   # dev: the receiver tuned to this frequency (MHz)
+				(consoles["radio"] as RadioConsole).frequency = float(parts[1])
 			"intents":
 				for raw in parts[1].split(";"):
 					var parsed: Variant = JSON.parse_string(raw)

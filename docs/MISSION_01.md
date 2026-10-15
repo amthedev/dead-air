@@ -171,6 +171,22 @@ Analisar o conflito da própria pista (intacta × comprometida) não conclui nad
 - **Durante a caminhada:** o tempo corre 4×. Hellem fala no meio de cada trecho, avisa quando para num requisito (portão, elevador, água) e, depois que chega, o tempo acelera até o Eco.
 - **Comandos de campo na Sala de Rádio:** portões, elevador, bomba e SG-N2, com o mesmo orçamento de 12 U.
 
+### 6.2 Revisão após o Playtest 02 (14/10/2026)
+
+Substitui o que estiver em conflito acima. Motivo em `PLAYTEST_02.md` (itens 3, 4, 5, 7 e 8).
+
+- **O plano de Hellem é dito:** logo depois de pedir o portão, ela diz que vai pela pista e pelo elevador da Linha Norte (`m01.mara.plan`).
+- **"Volte pelo pátio"** (rota longa) exige prova, como as outras:
+  - S07 (CAM-02), S15 (fita) **e o mapa S05** ("portão oeste aberto") convencem. Com o mapa ela vai confiando no portão; se ninguém a avisar da corrente, perde os 10 min.
+  - "Confie em mim" só com confiança ≥ 60 (−10).
+  - Sem argumento ou com confiança baixa, ela diz o que quer ver: a câmera do pátio ou o mapa.
+- **"Avisar: portão acorrentado"** só aparece depois que o jogador **leu** no Quadro um cartão que diz isso (S07 ou S15 em foco por 1,5 s, ou com os metadados abertos). A CAM-02 não mostra a corrente: o portão fica atrás do vagão tombado.
+- **Sintonia:** Hellem só é ouvida em 147,30, e só ouve o operador nessa frequência.
+  - Fora dela, a fala chega em pedaços (perto da frequência) ou nem chega. O registro diz onde ela está chamando, e um aviso na tela manda sintonizar.
+  - De volta a 147,30, ela repete as duas últimas falas perdidas. Nada se perde de vez.
+  - Uma resposta enviada fora da frequência não chega e não conta como tentada.
+- **Quadro:** ao lado de cada afirmação aparece "(N fontes independentes)", com uma linha explicando a contagem. O manual (página 3) explica o mesmo.
+
 ## 7. Energia
 
 **Gerador:** 12 U de capacidade instantânea. Se a demanda passar disso, **o disjuntor geral desarma**: tudo apaga por 30 s, a linha com Hellem cai e é preciso rearmar na Sala de Energia, caminhando até lá no escuro.
