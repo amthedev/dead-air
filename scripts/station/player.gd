@@ -141,6 +141,8 @@ func _build_hud() -> void:
 	_leave_hint.add_theme_font_override("font", UiTheme.sans())
 	_leave_hint.add_theme_font_size_override("font_size", 18)
 	_leave_hint.add_theme_color_override("font_color", Color(0.9, 0.92, 0.88, 0.45))
+	_leave_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))   # it crosses the hands now (playtest 03)
+	_leave_hint.add_theme_constant_override("outline_size", 6)
 	_leave_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_leave_hint.visible = false
 	_hud.add_child(_leave_hint)
@@ -155,8 +157,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_focus_unhandled(event)
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _look_grace <= 0.0:
-	_leave_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))   # it crosses the hands now (playtest 03)
-	_leave_hint.add_theme_constant_override("outline_size", 6)
 		var sens := float(Settings.get_value("controls/mouse_sensitivity"))
 		_look(-event.relative.x * sens, -event.relative.y * sens)
 	elif event.is_action_pressed("interact") and _hover:

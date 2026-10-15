@@ -501,11 +501,6 @@ func _target_point(id: String) -> Vector3:
 			return TunnelSet.JUNCTION
 		"inspection_port":
 			return TunnelSet.PORT
-
-
-## Its keys at the foot of the screen (playtest 03: a new driver had only "[Q] leave" to go on).
-func controls_hint() -> String:
-	return InputHints.format(tr("ui.robot_controls"))
 		"sala_k_rack":
 			return TunnelSet.K_RACK
 		"sala_k_fuse":   # the fuse box on Sala K's south wall (0.7–1.26 m), not the interaction point
@@ -519,3 +514,8 @@ func controls_hint() -> String:
 		if t.size() == 3:
 			return Vector3(float(t[0]), float(t[1]), float(t[2]))
 	return Vector3.INF
+
+
+## Its keys at the foot of the screen (playtest 03: a new driver had only "[Q] leave" to go on).
+func controls_hint() -> String:
+	return InputHints.format(tr("ui.robot_controls"))
