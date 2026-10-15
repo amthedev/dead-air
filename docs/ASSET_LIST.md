@@ -150,6 +150,13 @@ _Pedido do Allan (15/10/2026): gerar cada asset com a quantidade de polígonos, 
 - **Custo:** com o Ultra, um image-to-3d com textura custa 35 créditos em vez de 30. O `background` continua em 30.
 - **Modelo antigo fora do orçamento:** um remesh de 5 créditos com `--preset` refaz a contagem e a topologia. Isso só funciona enquanto a tarefa de origem existe, ou seja, por 3 dias; depois, passe o `.glb` como `model_url`.
 - **Regras que continuam valendo:** `ai_model: latest`, nunca `meshy-t2` em objeto visível, e peças móveis planejadas para o Auto Split.
+- **Da skill do Meshy (`meshy-3d-generation`):**
+  - o preset `character` gera em pose A (`pose_mode: a-pose`), que encaixa melhor no rig;
+  - todos os presets com textura pedem PBR (`enable_pbr`);
+  - um LOD sai de um remesh da tarefa que já existe, nunca de outra geração;
+  - o rigging já entrega os clipes de andar e correr, então use esses antes de pagar por animação;
+  - o UV unwrap aceita no máximo 40 mil faces.
+  - A skill usa o `meshy-cli`, mas aqui continuamos com o `meshy.py`, por causa do ledger e da reserva de créditos.
 
 **Novidades do Meshy:** rode `python3 tools/meshy/meshy.py news` antes de cada lote. Ele compara a documentação online com `tools/meshy/meshy-docs.txt`, e `--update` atualiza a cópia. As novidades que interessam ao projeto (até 14/10/2026):
 - **Auto Split dirigido** (`by_parts`, setembro): basta descrever as partes ("rodas", "tampa", "alça") para separá-las. Serve para as peças móveis, e também para **remover** um pedaço gerado a mais: separa e apaga a parte no `dev/articulate`. Desde 16/09 aceita uma tarefa texturizada como entrada. O corte devolve as peças sem textura, e o `dev/articulate` reprojeta a textura nelas.

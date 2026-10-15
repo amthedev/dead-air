@@ -70,14 +70,16 @@ FINAL = {"SUCCEEDED", "FAILED", "CANCELED"}
 PRESETS = {
     # Hellem, the operator, the survivors: rigged and animated, seen close in first person. Quads
     # bend cleanly at elbows, knees and shoulders; 50k keeps faces and hands round.
+    # In an A pose (the rig fits arms clear of the body: the Meshy skill's advice for rigging).
     "character": {"ai_model": "latest", "geometry_resolution": "4k", "should_remesh": True,
-                  "topology": "quad", "target_polycount": 50000, "budget": 60000},
+                  "topology": "quad", "target_polycount": 50000, "pose_mode": "a-pose",
+                  "enable_pbr": True, "budget": 60000},
     # What the camera or a hand meets up close (consoles, the valve, the arm, held tools): adaptive
     # high puts the faces on the detail (bolts, edges, lettering) and few on flat panels.
-    "hero": {"ai_model": "latest", "geometry_resolution": "4k", "should_remesh": True,
+    "hero": {"ai_model": "latest", "geometry_resolution": "4k", "should_remesh": True, "enable_pbr": True,
              "topology": "triangle", "decimation_mode": 2, "budget": 120000},
     # Ordinary props seen from a metre or more (boxes, mugs, chairs, crates).
-    "prop": {"ai_model": "latest", "geometry_resolution": "2k", "should_remesh": True,
+    "prop": {"ai_model": "latest", "geometry_resolution": "2k", "should_remesh": True, "enable_pbr": True,
              "topology": "triangle", "target_polycount": 25000, "budget": 35000},
     # Background dressing, distant city things, CCTV-only sets (640x480 feeds).
     "background": {"ai_model": "latest", "should_remesh": True,
@@ -520,6 +522,8 @@ def apply_preset(endpoint, params, name):
     preset.pop("budget")
     if endpoint == "remesh":
         preset = {k: v for k, v in preset.items() if k in ("topology", "target_polycount", "decimation_mode")}
+    if endpoint == "text-to-3d":
+        preset.pop("enable_pbr", None)   # a preview has no texture: PBR is asked on the refine
     elif endpoint not in GEOMETRY_ENDPOINTS or params.get("mode") == "refine":
         die(f"--preset applies to text-to-3d (preview), image-to-3d, multi-image-to-3d and remesh, not {endpoint}")
     if endpoint == "multi-image-to-3d" and preset.get("geometry_resolution") == "4k":
