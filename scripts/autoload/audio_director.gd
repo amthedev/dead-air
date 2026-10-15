@@ -41,6 +41,7 @@ func _ready() -> void:
 	_streams["clank"] = _wav(_clank())                   # heavy metal giving way / a latch slamming
 	_streams["creak"] = _wav(_creak())                   # a heavy hinge or door under slow strain
 	_streams["rattle"] = _wav(_rattle(0.5))              # a loose steel part shaking / a shutter chattering
+	_streams["slam"] = _wav(_slam())                     # a heavy blast door slamming shut: deep body + bolt clack
 	# --- console tones ------------------------------------------------------------------------
 	_streams["beep"] = _wav(_beep(880.0, 0.12))          # a call / confirm beep
 	_streams["blip"] = _wav(_beep(1480.0, 0.05))         # a short notification blip
@@ -52,6 +53,7 @@ func _ready() -> void:
 	_streams["vent"] = _wav(_vent(4.0), true)            # ventilation: air rush + fan blade-pass
 	_streams["torch"] = _wav(_torch(1.0), true)          # an oxy-cutting torch's roar
 	_streams["tape"] = _wav(_tape(1.0), true)            # reel-to-reel transport hiss + flutter
+	_streams["creak_loop"] = _wav(_creak_loop(3.6), true)  # a heavy steel hinge groaning while a leaf swings (drive volume/pitch by speed)
 	_streams["babble"] = _wav(_babble(3.0), true)        # Hellem's radio voice (kept synthetic by design)
 	# --- the Eco ------------------------------------------------------------------------------
 	_streams["eco"] = _wav(_eco(5.0))
@@ -408,6 +410,38 @@ func _clank() -> PackedFloat32Array:
 	return out
 
 
+## A heavy blast door slamming shut: a deep, surging body thud (the ~400 kg leaf meeting its frame,
+## felt more than heard) with a bright bolt clack a few ms in and a short decaying ring of the steel
+## shell. More low end than a thunk, and one event, not the two-thunks-plus-clank it replaces.
+func _slam() -> PackedFloat32Array:
+	var out := _buf(0.6)
+	# deep body: a sub that drops in pitch as the mass settles, plus the plate's own low modes
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		phase += TAU * lerpf(85.0, 42.0, minf(t / 0.08, 1.0)) / RATE
+		var body := sin(phase) * exp(-t / 0.12) * 0.95
+		body += sin(TAU * 70.0 * t) * exp(-t / 0.08) * 0.4
+		out[i] = body
+	# the contact noise at the very front (air and dust punched out)
+	_noise_click(out, 0, 0.02, 1800.0, 0.5)
+	# the bolt / latch clack ~10 ms in: a bright metal strike
+	var bolt := int(0.01 * RATE)
+	_noise_click(out, bolt, 0.004, 5000.0, 0.45)
+	_metal_hit(out, bolt, [[520.0, 1.0, 0.8], [1250.0, 0.5, 0.5]], 0.02, 0.5)
+	# the steel shell's low ring decaying under it all
+	_metal_hit(out, 0, [[110.0, 1.0, 1.4], [175.0, 0.6, 1.0], [300.0, 0.3, 0.6]], 0.09, 0.55)
+	# keep it from clipping: the body and the modes overlap
+	var peak := 0.0
+	for v in out:
+		peak = maxf(peak, absf(v))
+	if peak > 0.97:
+		var g := 0.97 / peak
+		for i in out.size():
+			out[i] *= g
+	return out
+
+
 ## A heavy hinge or door under slow strain: a low resonant mode whose pitch rises and falls as
 ## the metal flexes, with a dry rubbing noise riding it — longer and darker than the chair creak.
 func _creak() -> PackedFloat32Array:
@@ -573,6 +607,39 @@ func _tape(length: float) -> PackedFloat32Array:
 		var wow := 0.85 + 0.15 * sin(TAU * 3.3 * t)
 		out[i] = lp * 0.13 * wow + sin(TAU * 60.0 * t) * 0.01
 	return _seamless(out, 0.05)
+
+
+## A heavy steel hinge groaning while a ~400 kg leaf swings — a continuous loop meant to be driven
+## by the leaf's angular speed (the caller sets volume_db and pitch_scale 0.8–1.2). The groan is
+## friction noise forced through two hinge resonances whose pitch jumps on stick-slip (the edge
+## catches and lets go) rather than on any fixed LFO, so there is no obvious periodic pattern and
+## no two seconds sound the same. Seamless via the fold-and-trim crossfade. No decay: it is a bed,
+## not an event; the thud at the stop stays the clank/thunk the caller fires separately.
+func _creak_loop(length: float) -> PackedFloat32Array:
+	var out := _loop_buf(length, 0.25)
+	var h1 := _Resonator.new(150.0, 0.991)   # the hinge's main groan (high enough to survive pitch 0.8)
+	var h2 := _Resonator.new(320.0, 0.990)   # a second metal mode
+	var drive := 0.0        # a slow random walk: how hard the hinge is grinding right now
+	var catch_t := 0.0
+	var f_jitter := 0.0      # the stick-slip pitch offset, held between catches
+	var rough := 0.0
+	var low := 0.0           # the excitation's low end, removed so it doesn't boom under the groan
+	for i in out.size():
+		# friction excitation: band-limited noise whose level wanders (never silent, never steady),
+		# high-passed so the groan sits at the hinge resonances, not in a sub-100 Hz boom
+		rough += (randf_range(-1.0, 1.0) - rough) * _lp_coef(3000.0)
+		low += (rough - low) * _lp_coef(110.0)
+		var exc_noise := rough - low        # high-pass ~110 Hz
+		drive = clampf(drive + randf_range(-0.012, 0.012), 0.35, 1.0)
+		catch_t -= 1.0 / RATE
+		if catch_t <= 0.0:   # the edge grabs, then breaks free — an irregular grain of the groan
+			catch_t = randf_range(0.03, 0.13)
+			f_jitter = randf_range(-14.0, 22.0)
+		h1.set_freq(145.0 + f_jitter)
+		h2.set_freq(312.0 + f_jitter * 1.8)
+		var exc := exc_noise * drive
+		out[i] = (h1.process(exc) * 1.0 + h2.process(exc) * 0.55 + exc_noise * 0.1) * 0.85
+	return _seamless(out, 0.25)
 
 
 ## Hellem's "radio voice" (Allan chose subtitles + processed radio, Portão A): noise shaped by
