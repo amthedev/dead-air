@@ -94,6 +94,18 @@
 		},
 		{
 			"when": {
+				"flag": "k.cut"
+			},
+			"text": "obj.m02.done_cut"
+		},
+		{
+			"when": {
+				"k_on_bus": false
+			},
+			"text": "obj.m02.done_isolated"
+		},
+		{
+			"when": {
 				"discovered": "K6"
 			},
 			"text": "obj.m02.decide"

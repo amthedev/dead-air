@@ -872,6 +872,8 @@ func _mara_status() -> String:
 		return tr("radio.mara_asleep")
 	if not sim.task.is_empty():
 		return tr("radio.mara_busy") % [tr("task.%s" % sim.task["id"]), _task_seconds_left()]
+	if not sim.power.feeder_on.get("B", true) and not sim.power.reclose_left.has("B"):
+		return tr("radio.mara_holding_b")   # she stays at the panel holding the lever (playtest 03: it said "by the map table")
 	return tr("radio.mara_drowsy") if cond == "drowsy" else tr("radio.mara_ready")
 
 

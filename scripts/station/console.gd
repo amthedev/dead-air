@@ -347,3 +347,9 @@ func on_focus_entered() -> void:
 func on_focus_exited() -> void:
 	focused = false
 	focus_exited.emit()
+
+
+## A line of this console's own controls, shown beside "leave" at the foot of the screen while in
+## focus ("" for none). The robot's keys were nowhere on screen (playtest 03).
+func controls_hint() -> String:
+	return ""

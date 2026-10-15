@@ -421,6 +421,7 @@ power.air,AIR · CO₂ %d ppm,AR · CO₂ %d ppm
 radio.carrier,[carrier near 151 MHz],[portadora perto de 151 MHz]
 radio.intercom,Intercom: ask Hellem to…,Interfone: pedir à Hellem…
 radio.mara_ready,"Hellem: by the map table, waiting.","Hellem: perto da mesa do mapa, esperando."
+radio.mara_holding_b,"Hellem: in the power room, holding feeder B open.","Hellem: na sala de Energia, segurando o alimentador B desligado."
 radio.mara_drowsy,Hellem: drowsy. The air is bad.,Hellem: sonolenta. O ar está ruim.
 radio.mara_asleep,Hellem: asleep. Turn the ventilation back on.,Hellem: dormindo. Religue a ventilação.
 radio.mara_busy,Hellem: %s (%d s),Hellem: %s (%d s)
@@ -476,6 +477,8 @@ obj.m02.feeders,Where does the extra power go?,Para onde vai a energia a mais?
 obj.m02.experiment,"Two-person test, with Hellem:","Teste a dois, com a Hellem:"
 obj.m02.follow_k,Follow line K:,Siga a linha K:
 obj.m02.decide,"You found Sala K. Decide before 04:12: cut line K (its fuse, by robot), isolate it (switch S-49 on the power panel, once the experiment has shown K is not on our feeders) or leave it.","Você achou a Sala K. Decida até as 04:12: cortar a linha K (o fusível, pelo robô), isolá-la (chave S-49 no painel de energia, depois que o experimento mostrar que K não está nos nossos alimentadores) ou deixar como está."
+obj.m02.done_cut,"Line K is cut: the fuse is out. Nothing is left to decide. Wait for the Eco at 04:12 (at a console, hold {wait_time} to let time run) and keep an ear on the radio.","A linha K está cortada: o fusível saiu. Não falta decidir nada. Espere o Eco às 04:12 (num console, segure {wait_time} para o tempo passar) e fique de ouvido no rádio."
+obj.m02.done_isolated,"Line K is isolated: S-49 is open. Nothing is left to decide. Wait for the Eco at 04:12 (at a console, hold {wait_time} to let time run) and keep an ear on the radio.","A linha K está isolada: a S-49 está aberta. Não falta decidir nada. Espere o Eco às 04:12 (num console, segure {wait_time} para o tempo passar) e fique de ouvido no rádio."
 obj.m02.asleep,Hellem fell asleep: the air is bad. Switch the ventilation back on at the panel.,A Hellem dormiu: o ar está ruim. Religue a ventilação no painel.
 obj.m02.teo,Someone is transmitting near 151 MHz. Tune the radio.,Tem alguém transmitindo perto de 151 MHz. Sintonize o rádio.
 obj.m02.step.recorder,Recorder (radio room): wait for pen 3 to jump,Registrador (sala de Rádio): espere a pena 3 saltar
@@ -490,6 +493,7 @@ settings.objective,Show current objective (help),Mostrar objetivo atual (ajuda)
 pause.manual,Station manual,Manual da estação
 menu.manual,Station manual,Manual da estação
 ui.leave_console,{focus_exit} leave,{focus_exit} sair
+ui.robot_controls,W A S D drive · {robot_light} lamp · {interact} arm · {robot_return} home,W A S D dirigir · {robot_light} lâmpada · {interact} braço · {robot_return} voltar
 radio.tune_label,TUNING,SINTONIA
 station.freq_card,"FREQUENCIES
 CIVIL DEF. .... 152.40

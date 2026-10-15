@@ -118,7 +118,13 @@ func _build_ui() -> void:
 		btn.pressed.connect(func() -> void: _tracking = clampf(_tracking + step, 0.0, 1.0))
 		_player_view.add_child(btn)
 		_tracking_buttons.append(btn)
-	_status = _at(UiTheme.label("", 22, UiTheme.PHOSPHOR_DIM), Vector2(14, 444))
+	# Left of the EJECT button and wrapped: a tape's label line ("... voice: unidentified (male)")
+	# ran under the button and off the screen (playtest 03). Short lines still sit on the bottom row.
+	_status = _at(UiTheme.label("", 22, UiTheme.PHOSPHOR_DIM), Vector2(14, 396))
+	_status.size = Vector2(476, 80)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_status.clip_text = true
 	_player_view.add_child(_status)
 	var stop := Button.new()
 	stop.text = tr("tapes.eject")
@@ -160,6 +166,7 @@ func _set_mode(mode: String) -> void:
 	_play_t = 0.0
 	_hold = 0.0
 	_signature = ""
+	(_rec_viewport.get_parent() as Control).visible = mode != "tx"   # no frozen frame of the last tape behind a transcript
 	_tape_voice.stop()
 	if mode == "tx":
 		_tape_voice.stream = VoiceLines.stream(_tx_prefix() + "_transcript")
