@@ -51,6 +51,7 @@ var frequency: float = 144.10
 var _left: ScreenSurface
 var _right: ScreenSurface
 var _freq_label: Label
+var _memory: Button           # jumps to the next known station; its text says which
 var _meter: Label
 var _head: Label
 var _log: RichTextLabel
@@ -198,6 +199,12 @@ func _build_left() -> void:
 		var step: float = spec[1]
 		b.pressed.connect(func() -> void: tune_by(step))
 		tune.add_child(b)
+	# One click to the next station the operator knows (playtest 03: 144.10 to Teo's 151.10 was 14
+	# clicks on ">>" every night). The button names where it goes, so it explains itself.
+	_memory = Button.new()
+	_memory.add_theme_font_size_override("font_size", 22)
+	_memory.pressed.connect(tune_next_known)
+	tune.add_child(_memory)
 	box.add_child(tune)
 
 
@@ -254,6 +261,40 @@ func tune_by(step: float) -> void:
 	_tuned_time = 0.0
 	reach("right", _knob, 0.9)
 	AudioDirector.play_sfx("button", -14.0)
+
+
+## The stations the operator knows, low to high: the two written on the card by the radio, and
+## Teo's once he has been heard, or the night has told where he calls.
+func known_frequencies() -> Array[float]:
+	var out: Array[float] = [MARA_FREQ, DC_FREQ]
+	var world := Sim.sim.world
+	var teo_known := world.is_flag("teo.known") or world.is_flag("teo.calling") or world.is_flag("teo.contacted")
+	for air in ["teo.t1", "teo.t2", "teo.t3"]:
+		teo_known = teo_known or world.is_flag("heard.%s" % air)
+	if teo_known:
+		out.append(TEO_FREQ)
+	out.sort()
+	return out
+
+
+## Where the memory button goes from here: whoever is calling now, if not tuned in already; else
+## the next known station up the band, round to the first.
+func next_known() -> float:
+	var world := Sim.sim.world
+	var known := known_frequencies()
+	var air := str(world.flag("radio.on_air")) if world.flag("radio.on_air") != null else ""
+	if known.has(TEO_FREQ) and (world.is_flag("teo.calling") or air.begins_with("teo")) and not tuned_to(TEO_FREQ):
+		return TEO_FREQ
+	if (world.is_flag("mara.calling") or not _missed.is_empty()) and not tuned_to(MARA_FREQ):
+		return MARA_FREQ
+	for f in known:
+		if f > frequency + LOCK_WIDTH:
+			return f
+	return known[0]
+
+
+func tune_next_known() -> void:
+	tune_by(next_known() - frequency)
 
 
 func tuned_to(f: float) -> bool:
@@ -333,6 +374,9 @@ func _refresh(delta: float) -> void:
 	var sim := Sim.sim
 	var on := sim.can_talk()
 	_freq_label.text = "%06.2f MHz" % frequency
+	var to := ("%.2f" % next_known()).replace(".", tr("radio.decimal"))
+	var fmt := tr("radio.memory")
+	_memory.text = fmt % to if fmt.contains("%s") else to   # (a stale translation has no %s)
 	var to_eco := int(ceil(sim.seconds_to_eco() / 60.0))
 	var eco := (tr("radio.eco_in") % to_eco) if to_eco > 0 else tr("radio.eco_now")
 	_head.text = "%s · %s · %s%s" % [tr("radio.title"), MissionClock.format(sim.clock.time_s), eco, "  ▶▶" if Sim.fast_forward else ""]
@@ -746,7 +790,7 @@ func _teo_menu() -> void:
 	var go := _button(tr("radio.teo_go"), func() -> void: _teo({"type": "group.propose", "plan": "agora"}))
 	go.disabled = not deciding or plan == "ficar"
 	var ask := _button(tr("radio.teo_ask"), func() -> void: _teo({"type": "group.ask"}))
-	ask.disabled = not tuned
+	ask.disabled = not tuned or not sim.can_talk()   # in the Eco nothing gets through (it only blipped)
 
 
 ## Chapter 5: the ENSAIO's hold, its open claims and the broadcast over the Eco, each in a place of

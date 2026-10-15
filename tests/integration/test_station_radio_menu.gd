@@ -334,6 +334,13 @@ func test_teo_rows_keep_their_places() -> void:
 	for i in keys.size():
 		assert_eq(_row(keys[i]).position.y, tops[i], "'%s' stays put off frequency" % keys[i])
 		assert_true(_row(keys[i]).disabled)
+	radio.frequency = RadioConsole.TEO_FREQ
+	await _refresh()
+	assert_false(_row(tr("radio.teo_ask")).disabled, "back on 151.10 he can be asked")
+	Sim.sim.eco_active = true   # in the Eco nothing gets through: greyed out (audit 15/10: a silent blip)
+	await _refresh()
+	assert_true(_row(tr("radio.teo_ask")).disabled, "no asking Teo in the Eco")
+	Sim.sim.eco_active = false
 
 
 func test_long_texts_take_two_lines_instead_of_being_cut() -> void:
@@ -468,3 +475,24 @@ func test_overpass_row_waits_for_the_chain_to_be_read() -> void:
 	for i in 6:
 		await _refresh()
 	assert_not_null(_row(tr("m01.radio.overpass")), "read on the board: the warning is offered")
+
+
+## One click goes to the next station the operator knows, and the button says which (playtest 03:
+## from 144.10 to Teo's 151.10 was 14 clicks on ">>" every night). Teo joins once he is known.
+func test_memory_button_goes_to_the_next_known_station() -> void:
+	radio.frequency = 144.10
+	await _refresh()
+	assert_almost_eq(radio.next_known(), RadioConsole.MARA_FREQ, 0.001, "from the bottom of the band: Hellem first")
+	assert_string_contains(radio._memory.text, "147", "the button names where it goes")
+	radio._memory.pressed.emit()
+	assert_true(radio.tuned_to(RadioConsole.MARA_FREQ), "one click lands on 147.30")
+	radio._memory.pressed.emit()
+	assert_true(radio.tuned_to(RadioConsole.DC_FREQ), "then the civil defence, the card's other line")
+	radio._memory.pressed.emit()
+	assert_true(radio.tuned_to(RadioConsole.MARA_FREQ), "past the last one it goes round; Teo is not known yet")
+	Sim.sim.world.set_flag("heard.teo.t1", true)
+	radio._memory.pressed.emit()
+	assert_true(radio.tuned_to(RadioConsole.TEO_FREQ), "once heard, Teo's 151.10 is one click away")
+	radio.frequency = 144.10
+	Sim.sim.world.set_flag("teo.calling", true)
+	assert_almost_eq(radio.next_known(), RadioConsole.TEO_FREQ, 0.001, "whoever is calling comes first")

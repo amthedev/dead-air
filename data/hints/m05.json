@@ -3,7 +3,7 @@
 		{"when": {"all": [{"eco_active": true}, {"flag": "ensaio.hold", "lte": 0}]}, "text": "obj.m05.d1"},
 		{"when": {"eco_active": true}, "text": "obj.m05.eco"},
 		{"when": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}, "text": "obj.m03.answer"},
-		{"when": {"clock_after": "03:50"}, "text": "obj.m05.choose"},
+		{"when": {"clock_after": "03:20"}, "text": "obj.m05.choose"},
 		{"when": {}, "text": "obj.m05.wait"}
 	]
 }

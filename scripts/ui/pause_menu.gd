@@ -27,18 +27,21 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
-	var stack := VBoxContainer.new()
-	center.add_child(stack)
+	# The objective beside the buttons, not above them (audit 15/10: a long one, like "decide" in
+	# nights 2 and 3, pushed "Sair para o menu" off a 720p screen).
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 40)
+	center.add_child(row)
 	_objective = Label.new()
 	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_objective.custom_minimum_size = Vector2(620, 0)
+	_objective.custom_minimum_size = Vector2(560, 0)
+	_objective.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_objective.add_theme_font_override("font", UiTheme.mono())
 	_objective.add_theme_font_size_override("font_size", 26)
 	_objective.add_theme_color_override("font_color", UiTheme.PHOSPHOR)
-	stack.add_child(_objective)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 18)
-	stack.add_child(gap)
+	row.add_child(_objective)
+	var stack := VBoxContainer.new()
+	row.add_child(stack)
 	_main = VBoxContainer.new()
 	_main.add_theme_constant_override("separation", 12)
 	stack.add_child(_main)
@@ -70,6 +73,7 @@ func _ready() -> void:
 	_button(tr("pause.manual"), open_manual)
 	_button(tr("pause.settings"), func() -> void:
 		_main.visible = false
+		_objective.visible = false   # the settings take the whole width
 		_settings.visible = true)
 	_button(tr("pause.menu"), func() -> void:
 		close()
@@ -81,6 +85,7 @@ func _ready() -> void:
 	_settings.visible = false
 	_settings.closed.connect(func() -> void:
 		_settings.visible = false
+		_objective.visible = true
 		_main.visible = true)
 	stack.add_child(_settings)
 	_book = StationManual.new()
@@ -144,6 +149,7 @@ func open() -> void:
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_root.visible = true
 	_main.visible = true
+	_objective.visible = true
 	_settings.visible = false
 	_book.visible = false
 	get_tree().paused = true

@@ -123,3 +123,16 @@ func test_the_objective_knows_the_eco_has_begun() -> void:
 		if mission == "m05" and int(Sim.sim.world.flag("ensaio.hold")) <= 0:
 			expected = "obj.m05.d1"
 		assert_eq(text, "▸ " + InputHints.format(tr(expected)), mission)
+
+
+## Night 5 says what the two endings need with time left to do them (audit 15/10: from 03:50 there
+## were 22 minutes, and Hellem's trip to the lab alone takes 25).
+func test_the_last_night_tells_the_endings_in_time() -> void:
+	Sim.new_game("m05")
+	var hint := ObjectiveHint.new()
+	add_child_autofree(hint)
+	Sim.sim.advance(Sim.sim.time_until("03:21"))
+	Sim.sim.world.set_flag("teo.contacted", true)   # (his call, if unanswered, comes first)
+	assert_eq(hint.current(), "▸ " + InputHints.format(tr("obj.m05.choose")))
+	var task_s := float((Sim.sim.mission_data()["tasks"] as Dictionary)["descend_k"]["seconds"])
+	assert_gt(Sim.sim.seconds_to_eco(), task_s + 180.0, "time for the doors and Hellem's descent")

@@ -4,6 +4,8 @@ extends CanvasLayer
 ## player's setting, optional background. Also shows short system notes (saved, locked door).
 
 const CHARS_PER_SECOND := 15.0
+const LINE_MAX := 18.0
+const WORDS_PER_SECOND := 3.5   # a note's reading pace
 
 ## A line comes up now (subtitles on or off): the radio plays its recorded voice, if the dub has one,
 ## so the voice and the subtitle start together and the next line waits for both.
@@ -134,6 +136,7 @@ var _notes: Array[Dictionary] = []
 
 ## Short system notes queue up so a burst (new signal + conflict) is read in order.
 func show_note(text: String, seconds: float = 3.0) -> void:
+	seconds = maxf(seconds, note_time(text))   # never shorter than it takes to read (audit 15/10)
 	if _note_left > 0.0:
 		_notes.append({"text": text, "seconds": seconds})
 		return
@@ -289,7 +292,16 @@ func _process(delta: float) -> void:
 	_panel.offset_bottom = -70.0
 
 
-## Long enough to read: the words only (not the colour markup), at an easy subtitle pace.
+## Long enough to read: the words only (not the colour markup), at an easy subtitle pace. Up to
+## LINE_MAX: the long confessions and plans (~260 characters) were cut at 12 s, 5 s short.
 static func reading_time(line: String) -> float:
 	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(line, "", true)
-	return clampf(plain.length() / CHARS_PER_SECOND, 3.0, 12.0)
+	return clampf(plain.length() / CHARS_PER_SECOND, 3.0, LINE_MAX)
+
+
+## A note's least time on screen: a second to notice it, then WORDS_PER_SECOND (audit 15/10: the
+## chapter intros had 7 s for 23-32 words, "trip: switch something off and reset it in the POWER
+## room" 3 s, and most locks' lines 4 s for 11-27 words).
+static func note_time(text: String) -> float:
+	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(text, "", true)
+	return 1.0 + plain.split(" ", false).size() / WORDS_PER_SECOND

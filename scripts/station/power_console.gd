@@ -183,6 +183,11 @@ func _switch_feeder(id: String, on: bool) -> void:
 
 
 func _reset_breaker() -> void:
+	if Sim.sim.power.breaker_ok:   # nothing to reset: say so (audit 15/10: the lever did nothing at all)
+		var station := get_tree().get_first_node_in_group("station")
+		if station:
+			station.note(tr("note.breaker_already_on"))
+		return
 	var ok := bool(Sim.intent({"type": "power.reset_breaker"}).get("ok", false))
 	if not ok:   # refused: the handle will not go (reset, it clacks home as it lands: _animate_switches)
 		AudioDirector.play_sfx("thunk", -2.0, 0.7)

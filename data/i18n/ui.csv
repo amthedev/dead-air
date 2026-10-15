@@ -497,6 +497,7 @@ ui.leave_console,{focus_exit} leave,{focus_exit} sair
 ui.robot_controls,{move} drive · {robot_light} lamp · {interact} arm · {robot_return} home,{move} dirigir · {robot_light} lâmpada · {interact} braço · {robot_return} voltar
 input.left_stick,(Left stick),(Analógico E)
 radio.tune_label,TUNING,SINTONIA
+radio.memory,→ %s,→ %s
 station.freq_card,"FREQUENCIES
 CIVIL DEF. .... 152.40
 RESCUE ....... 147.30","FREQUÊNCIAS
@@ -913,7 +914,7 @@ end.m05.hellem_lost,Hellem stayed in line K,A Hellem ficou na Linha K
 end.m05.hold,ENSAIO hold at the end: %d / 5,Domínio do ENSAIO no fim: %d / 5
 end.prototype5,End of DEAD AIR. Thank you for playing.,Fim de DEAD AIR. Obrigado por jogar.
 obj.m05.wait,Listen. It will talk. Answer its claims on the radio with evidence — and check where each piece came through.,Escute. Ele vai falar. Responda às afirmações dele no rádio com provas — e confira por onde cada prova veio.
-obj.m05.choose,"Before 04:12: cut line K everywhere (S-49, the K-49 shaft, the lab), or put the truth on every frequency (antenna amplifier) and hold it through the Eco.","Antes das 04:12: corte a linha K em todos os pontos (S-49, o poço da K-49, o laboratório), ou ponha a verdade em todas as frequências (amplificador de antena) e segure durante o Eco."
+obj.m05.choose,"Before 04:12: cut line K everywhere (S-49, the K-49 shaft, the lab), or beat the REHEARSAL down on the radio with evidence, put the truth on every frequency (antenna amplifier) and hold it through the Eco.","Antes das 04:12: corte a linha K em todos os pontos (S-49, o poço da K-49, o laboratório), ou derrube o ENSAIO no rádio com provas, ponha a verdade em todas as frequências (amplificador de antena) e segure durante o Eco."
 obj.m05.d1,The D1 23:46 frame is open. The radio can reach it now.,O quadro de D1 23:46 está aberto. O rádio alcança ele agora.
 cam.place.station,RK-7 RADIO ROOM,RK-7 SALA DE RÁDIO
 robot.gone,NO ROBOT — lost in line K last night,SEM ROBÔ — perdido na Linha K ontem
@@ -959,6 +960,7 @@ pause.restart,Restart this night,Recomeçar esta noite
 pause.restart_confirm,Restart? Press again,Recomeçar? Aperte de novo
 pause.no_save,No save yet,Nenhum save ainda
 note.reset_refused,"Load %d/%d U: it would trip again. Switch something off first.","Carga %d/%d U: desarmaria de novo. Desligue algo antes."
+note.breaker_already_on,"The main breaker is on: there is nothing to reset.","O disjuntor geral está ligado: não há nada para rearmar."
 note.reset_locked,"Breaker locked out: the relays cool for another %s. Only then will a reset hold.","Disjuntor bloqueado: os relés esfriam por mais %s. Só depois disso o rearme funciona."
 power.overload,"+%dU > %dU free — press again","+%dU > %dU livres — aperte de novo"
 end.travessia.decided,You proved the bridge camera wrong and found a way across that held.,Você provou que a câmera da ponte mentia e achou um caminho que aguentava.

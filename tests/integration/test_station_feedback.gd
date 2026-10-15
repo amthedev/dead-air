@@ -149,3 +149,24 @@ func test_the_lights_go_out_as_the_breaker_handle_lands_and_come_back_as_it_goes
 	assert_true(at_landing[true][1], "and lit on that very frame")
 	await wait_process_frames(1)
 	assert_true(station.get("_lights_on"), "the rooms are lit again")
+
+
+## The main breaker's lever answers when there is nothing to reset (audit 15/10: it did nothing).
+func test_the_breaker_lever_says_it_is_already_on() -> void:
+	var power := station.consoles["power"] as PowerConsole
+	assert_true(Sim.sim.power.breaker_ok)
+	power._reset_breaker()
+	assert_true(_all_notes().has(tr("note.breaker_already_on")))
+
+
+## A note stays as long as it takes to read, whatever its caller asked (audit 15/10: the chapter
+## intros had 7 s for up to 32 words; "switch something off and reset it" had 3 s).
+func test_a_note_stays_long_enough_to_read() -> void:
+	var subs := station._subtitles
+	var words := "um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze"
+	subs._note_left = 0.0
+	subs.show_note(words, 3.0)
+	assert_almost_eq(subs._note_left, 1.0 + 15.0 / Subtitles.WORDS_PER_SECOND, 0.01)
+	subs._note_left = 0.0
+	subs.show_note("Salvo", 3.0)
+	assert_eq(subs._note_left, 3.0, "a short note keeps its caller's time")
