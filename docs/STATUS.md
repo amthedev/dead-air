@@ -87,6 +87,27 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 15/10/2026 — Estação: mundo persistente e máquinas com peso (sessão principal)
+
+- **Trancas do mundo persistente** (09fdc27): arquivo de aço, mural, gravador, amplificador, porta K-49, cabo K e riser existem em todas as noites. O que ainda não é da noite fica trancado, coberto ou lacrado, com frase e som. Depois de aberto continua aberto, inclusive ao salvar e carregar (`data/locks.json`).
+  - O arquivo trancado dá dois trancos contra o ferrolho, com chocalho.
+  - A gaveta forçada e a estante esperam a mão da Hellem (ou ela parada perto). Se ninguém vier, só terminam fora da vista.
+  - Lona e cortiça soam como batida grave.
+- **Máquinas com peso** (f404052):
+  - `Console.drive_joint` agora usa `Motion.Drive`, sem lerp.
+  - Alavanca das câmeras: a vista só se inclina depois de 70% do curso, com clique.
+  - Teste de lâmpadas e lâmpadas piloto com aquecimento de filamento.
+  - Chaves da sala de força com dois quiques.
+  - Bobinas do deck: partem 0,4 s depois do "thunk" e ganharam raio variável. O modo pátio, que ficava parado e mudo, foi corrigido.
+  - Canetas dos sensores em mola, sem `randf` por quadro.
+  - Luminárias como pêndulos que vêm da fonte do tranco e dormem.
+  - Gerador: sobe em ~4,5 s e desce em ~7,5 s, passando pela ressonância.
+  - CCTV: porta do elevador em tempo real, bolsa caindo e vão da ponte com queda e oscilação amortecida.
+- **Pendente para a outra sessão (Hellem/mãos):**
+  - Falta o sinal `MaraActor.touched("drawer"|"shelf2")`.
+  - Os lugares `SPOTS.cabinet` e `SPOTS.archive` ficam no caminho da gaveta e da estante: recuar ~20 cm.
+  - O `blast_door.scn` sem commit bate na parede em `test_world_qa`.
+
 ### 15/10/2026 — Pontos cegos, 2ª rodada (sessão Pontos cegos + agentes)
 
 - **Testes apagavam o save do Allan** (crítico; 7b46394): toda rodada de testes usava o `user://` real, apagava os saves e reescrevia `campaign.json` com resultados de teste. Agora testes, ferramentas headless, capturas com argumentos e Movie Maker usam `user://_dev/<pid>/`, apagado no fim (`scripts/autoload/user_dir.gd`). Os saves antigos do Allan não voltam.
@@ -1102,7 +1123,7 @@ O Allan **negou créditos agora**, então tudo veio de CC0 (Poly Haven, ambientC
 ## Em andamento
 
 - **Robô, etapas que faltam (parado por falta de créditos, 14/10):** mecanismos do túnel (volante emperra e cede, travas, veneziana), suporte para 3 repetidores, esteiras. O braço (etapa 1) está no commit f81d346. A edição pela metade da etapa 2 está guardada em `dev/out/wip/fixtures_partial.patch` (não aplicada).
-- **Física de máquina compartilhada (`Motion`):** rascunho em `dev/out/wip/motion.gd` + `test_motion.gd` (4 testes ainda falham: follow, velocity, detent). Depois: painéis, sala de força, bobinas (defeito no modo pátio), joystick, gaveta, Linha K (fita duplicada 1,2 s), luminárias e gerador (arquivo `station_motion.gd`, ganchos combinados com a outra sessão).
+- **Física de máquina (`Motion`):** pronta e aplicada na estação (823f00c, 09fdc27, f404052). Ainda falta: Linha K (fita duplicada 1,2 s, disjuntor do laboratório, carrossel), elevador do robô e etapas "Small timing", "Operator" e "Hellem" do roteiro `station-finish`.
 - **Outra sessão:** braço do operador com a lanterna, lanterna da Hellem e Hellem bebendo.
 
 Nada. Esperando o Allan jogar o capítulo 2.
