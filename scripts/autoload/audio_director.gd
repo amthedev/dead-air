@@ -6,10 +6,21 @@ extends Node
 ## Iron Lung / Alien: Isolation register), not as "game" beeps.
 ## Any entry can still be overridden by dropping res://assets/audio/sfx/<name>.ogg in place.
 
+## Every one-shot that starts (dev/audio_sync logs them against what moved on screen).
+signal played(name: String, at: Variant)
+
 const RATE := 44100
+
+## The same one-shot asked for twice within this many seconds (two code paths answering one
+## event, both feet landing in one frame) plays once: a doubled sample phases and reads louder.
+const RETRIGGER_S := 0.03
+## And no more than this many copies of one sound at once (a burst of clicks never piles up).
+const MAX_VOICES := 6
 
 var _streams: Dictionary = {}
 var _loops: Dictionary = {}   # name -> AudioStreamPlayer
+var _last_start: Dictionary = {}   # name -> [usec, position or null] of its last one-shot
+var _voices: Dictionary = {}       # name -> how many of its one-shots are playing
 
 
 func _ready() -> void:
@@ -24,6 +35,7 @@ func _ready() -> void:
 	_streams["step"] = _wav(_footstep())                 # a boot on gritty concrete
 	_streams["chair"] = _wav(_chair_creak())             # a steel chair taking weight / a page
 	_streams["drip"] = _wav(_drip())                     # a water drop into a puddle
+	_streams["scrape"] = _wav(_scrape(1.2))              # a heavy steel lid dragged over concrete
 	# --- console tones ------------------------------------------------------------------------
 	_streams["beep"] = _wav(_beep(880.0, 0.12))          # a call / confirm beep
 	_streams["blip"] = _wav(_beep(1480.0, 0.05))         # a short notification blip
@@ -48,6 +60,8 @@ func stream(name: String) -> AudioStream:
 
 
 func play_sfx(name: String, volume_db: float = 0.0, pitch: float = 1.0, bus: String = "SFX") -> void:
+	if not _may_start(name, null):
+		return
 	var player := AudioStreamPlayer.new()
 	player.stream = stream(name)
 	player.volume_db = volume_db
@@ -55,10 +69,13 @@ func play_sfx(name: String, volume_db: float = 0.0, pitch: float = 1.0, bus: Str
 	player.bus = bus
 	add_child(player)
 	player.play()
-	player.finished.connect(player.queue_free)
+	_track(name, player)
+	played.emit(name, null)
 
 
 func play_at(name: String, position: Vector3, parent: Node, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	if not _may_start(name, position):
+		return
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream(name)
 	player.volume_db = volume_db
@@ -68,6 +85,39 @@ func play_at(name: String, position: Vector3, parent: Node, volume_db: float = 0
 	parent.add_child(player)
 	player.global_position = position
 	player.play()
+	_track(name, player)
+	played.emit(name, position)
+
+
+## A one-shot may start unless the same sound just started at the same place (2D: anywhere), or
+## too many copies of it are already playing. Looping streams are refused outright: as a one-shot
+## a loop never finishes, so every call would leave one more playing for ever.
+func _may_start(name: String, position: Variant) -> bool:
+	var s := stream(name)
+	if s == null or (s is AudioStreamWAV and (s as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_DISABLED):
+		push_warning("AudioDirector: '%s' is not a one-shot" % name)
+		return false
+	if int(_voices.get(name, 0)) >= MAX_VOICES:
+		return false
+	var now := Time.get_ticks_usec()
+	var last: Array = _last_start.get(name, [])
+	if not last.is_empty() and now - int(last[0]) < int(RETRIGGER_S * 1e6):
+		var same_place: bool = position == null or last[1] == null or (position as Vector3).distance_to(last[1]) < 0.5
+		if same_place:
+			return false
+	_last_start[name] = [now, position]
+	return true
+
+
+func _track(name: String, player: Node) -> void:
+	_voices[name] = int(_voices.get(name, 0)) + 1
+	var state := {"open": true}
+	var done := func() -> void:   # once: when it finishes, or is freed with its parent before that
+		if state["open"]:
+			state["open"] = false
+			_voices[name] = maxi(0, int(_voices.get(name, 0)) - 1)
+	player.finished.connect(done)
+	player.tree_exiting.connect(done)
 	player.finished.connect(player.queue_free)
 
 
@@ -311,6 +361,27 @@ func _drip() -> PackedFloat32Array:
 		phase += TAU * f / RATE
 		out[i] = sin(phase) * exp(-t / 0.05) * 0.6
 		out[i] += randf_range(-1.0, 1.0) * exp(-t / 0.006) * 0.12   # splash
+	return out
+
+
+## A heavy steel lid (the service hatch's cover) dragged over gritty concrete: a rough low
+## grinding that judders as the edge catches and lets go, shaped to start and stop with the slide.
+func _scrape(length: float) -> PackedFloat32Array:
+	var out := _buf(length)
+	var body := _Resonator.new(180.0, 0.992)
+	var grit := 0.0
+	var catch_t := 0.0
+	var catch_amp := 1.0
+	for i in out.size():
+		var t := float(i) / RATE
+		catch_t -= 1.0 / RATE
+		if catch_t <= 0.0:   # stick-slip: the edge grabs, then breaks free
+			catch_t = randf_range(0.018, 0.05)
+			catch_amp = randf_range(0.55, 1.0)
+		grit += (randf_range(-1.0, 1.0) - grit) * _lp_coef(2400.0)
+		var env := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(length - 0.25, length, t))
+		body.set_freq(160.0 + 40.0 * sin(TAU * 1.3 * t))
+		out[i] = (body.process(grit * 3.0) * 0.8 + grit * 0.35) * catch_amp * env
 	return out
 
 
