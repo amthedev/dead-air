@@ -42,6 +42,7 @@ var _setup_left: int = 10
 
 
 func _initialize() -> void:
+	Engine.set_meta("human_play", true)   # another window taking focus must not pause the night (PauseMenu.dev_run)
 	DirAccess.make_dir_recursive_absolute(DIR)
 	for f in DirAccess.get_files_at(DIR):
 		if f.begins_with("cmd_") or f.begins_with("done_"):
@@ -131,6 +132,10 @@ func _state() -> Dictionary:
 			"yaw": snappedf(rad_to_deg(p.rotation.y), 0.1), "pitch": snappedf(rad_to_deg(float(p.get("_pitch"))), 0.1),
 			"console": str(p.get("console").name) if p.get("console") else "", "prompt": (p.get("_prompt") as Label).text}
 		s["objective"] = station.get("hint").current() if station.get("hint") else ""
+		var robot: Node3D = station.get("robot") as Node3D if "robot" in station else null
+		if robot:   # where the robot is, in the tunnel's own coordinates (its feed alone is hard to read)
+			var rp := robot.global_position - Vector3(8.4, -4.0, 7.8)
+			s["robot"] = {"tunnel_pos": [snappedf(rp.x, 0.01), snappedf(rp.z, 0.01)], "yaw": snappedf(rad_to_deg(robot.global_rotation.y), 0.1)}
 	return s
 
 
@@ -155,7 +160,7 @@ func _start(line: String) -> void:
 		"turn":
 			_cur["left"] = Vector2(float(args[0]), float(args[1]) if args.size() > 1 else 0.0)
 		"hold":
-			Input.action_press(str(args[0]))
+			_action(str(args[0]), true)
 		"key":
 			_key(str(args[0]), true)
 		"click", "move":
@@ -212,7 +217,7 @@ func _step(delta: float) -> void:
 				_done()
 		"hold":
 			if t >= float(args[1]):
-				Input.action_release(str(args[0]))
+				_action(str(args[0]), false)
 				_done()
 		"key":
 			if t >= (float(args[1]) if args.size() > 1 else 0.08):
@@ -346,6 +351,19 @@ func _return_cursor() -> void:
 	if _owner_cursor.x >= 0:
 		DisplayServer.warp_mouse(_owner_cursor - DisplayServer.window_get_position())
 		_owner_cursor = Vector2i(-1, -1)
+
+
+## An input action as an event too (consoles read wait_time and the like in _input, which
+## Input.action_press alone never reaches: playtest 03, holding wait_time did nothing).
+func _action(action: String, pressed: bool) -> void:
+	if pressed:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = pressed
+	Input.parse_input_event(e)
 
 
 func _button(index: MouseButton, pressed: bool) -> void:

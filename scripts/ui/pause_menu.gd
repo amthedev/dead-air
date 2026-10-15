@@ -118,8 +118,9 @@ func auto_pause() -> void:
 
 
 static func dev_run() -> bool:
-	# (the Movie Maker's own flag: --write-movie never reaches get_cmdline_args)
-	return not OS.get_cmdline_user_args().is_empty() or OS.has_feature("movie")
+	# (the Movie Maker's own flag: --write-movie never reaches get_cmdline_args; dev/human_play sets
+	# the meta, run without arguments like a player's game but beside other windows)
+	return not OS.get_cmdline_user_args().is_empty() or OS.has_feature("movie") or Engine.has_meta("human_play")
 
 
 func _unhandled_input(event: InputEvent) -> void:
