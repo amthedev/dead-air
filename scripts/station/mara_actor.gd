@@ -18,6 +18,7 @@ const SPOTS := {
 	"cabinet": {"pos": Vector3(-6.7, 0, -2.0), "face": Vector3(1, 0, 0)},           # chapter 3: the archive's filing cabinet
 	"exit": {"pos": Vector3(11.3, 0, 0.0), "face": Vector3(1, 0, 0)},               # chapter 4: leaving by the blast door
 	"k49": {"pos": Vector3(-10.0, 0, -3.46), "face": Vector3(-0.731, 0, -0.682)},   # chapter 4: kneeling at door K-49, turned to its south seam so the torch's nozzle is on the weld bead
+	"k49_pull": {"pos": Vector3(-10.222, 0, -4.0), "face": Vector3(-0.375, 0, 0.927)},   # chapter 4: off door K-49's latch edge, 1.3 m from its hinges (its leaf sweeps 1.09 m), squarely facing them (her hands at her sides stay out of the sweep), reaching to its handle
 	"vestibule": {"pos": Vector3(13.6, 0, 0.25), "face": Vector3(-1, 0, 0)},       # the last dawn: past the blast door, waiting for you
 	"gone": {"pos": Vector3(15.25, 0, 0.0), "face": Vector3(1, 0, 0)},             # the last dawn: out into the light, alone
 }
@@ -32,9 +33,10 @@ const LEGS := {
 	"vestibule": [Vector3(13.6, 0, 0.25), Vector3(11.3, 0, 0.0), Vector3(9.0, 0, 0.0)],
 	"gone": [Vector3(15.25, 0, 0.0), Vector3(11.3, 0, 0.0), Vector3(9.0, 0, 0.0)],
 	"k49": [Vector3(-10.0, 0, -3.46), Vector3(-9.0, 0, -3.0), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],   # clear of the pulled-out shelf
+	"k49_pull": [Vector3(-10.222, 0, -4.0), Vector3(-10.05, 0, -3.56), Vector3(-9.0, 0, -3.0), Vector3(-8.25, 0, -1.6), Vector3(-8.25, 0, 0.0)],   # round the torch's case
 }
 ## Spots in the same room are walked between directly (round the north side of the map table).
-const SAME_ROOM := {"home|cameras": [Vector3(0.9, 0, -4.75), Vector3(-1.3, 0, -4.75)]}
+const SAME_ROOM := {"home|cameras": [Vector3(0.9, 0, -4.75), Vector3(-1.3, 0, -4.75)], "k49|k49_pull": [Vector3(-10.1, 0, -3.8)]}
 ## Every errand not listed here is at the panel.
 const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam04": "cameras",
 	"cut_k49": "k49", "lower_antenna": "k49", "tell_truth": "home", "descend_k": "k49"}
@@ -95,7 +97,7 @@ const LOOPS := ["Idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_A
 ## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
 ## leg IK (FeetOnFloor), whatever height each clip was made for.
 const CLIP_OFFSET := {
-	"z/weld": Vector3(0.0, 0.0, 0.005),   # the torch's nozzle 0-4 cm off door K-49's weld bead (never into it)
+	"z/weld": Vector3(0.0423, 0.0, 0.0453),   # 6.2 cm nearer the wall: the torch's nozzle 0.2-6.4 cm off the bar welded across door K-49's gap (never into it; its flame is 3.5 cm)
 	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.315),
 	"x/Sit_and_Doze_Off": Vector3(0.0, 0.06, -0.23),
 	"x/Sit_to_Stand_Transition_F": Vector3(0.0, -0.05, -0.24),
@@ -197,6 +199,14 @@ var _mug_local := {}         # "Right"/"Left" -> the mug in that hand's bone spa
 var _mug_scale: float = 100.0
 var _cup: CupToLips          # aims the drinking hand at her lips
 var _arm_ik := {}            # "Right"/"Left" -> TwoBoneIK3D bringing that hand there
+## Door K-49, its bar cut through (station.gd): the point on its handle her fingers close round (on
+## the leaf, it moves with it). She stands clear of the leaf's swing at its latch edge, reaches,
+## grips and pulls; the leaf follows her hand and swings on by itself once she lets go. Station
+## clears it once the leaf has stopped. door_pull: "" | "reach" | "pull" | "let_go".
+var door_handle: Node3D = null
+var door_pull: String = ""
+var _pull_t: float = 0.0
+var _pull_w: float = 0.0
 var _ladder_ik := {}         # "Left"/"Right" -> [TwoBoneIK3D, target, pole]: her hands on the ladder's stiles
 var _ladder_w: float = 0.0
 var _hand_turn: HandTurn     # and turns it so the mug tilts to her mouth
@@ -653,6 +663,7 @@ func _hands_update(delta: float) -> void:
 	var drink: Dictionary = DRINKS.get(_clip, {})
 	for side: String in _fingers:
 		var holding := (not drink.is_empty() and str(drink["hand"]) == side) or (side == "Right" and _lamp != null and _lamp.visible) or _ladder_w > 0.5 \
+			or (side == "Right" and (door_pull == "pull" or (door_pull == "reach" and _pull_t > 0.7))) \
 			or (side == "Right" and _torch != null and _torch.visible)
 		_grip[side] = move_toward(float(_grip[side]), 1.0 if holding else 0.0, delta * 4.0)
 		var g := smoothstep(0.0, 1.0, float(_grip[side]))
@@ -997,6 +1008,8 @@ func _process(delta: float) -> void:
 			_body.process_mode = Node.PROCESS_MODE_DISABLED
 			if _at == "exit":   # (at dawn the epilogue shuts the door behind her itself)
 				AudioDirector.play_at("thunk", global_position + Vector3(1, 1, 0), get_parent(), -2.0, 0.6)
+	elif _at == "k49_pull" and door_handle != null:
+		_door_pull_step(delta)
 	elif _at == "k49" and task_id == "cut_k49" and kit_torch and _tool_step(delta, true):
 		pass   # taking the torch from its case
 	elif _at == "k49" and task_id in ["cut_k49", "lower_antenna"]:
@@ -1032,6 +1045,44 @@ func _process(delta: float) -> void:
 			_play("Idle")
 	else:
 		_play("Idle")
+
+
+## Door K-49: turned to its handle, her right hand reaches it (two-bone IK, 0.7 s), her fingers
+## close round it, and she pulls ("pull": station.gd moves the leaf by its handle from then on, the
+## hand riding on it) until it has come ~18° or her arm is out; she lets go (the fingers open and the
+## arm comes back in 0.5 s) and waits, clear of the swing, for the leaf to stop.
+func _door_pull_step(delta: float) -> void:
+	if not _turned_to(SPOTS["k49_pull"]["face"]):
+		_turn_to(SPOTS["k49_pull"]["face"], delta)
+		_play("Idle")
+		return
+	_play("Idle")
+	_pull_t += delta
+	var grip := door_handle.global_position
+	var shoulder := (_skel.global_transform * _skel.get_bone_global_pose(_skel.find_bone("RightArm"))).origin
+	match door_pull:
+		"":
+			door_pull = "reach"
+			_pull_t = 0.0
+		"reach":
+			if _pull_t >= 0.95:   # reached (0.7 s) and the fingers closed round it (0.25 s)
+				door_pull = "pull"
+				_pull_t = 0.0
+		"pull":
+			if _pull_t > 1.2 or shoulder.distance_to(grip) > 0.62:
+				door_pull = "let_go"
+				_pull_t = 0.0
+	var want := smoothstep(0.0, 0.7, _pull_t) if door_pull == "reach" else (1.0 if door_pull == "pull" else 0.0)
+	_pull_w = want if door_pull != "let_go" else move_toward(_pull_w, 0.0, delta / 0.5)
+	if _ladder_ik.is_empty():
+		return
+	var spec: Array = _ladder_ik["Right"]
+	(spec[0] as TwoBoneIK3D).influence = _pull_w
+	# the wrist a hand's length short of the grip, towards her, so the fingers wrap the lever
+	var back := (shoulder - grip)
+	back.y = 0.0
+	(spec[1] as Node3D).global_position = grip + back.normalized() * 0.075 + Vector3(0, 0.01, 0)
+	(spec[2] as Node3D).global_position = global_position + global_transform.basis * Vector3(-0.5, 0.6, -0.1)   # the elbow out and down
 
 
 ## Starts getting on (backwards, from standing on the sill) or off (forwards, from the ladder) at
@@ -1300,6 +1351,8 @@ func _play_timed(clip: String, speed: float = 1.0, backwards: bool = false) -> v
 func _wanted_spot(sim: Simulation, task_id: String) -> String:
 	if epilogue_spot != "":
 		return epilogue_spot
+	if door_handle != null and door_pull != "done":
+		return "k49_pull"
 	if sim.world.is_flag("hellem.left"):
 		return "exit"
 	if task_id != "":

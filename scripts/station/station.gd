@@ -29,6 +29,18 @@ const LADDER_HALF := 0.3     # its stiles either side (where her hands are as sh
 const PASSAGE_H := 1.95      # the way on at the pit's bottom, under its far wall
 const PASSAGE_Z := 0.225
 const K_DOOR_MODEL := preload("res://assets/models/articulated/door_k49.scn")
+## Door K-49's leaf turns about its hinge line at the leaf's room face (door-local; finishing audit
+## 15/10: it turned about the middle of its 37 cm thickness, driving its room-side edge through the
+## frame's hinge post), out to K_OPEN_DEG: short of the hinge knuckles, clear of the pulled-out shelf.
+const K_HINGE := Vector3(0.17, 0.0, 0.505)
+const K_OPEN_DEG := 135.0
+const K_GRIP := Vector3(0.215, 1.10, -0.33)   # its latch lever, by the spindle (door-local, measured on the mesh)
+const LEAF_PULL := 44.0                      # degrees/s² while her hand pulls it
+## The last archive shelf, pulled out of the way of door K-49 (and of its open leaf, which it stood
+## in): into the archive's south-west corner, along the corridor wall, its binders to the room.
+const SHELF_HOME := Vector3(-10.55, 0.0, -3.3)
+const SHELF_OUT := Vector3(-10.33, 0.0, -1.62)
+const SHELF_OUT_YAW := 90.0
 const K_RISER_MODEL := preload("res://assets/models/articulated/k_riser.scn")   # the K cable's junction box in the shaft
 const CUTTERS_MODEL := preload("res://assets/models/props/cable_cutters.glb")
 const MUG_REST := Vector3(1.418, 0.8, -3.8)      # Hellem's mug on its drum (dev measure of her drink clip)
@@ -79,6 +91,12 @@ var _drip_timer: float = 2.0
 var _k_sparks: GPUParticles3D
 var _k_flash: OmniLight3D
 var _k49_open: bool = false
+var _weld: WeldBar              # the bar welded across door K-49's gap (cut by Hellem's torch)
+var _k_clock: float = -1.0      # the night's clock at the last frame (the cut keeps its pace)
+var _leaf_state: String = ""    # door K-49's leaf once free: "free" | "pulled" | "coast" | "rest"
+var _leaf_speed: float = 0.0    # degrees a second
+var _leaf_decel: float = 0.0
+var _k_handle: Node3D           # the point on its handle Hellem's fingers close round
 var _spark_hold: float = 0.0   # chapter 5: the flash when the operator cuts the K cable
 const STUTTER_EVERY := 0.34   # seconds between the room lights' stutters (under 3 Hz)
 var _stutter_left: float = 0.0
@@ -94,8 +112,6 @@ var _torch_lit_t: float = 0.0   # seconds since Hellem's torch was lit (0: not l
 var _cutting: bool = false       # its nozzle on a weld bead (with hysteresis)
 var _glare_aim: float = 0.0
 var _glare_next: float = 0.0
-var _heat: float = 0.0           # how hot the bead glows where she is cutting
-var _heat_spot: MeshInstance3D
 var _bead_point: Vector3
 var _riser_run: Node3D          # and the rest of the cable under it
 var _cutters: Node3D            # the insulated cable cutters on their hook beside it
@@ -755,31 +771,43 @@ func _build_chapter2() -> void:
 	door.add_child(block)
 	var leaf := Node3D.new()
 	leaf.name = "Leaf"
-	leaf.position = Vector3(0.005, 0, 0.496)
+	leaf.position = K_HINGE
 	door.add_child(leaf)
-	HingeCreak.attach(door, leaf, door.to_global(Vector3(0.005, 1.0, 0.496)), -4.0, 0.7)   # groans as long as it swings
+	HingeCreak.attach(door, leaf, door.to_global(K_HINGE + Vector3(0, 1.0, 0)), -4.0, 0.7)   # groans as long as it swings
 	var pivot := Console.joint(block, "leaf")
 	var held := pivot.global_transform
 	pivot.get_parent().remove_child(pivot)
 	leaf.add_child(pivot)
 	pivot.global_transform = held
-	var welds := Node3D.new()
-	welds.name = "Welds"
-	door.add_child(welds)
-	var weld := b.paint(Color(0.2, 0.12, 0.08), 0.4, 0.8)
-	for spec in [[Vector3(0.025, 0.025, 1.0), Vector3(0.25, 2.02, 0.0)], [Vector3(0.025, 1.78, 0.025), Vector3(0.25, 1.13, -0.5)],
-			[Vector3(0.025, 1.78, 0.025), Vector3(0.25, 1.13, 0.5)]]:
-		b.box(welds, spec[0], spec[1], weld).set_meta("dynamic", true)
-	var stencil := b.stencil(leaf, "station.k_door", Vector3(0.255, 1.55, -0.496), Vector3(1, 0, 0), 44)
+	_weld = WeldBar.new()
+	door.add_child(_weld)
+	_weld.build(leaf)
+	_k_handle = Node3D.new()
+	_k_handle.name = "Handle"
+	_k_handle.position = K_GRIP - K_HINGE
+	leaf.add_child(_k_handle)
+	var stencil := b.stencil(leaf, "station.k_door", Vector3(0.255, 1.55, 0.0) - K_HINGE, Vector3(1, 0, 0), 44)
 	stencil.modulate = Color(0.55, 0.16, 0.12, 0.8)
+	# The leaf is solid: it turns with the leaf and pushes the player aside rather than passing
+	# through him (its steel spans 37 cm, from 0.39 m behind its hinge line to it).
+	var leaf_body := AnimatableBody3D.new()
+	leaf_body.name = "LeafBody"
+	leaf_body.sync_to_physics = false
+	var leaf_shape := CollisionShape3D.new()
+	var leaf_box := BoxShape3D.new()
+	leaf_box.size = Vector3(0.38, 1.85, 1.0)
+	leaf_shape.shape = leaf_box
+	leaf_shape.position = Vector3(-0.196, 1.125, -0.508)
+	leaf_body.add_child(leaf_shape)
+	leaf.add_child(leaf_body)
+	if Sim.sim.world.is_flag("k49.open"):   # cut open on night four: it stands open
+		_pose_k49_open(door)
 	if Sim.sim.mission_data().has("k_network"):
 		_build_k_shaft(door)
 	if not Sim.sim.signals.is_defined("K5"):
 		# Later chapters: the door was found on night four; its shelf already stands pulled out.
 		_k_revealed = true
-		var shelf := get_node("Shelf2") as Node3D
-		shelf.position += Vector3(0.3, 0, 1.05)
-		shelf.rotation_degrees.y = 10.0
+		_shelf_pose(get_node("Shelf2") as Node3D, 1.0)
 		return
 	var gap := Interactable.new("station.shelf_gap", Vector3(0.7, 1.6, 0.5))
 	gap.name = "ShelfGap"
@@ -885,7 +913,7 @@ func _build_k_shaft(door: Node3D) -> void:
 	pm.color_ramp = ramp
 	_k_sparks.process_material = pm
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.004, 0.035)
+	quad.size = Vector2(0.0015, 0.02)   # a fine streak (4 mm by 3.5 cm read as a stick in close-up)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -897,7 +925,7 @@ func _build_k_shaft(door: Node3D) -> void:
 	door.add_child(_k_sparks)
 	_k_flash = OmniLight3D.new()
 	_k_flash.light_color = Color(0.75, 0.85, 1.0)
-	_k_flash.omni_range = 4.0
+	_k_flash.omni_range = 2.5   # (4 m at full glare washed the leaf and frame out to flat white)
 	_k_flash.light_energy = 0.0
 	_k_flash.light_specular = 0.2   # a broad glow: full specular drew white streaks on her hair and jacket
 	_k_flash.position = Vector3(0.3, 1.2, 0.45)
@@ -922,9 +950,9 @@ func _update_k_door(sim: Simulation) -> void:
 	if not _hoses.is_empty() and not RenderingServer.frame_pre_draw.is_connected(_update_hoses):
 		RenderingServer.frame_pre_draw.connect(_update_hoses)   # after her skeleton has moved (it lagged a frame)
 	_spark_hold = maxf(0.0, _spark_hold - dt)
-	# Her torch lit at the door: sparks and the white-hot glare only while its nozzle is on a weld
-	# bead (measured to the beads themselves; on within 2 cm, off past the flame's 3.5 cm, so the clip's sway
-	# does not flicker it); held off them, just the small blue flame.
+	# Her torch lit at the door: sparks and the white-hot glare only while its flame is on the bar
+	# welded across the gap (measured from the nozzle to the steel: on within its flame's 3.5 cm, off
+	# past 4 cm, so the clip's sway does not flicker it); off it, just the flame.
 	# Lit by its striker once she has knelt with the nozzle at a bead (a crack and a spit of sparks).
 	if _mara and _mara.torch_ready() and not _mara.torch_burning:
 		var nozzle := _mara.torch_flame()
@@ -935,7 +963,7 @@ func _update_k_door(sim: Simulation) -> void:
 			AudioDirector.play_at("click", nozzle, self, -6.0, 0.6)
 	var flame := _mara.torch_flame() if _mara and _mara.torch_lit() else Vector3.INF
 	var gap := _bead_gap(door, flame)
-	_cutting = gap < (0.035 if _cutting else 0.02)
+	_cutting = gap < (0.04 if _cutting else WeldBar.FLAME)   # its flame (3.5 cm) on the steel
 	var touching := _cutting
 	_k_sparks.emitting = touching or _spark_hold > 0.0
 	# Lit, the flame comes up over half a second (with the pop of its lighting); its light sits a
@@ -953,14 +981,8 @@ func _update_k_door(sim: Simulation) -> void:
 	if _glare_next <= 0.0:
 		_glare_next = 0.1
 		_glare_aim = 0.9 if Settings.get_value("access/reduce_effects") else randf_range(0.6, 1.2)
-	var want := _glare_aim if touching else 0.22 * up
+	var want := _glare_aim * 0.5 if touching else 0.22 * up
 	_k_flash.light_energy = lerpf(_k_flash.light_energy, want, 1.0 - exp(-14.0 * dt))
-	_heat = clampf(_heat + dt * (0.8 if touching else -0.35), 0.0, 1.0)   # the bead glows where it is cut
-	if _heat_spot:
-		_heat_spot.visible = _heat > 0.01
-		(_heat_spot.material_override as StandardMaterial3D).emission_energy_multiplier = 3.0 * _heat
-		if touching:
-			_heat_spot.global_position = _bead_point
 	if flame != Vector3.INF and _torch_roar == null:
 		_torch_roar = AudioDirector.loop_3d("torch", _k_flash, "SFX", -14.0)
 	if _torch_roar:
@@ -970,61 +992,73 @@ func _update_k_door(sim: Simulation) -> void:
 		_torch_roar.volume_db = roar if flame == Vector3.INF else lerpf(_torch_roar.volume_db, roar, 1.0 - exp(-14.0 * dt))
 	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
 		_cut_riser(door)
-	if sim.world.is_flag("k49.open") and not _k49_open and not _leaf_in_way(door):
+	# The flame cuts the bar's kerf where it plays on it, at the pace of the night's clock.
+	var game_dt := clampf(sim.clock.time_s - _k_clock, 0.0, 1.0) if _k_clock >= 0.0 else 0.0
+	_k_clock = sim.clock.time_s
+	if _weld:   # (open, its cut faces go on cooling)
+		_weld.burn(flame if not _k49_open else Vector3.INF, game_dt)
+	if sim.world.is_flag("k49.open") and not _k49_open:
 		_k49_open = true
-		# The last of the beads gives (they go dark and fall away), then the bolts and the leaf.
-		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		for bead in door.get_node("Welds").get_children():
-			t.parallel().tween_property(bead, "transparency", 1.0, 0.8)
-		t.tween_callback(func() -> void:
-			(door.get_node("Welds") as Node3D).visible = false
-			# the last bead lets go: the leaf drops onto its hinges and its bolts knock free, and only
-			# then does it swing, the hinges groaning for as long as it moves (HingeCreak)
-			AudioDirector.play_at("clank", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.8)
-			note(tr("station.k49_open"), 4.0))   # as it gives (it said so 0.8 s before the leaf moved)
-		# freed, the heavy leaf gathers way and settles back against the wall (it left at full speed)
-		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4).set_ease(Tween.EASE_IN_OUT)
+		# Cut through (her torch did it; should a sliver still hold, it gives now with a clank and
+		# its slag). The leaf is free but does not move until Hellem pulls it by its handle.
+		if _weld and _weld.snap_rest():
+			AudioDirector.play_at("clank", door.to_global(Vector3(WeldBar.FACE_X, WeldBar.Y0, WeldBar.KERF_Z)), self, -4.0, 0.8)
+		_leaf_state = "free"
+		if _mara and _mara.visible:
+			_mara.door_handle = _k_handle
+			_mara.door_pull = ""
+		else:   # no one to open it (dev): it stays shut
+			_leaf_state = "rest"
+	_swing_k_leaf(door, dt)
 
 
-## The heavy leaf swings out into the archive once Hellem has laid the torch back and stepped out
-## of its sweep (13/10 finishing audit: it swung through her while she crouched at the case).
-func _leaf_in_way(door: Node3D) -> bool:
-	if _mara == null or not _mara.visible:
-		return false
-	var hinge := door.to_global(Vector3(0.005, 0, 0.496))
-	var her := Vector2(_mara.global_position.x - hinge.x, _mara.global_position.z - hinge.z)
-	return her.length() < 1.45 and her.x > -0.2   # inside the leaf's arc (1 m) and her body's width
+## Door K-49's freed leaf, moved by what moves it: while Hellem's hand pulls its handle it gathers
+## way (LEAF_PULL); once she lets go it swings on by itself and its hinges' friction stops it at
+## K_OPEN_DEG, short of the hinge knuckles (it groans all the way: HingeCreak).
+func _swing_k_leaf(door: Node3D, dt: float) -> void:
+	var leaf := door.get_node("Leaf") as Node3D
+	var angle := -leaf.rotation_degrees.y
+	match _leaf_state:
+		"free":
+			if _mara and _mara.door_pull == "pull":
+				_leaf_state = "pulled"
+		"pulled":
+			_leaf_speed += LEAF_PULL * dt
+			angle += _leaf_speed * dt
+			if _mara == null or _mara.door_pull != "pull":
+				_leaf_state = "coast"
+				_leaf_decel = _leaf_speed * _leaf_speed / (2.0 * maxf(K_OPEN_DEG - angle, 1.0))
+		"coast":
+			_leaf_speed = maxf(_leaf_speed - _leaf_decel * dt, 0.0)
+			angle += _leaf_speed * dt
+			if angle >= K_OPEN_DEG or _leaf_speed <= 0.0:
+				angle = minf(angle, K_OPEN_DEG)
+				_leaf_state = "rest"
+				note(tr("station.k49_open"), 4.0)   # open, now that it is
+				if _mara:
+					_mara.door_handle = null
+					_mara.door_pull = ""
+		_:
+			return
+	leaf.rotation_degrees.y = -angle
 
 
-## How far the torch's flame is from the nearest weld bead on door K-49 (INF when unlit); the
+## Door K-49 as an earlier night left it: cut open, the leaf swung back, the bar cut through.
+func _pose_k49_open(door: Node3D) -> void:
+	_k49_open = true
+	_leaf_state = "rest"
+	(door.get_node("Leaf") as Node3D).rotation_degrees.y = -K_OPEN_DEG
+	if _weld:
+		_weld.pose_cut()
+
+
+## How far the torch's flame is from the bar welded across door K-49 (INF when unlit); the
 ## nearest point on it is kept in _bead_point (where it glows).
-func _bead_gap(door: Node3D, flame: Vector3) -> float:
-	if flame == Vector3.INF or _k49_open:
+func _bead_gap(_door: Node3D, flame: Vector3) -> float:
+	if flame == Vector3.INF or _k49_open or _weld == null:
 		return INF
-	var p := door.to_local(flame)
-	var best := INF
-	for bead in door.get_node("Welds").get_children():
-		var box := bead as MeshInstance3D
-		var half := (box.mesh as BoxMesh).size * 0.5
-		var q := p.clamp(box.position - half, box.position + half)
-		if q.distance_to(p) < best:
-			best = q.distance_to(p)
-			_bead_point = door.to_global(q + Vector3(0.0128, 0, 0))   # on its face, towards the room
-	if _heat_spot == null:
-		_heat_spot = MeshInstance3D.new()
-		var disc := SphereMesh.new()
-		disc.radius = 0.012
-		disc.height = 0.024
-		_heat_spot.mesh = disc
-		var hot := StandardMaterial3D.new()
-		hot.albedo_color = Color(0.3, 0.08, 0.02)
-		hot.emission_enabled = true
-		hot.emission = Color(1.0, 0.45, 0.12)
-		_heat_spot.material_override = hot
-		_heat_spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_heat_spot.set_meta("qa_embed_ok", true)
-		add_child(_heat_spot)
-		_heat_spot.visible = false
+	var best: float = _weld.gap(flame)
+	_bead_point = _weld.last_point   # (the bar's own kerf cells glow where it is cut)
 	return best
 
 
@@ -1167,10 +1201,18 @@ func _reveal_k_door() -> void:
 	if gap:   # the gap is where the shelf goes
 		gap.enabled = false
 	var shelf := get_node("Shelf2") as Node3D
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	t.tween_property(shelf, "position", shelf.position + Vector3(0.3, 0, 1.05), 2.2)
-	t.parallel().tween_property(shelf, "rotation_degrees:y", 10.0, 2.2)
+	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_method(func(e: float) -> void: _shelf_pose(shelf, e), 0.0, 1.0, 3.2)
 	AudioDirector.play_at("chair", shelf.global_position + Vector3(0, 0.5, 0), self, -4.0, 0.55)
+
+
+## The last archive shelf on its way from the wall (e = 0, in front of door K-49) to the corner
+## (e = 1): out into the room first (clear of the door's frame and hinges), then along and round,
+## so no corner of it passes through a wall (dev measure: 2 cm at the closest).
+func _shelf_pose(shelf: Node3D, e: float) -> void:
+	shelf.position = Vector3(lerpf(SHELF_HOME.x, SHELF_OUT.x, e) + 0.55 * sin(PI * e), 0.0,
+		lerpf(SHELF_HOME.z, SHELF_OUT.z, smoothstep(0.15, 1.0, e)))
+	shelf.rotation_degrees.y = SHELF_OUT_YAW * smoothstep(0.35, 0.9, e)
 
 
 ## The frequency card the operators taped to the wall beside the radio (the station explains
