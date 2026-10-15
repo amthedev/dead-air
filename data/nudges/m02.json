@@ -1,0 +1,152 @@
+{
+	"steps": [
+		{
+			"id": "ammeter",
+			"objective": "obj.m02.ammeter",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_ammeter_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_ammeter_2"
+				}
+			]
+		},
+		{
+			"id": "recorder",
+			"objective": "obj.m02.feeders",
+			"step": "obj.m02.step.recorder",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_recorder_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_recorder_2"
+				}
+			]
+		},
+		{
+			"id": "plan",
+			"objective": "obj.m02.feeders",
+			"step": "obj.m02.step.plan",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_plan_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_plan_2"
+				}
+			]
+		},
+		{
+			"id": "analyze",
+			"objective": "obj.m02.feeders",
+			"step": "obj.m02.step.analyze",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_analyze_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_analyze_2"
+				}
+			]
+		},
+		{
+			"id": "hold_b",
+			"objective": "obj.m02.experiment",
+			"step": "obj.m02.step.hold_b",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_hold_b_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_hold_b_2"
+				}
+			]
+		},
+		{
+			"id": "cam03",
+			"objective": "obj.m02.experiment",
+			"step": "obj.m02.step.cam03",
+			"nudges": [
+				{
+					"after_min": 2.0,
+					"line": "m02.mara.nudge_cam03_1"
+				},
+				{
+					"after_min": 4.0,
+					"line": "m02.mara.nudge_cam03_2"
+				}
+			]
+		},
+		{
+			"id": "k_tag",
+			"objective": "obj.m02.follow_k",
+			"step": "obj.m02.step.k_tag",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_k_tag_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_k_tag_2"
+				}
+			]
+		},
+		{
+			"id": "k_shelves",
+			"objective": "obj.m02.follow_k",
+			"step": "obj.m02.step.k_shelves",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_k_shelves_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_k_shelves_2"
+				}
+			]
+		},
+		{
+			"id": "k_tunnel",
+			"objective": "obj.m02.follow_k",
+			"step": "obj.m02.step.k_tunnel",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m02.mara.nudge_k_tunnel_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m02.mara.nudge_k_tunnel_2"
+				}
+			]
+		},
+		{
+			"id": "decide",
+			"objective": "obj.m02.decide",
+			"nudges": [
+				{
+					"after_min": 4.0,
+					"line": "m02.mara.nudge_decide_1"
+				},
+				{
+					"after_min": 8.0,
+					"line": "m02.mara.nudge_decide_2"
+				}
+			]
+		}
+	]
+}

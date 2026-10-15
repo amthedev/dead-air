@@ -28,6 +28,8 @@ var _since_eco: float = 0.0
 var _settled_told: bool = false
 var _since_arrival: float = 0.0
 var traveling: bool = false
+## Hellem's hints for a player who is stuck (data/nudges/<mission>.json; Nudges).
+var nudges: Nudges
 var _log: PlaytestLog
 
 
@@ -106,6 +108,16 @@ func _process(delta: float) -> void:
 		if fast_forward and live_moment():
 			fast_forward = false   # as when someone speaks: nothing is missed at 12×
 		sim.step(delta * pace())
+		_update_nudges(delta)
+
+
+## Hellem's nudges run on real time while the night runs (this node stops under a page) and only
+## where the station shows its lines: quiet means no subtitle up or waiting (Subtitles.busy).
+func _update_nudges(delta: float) -> void:
+	var subtitles := get_tree().get_first_node_in_group(Subtitles.GROUP) as Subtitles
+	if nudges == null or subtitles == null or not is_running() or skip_to_eco or wait_for_eco:
+		return
+	nudges.update(delta, not subtitles.busy())
 
 
 ## The clock's multiplier now, on top of the mission's own time scale.
@@ -169,6 +181,7 @@ func _update_skip(delta: float) -> void:
 func stop() -> void:
 	_log.close("menu")
 	sim = null
+	nudges = null
 	fast_forward = false
 	skip_to_eco = false
 	wait_for_eco = false
@@ -193,4 +206,5 @@ func _attach(s: Simulation) -> void:
 		line.emit(key, heard))
 	sim.emitted.connect(func(event_name: String) -> void: event_emitted.emit(event_name))
 	sim.mission_ended.connect(func(outcome: String) -> void: ended.emit(outcome))
+	nudges = Nudges.create(sim)
 	started.emit(sim)

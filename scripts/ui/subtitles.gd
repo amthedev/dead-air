@@ -14,6 +14,8 @@ signal line_started(key: String, heard: bool)
 ## across the top that would share their band drops below them (playtest 13/10, 1280×720: "NOVO
 ## SINAL" was written across the objective and neither could be read).
 const TOP_GROUP := "hud_top"
+## The station's subtitles, for whoever needs to know whether a line is being said (Sim's nudges).
+const GROUP := "subtitles"
 const NOTE_TOP := 60.0
 const NOTE_GAP := 12.0
 ## The note's band (with "subtitle background" on): readable over a lit screen or paper.
@@ -42,6 +44,7 @@ var _note_fade: Tween
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	layer = 6
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 1   # after the objective line has its text and height for this frame
@@ -132,6 +135,11 @@ func on_radio_line(key: String, heard: bool) -> void:
 
 
 var _notes: Array[Dictionary] = []
+
+
+## A line is on screen (its reading time or its recording not over) or waiting its turn.
+func busy() -> bool:
+	return _time_left > 0.0 or not _queue.is_empty()
 
 
 ## Short system notes queue up so a burst (new signal + conflict) is read in order.

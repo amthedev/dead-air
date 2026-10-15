@@ -1,0 +1,218 @@
+{
+	"steps": [
+		{
+			"id": "e1",
+			"objective": [
+				"obj.m05.wait",
+				"obj.m05.choose"
+			],
+			"when": {
+				"all": [
+					{
+						"all": [
+							{
+								"discovered": "E1"
+							},
+							{
+								"not": {
+									"flag": "claim.E1",
+									"eq": "won"
+								}
+							}
+						]
+					},
+					{
+						"not": {
+							"mara_task": "descend_k"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m05.mara.nudge_e1_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m05.mara.nudge_e1_2"
+				}
+			]
+		},
+		{
+			"id": "e2",
+			"objective": [
+				"obj.m05.wait",
+				"obj.m05.choose"
+			],
+			"when": {
+				"all": [
+					{
+						"all": [
+							{
+								"discovered": "E2"
+							},
+							{
+								"not": {
+									"flag": "claim.E2",
+									"eq": "won"
+								}
+							}
+						]
+					},
+					{
+						"not": {
+							"mara_task": "descend_k"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m05.mara.nudge_e2_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m05.mara.nudge_e2_2"
+				}
+			]
+		},
+		{
+			"id": "e3",
+			"objective": [
+				"obj.m05.wait",
+				"obj.m05.choose"
+			],
+			"when": {
+				"all": [
+					{
+						"all": [
+							{
+								"discovered": "E3"
+							},
+							{
+								"not": {
+									"flag": "claim.E3",
+									"eq": "won"
+								}
+							}
+						]
+					},
+					{
+						"not": {
+							"mara_task": "descend_k"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m05.mara.nudge_e3_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m05.mara.nudge_e3_2"
+				}
+			]
+		},
+		{
+			"id": "e4",
+			"objective": [
+				"obj.m05.wait",
+				"obj.m05.choose"
+			],
+			"when": {
+				"all": [
+					{
+						"all": [
+							{
+								"discovered": "E4"
+							},
+							{
+								"not": {
+									"flag": "claim.E4",
+									"eq": "won"
+								}
+							}
+						]
+					},
+					{
+						"not": {
+							"mara_task": "descend_k"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m05.mara.nudge_e4_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m05.mara.nudge_e4_2"
+				}
+			]
+		},
+		{
+			"id": "e5",
+			"objective": [
+				"obj.m05.wait",
+				"obj.m05.choose"
+			],
+			"when": {
+				"all": [
+					{
+						"all": [
+							{
+								"discovered": "E5"
+							},
+							{
+								"not": {
+									"flag": "claim.E5",
+									"eq": "won"
+								}
+							}
+						]
+					},
+					{
+						"not": {
+							"mara_task": "descend_k"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m05.mara.nudge_e5_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m05.mara.nudge_e5_2"
+				}
+			]
+		},
+		{
+			"id": "choose",
+			"objective": "obj.m05.choose",
+			"when": {
+				"not": {
+					"mara_task": "descend_k"
+				}
+			},
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m05.mara.nudge_choose_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m05.mara.nudge_choose_2"
+				}
+			]
+		}
+	]
+}

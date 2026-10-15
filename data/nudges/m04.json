@@ -1,0 +1,106 @@
+{
+	"steps": [
+		{
+			"id": "go_down",
+			"objective": "obj.m04.wait",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m04.mara.nudge_go_down_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m04.mara.nudge_go_down_2"
+				}
+			]
+		},
+		{
+			"id": "relay",
+			"objective": "obj.m04.chain",
+			"when": {
+				"all": [
+					{
+						"not": {
+							"discovered": "X1"
+						}
+					},
+					{
+						"not": {
+							"discovered": "X2"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m04.mara.nudge_relay_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m04.mara.nudge_relay_2"
+				}
+			]
+		},
+		{
+			"id": "west",
+			"objective": "obj.m04.lab",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m04.mara.nudge_west_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m04.mara.nudge_west_2"
+				}
+			]
+		},
+		{
+			"id": "reach",
+			"objective": "obj.m04.chain",
+			"when": {
+				"all": [
+					{
+						"discovered": "X2"
+					},
+					{
+						"not": {
+							"flag": "lab.reached"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m04.mara.nudge_reach_1"
+				}
+			]
+		},
+		{
+			"id": "inside",
+			"objective": "obj.m04.inside",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m04.mara.nudge_inside_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m04.mara.nudge_inside_2"
+				}
+			]
+		},
+		{
+			"id": "home",
+			"objective": "obj.m04.home",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m04.mara.nudge_home_1"
+				}
+			]
+		}
+	]
+}

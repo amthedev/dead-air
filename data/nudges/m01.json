@@ -1,0 +1,65 @@
+{
+	"steps": [
+		{
+			"id": "anomaly",
+			"objective": [
+				"obj.m01.route",
+				"obj.m01.follow"
+			],
+			"when": {
+				"all": [
+					{
+						"flag": "cam03.anomaly_logged"
+					},
+					{
+						"not": {
+							"discovered": "S13"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 1.0,
+					"line": "m01.mara.nudge_anomaly_1"
+				}
+			]
+		},
+		{
+			"id": "doubt",
+			"objective": "obj.m01.route",
+			"when": {
+				"not": {
+					"flag": "mara.doubts_deck"
+				}
+			},
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m01.mara.nudge_doubt_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m01.mara.nudge_doubt_2"
+				}
+			]
+		},
+		{
+			"id": "route",
+			"objective": "obj.m01.route",
+			"when": {
+				"flag": "mara.doubts_deck"
+			},
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m01.mara.nudge_route_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m01.mara.nudge_route_2"
+				}
+			]
+		}
+	]
+}

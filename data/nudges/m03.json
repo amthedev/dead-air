@@ -1,0 +1,94 @@
+{
+	"steps": [
+		{
+			"id": "watch",
+			"objective": "obj.m03.watch",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m03.mara.nudge_watch_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m03.mara.nudge_watch_2"
+				}
+			]
+		},
+		{
+			"id": "frames",
+			"objective": "obj.m03.timeline",
+			"when": {
+				"not": {
+					"all": [
+						{
+							"discovered": "R2"
+						},
+						{
+							"discovered": "R3"
+						},
+						{
+							"discovered": "R4"
+						}
+					]
+				}
+			},
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m03.mara.nudge_frames_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m03.mara.nudge_frames_2"
+				}
+			]
+		},
+		{
+			"id": "montage",
+			"objective": "obj.m03.timeline",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m03.mara.nudge_montage_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m03.mara.nudge_montage_2"
+				}
+			]
+		},
+		{
+			"id": "traction",
+			"objective": "obj.m03.decide",
+			"when": {
+				"not": {
+					"discovered": "A0"
+				}
+			},
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m03.mara.nudge_traction_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m03.mara.nudge_traction_2"
+				}
+			]
+		},
+		{
+			"id": "se07",
+			"objective": "obj.m03.decide",
+			"nudges": [
+				{
+					"after_min": 3.0,
+					"line": "m03.mara.nudge_se07_1"
+				},
+				{
+					"after_min": 6.0,
+					"line": "m03.mara.nudge_se07_2"
+				}
+			]
+		}
+	]
+}
