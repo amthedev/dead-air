@@ -13,7 +13,7 @@ func before_each() -> void:
 	add_child_autofree(station)
 	_objective_was = Settings.get_value("game/objective")
 	_root_size = get_tree().root.size
-	await wait_frames(3)
+	await wait_process_frames(3)
 
 
 func after_each() -> void:
@@ -31,7 +31,7 @@ func _objective_on() -> void:
 func _screen(size: Vector2i) -> void:
 	for i in 10:
 		get_tree().root.size = size
-		await wait_frames(1)
+		await wait_process_frames(1)
 		if get_tree().root.size == size:
 			return
 
@@ -46,7 +46,7 @@ func test_objective_line_is_off_by_default_and_follows_the_mission() -> void:
 func test_manual_pages_turn_and_close() -> void:
 	var book := StationManual.new()
 	add_child_autofree(book)
-	await wait_frames(1)
+	await wait_process_frames(1)
 	for i in StationManual.PAGES.size():
 		var id: String = StationManual.PAGES[i]
 		assert_ne(tr("book.%s.title" % id), "book.%s.title" % id)
@@ -95,7 +95,7 @@ func test_notes_never_cross_the_objective() -> void:
 			for text in notes:
 				station._subtitles._set_note(text)
 				station._subtitles._note_left = 3.0
-				await wait_frames(2)
+				await wait_process_frames(2)
 				var line := station.hint._line
 				var note := station._subtitles._note
 				assert_true(line.visible and note.visible, "both on screen")
@@ -113,11 +113,11 @@ func test_a_note_clear_of_the_objective_stays_up_top() -> void:
 	await _screen(Vector2i(2560, 1080))
 	station._subtitles._set_note(tr("ui.saved"))
 	station._subtitles._note_left = 3.0
-	await wait_frames(2)
+	await wait_process_frames(2)
 	assert_eq(station._subtitles._note.offset_top, Subtitles.NOTE_TOP)
 	await _screen(Vector2i(1280, 720))
 	station._subtitles._set_note(tr("m01.intro"))
-	await wait_frames(2)
+	await wait_process_frames(2)
 	assert_gt(station._subtitles._note.offset_top, Subtitles.NOTE_TOP, "a long one on a small screen drops below it")
 
 
@@ -142,7 +142,7 @@ func test_the_objective_steps_aside_under_a_page() -> void:
 	assert_eq(subs._note_left, left, "and their clocks wait for the page to close")
 	doc._reader.queue_free()
 	get_tree().paused = false
-	await wait_frames(2)
+	await wait_process_frames(2)
 	assert_true(station.hint._line.visible, "back once the page is closed")
 	station._pause.open()
 	station.hint._process(0.0)
@@ -158,14 +158,14 @@ func test_a_note_holds_its_place_while_read() -> void:
 	await _screen(Vector2i(1280, 720))
 	station._subtitles._set_note(tr("note.new_signal") % ("S03 — " + tr("sig.S03.short")))
 	station._subtitles._note_left = 3.0
-	await wait_frames(2)
+	await wait_process_frames(2)
 	var low := station._subtitles._note.offset_top
 	assert_gt(low, Subtitles.NOTE_TOP, "below the objective")
 	Settings._cfg.set_value("game", "objective", false)
-	await wait_frames(2)
+	await wait_process_frames(2)
 	assert_eq(station._subtitles._note.offset_top, low, "it does not jump up mid-read")
 	station._subtitles._set_note(tr("ui.saved"))
-	await wait_frames(2)
+	await wait_process_frames(2)
 	assert_eq(station._subtitles._note.offset_top, Subtitles.NOTE_TOP, "the next note starts up top")
 
 
