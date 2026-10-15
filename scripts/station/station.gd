@@ -1546,12 +1546,15 @@ func _update_lights(sim: Simulation, delta: float) -> void:
 	if reroll:
 		_stutter_left = STUTTER_EVERY
 	_dim = move_toward(_dim, 0.45 if troubled and calm else 1.0, delta * 0.8)
+	var switched := false
 	for light in _room_lights:
 		if reroll:
 			light.set_meta("stutter", troubled and not calm and randf() < (0.35 if sim.eco_active else 0.5))
 		var on := lit and not bool(light.get_meta("stutter", false)) and epilogue_light > 0.02 and not light.has_meta("off")
-		if light == _tube and on and not calm and randf() < 0.012:
-			on = false   # an old tube that catches now and then
+		# (The workshop tube used to drop out for one random frame now and then, even on a quiet
+		# night: read as a glitch (finishing 15/10). It stutters with the rooms, as above, and only then.)
+		if light.visible != on:
+			switched = true
 		light.visible = on
 		if not light.has_meta("base_energy"):
 			light.set_meta("base_energy", light.light_energy)
@@ -1568,6 +1571,21 @@ func _update_lights(sim: Simulation, delta: float) -> void:
 		if light.has_meta("tube"):
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
+	_follow_fog_history(switched, delta)
+
+
+## The volumetric fog keeps most of the last frames' light (temporal reprojection, 0.9 by default):
+## a lamp that went out left its halo hanging in the air for ~0.4 s (finishing 15/10). When a room
+## light switches, the fog's memory drops for a moment so the halo goes and comes with the bulb
+## (within 2-3 frames), then fills back to its smooth, low-noise blend.
+const FOG_HISTORY := 0.9
+const FOG_HISTORY_SWITCH := 0.2
+func _follow_fog_history(switched: bool, delta: float) -> void:
+	if switched:
+		_env.volumetric_fog_temporal_reprojection_amount = FOG_HISTORY_SWITCH
+	elif _env.volumetric_fog_temporal_reprojection_amount < FOG_HISTORY:
+		_env.volumetric_fog_temporal_reprojection_amount = move_toward(
+			_env.volumetric_fog_temporal_reprojection_amount, FOG_HISTORY, delta * 2.5)
 
 
 func _unhandled_input(event: InputEvent) -> void:

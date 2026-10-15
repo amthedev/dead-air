@@ -35,6 +35,12 @@ var _backtracking: bool = false
 var _lost_time: float = 0.0
 var _map: Control
 const MAP_SIZE := Vector2(132, 170)   # a corner of the feed: the picture is what matters
+## The telemetry in short lines at the top-left: the robot's state (name, battery, signal), where it
+## is and what it carries, and a third only while something passes (charging, the lift moving). At
+## 24 px in one line it read ~13 px tall at 1280×720 (finishing 15/10); short lines let it be bigger,
+## inside the CRT's curve (~600 px), and keep to the ceiling of the picture. The map sits under it.
+const TELEMETRY_FONT := 38
+const TELEMETRY_POS := Vector2(40, 12)
 
 
 func _build() -> void:
@@ -54,8 +60,11 @@ func _build() -> void:
 	root.size = Vector2(_feed.viewport.size)
 	root.theme = UiTheme.screen_theme()
 	_feed.viewport.add_child(root)
-	_telemetry = UiTheme.label("", 24, Color(0.95, 0.97, 0.95))
-	_telemetry.position = Vector2(40, 14)   # inside the CRT's curve (finishing 15/10: "ROBÔ" lost its R under the bezel)
+	_telemetry = UiTheme.label("", TELEMETRY_FONT, Color(0.95, 0.97, 0.95))
+	_telemetry.position = TELEMETRY_POS   # inside the CRT's curve (finishing 15/10: "ROBÔ" lost its R under the bezel)
+	_telemetry.add_theme_constant_override("line_spacing", -4)
+	_telemetry.add_theme_color_override("font_outline_color", Color(0, 0.02, 0.01, 0.85))
+	_telemetry.add_theme_constant_override("outline_size", 5)
 	root.add_child(_telemetry)
 	_hint = UiTheme.label("", 26, Color(0.95, 0.97, 0.95))
 	_hint.position = Vector2(14, 390)
@@ -66,7 +75,7 @@ func _build() -> void:
 	_lost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_lost)
 	_map = Control.new()
-	_map.position = Vector2(640 - MAP_SIZE.x - 10, 52)
+	_map.position = Vector2(640 - MAP_SIZE.x - 10, 100)   # under the telemetry (follows its lines)
 	_map.size = MAP_SIZE
 	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map.visible = false
@@ -458,16 +467,24 @@ func _refresh(delta: float) -> void:
 		metres = float(sim.knet.path(base["pos"], sim.robot_pos)["dist"])
 	# how far it is from its base, along the way it went ("BASE 12 m"; playtest 03: a bare "12 m" was
 	# taken for an odometer)
-	_telemetry.text = "%s  %s %d%%  %s %d%%  %s" % [tr("robot.title"), tr("robot.battery"),
-		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), tr("robot.from_base") % roundi(metres)]
-	if docked and sim.power.is_powered("robot_charger"):
-		_telemetry.text += "  " + tr("robot.charging")
+	var where := tr("robot.from_base") % roundi(metres)
 	if not sim.knet.is_empty():
-		_telemetry.text += "  " + tr("robot.repeaters") % sim.repeaters_left
+		where += "  " + tr("robot.repeaters") % sim.repeaters_left
 		if sim.world.is_flag("robot.has_tape"):
-			_telemetry.text += "  " + tr("robot.tape")
+			where += "  " + tr("robot.tape")
+	var passing: Array[String] = []
+	if docked and sim.power.is_powered("robot_charger"):
+		passing.append(tr("robot.charging"))
 	if lift_state in ["lowering", "raising"]:
-		_telemetry.text += "  " + tr("robot.lift_" + ("down" if lift_state == "lowering" else "up"))
+		passing.append(tr("robot.lift_" + ("down" if lift_state == "lowering" else "up")))
+	var text := "%s  %s %d%%  %s %d%%\n%s" % [tr("robot.title"), tr("robot.battery"),
+		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), where]
+	if not passing.is_empty():
+		text += "\n" + "  ".join(passing)
+	if text != _telemetry.text:
+		_telemetry.text = text
+		_telemetry.reset_size()
+		_map.position.y = _telemetry.position.y + _telemetry.get_minimum_size().y + 8.0
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
 	robot.aim = tunnel.to_global(_target_point(target)) if target != "" else Vector3.INF
 	robot.carry("tape" if sim.world.is_flag("robot.has_tape") else "")

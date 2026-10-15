@@ -30,6 +30,13 @@ var _note_y: float = -1.0    # where it is drawn: drops at once (never across th
 var _held_x: String = ""     # the columns the TOP_GROUP controls stood in (a control moved: the hold ends)
 ## How fast a note climbs back up when what held it down has moved away (px/s).
 const NOTE_CLIMB := 900.0
+## At a console in focus the screens are the picture: a note goes to the top-right corner, in the
+## column of the compact objective (ObjectiveHint.FOCUS_*), smaller, under it (finishing 15/10:
+## "NOVO SINAL" across the top covered the Board's title for its 3 s).
+const NOTE_FONT := 22
+const NOTE_FOCUS_FONT := 18
+var _note_focus: bool = false
+var _note_fade: Tween
 
 
 func _ready() -> void:
@@ -56,7 +63,7 @@ func _ready() -> void:
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # chapter intros run to two lines
 	_note.add_theme_font_override("font", UiTheme.sans())
-	_note.add_theme_font_size_override("font_size", 22)
+	_note.add_theme_font_size_override("font_size", NOTE_FONT)
 	_note.add_theme_color_override("font_color", Color(0.9, 0.9, 0.85))
 	_note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_note.add_theme_constant_override("outline_size", 6)
@@ -139,20 +146,74 @@ func _set_note(text: String) -> void:
 	_note.text = text
 	_note_top = 0.0
 	_note_y = -1.0
+	# A new note shows at once, where it belongs now (only a note moving corners fades).
+	if _note_fade:
+		_note_fade.kill()
+	_note.modulate.a = 1.0
+	_follow_focus(false)
 	_place_note()
+
+
+## Font and alignment for where notes go now (top centre, or the top-right corner at a console),
+## followed every frame, even with no note up. `fade`: a note on screen moving corners fades in at
+## its new place, like the objective (no jump across the screen).
+func _follow_focus(fade: bool) -> void:
+	var focus := _console_in_focus()
+	if focus == _note_focus:
+		return
+	_note_focus = focus
+	_note.add_theme_font_size_override("font_size", NOTE_FOCUS_FONT if focus else NOTE_FONT)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if focus else HORIZONTAL_ALIGNMENT_CENTER
+	_note_top = 0.0
+	_note_y = -1.0
+	if not fade:
+		return
+	_note.modulate.a = 0.0
+	if _note_fade:
+		_note_fade.kill()
+	_note_fade = _note.create_tween()
+	_note_fade.tween_property(_note, "modulate:a", 1.0, ObjectiveHint.FADE_S).set_delay(
+		0.0 if focus else ObjectiveHint.FADE_DELAY_S)
+
+
+## The note's width for `room`: its lines balanced (a note just over the column does not leave a
+## word alone on its second line, under a band as wide as the column: finishing 15/10).
+var _fit_key: String = ""
+var _fit_w: float = 0.0
+func _fit_width(room: float) -> float:
+	var font := _note.get_theme_font("font")
+	var size := _note.get_theme_font_size("font_size")
+	var key := "%s|%d|%d" % [_note.text, roundi(room), size]
+	if key == _fit_key:
+		return _fit_w
+	var extra := 2.0 * (_note.get_theme_constant("outline_size") + NOTE_PAD.x) + 4.0
+	var text_w := font.get_multiline_string_size(_note.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
+	var inner := maxf(40.0, room - extra)
+	var lines := maxi(1, ceili(text_w / inner))
+	var line_h := font.get_height(size)
+	var w := minf(inner, ceilf(text_w / float(lines)))
+	# Words break where they may: widen until the text fits in that many lines (never past the room).
+	while w < inner and font.get_multiline_string_size(_note.text, HORIZONTAL_ALIGNMENT_LEFT, w, size).y > line_h * lines + 1.0:
+		w = minf(inner, w + 6.0)
+	_fit_key = key
+	_fit_w = w + extra
+	return _fit_w
 
 
 ## Centred at the top, as wide as its text (up to 1000 px or the screen), and below anything in
 ## TOP_GROUP that it would otherwise cross. Run every frame: the objective changes and the window may.
 func _place_note() -> void:
 	var screen := get_viewport().get_visible_rect().size
+	var focus := _note_focus
 	var room := maxf(200.0, minf(1000.0, screen.x - 80.0))
-	var font := _note.get_theme_font("font")
-	var text_w := font.get_multiline_string_size(_note.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-		_note.get_theme_font_size("font_size")).x
-	var w := minf(room, ceilf(text_w) + 2.0 * (_note.get_theme_constant("outline_size") + NOTE_PAD.x) + 4.0)
+	if focus:
+		room = minf(ObjectiveHint.WIDTH, screen.x * ObjectiveHint.FOCUS_SHARE)
+	var w := _fit_width(room)
 	var left := (screen.x - w) * 0.5
 	var top := NOTE_TOP
+	if focus:
+		left = screen.x - w - ObjectiveHint.FOCUS_MARGIN.x
+		top = ObjectiveHint.FOCUS_MARGIN.y
 	var held_x := ""
 	for node in get_tree().get_nodes_in_group(TOP_GROUP):
 		var held := node as Control
@@ -172,10 +233,21 @@ func _place_note() -> void:
 	_note_y = top if _note_y < 0.0 or top > _note_y else move_toward(_note_y, top, NOTE_CLIMB * get_process_delta_time())
 	top = _note_y
 	# Offsets from its anchor (the top centre); `position` would be from the screen's corner.
-	_note.offset_left = -w * 0.5
-	_note.offset_right = w * 0.5
+	_note.offset_left = left - screen.x * 0.5
+	_note.offset_right = left + w - screen.x * 0.5
 	_note.offset_top = top
 	_note.offset_bottom = top
+	# As tall as its lines at this width: a control never shrinks by itself, and the box kept the
+	# height it was given when the text was first laid out at the previous note's width (finishing
+	# 15/10: the K3 and K8 notes stood in a box two lines tall, the second one empty).
+	_note.update_minimum_size()
+	_note.size = Vector2(w, 0.0)
+
+
+## The operator is at a console (focus mode), as ObjectiveHint sees it.
+func _console_in_focus() -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	return player != null and player.get("console") != null
 
 
 func _process(delta: float) -> void:
@@ -187,6 +259,7 @@ func _process(delta: float) -> void:
 		var next: Dictionary = _notes.pop_front()
 		_set_note(str(next["text"]))
 		_note_left = float(next["seconds"])
+	_follow_focus(_note.visible and _note_left > 0.0)
 	_note.visible = _note_left > 0.0
 	if _note.visible:
 		_place_note()

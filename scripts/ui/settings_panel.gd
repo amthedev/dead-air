@@ -10,6 +10,12 @@ const REMAPPABLE := ["move_forward", "move_back", "move_left", "move_right", "sp
 
 var _waiting_action: String = ""
 var _waiting_button: Button
+## Every row's label, on every page: one column for all of them, as wide as the widest (finishing
+## 15/10: "Mostrar objetivo atual (ajuda)" ran past 320 px and pushed its toggle out of the column;
+## one column per page made the controls jump sideways from tab to tab).
+var _labels: Array[Label] = []
+const LABEL_MIN := 320.0
+const LABEL_GAP := 16.0
 
 
 func _ready() -> void:
@@ -17,6 +23,7 @@ func _ready() -> void:
 	add_child(_title(tr("settings.title")))
 	var tabs := TabContainer.new()
 	tabs.custom_minimum_size = Vector2(760, 560)
+	tabs.use_hidden_tabs_for_min_size = true   # the panel keeps its width whichever tab is open
 	add_child(tabs)
 	var general := _page(tabs, tr("settings.tab.general"))
 	var video := _page(tabs, tr("settings.tab.video"))
@@ -43,6 +50,7 @@ func _ready() -> void:
 				b.text = _binding_text(str(b.get_meta("action"))))
 	controls.add_child(reset)
 	_build_general(general)
+	_align_labels()
 	var back := Button.new()
 	back.text = tr("ui.back")
 	back.pressed.connect(func() -> void: closed.emit())
@@ -54,10 +62,14 @@ func _page(tabs: TabContainer, title: String) -> VBoxContainer:
 	scroll.name = title
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(scroll)
+	var margin := MarginContainer.new()   # room for the scroll bar beside the rows
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(margin)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(box)
+	margin.add_child(box)
 	return box
 
 
@@ -170,6 +182,18 @@ func _build_general(page: VBoxContainer) -> void:
 	page.add_child(_toggle("settings.objective", "game/objective"))
 
 
+## The labels' column: the widest label of all the pages (in this language) plus a gap, never
+## under LABEL_MIN.
+func _align_labels() -> void:
+	var column := LABEL_MIN
+	for l in _labels:
+		var font := l.get_theme_font("font")
+		var text_w := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, l.get_theme_font_size("font_size")).x
+		column = maxf(column, ceilf(text_w) + LABEL_GAP)
+	for l in _labels:
+		l.custom_minimum_size = Vector2(column, 0)
+
+
 func _title(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -181,7 +205,8 @@ func _row(label_key: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = tr(label_key)
-	l.custom_minimum_size = Vector2(320, 0)
+	l.custom_minimum_size = Vector2(LABEL_MIN, 0)
+	_labels.append(l)
 	row.add_child(l)
 	return row
 
