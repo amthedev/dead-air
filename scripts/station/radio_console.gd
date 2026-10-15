@@ -25,6 +25,8 @@ const LOCK_WIDTH := 0.06
 const NEAR_WIDTH := 0.6       # MHz: inside this a station still bleeds through, in fragments (the meter rises)
 const REPEAT_AFTER := 1.0     # s locked on 147.30 before Hellem repeats what was missed
 const MISSED_KEEP := 2        # she repeats at most her last two lines
+const SWEEP_MHZ_S := 30.0     # the memory button turns the dial at this pace once the hand is on the knob
+const HAND_LEAD := 0.25       # s from the press to the hand on the knob (measured: ~0.2 s to the grip)
 const OFF_TUNE_NOTE_GAP := 8.0   # s between two HUD notes about the tuning
 const ROUTES := ["deck", "walkway", "tunnel", "long"]
 const TEO_PLANS := ["aurora", "viaduto", "ficar"]   # chapter 3: which way Teo's group goes
@@ -52,6 +54,10 @@ var _left: ScreenSurface
 var _right: ScreenSurface
 var _freq_label: Label
 var _memory: Button           # jumps to the next known station; its text says which
+var _sweep_to: float = -1.0   # where the memory button is taking the dial (-1: nowhere)
+var _sweep_wait: float = 0.0   # s before the dial moves: the hand's way to the knob
+var _memory_last: float = -1.0   # where its last press went: from there it steps on along the list
+var _memory_shield: float = 0.0  # s: its text just changed, so a click meant for the old one is dropped
 var _meter: Label
 var _head: Label
 var _log: RichTextLabel
@@ -261,6 +267,7 @@ func _build_right() -> void:
 # ---------------------------------------------------------------- tuning
 
 func tune_by(step: float) -> void:
+	_sweep_to = -1.0   # a hand on the arrows takes over from the memory button
 	frequency = clampf(snappedf(frequency + step, 0.05), BAND_MIN, BAND_MAX)
 	_tuned_time = 0.0
 	reach("right", _knob, 0.9)
@@ -282,14 +289,17 @@ func known_frequencies() -> Array[float]:
 
 
 ## Where the memory button goes from here: whoever is calling now, if not tuned in already; else
-## the next known station up the band, round to the first.
+## the next known station up the band, round to the first. Pressed again where it last went, it
+## steps on along the list (inspection 15/10: with Teo calling it went 151.10 ↔ 152.40 for ever).
 func next_known() -> float:
 	var world := Sim.sim.world
 	var known := known_frequencies()
 	var air := str(world.flag("radio.on_air")) if world.flag("radio.on_air") != null else ""
-	if known.has(TEO_FREQ) and (world.is_flag("teo.calling") or air.begins_with("teo")) and not tuned_to(TEO_FREQ):
+	if _memory_last > 0.0 and tuned_to(_memory_last):
+		pass
+	elif known.has(TEO_FREQ) and (world.is_flag("teo.calling") or air.begins_with("teo")) and not tuned_to(TEO_FREQ):
 		return TEO_FREQ
-	if (world.is_flag("mara.calling") or not _missed.is_empty()) and not tuned_to(MARA_FREQ):
+	elif (world.is_flag("mara.calling") or not _missed.is_empty()) and not tuned_to(MARA_FREQ):
 		return MARA_FREQ
 	for f in known:
 		if f > frequency + LOCK_WIDTH:
@@ -297,8 +307,29 @@ func next_known() -> float:
 	return known[0]
 
 
+## The hand goes to the knob first; the dial (the number, the signal) sweeps there once it holds it
+## (inspection 15/10: the number jumped 7 MHz before the hand had moved).
 func tune_next_known() -> void:
-	tune_by(next_known() - frequency)
+	if _memory_shield > 0.0:
+		return
+	_sweep_to = next_known()
+	_memory_last = _sweep_to
+	_sweep_wait = HAND_LEAD
+	reach("right", _knob, HAND_LEAD + 0.3 + absf(_sweep_to - frequency) / SWEEP_MHZ_S)
+	AudioDirector.play_sfx("button", -14.0)
+
+
+func _sweep(delta: float) -> void:
+	if _sweep_to < 0.0:
+		return
+	_sweep_wait -= delta
+	if _sweep_wait > 0.0 or (has_method("part_free") and not bool(call("part_free", "right", _knob))):
+		return   # the hand is still on its way to the knob
+	frequency = move_toward(frequency, _sweep_to, SWEEP_MHZ_S * delta)
+	_tuned_time = 0.0
+	if absf(frequency - _sweep_to) < 0.001:
+		frequency = snappedf(_sweep_to, 0.05)
+		_sweep_to = -1.0
 
 
 func tuned_to(f: float) -> bool:
@@ -377,10 +408,17 @@ func on_focus_exited() -> void:
 func _refresh(delta: float) -> void:
 	var sim := Sim.sim
 	var on := sim.can_talk()
+	_sweep(delta)
 	_freq_label.text = "%06.2f MHz" % frequency
-	var to := ("%.2f" % next_known()).replace(".", tr("radio.decimal"))
-	var fmt := tr("radio.memory")
-	_memory.text = fmt % to if fmt.contains("%s") else to   # (a stale translation has no %s)
+	_memory_shield = maxf(0.0, _memory_shield - delta)
+	if _sweep_to < 0.0:   # (while the dial sweeps, the button keeps saying where it is going)
+		var to := ("%.2f" % next_known()).replace(".", tr("radio.decimal"))
+		var fmt := tr("radio.memory")
+		var text := fmt % to if fmt.contains("%s") else to   # (a stale translation has no %s)
+		if text != _memory.text:
+			if _memory.text != "":
+				_memory_shield = CLICK_SHIELD
+			_memory.text = text
 	var to_eco := int(ceil(sim.seconds_to_eco() / 60.0))
 	var eco := (tr("radio.eco_in") % to_eco) if to_eco > 0 else tr("radio.eco_now")
 	_head.text = "%s · %s · %s%s" % [tr("radio.title"), MissionClock.format(sim.clock.time_s), eco, "  ▶▶" if Sim.fast_forward else ""]

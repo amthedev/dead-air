@@ -318,6 +318,16 @@ _15/10/2026. Sem jogar as noites do começo ao fim: li o código e os dados das 
 6. **"TEO: COMO ESTÁ A RUA?" durante o Eco** só fazia um bipe (nada passa no Eco). **Corrigido:** o botão fica apagado no Eco, como os outros do Teo.
 7. **No menu de pausa, um objetivo longo empurrava "Sair para o menu" para fora da tela** em 1280×720 (os "decida" das noites 2 e 3 têm 5–6 linhas). **Corrigido:** o objetivo fica à esquerda dos botões, não em cima; nas Configurações ele some para dar a largura ao painel. Capturas `dev/out/chato/pause720_pt_BR.png` e `pause720_en.png`.
 
+### Inspeção de acabamento das correções (15/10, depois de `de22d92`)
+O agente `inspetor-acabamento` olhou o botão do rádio, a pausa e o tempo das notas (capturas a 720p e 1080p, PT e EN). **Aprovado:** o botão cabe na curva do CRT, no mesmo estilo de << < > >>; a pausa com o objetivo mais longo (`obj.m03.decide`, `obj.m05.choose`) deixa "Sair para o menu" inteiro; nas Configurações o objetivo some e as abas cabem; as aberturas de capítulo ficam 7,6–9,9 s sem empilhar. **Reprovado e corrigido:**
+- o número e o sinal saltavam 7 MHz no quadro do clique, antes de a mão chegar ao botão de sintonia (que girava 216° em ~0,1 s): agora a mão vai primeiro (0,25 s) e o mostrador varre a 30 MHz/s, passando pela estática;
+- com o Teo chamando, o botão ficava indo e voltando entre 151,10 e 152,40: apertado de novo onde parou, ele segue a lista inteira;
+- o texto do botão podia mudar embaixo do cursor (quando alguém começa a chamar): um clique nos 0,5 s depois da troca é ignorado, como nas linhas da tela da direita;
+- a mesma nota repetida (cinco puxadas na alavanca) enfileirava 20 s da mesma frase: agora só renova o tempo;
+- o manual a 720p (já era assim antes): o papel de 760 px cortava o número da página e os botões Anterior/Próxima/Fechar; agora o papel cabe na tela e o texto rola.
+
+**Aberto (menor, antes desta mudança):** o log do rádio continua mostrando "[portadora perto de 151 MHz]" depois de sintonizado em 151,10; o botão de sintonia parece oscilar um pouco no próprio eixo num giro grande (conferir o pivô `tuning_knob` com `dev/articulate`); a mão no botão só foi medida em números (os braços não aparecem numa câmera externa).
+
 ## Recomendado (maior, ou decisão do Allan)
 
 - **Letra pequena nas superfícies de dedução (o mais importante).** Medido pela distância da câmera em foco e a resolução das telas: no Quadro, o corpo dos cartões dá ~10 px na tela em 720p, as notas de conflito ~8,5 px; na parede da linha do tempo, ~8 px; no papel do registrador, ~9 px. É onde o jogo acontece. Sugestão: um "aproximar" no Quadro e na parede (como o clique na câmera), ou subir a fonte dos cartões em 30–40%.

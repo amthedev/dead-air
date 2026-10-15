@@ -156,6 +156,13 @@ func busy() -> bool:
 ## Short system notes queue up so a burst (new signal + conflict) is read in order.
 func show_note(text: String, seconds: float = 3.0) -> void:
 	seconds = maxf(seconds, note_time(text))   # never shorter than it takes to read (audit 15/10)
+	# The same note again (a lever pulled five times) renews its time instead of queueing copies.
+	if _note_left > 0.0 and _note.text == text:
+		_note_left = maxf(_note_left, seconds)
+		return
+	for queued in _notes:
+		if str(queued["text"]) == text:
+			return
 	if _note_left > 0.0:
 		_notes.append({"text": text, "seconds": seconds})
 		return

@@ -478,21 +478,38 @@ func test_overpass_row_waits_for_the_chain_to_be_read() -> void:
 
 
 ## One click goes to the next station the operator knows, and the button says which (playtest 03:
-## from 144.10 to Teo's 151.10 was 14 clicks on ">>" every night). Teo joins once he is known.
+## from 144.10 to Teo's 151.10 was 14 clicks on ">>" every night). Teo joins once he is known. The
+## dial sweeps there (the hand first), and pressed again it steps on along the list.
 func test_memory_button_goes_to_the_next_known_station() -> void:
 	radio.frequency = 144.10
 	await _refresh()
 	assert_almost_eq(radio.next_known(), RadioConsole.MARA_FREQ, 0.001, "from the bottom of the band: Hellem first")
 	assert_string_contains(radio._memory.text, "147", "the button names where it goes")
+	radio._memory_shield = 0.0
 	radio._memory.pressed.emit()
+	radio._refresh(0.05)
+	assert_false(radio.tuned_to(RadioConsole.MARA_FREQ), "the dial sweeps, it does not jump")
+	_press_memory_done()
 	assert_true(radio.tuned_to(RadioConsole.MARA_FREQ), "one click lands on 147.30")
-	radio._memory.pressed.emit()
+	_press_memory()
 	assert_true(radio.tuned_to(RadioConsole.DC_FREQ), "then the civil defence, the card's other line")
-	radio._memory.pressed.emit()
+	_press_memory()
 	assert_true(radio.tuned_to(RadioConsole.MARA_FREQ), "past the last one it goes round; Teo is not known yet")
-	Sim.sim.world.set_flag("heard.teo.t1", true)
-	radio._memory.pressed.emit()
-	assert_true(radio.tuned_to(RadioConsole.TEO_FREQ), "once heard, Teo's 151.10 is one click away")
-	radio.frequency = 144.10
 	Sim.sim.world.set_flag("teo.calling", true)
-	assert_almost_eq(radio.next_known(), RadioConsole.TEO_FREQ, 0.001, "whoever is calling comes first")
+	_press_memory()
+	assert_true(radio.tuned_to(RadioConsole.TEO_FREQ), "whoever is calling comes first")
+	_press_memory()
+	assert_true(radio.tuned_to(RadioConsole.DC_FREQ), "pressed again it steps on (no 151.10 <-> 152.40 loop)")
+	_press_memory()
+	assert_true(radio.tuned_to(RadioConsole.MARA_FREQ), "and round the whole list")
+
+
+func _press_memory() -> void:
+	radio._memory_shield = 0.0
+	radio._memory.pressed.emit()
+	_press_memory_done()
+
+
+func _press_memory_done() -> void:
+	for i in 100:
+		radio._refresh(0.05)
