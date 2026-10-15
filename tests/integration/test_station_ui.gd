@@ -144,13 +144,18 @@ func test_robot_turns_the_valve() -> void:
 	var tunnel := robot_console.tunnel
 	var robot := tunnel.robot
 	# The tunnel lies under the station now (TunnelSet coordinates are its own).
-	robot.global_position = tunnel.to_global(TunnelSet.VALVE + Vector3(1.2, -0.9, 0))
-	robot.look_at(tunnel.to_global(TunnelSet.VALVE + Vector3(0, -0.9, 0)), Vector3.UP)
+	# On the tunnel floor beside the valve (it sits 0.45 m up on its line; the robot used to be put
+	# 0.9 m under it, and since the rounded track rails it no longer pops up out of the floor).
+	robot.global_position = tunnel.to_global(Vector3(TunnelSet.VALVE.x + 1.2, 0.0, TunnelSet.VALVE.z))
+	robot.look_at(tunnel.to_global(Vector3(TunnelSet.VALVE.x, 0.0, TunnelSet.VALVE.z)), Vector3.UP)
 	await wait_physics_frames(2)
 	var e := InputEventAction.new()
 	e.action = "interact"
 	e.pressed = true
 	robot_console.focus_input(e)
+	# The valve opens when the arm's last pull lands (TunnelSet.work), not on the key press.
+	assert_ne(Sim.sim.world.fact("tunel.valvula_v3"), "aberta", "nothing happens before the arm has turned it")
+	await wait_until(func() -> bool: return Sim.sim.world.fact("tunel.valvula_v3") == "aberta", 90.0)
 	assert_eq(Sim.sim.world.fact("tunel.valvula_v3"), "aberta")
 
 

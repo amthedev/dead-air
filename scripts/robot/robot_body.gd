@@ -6,9 +6,10 @@ extends CharacterBody3D
 ## The little round lamp beside the lens is the light (Allan): off, the white headlight, or the
 ## infrared illuminator (it glows a dull red and the feed goes to night vision).
 
-## Each sound the robot makes, in the frame it happens (the jaws' click as they touch, the fist's knock
-## on a spoke, the hull hitting a wall), for whoever listens on its behalf (the robot console's
-## speaker, once it connects here). With nobody connected the robot plays it where it is.
+## Each sound the robot makes or hears beside it, in the frame it happens (the jaws' click as they
+## touch, the clank of a seized valve giving, the hull hitting a wall, a shutter hitting its stop), for
+## whoever listens on its behalf (the robot console's speaker). With nobody connected the robot plays
+## it where it is.
 signal noise(name: String, volume_db: float, pitch: float)
 
 const SPEED := 1.4
@@ -29,6 +30,11 @@ var infrared: SpotLight3D
 var light_mode: String = "off"
 ## A target in front (valve, junction box, window): the pan-tilt head tips up or down to frame it.
 var aim: Vector3 = Vector3.INF
+## The operator looking round with the mouse (Allan): where the camera head, and the lamp on it, is
+## turned (pan, tilt in radians) while the arm is not at work. The tracks stay on WASD.
+var operator_look := Vector2.ZERO
+var operator_looking: bool = false
+const LOOK_PAN := 1.45      # rad either side: as far as the head turns before its own neck stops it
 var _iris: float = 1.0          # the lamps' auto-iris: 1 far from anything, down to ~0.05 at a wall
 var _ahead: float = 3.0         # metres to whatever the lens faces (settling as the iris does)
 var _lamp_cap: MeshInstance3D
@@ -201,6 +207,10 @@ var _clicked: bool = false       # the grip under way has made its sound
 var _grip_jaws: Array = [0.0, 0.0, 0.0]   # the jaws as the last grip closed them
 var _grip_open: Array = [0.0, 0.0, 0.0]   # and as they were opened to go round it
 var _strain: float = 0.0         # 0..1: the arm pushing against something that has not given yet
+## Straining, the joints shake about the pose (turret, shoulder, elbow, wrist; degrees) while the grip
+## stays where it is: the jaws' angle trembles by about TREMBLE_DEG and the arm with it.
+var _shake: Array[float] = [0.0, 0.0, 0.0, 0.0]
+const TREMBLE_DEG := 1.0
 var _head_v := Vector2.ZERO      # the head's pan and tilt speeds (rad/s)
 var _was_on_wall: bool = false
 var _arm_shape: CollisionShape3D  # the stowed arm's own collider
@@ -1041,7 +1051,7 @@ func _close_on(q: Array, i: int, from: float, to: float, meshes: Array, moved: D
 	var dir := signf(to - from)
 	var a := from
 	while (to - a) * dir > 0.001:
-		var b := a + dir * minf(2.0, absf(to - a))
+		var b := a + dir * minf(0.75, absf(to - a))   # (fine: at 2° a jaw stepped over a thin edge)
 		pose[4 + i] = b
 		if _touches(i, _jaw_xf(pose, i), meshes, moved):
 			var lo := a
@@ -1075,8 +1085,8 @@ func _open_clear(q: Array, i: int, from: float, meshes: Array) -> float:
 func _grasp(at: Vector3, tool: float, meshes: Array, back: Vector3, branch: float = 0.0) -> Dictionary:
 	var pose := _solve(at, tool, JAWS_OPEN, false, false, branch).slice(0, 4)
 	var open := _jaws(JAWS_OPEN)
-	for n in 4:   # the way in: open enough at each point of it
-		var p := _solve(at.lerp(back, n / 3.0), tool, JAWS_OPEN, false, false, branch).slice(0, 4)
+	for n in 7:   # the way in: open enough at each point of it
+		var p := _solve(at.lerp(back, n / 6.0), tool, JAWS_OPEN, false, false, branch).slice(0, 4)
 		for i in 3:
 			open[i] = _open_clear(p + open, i, float(open[i]), meshes)
 	var shut := []
@@ -1105,13 +1115,13 @@ func _pose_now() -> Array:
 
 ## The arm works something in front (a rack, a fuse box, a projector): it reaches in with the jaws
 ## open, closes them onto whatever is there (each jaw stops where it touches; they click only if one
-## does), holds a moment, lets go, draws back and folds.
-func reach() -> void:
+## does; `then` the moment they are on it), holds a moment, lets go, draws back and folds.
+func reach(then: Callable = Callable()) -> void:
 	var at := to_local(aim) if aim.is_finite() else Vector3(0.0, 0.62, -1.0)
 	at.x += 0.12   # keep the arm on the right, clear of the camera head
-	if _turned_to(at, func() -> void: reach()):
+	if _turned_to(at, func() -> void: reach(then)):
 		return
-	var steps := _take(at, 180.0, _meshes_near(to_global(at), 0.3))
+	var steps := _take(at, 180.0, _meshes_near(to_global(at), 0.3), then)
 	steps.append_array([{"wait": 0.5}, {"release": true}, {"retreat": 0.06}, {"retreat": 0.15, "free": true}])
 	_run(steps)
 
@@ -1301,223 +1311,6 @@ func _repeater_near(at: Vector3) -> Array:
 	return []
 
 
-## Turns a handwheel the way an arm with no roll at the wrist can (gripping the rim, the rim turned
-## inside the jaws and went through them): the jaws shut into a fist, go in between two spokes behind
-## one and push it round, `stroke` degrees at most each time and `strokes` × `stroke` in all, coming
-## out, round and in behind the next spoke between pushes. The first push is stiff: the arm strains
-## against the seated valve until it gives with a jolt; the rest run freer. `turned` gets the degrees
-## as the wheel goes (positive: anticlockwise looking down the axis), as far as the fist has really
-## pushed the spoke, and the wheel turns with it in that same frame.
-## The fist's grip point stands 1 cm out of the wheel's mid-plane: the long jaw's fingertip reaches
-## 1 cm into the spokes' depth while the jaws' broad bodies stay in front of the rim and hub (deeper,
-## they caught the rim between the spokes).
-const FIST_DEPTH := 0.01
-const FIST_BACK := 0.022          # metres: how far behind the spoke the fist goes in
-const PUSH_WINDOW := 75.0         # degrees either side of the shoulder's side of the wheel
-func crank(centre: Vector3, axis: Vector3, radius: float, strokes: int, stroke: float, turned: Callable, _grip_r: float = 0.0) -> void:
-	var s0 := _in_plane(to_global(TURRET_AT) - centre, axis).normalized()
-	var rp := [radius * 0.7]   # how far out from the hub the fist goes in (settled below)
-	var fist := func(phi: float, out: float = 0.0) -> Vector3:
-		return to_local(centre + axis * (FIST_DEPTH + out) + Basis(axis, deg_to_rad(phi)) * s0 * float(rp[0]))
-	var along: Array = []
-	for n in 7:
-		along.append(fist.call(lerpf(-PUSH_WINDOW, PUSH_WINDOW, n / 6.0)))
-	var front := 180.0 if absf(axis.y) < 0.7 else 270.0   # a standing wheel is worked from the front
-	if _drove_closer(centre, along, front, func() -> void: crank(centre, axis, radius, strokes, stroke, turned)):
-		return
-	var how := _reach_all(along, front)
-	if how.is_empty():
-		how = [front, 1.0]
-	var tool := float(how[0])
-	var meshes := _meshes_near(centre, radius + 0.3)
-	var wheel: Array = []         # the meshes that turn with the wheel (under a joint pinned on its axis)
-	var pivot: Node3D = null
-	for m in meshes:
-		var p := _joint_of(m as Node3D)
-		if p and _in_plane(p.global_position - centre, axis).length() < 0.02:
-			wheel.append(m)
-			pivot = p
-	var branch := float(how[1])
-	var still: Array = meshes.filter(func(m) -> bool: return not wheel.has(m))
-	var depth := [FIST_DEPTH]
-	var fist_q := func(phi: float) -> Array:
-		var at := to_local(centre + axis * float(depth[0]) + Basis(axis, deg_to_rad(phi)) * s0 * float(rp[0]))
-		return _pose_for(at, tool, branch) + _jaws(JAWS_SHUT)
-	# The fist against the wheel turned `beta` further, and against what stands still round it.
-	var touching := func(phi: float, beta: float) -> bool:
-		var q: Array = fist_q.call(phi)
-		var moved := {}
-		var turn := Basis(axis, deg_to_rad(beta))
-		for m in wheel:
-			moved[m] = Transform3D(turn, centre - turn * centre) * (m as Node3D).global_transform
-		for i in 3:
-			if _touches(i, _jaw_xf(q, i), wheel, moved):
-				return true
-		return false
-	var blocked := func(phi: float) -> bool:   # what no turn takes away (rim, hub) or never turns (the valve)
-		var q: Array = fist_q.call(phi)
-		for i in 3:
-			if _touches(i, _jaw_xf(q, i), still):
-				return true
-		return touching.call(phi, 0.0) and touching.call(phi, 40.0) and touching.call(phi, -40.0)
-	# Where in the wheel the fist goes in: between hub and rim and a centimetre into the spokes' depth,
-	# or as near that as keeps it clear of the rim, the hub and the valve all round the window.
-	var found := false
-	for dz in [FIST_DEPTH, FIST_DEPTH + 0.004, FIST_DEPTH + 0.008]:
-		for r in [radius * 0.7, radius * 0.65, radius * 0.6, radius * 0.75, radius * 0.55]:
-			depth[0] = dz
-			rp[0] = r
-			found = true
-			var phi := -PUSH_WINDOW
-			while found and phi <= PUSH_WINDOW:
-				found = not blocked.call(phi)
-				phi += 2.0
-			if found:
-				break
-		if found:
-			break
-	fist = func(phi: float, out: float = 0.0) -> Vector3:
-		return to_local(centre + axis * (float(depth[0]) + out) + Basis(axis, deg_to_rad(phi)) * s0 * float(rp[0]))
-	var r_push := float(rp[0])
-	# Where the fist touches the trailing side of a spoke, between a clear angle and a touching one.
-	var edge := func(clear: float, hit: float, beta: float) -> float:
-		for k in 8:
-			var mid := (clear + hit) * 0.5
-			if touching.call(mid, beta):
-				hit = mid
-			else:
-				clear = mid
-		return clear - rad_to_deg(TOUCH_GAP / r_push)
-	# Stepping the fist on from `from` (clear) with the wheel turned `beta`: where it meets the spoke.
-	var meet := func(from: float, beta: float) -> float:
-		var phi := from
-		while phi < PUSH_WINDOW + 20.0:
-			if touching.call(phi + 1.0, beta):
-				return edge.call(phi, phi + 1.0, beta)
-			phi += 1.0
-		return NAN
-	var back := rad_to_deg(FIST_BACK / r_push)
-	# The fist's way straight in to `phi` (and back out): how far out in front it can start, the arm
-	# reaching every point of the way exactly and the jaws clear of the wheel and the valve all along
-	# it (-1: no way in). Out at arm's length the start fell short of the line, and the fist cut
-	# across from where it was to the spoke, through the rim.
-	var way_in := func(phi: float) -> float:
-		var best := -1.0
-		for out in [0.015, 0.03, 0.05, 0.07, 0.09, 0.12, 0.15, 0.18]:
-			var at: Vector3 = fist.call(phi, out)
-			var pose := _pose_for(at, tool, branch)
-			if (_fk(pose)[3] as Vector3).distance_to(at) > 0.003:
-				break
-			var q: Array = pose + _jaws(JAWS_SHUT)
-			for i in 3:
-				if _touches(i, _jaw_xf(q, i), meshes):
-					return best
-			best = out
-		return best if best >= 0.05 else -1.0
-	var total := strokes * stroke
-	var done := [0.0]   # how far the wheel has really turned in all
-	# Each push is planned when it begins, against the wheel as it stands then (spokes are where the
-	# last push really left them).
-	var plan := [Callable()]
-	plan[0] = func(first: bool) -> Array:
-		var steps: Array = []
-		var phi := -PUSH_WINDOW
-		var contact := NAN
-		while total - float(done[0]) > 0.5 and phi < PUSH_WINDOW - 10.0:
-			if not touching.call(phi, 0.0) and not touching.call(phi - back, 0.0):   # room behind a spoke
-				var c: float = meet.call(phi, 0.0)
-				if is_nan(c) or float(way_in.call(c - back)) > 0.0:   # and a clear way straight in behind it
-					contact = c
-					break
-				phi = c   # (no way in behind that one: on past it to the next)
-			phi += 2.0
-		if is_nan(contact):   # done (or no spoke to push within reach of here): well clear before folding
-			return [{"retreat": 0.15, "free": true}]
-		var push := minf(stroke, minf(PUSH_WINDOW - contact, total - float(done[0])))
-		var table: Array = [[0.0, contact]]     # [wheel degrees, the fist's angle touching the spoke there]
-		for n in range(1, 7):
-			var b := push * n / 6.0
-			var at: float = meet.call(float(table[n - 1][1]), b)
-			if is_nan(at):
-				break
-			table.append([b, at])
-		push = float(table[table.size() - 1][0])
-		if push < 5.0:
-			return [{"retreat": 0.15, "free": true}]
-		var start := contact - back
-		var met := [false]   # the fist has met the spoke
-		# The spoke goes as far as the fist really pushes it, frame by frame: the least turn that takes
-		# the spoke out of the fist as it is now (a hair ahead of it), and the wheel turns that much now.
-		var push_effect := func(_grip: Vector3) -> void:
-			var q := _pose_now()
-			var gap := rad_to_deg(2.0 * TOUCH_GAP / r_push)   # (the spoke kept 3 mm ahead of the fist)
-			var in_fist := func(extra: float) -> bool:
-				var moved := {}
-				var turn := Basis(axis, deg_to_rad(extra))
-				for m in wheel:
-					moved[m] = Transform3D(turn, centre - turn * centre) * (m as Node3D).global_transform
-				for i in 3:
-					if _touches(i, _jaw_xf(q, i), wheel, moved):
-						return true
-				return false
-			var left := total - float(done[0])   # (never past the turns asked for in all)
-			if left <= 0.0 or not in_fist.call(gap) or in_fist.call(14.0):
-				return   # the spoke is a gap ahead already (or what touches no turn takes away)
-			var lo := 0.0   # (the fist in the spoke)
-			var hi := 14.0  # (clear of it)
-			for k in 8:
-				var mid := (lo + hi) * 0.5
-				if in_fist.call(mid):
-					lo = mid
-				else:
-					hi = mid
-			hi = minf(hi + gap, left)   # and the gap ahead of the fist
-			if not met[0]:
-				met[0] = true   # the knock of the fist meeting the spoke, in that frame
-				_noise("thunk", -20.0, 1.9, to_global(_fk(_q)[3]))
-			done[0] = float(done[0]) + hi
-			turned.call(hi)
-			if pivot:
-				Console.drive_joint(pivot, float(pivot.get_meta("angle", 0.0)) + hi, 1.0, 1000.0)
-		var plain := {"tool": tool, "r": JAWS_SHUT, "branch": branch, "unguarded": true}
-		var out_in := maxf(float(way_in.call(start)), 0.05)
-		steps.append(plain.merged({"at": fist.call(start, out_in), "fixed": true}))   # well out in front
-		steps.append(plain.merged({"path": func(k: float) -> Vector3: return fist.call(start, out_in * (1.0 - k)), "seconds": 0.7}))   # straight in
-		steps.append(plain.merged({"path": func(k: float) -> Vector3: return fist.call(lerpf(start, contact, k)), "seconds": 0.45, "effect": push_effect}))
-		if first:
-			steps.append({"strain": 0.8})
-		steps.append(plain.merged({"path": func(k: float) -> Vector3: return fist.call(_table_at(table, push * k)), "effect": push_effect,
-			"seconds": 1.7 if first else maxf(0.8, push / 120.0 * 0.9), "ease": "give" if first else ""}))
-		var end_phi: float = table[table.size() - 1][1]
-		steps.append(plain.merged({"path": func(k: float) -> Vector3: return fist.call(end_phi - back * k), "seconds": 0.35}))
-		var out_out := maxf(float(way_in.call(end_phi - back)), 0.05)
-		steps.append(plain.merged({"path": func(k: float) -> Vector3: return fist.call(end_phi - back, out_out * k), "seconds": 0.7}))   # straight out
-		var before := float(done[0])
-		steps.append({"call": func() -> void:   # the next push, unless this one moved nothing (stuck)
-			_steps = ((plan[0] as Callable).call(false) if float(done[0]) - before > 2.0 else [{"retreat": 0.15, "free": true}]) + _steps})
-		return steps
-	_run((plan[0] as Callable).call(true))
-
-
-## The fist's angle at `b` wheel degrees along a push (linear between the table's rows), and back.
-static func _table_at(table: Array, b: float) -> float:
-	for n in range(1, table.size()):
-		if b <= float(table[n][0]) or n == table.size() - 1:
-			var t := inverse_lerp(float(table[n - 1][0]), float(table[n][0]), b)
-			return lerpf(float(table[n - 1][1]), float(table[n][1]), t)
-	return float(table[0][1])
-
-
-static func _table_inverse(table: Array, phi: float) -> float:
-	if phi <= float(table[0][1]):
-		return 0.0
-	for n in range(1, table.size()):
-		if phi <= float(table[n][1]) or n == table.size() - 1:
-			var t := inverse_lerp(float(table[n - 1][1]), float(table[n][1]), phi)
-			return lerpf(float(table[n - 1][0]), float(table[n][0]), t)
-	return float(table[table.size() - 1][0])
-
-
 ## The articulated joint (Console's pivot) a mesh turns with, if any.
 static func _joint_of(n: Node3D) -> Node3D:
 	var p := n.get_parent()
@@ -1545,89 +1338,387 @@ static func _in_plane(v: Vector3, axis: Vector3) -> Vector3:
 	return v - axis * v.dot(axis)
 
 
-## Pulls something along a path with the jaws (a cover swung open, a shutter lifted): takes hold of
-## what is at `handle.call(0.0)` (world space), the jaws closing onto what is really there, then draws
-## it along `handle.call(k)`, k 0 → 1, over `seconds`; `moved.call(k)` moves the thing as far as the
-## jaws have really taken it. They let go short of the end (a shutter's counterweight takes it from
-## HANDOVER: held on, it pulled the handle up out of the jaws), draw back clear, and only then is the
-## rest handed over (`moved.call(1.0)`). Should the thing come round into the jaws on its way, they let
-## go there and draw back.
-const HANDOVER := 0.95
-func pull(handle: Callable, moved: Callable, seconds: float, _grip_r: float = 0.0) -> void:
-	var at := func(k: float) -> Vector3: return to_local(handle.call(k))
-	var along: Array = []
-	for n in 9:
-		along.append(at.call(HANDOVER * n / 8.0))
-	if _drove_closer(handle.call(0.0), along, 180.0, func() -> void: pull(handle, moved, seconds)):
-		return
-	var how := _reach_all(along, 180.0)
-	if how.is_empty():
-		how = [180.0, 0.0]
-	var meshes := _meshes_near(handle.call(0.0), 0.4)
-	var steps := _take(at.call(0.0), float(how[0]), meshes, Callable(), float(how[1]))
-	var grip: Dictionary = steps[2]
-	if not (grip["touch"] as Array).has(true):
-		_press(at.call(0.0), float(grip["tool"]), float(grip["branch"]), meshes, moved, seconds)
-		return
-	var got := [0.0]
-	steps.append({"path": func(k: float) -> Vector3: return at.call(k * HANDOVER), "tool": grip["tool"], "r": grip["grip"], "branch": grip["branch"],
-		"seconds": seconds * HANDOVER, "watch": grip["watch"], "effect": func(g: Vector3) -> void:
-			var k := minf(_nearest_k(at, g, float(got[0])), HANDOVER)
-			if k > float(got[0]):
-				got[0] = k
-				moved.call(k)})
-	steps.append({"release": true, "clear": true})
-	steps.append({"retreat": 0.08})
-	steps.append({"call": func() -> void: moved.call(1.0)})
-	steps.append({"retreat": 0.15, "free": true})
-	_run(steps)
+## Takes hold of something and moves it with the jaws (a latch swung off a cover, a cover's edge, a
+## shutter's handle, a handwheel's rim): the steps, for _run. The jaws come in open along `from`
+## (world: from the thing towards where they come from) IN_DIST out to `grip` (world), each opened
+## clear of it all the way in, close onto what is really there (each stops where it touches: `held`
+## then), strain first if asked (`strain` seconds: the joints tremble, the grip stays, the thing does
+## not move; it gives with a jolt and a clank), and the grip is drawn along `path` (k 0..1 -> world,
+## path(0) the grip) over `seconds`, eased (`ease`, `jolt`). The thing goes with the jaws: `follow`
+## gets where the grip really is (world) every frame they hold it, and the jaws give and close on it as
+## it turns in them (_comply on `meshes`). `at_end` the frame the draw ends, still holding; they let go
+## (`let_go` the frame they are off it) and draw back IN_DIST along `leave` (`from` by default); `after`
+## once they are back.
+## `as_far`: the path is cut where the arm can no longer follow it cleanly (a shutter lifted as high
+## as the arm goes). `come`: Callable(k) -> world, the way to the point they come in from (round in
+## front of a wheel), instead of straight there.
+const IN_DIST := 0.08
+func _drag_steps(spec: Dictionary) -> Array:
+	var path: Callable = spec["path"]
+	var grip := to_local(spec["grip"])
+	var from := global_basis.inverse() * (spec["from"] as Vector3).normalized()
+	var back := grip + from * IN_DIST
+	var tool := float(spec.get("tool", 0.0))
+	var branch := float(spec.get("branch", 0.0))
+	var reach_k := 1.0
+	if tool == 0.0:   # the jaws' angle (and the elbow's bend) that reaches it all from here
+		var pts: Array = [back, grip]
+		for n in range(1, 7):
+			pts.append(to_local(path.call(n / 6.0)))
+		var how := _reach_all(pts, 180.0)
+		if how.is_empty() and spec.get("as_far", false):
+			for n in range(9, 0, -1):   # as far along it as the arm goes
+				reach_k = n / 10.0
+				pts.resize(2)
+				for m in range(1, 7):
+					pts.append(to_local(path.call(reach_k * m / 6.0)))
+				how = _reach_all(pts, 180.0)
+				if not how.is_empty():
+					break
+		if how.is_empty():
+			_solve(grip, 180.0)
+			how = [solve_tool, solve_branch]
+		tool = float(how[0])
+		branch = float(how[1])
+	var meshes: Array = spec["meshes"]
+	var g := _grasp(grip, tool, meshes, back, branch)
+	var open: Array = g["open"]
+	var plain := {"tool": tool, "branch": branch, "unguarded": true}
+	var steps: Array = []
+	if spec.has("come"):
+		var come: Callable = spec["come"]
+		steps.append(plain.merged({"path": func(k: float) -> Vector3: return to_local(come.call(k)), "r": open, "seconds": float(spec.get("come_seconds", 0.9))}))
+	else:
+		steps.append(plain.merged({"at": back, "r": open, "fixed": true}))
+	steps.append(plain.merged({"path": func(k: float) -> Vector3: return back.lerp(grip, k), "r": open, "seconds": 0.7}))   # straight in
+	# On it: or, should the arm have fallen short of it (or nothing be there), the jaws let go again
+	# and draw back without moving anything (`missed`).
+	var held: Callable = spec.get("held", Callable())
+	var missed: Callable = spec.get("missed", Callable())
+	var release := {"release": true, "clear": true, "then": spec.get("let_go", Callable())}
+	steps.append({"grip": g["shut"], "touch": g["touch"], "open": open, "then": func() -> void:
+		if (_fk(_q)[3] as Vector3).distance_to(grip) > 0.012 or not _gripped:
+			while not _steps.is_empty() and (_steps[0] as Dictionary).get("held_only", false):
+				_steps.pop_front()
+			release.erase("then")
+			release.erase("effect")
+			if missed.is_valid():
+				missed.call()
+		elif held.is_valid():
+			held.call()})
+	var follow: Callable = spec["follow"]
+	var effect := func(at: Vector3) -> void: follow.call(to_global(at))
+	var from_k := 0.0
+	if float(spec.get("strain", 0.0)) > 0.0:
+		# Seized: the motors push, the grip stays and the joints tremble (Motion.Breakaway), until it
+		# gives with a clank in that frame and the jolt runs the thing `jolt` of the way at once; the
+		# draw goes on from where the jolt caught.
+		var bk := Motion.Breakaway.new(float(spec["strain"]), 1.0, float(spec.get("catch", 0.14)), TREMBLE_DEG)
+		var give: Array = spec.get("give_sound", ["clank", -3.0, 0.8])   # [name, dB, pitch]
+		bk.gave.connect(func() -> void: _noise(str(give[0]), float(give[1]), float(give[2]), to_global(_fk(_q)[3])))
+		from_k = clampf(float(spec.get("jolt", 0.1)), 0.0, 0.9)
+		var jolt := from_k
+		steps.append(plain.merged({"path": func(k: float) -> Vector3: return to_local(path.call(k * jolt * reach_k)), "r": "grip", "hold": meshes,
+			"breakaway": bk, "effect": effect, "held_only": true}))
+	var k0 := from_k
+	steps.append(plain.merged({"path": func(k: float) -> Vector3: return to_local(path.call(lerpf(k0, 1.0, k) * reach_k)), "r": "grip", "hold": meshes,
+		"seconds": float(spec["seconds"]) * maxf(reach_k, 0.3) * (1.0 - k0), "effect": effect, "held_only": true}))
+	if spec.has("at_end"):
+		steps.append({"call": spec["at_end"], "held_only": true})
+	# (the thing still goes with the jaws until they are off it: the arm settles as they open) They
+	# open as far as the way back out needs (each jaw clear of it all along).
+	var leave: Vector3 = spec.get("leave", spec["from"])
+	if spec.get("follow_release", true):
+		release["effect"] = effect
+	steps.append({"call": func() -> void: release["jaws"] = _open_out(meshes, global_basis.inverse() * leave.normalized(), IN_DIST)})
+	steps.append(release)
+	steps.append({"retreat": IN_DIST, "along": leave})
+	if spec.has("after"):   # (the jaws well clear of it)
+		steps.append({"call": spec["after"]})
+		steps.append({"wait": float(spec.get("pause", 0.0))})   # (what it set going settles before the next hold is planned)
+	return steps
 
 
-## Nothing to take hold of where the handle should be (VS-N1's cover has no handle on the model): a
-## push latch. The jaws, shut, press the face behind it until they touch (the latch's click in that
-## frame), hold, draw well back, and only then does the thing swing open by its own spring
-## (`moved.call(k)` over `seconds`, easing out): nothing moves before it is pressed, and nothing the
-## jaws do not touch moves with them.
-func _press(at: Vector3, tool: float, branch: float, meshes: Array, moved: Callable, seconds: float) -> void:
-	var dir := _tool_dir(at, tool)
-	var touching := func(d: float) -> bool:
-		var q := _pose_for(at + dir * d, tool, branch) + _jaws(JAWS_SHUT)
+## The jaws opened (from where they are, a dozen degrees at least) until each is clear of `meshes` all
+## along the way straight back `dist` along `dir` (robot space) from where the grip is.
+func _open_out(meshes: Array, dir: Vector3, dist: float) -> Array:
+	var q := _pose_now()
+	var grip: Vector3 = _fk(q)[3]
+	var tool := _tool_of(q)
+	var branch := _branch_of(q)
+	var open := []
+	for i in 3:   # a dozen degrees at least, or as far as it goes before it would meet something
+		var want := minf(float(q[4 + i]) - 12.0, float(_grip_open[i]))
+		var p := q.duplicate()
+		var a := float(q[4 + i])
+		while a - 1.0 >= want:
+			p[4 + i] = a - 1.0
+			if _touches(i, _jaw_xf(p, i), meshes):
+				break
+			a -= 1.0
+		open.append(a)
+	for n in range(1, 7):
+		var p := _pose_for(grip + dir * dist * n / 6.0, tool, branch) + open
 		for i in 3:
-			if _touches(i, _jaw_xf(q, i), meshes):
-				return true
-		return false
-	var lo := -0.05   # (clear)
-	var hi := 0.06    # (in the face)
-	if touching.call(lo) or not touching.call(hi):
-		return   # nowhere to press from here
-	for k in 10:
-		var mid := (lo + hi) * 0.5
-		if touching.call(mid):
-			hi = mid
-		else:
-			lo = mid
-	var on := at + dir * (lo - TOUCH_GAP)
-	var plain := {"tool": tool, "r": JAWS_SHUT, "branch": branch, "unguarded": true}
-	_run([plain.merged({"at": on - dir * 0.09, "fixed": true}),
-		plain.merged({"path": func(k: float) -> Vector3: return on - dir * 0.09 * (1.0 - k), "seconds": 0.8}),
-		{"call": func() -> void: _noise("click", -12.0, 0.6, to_global(_fk(_q)[3]))},   # the latch gives
-		{"wait": 0.3},
-		plain.merged({"path": func(k: float) -> Vector3: return on - dir * 0.18 * k, "seconds": 0.9}),
-		{"spring": seconds, "effect": moved},
-		{"retreat": 0.1, "free": true}])
+			open[i] = _open_clear(p, i, float(open[i]), meshes)
+			p[4 + i] = open[i]
+	return open
 
 
-## How far along `path` (k 0..1) the point nearest `p` is, from `from` on.
-static func _nearest_k(path: Callable, p: Vector3, from: float) -> float:
-	var best := from
-	var least := INF
-	for n in 41:
-		var k := minf(1.0, from + 0.3 * n / 40.0)
-		var d := p.distance_squared_to(path.call(k))
-		if d < least:
-			least = d
-			best = k
-	return best
+## Works something with the jaws, one hold after another (VS-N1's two latches, then its cover; the
+## inspection shutter's handle): each of `holds` (a Dictionary for _drag_steps, or a Callable that
+## makes one when that hold begins, as the thing then stands) in turn, then folds away and `then`.
+func drag(holds: Array, then: Callable = Callable()) -> void:
+	var queue := holds.duplicate()
+	var next := [Callable()]
+	next[0] = func() -> void:
+		if queue.is_empty():
+			return
+		var h: Variant = queue.pop_front()
+		var spec: Dictionary = (h as Callable).call() if h is Callable else h
+		_steps = _drag_steps(spec) + [{"call": next[0]}] + _steps
+	var first: Variant = queue.pop_front()
+	var spec: Dictionary = (first as Callable).call() if first is Callable else first
+	_run(_drag_steps(spec) + [{"call": next[0]}], true, then)
+
+
+## Turns a handwheel by its rim (Allan: the jaws close on the rim and the wheel turns as far as they
+## take it), the robot standing square in front of it (approach_spot). Pull by pull the jaws come in
+## along the axis from IN_DIST out, close on the rim's tube, drag it round `stroke` degrees at most,
+## let go, draw back along the axis and go back round in front of the wheel, clear of it, to take it
+## again. The first pull is stiff: the arm strains against the seated valve, trembling, until it gives
+## with a jolt (RIM_JOLT degrees) and a clank; the rest run freer. `turned` gets every frame the
+## degrees the wheel has turned (positive: anticlockwise looking down `axis`), from where the jaws
+## really are round it; `done` the frame the last pull ends (`total` degrees in all).
+## Where on the rim: the jaws hold the tube across them, two pinching it from either side and the
+## third along it; as the wheel turns the tube turns in the jaws (the wrist has no roll), so each pull
+## is centred where the tube lies along one jaw (the pinch is surest all the way, _comply doing the
+## rest) and the jaws close at least SPOKE_CLEAR from a spoke.
+const RIM_JOLT := 12.0
+const SPOKE_CLEAR := 24.0
+func turn_rim(centre: Vector3, axis: Vector3, total: float, stroke: float, turned: Callable, done: Callable) -> void:
+	axis = axis.normalized()
+	var meshes := _meshes_near(centre, 0.45)
+	var wheel: Array = []
+	for m in meshes:
+		var p := _joint_of(m as Node3D)
+		if p and _in_plane(p.global_position - centre, axis).length() < 0.02:
+			wheel.append(m)
+	var e1 := _in_plane(Vector3.UP if absf(axis.y) < 0.9 else Vector3.FORWARD, axis).normalized()
+	var e2 := axis.cross(e1)
+	var rim := _measure_rim(wheel, centre, axis, e1, e2)
+	var radius := float(rim["r"])
+	var depth := float(rim["depth"])
+	var at := func(phi: float, out: float = 0.0) -> Vector3:
+		return centre + axis * (depth + out) + (e1 * cos(deg_to_rad(phi)) + e2 * sin(deg_to_rad(phi))) * radius
+	var strokes := maxi(1, ceili(total / stroke - 0.01))
+	var beta := total / strokes
+	# Where on the rim to take hold: every pull the arm reaches (in along the axis, and round) tried
+	# with the jaws against the wheel turned along with them: none may be left in the tube however
+	# far it opens, two must hold it all the way, and the less the jaws have to give and close as the
+	# tube turns in them, the better.
+	var pulls := _rim_pulls(wheel, meshes, centre, axis, e1, e2, beta, at)
+	var done_deg := [0.0]   # how far the jaws have really turned it
+	var plan := [Callable()]
+	var last_end := [NAN]
+	var misses := [0]       # pulls in a row the jaws did not get hold of the rim for
+	plan[0] = func(first: bool) -> Array:
+		var left := total - float(done_deg[0])
+		if left < 1.0 or int(misses[0]) >= 2:
+			return []
+		# The best pull whose jaws close clear of the spokes (they turn with the rim: in the jaws, they
+		# stay put).
+		var spokes := _spoke_angles(wheel, centre, axis, e1, e2, radius, float(rim["tube"]))
+		var start := NAN
+		for p: Array in pulls:
+			var clear := true
+			for sp: float in spokes:
+				if absf(wrapf(float(p[1]) - sp, -180.0, 180.0)) < SPOKE_CLEAR:
+					clear = false
+			if clear:
+				start = float(p[1])
+				break
+		if is_nan(start):   # (spokes everywhere, or nothing tried reaches: where it holds best)
+			start = float(pulls[0][1]) if not pulls.is_empty() else 0.0
+		var b := minf(beta, left)
+		var last := [start]
+		var grip := _rim_at(wheel, centre, axis, e1, e2, start)   # (the rim is not quite round on its pivot)
+		var spec := {"grip": grip, "from": axis, "meshes": meshes, "seconds": maxf(1.4, b / 60.0 * 2.4) if first else maxf(0.7, b / 60.0),
+			"path": func(k: float) -> Vector3: return centre + Basis(axis, deg_to_rad(b * k)) * (grip - centre),
+			"follow": func(g: Vector3) -> void:
+				var v := g - centre
+				var phi := rad_to_deg(atan2(v.dot(e2), v.dot(e1)))
+				var d := wrapf(phi - float(last[0]), -180.0, 180.0)
+				last[0] = phi
+				if absf(d) > 0.00001:
+					done_deg[0] = float(done_deg[0]) + d
+					turned.call(d)}
+		if first:   # seated: it strains, then gives all at once through the first few degrees
+			spec["strain"] = 0.6
+			spec["jolt"] = clampf(RIM_JOLT / b, 0.0, 0.4)
+		if left - b < 1.0:
+			spec["at_end"] = done
+		if not is_nan(float(last_end[0])):   # round in front of the wheel, clear of it, to the next hold (the short way)
+			var from_phi := float(last_end[0])
+			var to_phi := from_phi + wrapf(start - from_phi, -180.0, 180.0)
+			spec["come"] = func(k: float) -> Vector3: return at.call(lerpf(from_phi, to_phi, k), IN_DIST)
+			spec["come_seconds"] = maxf(0.6, absf(to_phi - from_phi) / 90.0)
+		spec["follow_release"] = false   # (opening, the jaws leave the wheel where the pull left it)
+		spec["missed"] = func() -> void: misses[0] = int(misses[0]) + 1
+		spec["held"] = func() -> void: misses[0] = 0
+		last_end[0] = start + b
+		var steps := _drag_steps(spec)
+		steps.append({"call": func() -> void: _steps = ((plan[0] as Callable).call(false) as Array) + _steps})
+		return steps
+	_run((plan[0] as Callable).call(true))
+
+
+## The pulls worth making on a handwheel's rim, best first: [jaw travel (degrees), start (degrees
+## round the axis)]. Each start every 5° the arm reaches (in along the axis from IN_DIST, and round
+## `beta`) is tried with the jaws against the wheel as it will stand at the start, the middle and the
+## end of the pull (turned with them): each jaw closed from wide open until it touches. A pull where a
+## jaw is in the tube however wide it opens, or fewer than two jaws hold it, is left out; the rest go
+## by how far the jaws have to give and close in all as the tube turns in them.
+func _rim_pulls(wheel: Array, meshes: Array, centre: Vector3, axis: Vector3, e1: Vector3, e2: Vector3, beta: float, at: Callable, margin: bool = true) -> Array:
+	var out: Array = []
+	var wide := -55.0
+	for step in 72:
+		var s0 := -180.0 + step * 5.0
+		var pts: Array = []
+		for n in 5:
+			pts.append(to_local(at.call(s0 + beta * n / 4.0)))
+			pts.append(to_local(at.call(s0 + beta * n / 4.0, IN_DIST)))
+		var how := _reach_all(pts, 180.0)
+		if how.is_empty():
+			continue
+		var grip: Vector3 = at.call(s0)
+		var lo := [INF, INF, INF]
+		var hi := [-INF, -INF, -INF]
+		var ok := true
+		for n in range(1, 6):   # the way in, wide open: clear of the rim by a few millimetres all along
+			var q := _pose_for(to_local(grip + axis * IN_DIST * n / 6.0), float(how[0]), float(how[1]))
+			q.append_array([wide, wide, wide])
+			for i in 3:
+				if _touches(i, _jaw_xf(q, i), meshes, {}, margin):
+					ok = false
+		for k in ([0.0, 0.5, 1.0] if ok else []):
+			var turn := Basis(axis, deg_to_rad(beta * k))
+			var moved := {}
+			for m in wheel:
+				moved[m] = Transform3D(turn, centre - turn * centre) * (m as Node3D).global_transform
+			var q := _pose_for(to_local(centre + turn * (grip - centre)), float(how[0]), float(how[1]))
+			q.append_array([wide, wide, wide])
+			var holding := 0
+			for i in 3:
+				if _touches(i, _jaw_xf(q, i), meshes, moved):
+					ok = false   # (in it, wide open)
+					break
+				var r := _close_on(q, i, wide, float(SHUT_DEG[i]), meshes, moved)
+				if r[1]:
+					holding += 1
+				lo[i] = minf(float(lo[i]), float(r[0]))
+				hi[i] = maxf(float(hi[i]), float(r[0]))
+			if not ok or holding < 2:
+				ok = false
+				break
+		if ok:
+			out.append([float(hi[0]) - float(lo[0]) + float(hi[1]) - float(lo[1]) + float(hi[2]) - float(lo[2]), s0])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	if out.is_empty() and margin:   # (nothing with room to spare: just clear, then)
+		return _rim_pulls(wheel, meshes, centre, axis, e1, e2, beta, at, false)
+	return out
+
+
+## A handwheel's rim, measured on its meshes (world): the radius of its tube's middle, the tube's
+## radius, and how far out along the axis that middle stands from `centre` (medians over the rim, a
+## bin every 15°: a spoke's foot widens a few).
+func _measure_rim(wheel: Array, centre: Vector3, axis: Vector3, e1: Vector3, e2: Vector3) -> Dictionary:
+	var pts := PackedVector3Array()
+	for m in wheel:
+		var mi := m as MeshInstance3D
+		var xf := mi.global_transform
+		for v in mi.mesh.get_faces():
+			pts.append(xf * v)
+	var rmax := 0.0
+	for p in pts:
+		rmax = maxf(rmax, _in_plane(p - centre, axis).length())
+	var bins := {}
+	for p in pts:
+		var v := p - centre
+		var pl := _in_plane(v, axis)
+		var r := pl.length()
+		if r < rmax - 0.035:
+			continue
+		var b := int(floor((rad_to_deg(atan2(pl.dot(e2), pl.dot(e1))) + 180.0) / 15.0))
+		if not bins.has(b):
+			bins[b] = [INF, -INF, INF, -INF]
+		var e: Array = bins[b]
+		e[0] = minf(e[0], r)
+		e[1] = maxf(e[1], r)
+		e[2] = minf(e[2], v.dot(axis))
+		e[3] = maxf(e[3], v.dot(axis))
+	var mids: Array = []
+	var halves: Array = []
+	var depths: Array = []
+	for b in bins:
+		var e: Array = bins[b]
+		mids.append((e[0] + e[1]) * 0.5)
+		halves.append((e[1] - e[0]) * 0.25 + (e[3] - e[2]) * 0.25)
+		depths.append((e[2] + e[3]) * 0.5)
+	if mids.is_empty():
+		return {"r": 0.15, "tube": 0.012, "depth": 0.0}
+	mids.sort()
+	halves.sort()
+	depths.sort()
+	return {"r": mids[mids.size() / 2], "tube": halves[halves.size() / 2], "depth": depths[depths.size() / 2]}
+
+
+## The middle of a handwheel's rim tube at `phi` degrees round `axis` from `e1` (world), as it is
+## there: between the tube's inner and outer faces and its front and back, over a 10° wedge.
+func _rim_at(wheel: Array, centre: Vector3, axis: Vector3, e1: Vector3, e2: Vector3, phi: float) -> Vector3:
+	var rmax := 0.0
+	var pts := PackedVector3Array()
+	for m in wheel:
+		var mi := m as MeshInstance3D
+		var xf := mi.global_transform
+		for v in mi.mesh.get_faces():
+			var p := xf * v - centre
+			pts.append(p)
+			rmax = maxf(rmax, _in_plane(p, axis).length())
+	var r := Vector2(INF, -INF)
+	var a := Vector2(INF, -INF)
+	for p in pts:
+		var pl := _in_plane(p, axis)
+		if pl.length() < rmax - 0.035 or absf(wrapf(rad_to_deg(atan2(pl.dot(e2), pl.dot(e1))) - phi, -180.0, 180.0)) > 5.0:
+			continue
+		r = Vector2(minf(r.x, pl.length()), maxf(r.y, pl.length()))
+		a = Vector2(minf(a.x, p.dot(axis)), maxf(a.y, p.dot(axis)))
+	if not is_finite(r.x):
+		return centre + (e1 * cos(deg_to_rad(phi)) + e2 * sin(deg_to_rad(phi))) * rmax * 0.9
+	return centre + axis * (a.x + a.y) * 0.5 + (e1 * cos(deg_to_rad(phi)) + e2 * sin(deg_to_rad(phi))) * (r.x + r.y) * 0.5
+
+
+## Where a handwheel's spokes are now (degrees round `axis` from `e1` towards `e2`): the 5° sectors
+## with mesh between the hub and the rim.
+func _spoke_angles(wheel: Array, centre: Vector3, axis: Vector3, e1: Vector3, e2: Vector3, radius: float, tube: float) -> Array:
+	var counts := {}
+	var most := 0
+	for m in wheel:
+		var mi := m as MeshInstance3D
+		var xf := mi.global_transform
+		for v in mi.mesh.get_faces():
+			var pl := _in_plane(xf * v - centre, axis)
+			var r := pl.length()
+			if r < radius * 0.35 or r > radius - tube * 2.5:
+				continue
+			var b := int(floor(rad_to_deg(atan2(pl.dot(e2), pl.dot(e1))) / 5.0))
+			counts[b] = int(counts.get(b, 0)) + 1
+			most = maxi(most, int(counts[b]))
+	var out: Array = []
+	for b in counts:
+		if int(counts[b]) > most * 0.15:
+			out.append(b * 5.0 + 2.5)
+	return out
 
 
 ## What the jaws hold, by kind: where its grip is on the model (a repeater by the middle of its
@@ -1739,6 +1830,7 @@ func _run(steps: Array, stow_after: bool = true, on_done: Callable = Callable())
 	_step = {}
 	_follow = false
 	_strain = 0.0
+	_shake.fill(0.0)
 
 
 ## The tuck: standing up over the swivel (lower arm upright, the rest as near straight up as the
@@ -1879,6 +1971,8 @@ func _begin(step: Dictionary) -> void:
 		var branch := _branch_of(q)
 		if step.get("up", false):
 			dir = _lift_dir(from, _tool_of(q), dist, branch)
+		elif step.has("along"):   # back out the way they came in (world)
+			dir = (global_basis.inverse() * (step["along"] as Vector3)).normalized()
 		if step.get("free", false):   # well clear already: the jaws may tip on their way back
 			step["at"] = from + dir * dist
 			step["tool"] = _tool_of(q)
@@ -1909,6 +2003,8 @@ func _step_done(step: Dictionary) -> bool:
 		var seconds := float(step["strain"])
 		_strain = clampf(minf(_step_t / 0.25, (seconds - _step_t) / 0.05), 0.0, 1.0)
 		return _step_t >= seconds
+	if step.has("breakaway"):
+		return _break_away(step)
 	if step.get("detour", false):
 		step.erase("detour")
 		return true
@@ -1956,6 +2052,10 @@ func _step_done(step: Dictionary) -> bool:
 			k = float(step["frozen"])
 		var pose := _solve((step["path"] as Callable).call(_ease(str(step.get("ease", "")), k)), float(step["tool"]), step["r"], not step.get("unguarded", false), false, float(step.get("branch", 0.0)))
 		step["branch"] = solve_branch   # the elbow stays the way it started: no flip halfway along
+		if step.has("hold"):   # the jaws as they give and close on what turns in them (_comply)
+			var held: Array = step.get("held_jaws", _grip_jaws)
+			for i in 3:
+				pose[4 + i] = held[i]
 		if solve_error > 0.01 and not step.has("frozen"):
 			step["short"] = solve_error   # (checked next frame: this frame's target is the last it can reach)
 			pose = _arm_target.duplicate()
@@ -1965,6 +2065,42 @@ func _step_done(step: Dictionary) -> bool:
 		if k >= 1.0 and (_arrived(0, 4) or _step_t > seconds + 1.0):
 			_set_target(_arm_target)   # settles at the end with a pose's limits
 			return true
+	return false
+
+
+## A seized thing in the jaws (Motion.Breakaway): while it holds, the motors strain and the joints
+## tremble about the pose (the jaws' angle shaken by the tremble, the grip kept where it is), and
+## nothing moves; when it gives (its clank in that frame) the grip runs along `path` with the jolt,
+## 0 -> 1, and the step ends as the jolt is caught.
+func _break_away(step: Dictionary) -> bool:
+	var bk: Motion.Breakaway = step["breakaway"]
+	if not step.has("bk_t"):
+		bk.start()
+		step["bk_t"] = 0.0
+	var r := bk.step(_step_t - float(step["bk_t"]))
+	step["bk_t"] = _step_t
+	_strain = float(r["strain"])
+	var at: Vector3 = (step["path"] as Callable).call(float(r["k"]))
+	var tool := float(step["tool"])
+	var branch := float(step.get("branch", 0.0))
+	var pose := _solve(at, tool, step["r"], false, false, branch)
+	step["branch"] = solve_branch
+	if step.has("hold"):
+		var held: Array = step.get("held_jaws", _grip_jaws)
+		for i in 3:
+			pose[4 + i] = held[i]
+	var w := float(r["tremble"])
+	if absf(w) > 0.0:
+		var shaken := _pose_for(at, tool + w, solve_branch)
+		for i in 4:
+			_shake[i] = float(shaken[i]) - float(pose[i])
+	else:
+		_shake.fill(0.0)
+	_set_target(pose, true)
+	if bk.done():
+		_shake.fill(0.0)
+		_strain = 0.0
+		return true
 	return false
 
 
@@ -2092,22 +2228,16 @@ func _transit_hits(pose: Array) -> bool:
 	return false
 
 
-## How a path is drawn over its time (u 0..1 -> k 0..1): eased in and out; "give": a seized valve
-## letting go, a jolt through the first few degrees, a catch, then the rest of the turn.
-static func _ease(kind: String, u: float) -> float:
-	if kind == "give":
-		const JOLT := 0.06
-		if u < 0.1:
-			return JOLT * sin(u / 0.1 * PI * 0.5)
-		return JOLT + (1.0 - JOLT) * (0.5 - 0.5 * cos(PI * (u - 0.1) / 0.9))
-	return 0.5 - 0.5 * cos(PI * u)
+## How a path is drawn over its time (u 0..1 -> k 0..1): eased in and out (a seized thing's jolt
+## is a step of its own: _break_away).
+static func _ease(_kind: String, u: float) -> float:
+	return Motion.ease_cos(u)
 
 
 ## How long drawing the jaws along a path takes: as asked, or longer where some joint would have to
 ## turn or speed up faster than it comfortably can along the eased draw (sampled in time); a joint
 ## that could not keep up lagged behind the others and the jaws left the path (the fist going in
-## straight to a handwheel's spokes swung 1 cm into them). A "give" keeps its jolt: there the jaws
-## push what gives, which moves only as far as they really push it.
+## straight to a handwheel's spokes swung 1 cm into them).
 func _path_time(step: Dictionary) -> float:
 	var path := step["path"] as Callable
 	var kind := str(step.get("ease", ""))
@@ -2127,15 +2257,69 @@ func _path_time(step: Dictionary) -> float:
 			var b := float(poses[n][i])
 			var c := float(poses[n + 1][i])
 			seconds = maxf(seconds, absf(c - a) / (2.0 * h) / (0.6 * float(JOINT_SPEED[i])))   # degrees per unit of time
-			if kind != "give":
-				seconds = maxf(seconds, sqrt(absf(c - 2.0 * b + a) / (h * h) / (0.6 * float(JOINT_ACCEL[i]))))
+			seconds = maxf(seconds, sqrt(absf(c - 2.0 * b + a) / (h * h) / (0.6 * float(JOINT_ACCEL[i]))))
 	return minf(seconds, maxf(asked * 4.0, 4.0))
 
 
 ## A path's effect, with where the grip really is this frame (the thing moves with the jaws).
 func _step_effects() -> void:
-	if _step.has("path") and _step.has("effect") and not _step.get("let_go", false):
+	var holding: bool = _step.has("path") or (_step.has("release") and not _step.get("cleared", false))
+	if holding and _step.has("effect") and not _step.get("let_go", false):
 		(_step["effect"] as Callable).call(_fk(_q)[3])
+	if _step.has("hold"):   # and the jaws give and close on it as it now lies in them
+		var meshes: Array = _step["hold"]
+		var last: Dictionary = _step.get("held_last", {})
+		# And as it will lie in them a frame on, at the pace it moved in them this one: its motion
+		# against the wrist (what the jaws carry along with them, a shutter lifted by its bar, does
+		# not move in them; reckoned in the world, the jaws opened off the bar as it rose).
+		var wrist := _rigid(_arm_joints[2].global_transform)
+		var ahead := {}
+		for m in meshes:
+			if is_instance_valid(m):
+				var rel := wrist.affine_inverse() * (m as Node3D).global_transform
+				ahead[m] = wrist * ((rel * (last[m] as Transform3D).affine_inverse()) * rel) if last.has(m) else (m as Node3D).global_transform
+				last[m] = rel
+		_step["held_last"] = last
+		var held := _comply(meshes, ahead)
+		_step["held_jaws"] = held
+		for i in 3:
+			_arm_target[4 + i] = held[i]
+			if float(held[i]) < _q[4 + i]:   # pushed open by what turns in it: it gives at once
+				_q[4 + i] = float(held[i])
+				_qd[4 + i] = 0.0
+
+
+## Holding something that turns in the jaws (a rim turned round its axis, a cover swung on its
+## hinges: the arm has no roll at the wrist to turn with it): each jaw keeps closing on it, as a
+## sprung jaw does, and gives where it turns into the jaw. A jaw in it opens until it is clear; one
+## clear of it closes until it touches (a degree or two a frame, as far as it shuts). The angles, a hair
+## (TOUCH_GAP) off what each touches. (Closing on faster, a jaw ran on past where it met it before its
+## motor could stop it.)
+const COMPLY_CLOSE := 1.5         # degrees a frame a jaw closes back onto what it holds
+func _comply(meshes: Array, ahead: Dictionary = {}) -> Array:
+	var q := _pose_now()
+	var out := []
+	for i in 3:
+		var a := float(q[4 + i])
+		var pose := q.duplicate()
+		var touching := func() -> bool:
+			var xf := _jaw_xf(pose, i)
+			return _touches(i, xf, meshes) or (not ahead.is_empty() and _touches(i, xf, meshes, ahead))
+		if touching.call():
+			var b := a
+			for n in 40:
+				b -= 0.5
+				pose[4 + i] = b
+				if not touching.call():
+					break
+			out.append(b - rad_to_deg(TOUCH_GAP / float(_jaw_lever[i])))
+		else:
+			var to := minf(float(SHUT_DEG[i]), a + COMPLY_CLOSE)
+			var shut := float(_close_on(pose, i, a, to, meshes)[0])
+			if not ahead.is_empty():
+				shut = minf(shut, float(_close_on(pose, i, a, to, meshes, ahead)[0]))
+			out.append(shut)
+	return out
 
 
 # ---------------------------------------------------------------- joints
@@ -2235,9 +2419,9 @@ func _arrived(from: int, to: int) -> bool:
 
 
 func _apply_pose() -> void:
-	_turret.rotation.y = deg_to_rad(_q[0])
+	_turret.rotation.y = deg_to_rad(_q[0] + _shake[0])
 	for i in 6:
-		Console.drive_joint(_arm_joints[i], _q[i + 1], 1.0, 1000.0)
+		Console.drive_joint(_arm_joints[i], _q[i + 1] + (_shake[i + 1] if i < 3 else 0.0), 1.0, 1000.0)
 
 
 # ---------------------------------------------------------------- solving a pose
@@ -2569,9 +2753,82 @@ func approach(at: Vector3, then: Callable, stand_off: float = REACH * 0.84) -> v
 const WORK_BEARING := 0.4   # radians
 
 
+## Works a fixture square on (Allan: the jaws come in along the thing's own line): drives until the
+## arm's swivel stands over `swivel` (world; its height ignored) and the robot faces `heading` (its
+## yaw in the world, radians), then runs `then`. It turns towards the spot and rolls onto it (backing
+## up when the spot is behind it and near), then turns on the spot to the heading; it gives up after
+## 10 s or when something blocks the way.
+func approach_spot(swivel: Vector3, heading: float, then: Callable) -> void:
+	_approach = {"spot": swivel, "heading": heading, "then": then, "t": 0.0, "still": 0.0, "phase": "go"}
+
+
+## The robot's yaw in the world (radians).
+func world_yaw() -> float:
+	var f := -global_basis.z
+	return atan2(-f.x, -f.z)
+
+
+func _drive_spot(delta: float) -> void:
+	var a := _approach
+	a["t"] = float(a["t"]) + delta
+	var heading := float(a["heading"])
+	var origin: Vector3 = (a["spot"] as Vector3) - Basis(Vector3.UP, heading) * Vector3(TURRET_AT.x, 0.0, TURRET_AT.z)
+	var to := origin - global_position
+	to.y = 0.0
+	var dist := to.length()
+	var yaw := world_yaw()
+	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var settled := absf(_speed) < 0.02 and absf(_yaw_rate) < 0.03
+	var want := 0.0
+	var yaw_err := 0.0
+	if a["phase"] == "go":
+		if dist < 0.025 or (dist < 0.12 and absf(to.dot(fwd)) < 0.01):
+			a["phase"] = "face"
+		elif dist > 0.12:   # turn to it (or its back to it, near and behind), then roll
+			var bearing := fwd.signed_angle_to(to, Vector3.UP)
+			var back := absf(bearing) > PI * 0.5 and dist < 1.2
+			yaw_err = wrapf(bearing - PI, -PI, PI) if back else bearing
+			if absf(yaw_err) < 0.3:
+				want = (-1.0 if back else 1.0) * minf(0.45 * SPEED, sqrt(2.0 * BRAKE * dist) * 0.9)
+		else:   # the last few centimetres straight on, as it heads
+			var along := to.dot(fwd)
+			want = signf(along) * minf(0.3 * SPEED, sqrt(2.0 * BRAKE * absf(along)) * 0.9)
+	if a["phase"] == "face":
+		yaw_err = wrapf(heading - yaw, -PI, PI)
+		if settled and absf(yaw_err) < 0.012:
+			_finish_approach(a)
+			return
+	if float(a["t"]) > 10.0 or (float(a["still"]) > 0.6 and settled):
+		_finish_approach(a)
+		return
+	var want_turn := signf(yaw_err) * minf(0.7 * TURN, minf(2.0 * absf(yaw_err) * TURN, sqrt(2.0 * YAW_ACCEL * absf(yaw_err)) * 0.9))
+	_yaw_rate = move_toward(_yaw_rate, want_turn, YAW_ACCEL * delta)
+	rotate_y(_yaw_rate * delta)
+	_turn = -_yaw_rate / TURN
+	_speed = move_toward(_speed, want, (ACCEL if absf(want) > absf(_speed) else BRAKE) * delta)
+	_drive = _speed / SPEED
+	var before := global_position
+	_roll()
+	var moved := before.distance_to(global_position) > absf(_speed) * delta * 0.3 or absf(want) < 0.01
+	a["still"] = 0.0 if moved else float(a["still"]) + delta
+
+
+func _finish_approach(a: Dictionary) -> void:
+	_drive = 0.0
+	_turn = 0.0
+	_speed = 0.0
+	_yaw_rate = 0.0
+	velocity = Vector3.ZERO
+	_approach = {}
+	(a["then"] as Callable).call()
+
+
 ## Easing into it: it turns and rolls only as fast as it can still stop on the spot.
 func _drive_up(delta: float) -> void:
 	var a := _approach
+	if a.has("spot"):
+		_drive_spot(delta)
+		return
 	a["t"] = float(a["t"]) + delta
 	var local := to_local(a["at"]) - TURRET_AT
 	var yaw_err := atan2(-local.x, -local.z) + WORK_BEARING
@@ -2769,6 +3026,12 @@ func _process(delta: float) -> void:
 		var up := 18.0 if _folded() else 35.0
 		var to := look - camera.global_position
 		tilt = clampf(atan2(to.y, Vector2(to.x, to.z).length()), deg_to_rad(-25.0), deg_to_rad(up))
+	# The operator's mouse turns the head, unless the arm is out at work (then the head frames the
+	# jaws: the work must be seen) or folding past it. The head's motors and its limit switch against
+	# the arm still apply (_turn_head).
+	if operator_looking and not is_working() and _folded() and not folding:
+		target = clampf(operator_look.x, -LOOK_PAN, LOOK_PAN)
+		tilt = clampf(operator_look.y, deg_to_rad(-30.0), deg_to_rad(18.0))
 	_turn_head(Vector2(target, tilt), delta)
 	_auto_iris(delta)
 	_drive_arm(delta)
@@ -2874,6 +3137,23 @@ func _motor_sound() -> void:
 			_motor.play()
 	elif _motor and _motor.playing:
 		_motor.stop()
+
+
+## Whether any jaw, as the arm stands now, is in one of `meshes` (with any of them put elsewhere for
+## the test: mesh -> its world transform): what the jaws still hold back (a shutter the counterweight
+## pulls up, its bar under a jaw that is still opening).
+func jaws_in(meshes: Array, moved: Dictionary = {}) -> bool:
+	var q := _pose_now()
+	for i in 3:
+		if _touches(i, _jaw_xf(q, i), meshes, moved):
+			return true
+	return false
+
+
+## A sound beside the robot that its microphone picks up (what it works knocks, clanks, thuds): heard
+## as its own are (_noise).
+func hear(name: String, volume_db: float, pitch: float, at: Vector3 = Vector3.INF) -> void:
+	_noise(name, volume_db, pitch, at)
 
 
 ## An event sound (`at` in world space): to whoever listens (the console's speaker), or played here.

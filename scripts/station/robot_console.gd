@@ -35,6 +35,15 @@ var _backtracking: bool = false
 var _lost_time: float = 0.0
 var _map: Control
 const MAP_SIZE := Vector2(132, 170)   # a corner of the feed: the picture is what matters
+## The robot's microphone through a small speaker in the console under its screen: what the robot
+## does, in the frame it does it, and its motors' whine rising and falling with their effort
+## (RobotBody.noise, motor_level). Lost with the link.
+const SPEAKER_DB := 2.0
+var _speaker: Node3D
+var _motor: AudioStreamPlayer3D
+## Targets the robot has worked this session (their prompt no longer shows).
+var _worked := {}
+var _pending: String = ""   # the work under way, until it takes effect (given up: E may try again)
 ## The telemetry in short lines at the top-left: the robot's state (name, battery, signal), where it
 ## is and what it carries, and a third only while something passes (charging, the lift moving). At
 ## 24 px in one line it read ~13 px tall at 1280×720 (finishing 15/10); short lines let it be bigger,
@@ -66,8 +75,19 @@ func _build() -> void:
 	_telemetry.add_theme_color_override("font_outline_color", Color(0, 0.02, 0.01, 0.85))
 	_telemetry.add_theme_constant_override("outline_size", 5)
 	root.add_child(_telemetry)
+	# The prompt on a dark plate with a black outline: it reads over a lit floor as over the dark.
 	_hint = UiTheme.label("", 26, Color(0.95, 0.97, 0.95))
 	_hint.position = Vector2(14, 390)
+	_hint.add_theme_constant_override("outline_size", 6)
+	_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.0, 0.02, 0.01, 0.66)
+	plate.set_content_margin_all(5.0)
+	plate.content_margin_left = 10.0
+	plate.content_margin_right = 10.0
+	plate.set_corner_radius_all(3)
+	_hint.add_theme_stylebox_override("normal", plate)
+	_hint.visible = false
 	root.add_child(_hint)
 	_lost = UiTheme.label(tr("robot.lost"), 40, Color(0.95, 0.97, 0.95))
 	_lost.position = Vector2(0, 200)
@@ -81,6 +101,25 @@ func _build() -> void:
 	_map.visible = false
 	_map.draw.connect(_draw_map)
 	root.add_child(_map)
+	_speaker = Node3D.new()
+	_speaker.name = "Speaker"
+	_speaker.position = _feed.position + Vector3(0.0, -0.12, 0.03)   # under the screen, in the console's face
+	add_child(_speaker)
+	_motor = _loop_player("motor", _speaker)
+	_motor.name = "RobotMotor"
+	_motor.unit_size = 2.0
+
+
+## A looping sound on `parent`, silent and stopped until it is started (AudioDirector.loop_3d plays
+## the moment it enters the tree).
+func _loop_player(sound: String, parent: Node3D) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.stream = AudioDirector.stream(sound)
+	player.bus = "SFX"
+	player.volume_db = -80.0
+	player.unit_size = 4.0
+	parent.add_child(player)
+	return player
 
 
 ## Called by the station once the tunnel, the lift and the robot exist: the feed (sharing the
@@ -94,6 +133,7 @@ func attach(p_tunnel: TunnelSet, p_lift: AnimatableBody3D) -> void:
 	_feed_cam.near = 0.05
 	_feed_cam.current = true
 	_feed.viewport.add_child(_feed_cam)
+	tunnel.robot.noise.connect(_on_robot_noise)
 	for arg in OS.get_cmdline_user_args():   # dev: --robotdo=repeater|interact after 2 s (captures)
 		if arg.begins_with("--robotdo="):
 			var what := arg.trim_prefix("--robotdo=")
@@ -112,12 +152,19 @@ func robot_on_lift() -> bool:
 
 func on_focus_entered() -> void:
 	super.on_focus_entered()
+	# The mouse looks round through the robot's camera (captured once the player's glide has set it
+	# free for the screens: it is set visible on entering focus).
+	(func() -> void:
+		if focused:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED).call_deferred()
 	if lift_state == "up" and robot_on_lift():
 		_move_lift("lowering")
 
 
 func on_focus_exited() -> void:
 	super.on_focus_exited()
+	tunnel.robot.operator_looking = false
+	tunnel.robot.operator_look = Vector2.ZERO
 	if lift_state == "down" and robot_on_lift() and not tunnel.robot.returning:
 		_move_lift("raising")
 
@@ -132,8 +179,7 @@ func _move_lift(state: String) -> void:
 	var to_y := -depth if state == "lowering" else 0.0
 	AudioDirector.play_at("relay", lift.global_position, self, -2.0, 0.6)   # the winch's contactor
 	if _lift_motor == null:
-		_lift_motor = AudioDirector.loop_3d("motor", lift, "SFX", -80.0)
-		_lift_motor.autoplay = false
+		_lift_motor = _loop_player("motor", lift)
 	_lift_last_y = lift.position.y
 	_lift_motor.volume_db = -80.0
 	_lift_motor.play()
@@ -316,6 +362,17 @@ func wants_movement_input() -> bool:
 
 func focus_input(event: InputEvent) -> bool:
 	var robot := tunnel.robot
+	# The mouse turns the robot's camera head (and its lamp) to look round; WASD drives the tracks.
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if not robot.is_working():
+			var sens := float(Settings.get_value("controls/mouse_sensitivity"))
+			robot.operator_looking = true
+			robot.operator_look.x = clampf(robot.operator_look.x - event.relative.x * sens, -RobotBody.LOOK_PAN, RobotBody.LOOK_PAN)
+			robot.operator_look.y = clampf(robot.operator_look.y - event.relative.y * sens, deg_to_rad(-30.0), deg_to_rad(18.0))
+		return true
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
+		robot.operator_look = Vector2.ZERO   # middle button: the head back to straight ahead
+		return true
 	if event.is_action_pressed("robot_light"):
 		# Headlight → infrared (night vision on the feed) → off.
 		robot.set_light({"off": "lamp", "lamp": "ir", "ir": "off"}[robot.light_mode])
@@ -324,6 +381,8 @@ func focus_input(event: InputEvent) -> bool:
 		return true
 	if event.is_action_pressed("robot_return"):
 		# R again cancels the trip home (Allan: when it got stuck there was no way to stop it).
+		if robot.is_working():
+			return true   # the arm finishes first
 		if robot.returning:
 			robot.cancel_return()
 		else:
@@ -365,40 +424,68 @@ func _repeater_action() -> void:
 		k.dropped(Vector3.ZERO)
 
 
-## The arm does the work you see (Allan): the robot drives up to the thing, then the jaws turn the
-## valve's wheel, swing VS-N1's cover open, lift the inspection shutter, take the master tape.
-func _work(target: String) -> void:
-	var robot := tunnel.robot
-	var t := tunnel
-	match target:
-		"valve_v3":
-			robot.approach(t.wheel_centre(), func() -> void:
-				robot.crank(t.wheel_centre(), t.wheel_axis(), 0.15, 4, 120.0, func(deg: float) -> void: t.wheel_angle += deg))
-		"junction_vs_n1":
-			robot.approach(t.cover_latch(0.0), func() -> void:
-				robot.pull(func(k: float) -> Vector3: return t.cover_latch(TunnelSet.COVER_OPEN * k),
-					func(k: float) -> void: t.cover_angle = TunnelSet.COVER_OPEN * k, 1.3))
-		"inspection_port":
-			robot.approach(t.shutter_handle(0.0), func() -> void:
-				robot.pull(func(k: float) -> Vector3: return t.shutter_handle(TunnelSet.SHUTTER_PULLED * k),
-					func(k: float) -> void: t.shutter_lift = TunnelSet.SHUTTER_PULLED * k, 0.9))
-		"lab_tape":   # the jaws take the master tape off the desk and keep it
-			robot.approach(tunnel.to_global(_target_point(target)), func() -> void: robot.pick("tape", Callable(), true))
-		_:
-			robot.approach(tunnel.to_global(_target_point(target)), robot.reach)
-
-
-## E: work what is in front (the arm reaches for it; the master tape it takes and keeps).
+## E: work what is in front. The night's lock and the Simulation's own checks are asked first,
+## without doing anything (a lock answers with its line and its sound: nothing moves); then the robot
+## drives up and the arm does the work you see (TunnelSet.work), and the Simulation hears of it only
+## in the frame it takes effect (the wheel's last pull, the cover open, the shutter up, the tape shut
+## in the jaws): what it marks done, a new signal's note and its blip come then, not when E is
+## pressed. The robot busy, or the thing worked already: nothing happens.
 func _interact_action() -> void:
 	var robot := tunnel.robot
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
-	if target != "" and _strength > 0.05:
+	if target == "" or _strength <= 0.05 or robot.is_working():
+		return
+	var lock := Sim.sim.locks.try(target)
+	if not lock["ok"]:   # locked, or done on another night (data/locks.json): nothing moves
+		if str(lock.get("line", "")) != "":
+			_refuse(target, lock)
+		return
+	if _is_done(target) or not _accepts(target):
+		return
+	AudioDirector.play_sfx("relay", -6.0, 0.7)
+	_worked[target] = true   # (taken: E again does nothing while it is done)
+	_pending = target
+	tunnel.work(robot, target, func() -> void:
+		_pending = ""
 		var result := Sim.intent({"type": "robot.interact", "target": target})
-		if result.get("ok", false):
-			AudioDirector.play_sfx("relay", -6.0, 0.7)
-			_work(target)
-		elif str(result.get("line", "")) != "":   # locked or already done (data/locks.json): nothing moves
-			_refuse(target, result)
+		if not result.get("ok", false):
+			_worked.erase(target))
+
+
+## Whether the Simulation takes `target` now, asked without doing it (_robot_interact's checks
+## past the lock): the night has that target, the robot is alive and no echo holds the link.
+func _accepts(target: String) -> bool:
+	var sim := Sim.sim
+	return (sim.mission_data().get("robot_targets", {}) as Dictionary).has(target) and not sim.robot.is_dead() and not sim.eco_active
+
+
+## Done already: the fixture stands open (the arm or the Simulation opened it), or the robot has
+## worked it this session; the projector again once its film has run.
+func _is_done(target: String) -> bool:
+	if tunnel.fixture_done(target):
+		return true
+	if target == "lab_projector":
+		return Sim.sim.world.is_flag("lab.playing")
+	return _worked.has(target)
+
+
+## One of the robot's sounds, through the console's speaker (RobotBody.noise), in that frame.
+func _on_robot_noise(sound: String, volume_db: float, pitch: float) -> void:
+	if _strength <= 0.05 or Sim.sim.robot.is_dead() or not is_inside_tree():
+		return
+	AudioDirector.play_at(sound, _speaker.global_position, self, volume_db + SPEAKER_DB, pitch)
+
+
+## The motors' whine through the speaker, as loud and as high as they work (one loop).
+func _motor_sound(robot: RobotBody, dead: bool) -> void:
+	var level := robot.motor_level if _strength > 0.05 and not dead else 0.0
+	if level > 0.02:
+		_motor.volume_db = linear_to_db(level) - 12.0 + SPEAKER_DB
+		_motor.pitch_scale = 0.8 + 0.8 * level
+		if not _motor.playing:
+			_motor.play()
+	elif _motor.playing:
+		_motor.stop()
 
 
 ## A lock answers: the jaws knock against it (its rattle or clank, heard over the feed) and
@@ -429,7 +516,8 @@ func _refresh(delta: float) -> void:
 	# Driving takes the levers back from the trip home.
 	if focused and robot.returning and (absf(Input.get_axis("move_back", "move_forward")) > 0.3 or absf(Input.get_axis("move_left", "move_right")) > 0.3):
 		robot.cancel_return()
-	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried:
+	# While the arm works (driving up to it, turning, opening, holding) the tracks wait for it to finish.
+	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried and not robot.is_working():
 		drive = Input.get_axis("move_back", "move_forward")
 		turn = Input.get_axis("move_left", "move_right")
 		robot.command(drive, turn, RobotModel.latency(_strength))
@@ -486,16 +574,29 @@ func _refresh(delta: float) -> void:
 		_telemetry.reset_size()
 		_map.position.y = _telemetry.position.y + _telemetry.get_minimum_size().y + 8.0
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
-	robot.aim = tunnel.to_global(_target_point(target)) if target != "" else Vector3.INF
+	var busy := robot.is_working()
+	if _pending != "" and not busy:   # the arm gave up before it took effect (blocked, missed its hold)
+		_worked.erase(_pending)
+		_pending = ""
+	if not busy:   # (at work, the arm's work keeps the head on it)
+		robot.aim = tunnel.to_global(tunnel.target_point(target)) if target != "" else Vector3.INF
 	robot.carry("tape" if sim.world.is_flag("robot.has_tape") else "")
-	_hint.text = ("%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]) if target != "" else ""
-	if sim.robot_in_k and _hint.text == "" and (sim.repeaters_left > 0 or _near_repeater()):
-		_hint.text = InputHints.format(tr("robot.repeater_pick" if _near_repeater() else "robot.repeater_drop"))
+	# No prompt while the arm works, nor for what is done (a locked thing keeps it: E gets its line).
+	var hint := ""
+	if target != "" and not busy and not _is_done(target) and sim.locks.state(target) != Locks.DONE:
+		hint = "%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]
+	if sim.robot_in_k and hint == "" and not busy and (sim.repeaters_left > 0 or _near_repeater()):
+		hint = InputHints.format(tr("robot.repeater_pick" if _near_repeater() else "robot.repeater_drop"))
 	if sim.world.is_flag("lab.playing"):
 		var needs := float((sim.mission_data()["k_network"]["video"] as Dictionary).get("needs", 90.0))
 		var got := float(sim.world.flag("lab.received")) if sim.world.flag("lab.received") != null else 0.0
 		var steady := _strength >= float(sim.mission_data()["k_network"]["video"].get("min_signal", 0.35))
-		_hint.text = tr("robot.video") % int(clampf(got / needs, 0.0, 1.0) * 100.0) if steady else tr("robot.video_weak")
+		hint = tr("robot.video") % int(clampf(got / needs, 0.0, 1.0) * 100.0) if steady else tr("robot.video_weak")
+	if hint != _hint.text:
+		_hint.text = hint
+		_hint.size = Vector2.ZERO   # (the plate fits the words)
+	_hint.visible = hint != ""
+	_motor_sound(robot, dead)
 	if _map:
 		_map.visible = sim.robot_in_k or (not sim.knet.is_empty() and robot.global_position.y < tunnel.global_position.y - 1.0)
 		if _map.visible:
@@ -509,30 +610,6 @@ func _refresh(delta: float) -> void:
 			_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	else:
 		_feed.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-
-
-## Where a robot target is, in the tunnel's space (the head tilts to look at it).
-func _target_point(id: String) -> Vector3:
-	match id:
-		"valve_v3":   # the handwheel, standing out from the wall
-			return TunnelSet.VALVE
-		"junction_vs_n1":
-			return TunnelSet.JUNCTION
-		"inspection_port":
-			return TunnelSet.PORT
-		"sala_k_rack":
-			return TunnelSet.K_RACK
-		"sala_k_fuse":   # the fuse box on Sala K's south wall (0.7–1.26 m), not the interaction point
-			return Vector3(TunnelSet.K_FUSE.x, 0.98, -14.8)
-		"k_duct_grate":
-			return TunnelSet.GRATE_POINT
-		"k_ramp_gate":
-			return TunnelSet.RAMP_GATE_POINT
-	if tunnel.line_k:
-		var t: Array = (tunnel.line_k.data.get("targets", {}) as Dictionary).get(id, [])
-		if t.size() == 3:
-			return Vector3(float(t[0]), float(t[1]), float(t[2]))
-	return Vector3.INF
 
 
 ## Its keys at the foot of the screen (playtest 03: a new driver had only "[Q] leave" to go on).

@@ -635,6 +635,30 @@
                     0
                 ],
                 "joint": "hinge_y_left"
+            },
+            "latch_top": {
+                "split_parts": [
+                    4
+                ],
+                "keep": "box(0.034,0.318,0.095,0.352)+zmin(0.0305)",
+                "joint": "hinge_y_right",
+                "pivot_at": [
+                    0.0795,
+                    0.335,
+                    0.03
+                ]
+            },
+            "latch_bottom": {
+                "split_parts": [
+                    4
+                ],
+                "keep": "box(0.034,0.18,0.095,0.214)+zmin(0.0305)",
+                "joint": "hinge_y_right",
+                "pivot_at": [
+                    0.0795,
+                    0.197,
+                    0.03
+                ]
             }
         }
     }

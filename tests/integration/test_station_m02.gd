@@ -180,6 +180,8 @@ func test_robot_finds_sala_k_and_the_loop_tape() -> void:
 	e.action = "interact"
 	e.pressed = true
 	robot_console.focus_input(e)
+	# K6 comes when the jaws close on the rack's tape (TunnelSet.work), not on the key press.
+	await wait_until(func() -> bool: return Sim.sim.signals.is_discovered("K6"), 60.0)
 	assert_true(Sim.sim.signals.is_discovered("K6"))
 	Sim.intent({"type": "power.switch", "load": "tape_deck", "on": true})
 	var tapes := station.consoles["tapes"] as TapeDeckConsole

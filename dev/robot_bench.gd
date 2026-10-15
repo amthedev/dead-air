@@ -16,15 +16,23 @@ extends Node3D
 ##   --log   prints the clock, the robot's place and heading and the arm's step twice a second
 ##   --shot=dev/out/bench/name --shot-at=2,3.5   PNGs at those seconds (name_2.0.png ...), then quit
 ##   --pose=turret,shoulder,elbow,wrist   start with the arm in that pose (degrees), not stowed
+##   --probe=dev/out/bench/name.csv   every frame: the fixtures (wheel, hasps, cover, shutter, fuse), the
+##       grip, the jaws' angles and how each jaw meets what it works: the exact gap (mm, negative: into
+##       it) to the handwheel rim's tube and to the shutter's handle bar, and in/near what is round the
+##       grip (the jaws' collision pieces: "in" into it, "near" within 4 mm); the robot's sounds with
+##       their time go to name_sounds.txt. The robot's sounds play from it, as the console's speaker
+##       plays them (its motors too).
 ##   --act=<action>[+<action>...]   from 1.5 s, one after the other (each waits for the last to finish):
 ##       reach:x,y,z[,tool] (robot space)  stow  drive:seconds (negative: back)  spin:seconds (positive:
 ##       right)  wait:seconds  home (backs up its own trail, as the console's R)
-##       valve  junction  port  (as the robot console works them: drive up, then crank / pull)
+##       valve  junction  port  fuse (Sala K's, --mission=m02)  (as the robot console's E works them:
+##           TunnelSet.work drives up and the arm does it; the Simulation is told when it takes effect)
+##       work:<target>  any robot target, as E works it (sala_k_rack, lab_tape, k_cells ...)
 ##       place  (a repeater beside the right track; needs --mission=m04 in the K gallery)
 ##       pick  (takes back the repeater beside it, as the console's G does: place+pick)
 ## The bench is meant to grow: add an action to ACTIONS and a func _act_<name>(arg: String).
 
-const ACTIONS := ["reach", "stow", "drive", "spin", "wait", "home", "valve", "junction", "port", "place", "pick"]
+const ACTIONS := ["reach", "stow", "drive", "spin", "wait", "home", "valve", "junction", "port", "fuse", "work", "place", "pick"]
 
 var args := {"mission": "m01", "robot": "0,-20,0,1"}
 var tunnel: TunnelSet
@@ -40,6 +48,11 @@ var _stick := Vector2.ZERO        # drive, turn held by the drive/spin actions
 var _stick_t: float = 0.0
 var _wait_t: float = 0.0
 var _shots: Array = []
+var _probe: FileAccess
+var _sounds: FileAccess
+var _rim := {}                    # the handwheel's rim tube, fitted in its joint's own space
+var _motor: AudioStreamPlayer3D
+var _faces := {}                  # mesh instance -> its triangles' corners (the jaws, for the probe)
 ## Shown on the feed's CRT as the console shows it (assets/shaders/crt_surface.gdshader, feed branch),
 ## over the whole window.
 const CRT := """
@@ -88,8 +101,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		args[p[0]] = p[1] if p.size() > 1 else "true"
-	# macOS stops drawing a covered window: the Movie Maker would repeat a frozen frame.
+	# macOS stops drawing a covered window (or one on another desktop): the Movie Maker would record
+	# nothing. On top, and brought to the front.
 	get_window().always_on_top = true
+	DisplayServer.window_move_to_foreground()
 	if args.has("size"):
 		var wh := str(args["size"]).split("x")
 		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
@@ -151,6 +166,8 @@ func _ready() -> void:
 		_shots = Array(str(args.get("shot-at", "1")).split_floats(","))
 	if args.has("act"):
 		get_tree().create_timer(1.5).timeout.connect(_play.bind(str(args["act"]).split("+", false)))
+	if args.has("probe"):
+		_start_probe(str(args["probe"]))
 
 
 func _process(delta: float) -> void:
@@ -163,6 +180,8 @@ func _process(delta: float) -> void:
 		var at := tunnel.to_local(robot.global_position)
 		print("bench %.2f s: robot (%.2f, %.2f) heading %.1f speed %.2f m/s turn %.2f rad/s, arm %s" % [_clock, at.x, at.z,
 			robot.rotation_degrees.y, robot._speed, robot._yaw_rate, str(robot._step.keys())])
+	if _probe:
+		_probe_frame()
 	if not _shots.is_empty() and _clock >= float(_shots[0]):
 		var at := float(_shots.pop_front())
 		_save_shot.call_deferred(at, _shots.is_empty())
@@ -235,38 +254,34 @@ func _act_spin(arg: String) -> void:
 	_stick_t = absf(float(arg))
 
 
-## As RobotConsole._work: the robot drives up to the fixture, the jaws do the work, the head frames it.
+## As the robot console's E: TunnelSet.work drives the robot up and the arm does the work; the
+## Simulation is told the moment it takes effect (`done`), as the console tells it, and a mission
+## without that target gets the fixture's fact set directly.
 func _act_valve(_arg: String) -> void:
-	var t := tunnel
-	_interact("valve_v3", func() -> void: Sim.sim.world.set_fact("tunel.valvula_v3", "aberta"))
-	robot.aim = t.to_global(TunnelSet.VALVE)
-	robot.approach(t.wheel_centre(), func() -> void:
-		robot.crank(t.wheel_centre(), t.wheel_axis(), 0.15, 4, 120.0, func(deg: float) -> void: t.wheel_angle += deg))
+	_work("valve_v3", func() -> void: Sim.sim.world.set_fact("tunel.valvula_v3", "aberta"))
 
 
 func _act_junction(_arg: String) -> void:
-	var t := tunnel
-	_interact("junction_vs_n1", func() -> void: Sim.sim.world.set_flag("robot.junction", true))
-	robot.aim = t.to_global(TunnelSet.JUNCTION)
-	robot.approach(t.cover_latch(0.0), func() -> void:
-		robot.pull(func(k: float) -> Vector3: return t.cover_latch(TunnelSet.COVER_OPEN * k),
-			func(k: float) -> void: t.cover_angle = TunnelSet.COVER_OPEN * k, 1.3))
+	_work("junction_vs_n1", func() -> void: Sim.sim.world.set_flag("robot.junction", true))
 
 
 func _act_port(_arg: String) -> void:
-	var t := tunnel
-	_interact("inspection_port", func() -> void: Sim.sim.world.set_flag("robot.inspection", true))
-	robot.aim = t.to_global(TunnelSet.PORT)
-	robot.approach(t.shutter_handle(0.0), func() -> void:
-		robot.pull(func(k: float) -> Vector3: return t.shutter_handle(TunnelSet.SHUTTER_PULLED * k),
-			func(k: float) -> void: t.shutter_lift = TunnelSet.SHUTTER_PULLED * k, 0.9))
+	_work("inspection_port", func() -> void: Sim.sim.world.set_flag("robot.inspection", true))
 
 
-## The Simulation is told, as the console tells it (the fixtures move only once it knows); a mission
-## without that target gets the fact set directly.
-func _interact(target: String, otherwise: Callable) -> void:
-	if not Sim.intent({"type": "robot.interact", "target": target}).get("ok", false):
-		otherwise.call()
+func _act_fuse(_arg: String) -> void:
+	_work("sala_k_fuse", func() -> void: Sim.sim.world.set_flag("k.cut", true))
+
+
+func _act_work(arg: String) -> void:
+	_work(arg, Callable())
+
+
+func _work(target: String, otherwise: Callable) -> void:
+	tunnel.work(robot, target, func() -> void:
+		print("bench %.2f s: %s takes effect" % [_clock, target])
+		if not Sim.intent({"type": "robot.interact", "target": target}).get("ok", false) and otherwise.is_valid():
+			otherwise.call())
 
 
 ## As RobotConsole._repeater_action (drop): the Simulation takes a repeater, the arm sets it down.
@@ -297,3 +312,168 @@ func _act_pick(_arg: String) -> void:
 	robot.pick("repeater", func() -> void:
 		if k:
 			k.picked())
+
+
+# ---------------------------------------------------------------- the probe (--probe)
+
+func _start_probe(path: String) -> void:
+	process_priority = 10   # after the robot and its tunnel: what this frame shows
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path).get_base_dir())
+	_probe = FileAccess.open(path, FileAccess.WRITE)
+	_probe.store_line("t,rx,rz,heading,step,wheel,latch_top,latch_bottom,cover,shutter,fuse,gx,gy,gz,jaw_a,jaw_b,jaw_c,"
+		+ "rim_a,rim_b,rim_c,bar_a,bar_b,bar_c,touch_a,touch_b,touch_c,strain,motor")
+	_sounds = FileAccess.open(path.get_basename() + "_sounds.txt", FileAccess.WRITE)
+	# The robot's sounds through a speaker of the bench's own (as the console's): logged, and played.
+	robot.noise.connect(func(sound: String, volume_db: float, pitch: float) -> void:
+		_sounds.store_line("%.3f %s %.1f dB pitch %.2f" % [_clock, sound, volume_db, pitch])
+		_sounds.flush()
+		AudioDirector.play_at(sound, robot.global_position + Vector3(0, 0.5, 0), self, volume_db, pitch))
+	_motor = AudioStreamPlayer3D.new()
+	_motor.stream = AudioDirector.stream("motor")
+	_motor.bus = "SFX"
+	robot.add_child(_motor)
+	_motor.position = Vector3(0, 0.5, 0)
+	if tunnel.handwheel:
+		_rim = _fit_rim(tunnel.handwheel)
+
+
+## The rim's tube in the handwheel joint's own space: the circle through its middle (fitted, it sits a
+## few mm off the pivot), its radius and how far along the axis it stands, and the tube's radius.
+func _fit_rim(pivot: Node3D) -> Dictionary:
+	var to_local := pivot.global_transform.affine_inverse()
+	var axis := (pivot.global_basis.inverse() * tunnel.wheel_axis()).normalized()
+	var u := (Vector3.UP - axis * Vector3.UP.dot(axis)).normalized()
+	if u.length() < 0.5:
+		u = Vector3.RIGHT
+	var w := axis.cross(u)
+	var pts := PackedVector3Array()
+	for mi in pivot.find_children("*", "MeshInstance3D", true, false):
+		var xf := to_local * (mi as MeshInstance3D).global_transform
+		for v in (mi as MeshInstance3D).mesh.get_faces():
+			pts.append(xf * v)
+	var rmax := 0.0
+	for p in pts:
+		rmax = maxf(rmax, (p - axis * p.dot(axis)).length())
+	var bins := {}
+	for p in pts:
+		var pl := p - axis * p.dot(axis)
+		if pl.length() < rmax - 0.035:
+			continue
+		var b := int(floor((rad_to_deg(atan2(pl.dot(w), pl.dot(u))) + 180.0) / 10.0))
+		if not bins.has(b):
+			bins[b] = [INF, -INF, INF, -INF]
+		var e: Array = bins[b]
+		e[0] = minf(e[0], pl.length())
+		e[1] = maxf(e[1], pl.length())
+		e[2] = minf(e[2], p.dot(axis))
+		e[3] = maxf(e[3], p.dot(axis))
+	var widths: Array = []
+	for b in bins:
+		widths.append(float(bins[b][1]) - float(bins[b][0]))
+	widths.sort()
+	var usual: float = widths[widths.size() / 2]
+	# Kasa fit of the tube's middle (bins at a spoke's foot left out: wider there).
+	var sxx := 0.0; var sxy := 0.0; var syy := 0.0; var sx := 0.0; var sy := 0.0; var n := 0.0
+	var sxz := 0.0; var syz := 0.0; var sz := 0.0
+	var depth := 0.0
+	var half := 0.0
+	for b in bins:
+		var e: Array = bins[b]
+		if float(e[1]) - float(e[0]) > usual * 1.25:
+			continue
+		var ang := deg_to_rad(b * 10.0 - 175.0)
+		var r := (float(e[0]) + float(e[1])) * 0.5
+		var x := r * cos(ang)
+		var y := r * sin(ang)
+		var z := x * x + y * y
+		sxx += x * x; sxy += x * y; syy += y * y; sx += x; sy += y; n += 1.0
+		sxz += x * z; syz += y * z; sz += z
+		depth += (float(e[2]) + float(e[3])) * 0.5
+		half += (float(e[1]) - float(e[0])) * 0.25 + (float(e[3]) - float(e[2])) * 0.25
+	var m := Basis(Vector3(sxx, sxy, sx), Vector3(sxy, syy, sy), Vector3(sx, sy, n))   # (columns: symmetric)
+	var sol := m.inverse() * Vector3(-sxz, -syz, -sz)
+	var c := Vector2(-sol.x * 0.5, -sol.y * 0.5)
+	var radius := sqrt(c.length_squared() - sol.z)
+	var fit := {"axis": axis, "u": u, "w": w, "c": u * c.x + w * c.y + axis * depth / n, "r": radius, "tube": half / n}
+	print("bench: rim fitted: radius %.4f m, tube %.4f m, off the pivot by %.1f mm" % [radius, half / n, c.length() * 1000.0])
+	return fit
+
+
+## The gap (metres; negative: in it) from `p` (world) to the rim's tube.
+func _rim_gap(p: Vector3) -> float:
+	var v := tunnel.handwheel.global_transform.affine_inverse() * p - (_rim["c"] as Vector3)
+	var axis: Vector3 = _rim["axis"]
+	var a := v.dot(axis)
+	var pl := (v - axis * a).length()
+	return Vector2(pl - float(_rim["r"]), a).length() - float(_rim["tube"])
+
+
+## The gap (metres; negative: in it) from `p` (world) to the shutter's handle bar.
+func _bar_gap(p: Vector3) -> float:
+	var v := tunnel.port_shutter.global_transform.affine_inverse() * p - TunnelSet.HANDLE
+	if absf(v.x) > 0.12:
+		return INF
+	return Vector2(v.y, v.z).length() - TunnelSet.HANDLE_R
+
+
+func _probe_frame() -> void:
+	var grip: Vector3 = robot.to_global(robot._fk(robot._q)[3])
+	var jaws: Array = []
+	var rim: Array = []
+	var bar: Array = []
+	var touch: Array = []
+	var near: Array = robot._meshes_near(grip, 0.25)
+	var q: Array = robot._pose_now()
+	for i in 3:
+		var pivot: Node3D = robot._arm_joints[3 + i]
+		var r := INF
+		var b := INF
+		for mi in pivot.find_children("*", "MeshInstance3D", true, false):
+			var xf := (mi as MeshInstance3D).global_transform
+			if not _faces.has(mi):
+				_faces[mi] = (mi as MeshInstance3D).mesh.get_faces()
+			for v: Vector3 in _faces[mi]:
+				var p := xf * v
+				if p.distance_to(grip) > 0.2:
+					continue
+				if not _rim.is_empty():
+					r = minf(r, _rim_gap(p))
+				b = minf(b, _bar_gap(p))
+		jaws.append("%.1f" % robot._q[4 + i])
+		rim.append("%.1f" % (r * 1000.0) if is_finite(r) else "")
+		bar.append("%.1f" % (b * 1000.0) if is_finite(b) else "")
+		var state := ""
+		if robot._touches(i, robot._jaw_xf(q, i), near):
+			state = "in"
+			for m in near:   # (what it is in)
+				if robot._touches(i, robot._jaw_xf(q, i), [m]):
+					state += ":" + str((m as Node).name)
+			var p: Array = q.duplicate()   # and how deep: the mm its fingertip opens until it is out
+			var deg := 0.0
+			while deg < 30.0 and robot._touches(i, robot._jaw_xf(p, i), near):
+				deg += 0.25
+				p[4 + i] = float(q[4 + i]) - deg
+			state += ":%.1fmm" % (deg_to_rad(deg) * float(robot._jaw_lever[i]) * 1000.0)
+		elif robot._touches(i, robot._jaw_xf(q, i), near, {}, true):
+			state = "near"
+		touch.append(state)
+	var at := tunnel.to_local(robot.global_position)
+	var step := ""
+	for k in ["strain", "grip", "release", "retreat", "hold", "path", "at", "pose", "call", "wait"]:
+		if robot._step.has(k):
+			step = k
+			break
+	if step == "" and not robot._approach.is_empty():
+		step = "drive"
+	_probe.store_line("%.3f,%.3f,%.3f,%.2f,%s,%.2f,%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%.4f,%s,%s,%s,%s,%.2f,%.2f" % [_clock, at.x, at.z,
+		robot.rotation_degrees.y, step, tunnel.wheel_angle, tunnel.latch_angles[0], tunnel.latch_angles[1], tunnel.cover_angle,
+		tunnel.shutter_lift, tunnel.fuse_out, grip.x, grip.y, grip.z, ",".join(jaws), ",".join(rim), ",".join(bar), ",".join(touch),
+		robot._strain, robot.motor_level])
+	var level: float = robot.motor_level
+	if level > 0.02:
+		_motor.volume_db = linear_to_db(level) - 14.0
+		_motor.pitch_scale = 0.8 + 0.8 * level
+		if not _motor.playing:
+			_motor.play()
+	elif _motor.playing:
+		_motor.stop()

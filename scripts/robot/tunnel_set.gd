@@ -14,14 +14,14 @@ const BEND := Vector3(0, 0, -40.0)
 
 var robot: RobotBody
 ## Meshy (realistic) with their moving parts cut out (Auto Split + dev/articulate): the valve's
-## handwheel turns, the junction box's cover swings open on its hinges.
+## handwheel turns, the junction box's two hasps swing out on their knuckles and its cover on its hinges.
 const VALVE_MODEL := preload("res://assets/models/articulated/valve_v3.scn")
 const JUNCTION_MODEL := preload("res://assets/models/articulated/junction_box.scn")
 
 var valve_wheel: Node3D         # the valve (model root)
 var handwheel: Node3D           # its handwheel's joint
 var junction_cover: Node3D      # VS-N1's cover door joint
-var port_shutter: Node3D        # the steel shutter over the inspection window (slides up)
+var port_shutter: Node3D        # the steel shutter over the inspection window (runs up its rails)
 ## Chapter 2 (CHAPTER_02 §3, K6): Sala K, reached through a crawl duct off the west wall. The
 ## retransmitter on its rack, the loop recorder, the battery cells and the K fuse box.
 const K_DUCT_Z := -12.0
@@ -139,11 +139,14 @@ func _ready() -> void:
 	add_child(valve_wheel)
 	handwheel = Console.joint(valve_wheel, "handwheel")
 	b.stencil(self, "V-3", Vector3(-1.39, 1.15, -34.0), Vector3(1, 0, 0), 48)
-	# VS-N1 junction box (Meshy model) on the north wall.
-	var junction := JUNCTION_MODEL.instantiate() as Node3D
+	# VS-N1 junction box (Meshy model) on the north wall: its cover on two hinges on the left, held
+	# shut by two hasps on the right (each swings out on its knuckle at the box's corner).
+	junction = JUNCTION_MODEL.instantiate() as Node3D
 	junction.position = Vector3(JUNCTION.x, 0.62, -41.45)   # its back on the wall
 	add_child(junction)
 	junction_cover = Console.joint(junction, "cover")
+	latches = [Console.joint(junction, "latch_top"), Console.joint(junction, "latch_bottom")]
+	_furnish_junction(junction)
 	b.stencil(self, "VS-N1", JUNCTION + Vector3(0, 0.45, 0.1), Vector3(0, 0, 1), 40)
 	# Inspection window onto pier P2: a dark glass, and beyond it the cracked pier in murky water.
 	# The glass is murky but clear enough to read the pier through (it was an opaque dark slab: the
@@ -159,28 +162,54 @@ func _ready() -> void:
 	for spec in [[Vector3(1.32, 0.06, 0.08), Vector3(0, 0.43, 0)], [Vector3(1.32, 0.06, 0.08), Vector3(0, -0.43, 0)],
 			[Vector3(0.06, 0.92, 0.08), Vector3(-0.63, 0, 0)], [Vector3(0.06, 0.92, 0.08), Vector3(0.63, 0, 0)]]:
 		b.box(self, spec[0], PORT + spec[1], frame)
-	# A steel shutter over it, closed until the robot works it (it slides up into the wall).
+	# A steel shutter over it, closed until the robot works it: it runs up and down in two U-channel
+	# rails standing off the wall (the plate's edges in them), up to the ceiling, on a counterweight.
 	port_shutter = Node3D.new()
 	port_shutter.name = "PortShutter"
-	port_shutter.position = PORT + Vector3(0, 0, 0.06)
+	port_shutter.position = PORT + Vector3(0, 0, SHUTTER_Z)
 	add_child(port_shutter)
-	var plate := b.box(port_shutter, Vector3(1.22, 0.82, 0.03), Vector3.ZERO, b.surface("rust"))
-	plate.set_meta("qa_float_ok", true)
-	for y in [-0.25, 0.0, 0.25]:   # stiffening ribs
-		b.box(port_shutter, Vector3(1.2, 0.04, 0.03), Vector3(0, y, 0.03), b.surface("rust")).set_meta("qa_float_ok", true)
-	b.box(port_shutter, Vector3(0.16, 0.05, 0.05), Vector3(0, -0.34, 0.05), b.paint(Color(0.15, 0.15, 0.15), 0.5, 0.7)).set_meta("qa_float_ok", true)   # the handle
+	var plate := b.box(port_shutter, Vector3(SHUTTER_W, SHUTTER_H, 0.03), Vector3.ZERO, b.surface("rust"))
+	plate.set_meta("qa_float_ok", true)   # (it hangs in its rails)
+	for y in [-0.25, 0.0, 0.25]:   # stiffening ribs, short of the rails' front flanges
+		b.box(port_shutter, Vector3(SHUTTER_W - 0.12, 0.04, 0.03), Vector3(0, y, 0.03), b.surface("rust")).set_meta("qa_float_ok", true)
+	# The handle: a round bar on two standoffs welded to the plate, a hand's depth clear of it.
+	var grip_steel := b.paint(Color(0.17, 0.17, 0.16), 0.45, 0.75)
+	b.cylinder(port_shutter, HANDLE_R, 0.24, HANDLE, Vector3(0, 0, 90), grip_steel).set_meta("qa_float_ok", true)
+	for x in [-0.095, 0.095]:
+		var stand_off := HANDLE.z - 0.015   # from the plate's face to the bar's middle
+		b.cylinder(port_shutter, 0.011, stand_off, Vector3(x, HANDLE.y, 0.015 + stand_off * 0.5), Vector3(90, 0, 0), grip_steel).set_meta("qa_float_ok", true)
+	var rail_steel := b.paint(Color(0.19, 0.2, 0.19), 0.55, 0.65)
+	var wall_z := -41.5   # the south wall's face
+	var plate_back := PORT.z + SHUTTER_Z - 0.015
+	var plate_front := PORT.z + SHUTTER_Z + 0.015
+	var rail_lo := PORT.y - SHUTTER_H * 0.5 - 0.03
+	var rail_h := 2.5 - rail_lo   # up to the ceiling
+	var rail_y := rail_lo + rail_h * 0.5
+	for s in [-1.0, 1.0]:
+		var inner := SHUTTER_W * 0.5 - 0.015   # the flanges reach 1.5 cm over the plate's edge
+		var web := SHUTTER_W * 0.5 + 0.008
+		# Back flange: a stand-off from the wall to just behind the plate; front flange before it; the web.
+		b.box(self, Vector3(web - inner, rail_h, plate_back - 0.002 - wall_z), Vector3(PORT.x + s * (inner + web) * 0.5, rail_y, (wall_z + plate_back - 0.002) * 0.5), rail_steel).set_meta("qa_float_ok", true)
+		b.box(self, Vector3(web - inner, rail_h, 0.006), Vector3(PORT.x + s * (inner + web) * 0.5, rail_y, plate_front + 0.002 + 0.003), rail_steel).set_meta("qa_float_ok", true)
+		b.box(self, Vector3(0.006, rail_h, plate_front + 0.008 - wall_z), Vector3(PORT.x + s * (web + 0.003), rail_y, (wall_z + plate_front + 0.008) * 0.5), rail_steel).set_meta("qa_float_ok", true)
 	var murk := OmniLight3D.new()
 	murk.light_color = Color(0.3, 0.45, 0.4)
 	murk.light_energy = 1.1
 	murk.omni_range = 3.0
 	murk.position = PORT + Vector3(0, 0.3, -1.2)
 	add_child(murk)
-	var pier := b.cylinder(self, 0.9, 4.0, PORT + Vector3(-0.3, 0.6, -2.4), Vector3.ZERO, b.paint(Color(0.32, 0.32, 0.3), 0.9))
+	# The pier: old cast concrete, dark and wet from the canal (it was a flat pale paint that read as a
+	# card behind the glass), darker still towards the waterline.
+	var pier := b.cylinder(self, 0.9, 4.0, PORT + Vector3(-0.3, 0.6, -2.4), Vector3.ZERO, _wet_concrete())
+	(pier.mesh as CylinderMesh).radial_segments = 48
 	pier.name = "PierP2"
 	# The cracks: a jagged branching fracture from the waterline up the pier's face (it was two black
 	# bars), projected onto the concrete with a dark wet stain beside it.
 	var cracks := Decal.new()
-	cracks.texture_albedo = _crack_texture()
+	var crack := _crack_textures()
+	cracks.texture_albedo = crack[0]
+	cracks.texture_normal = crack[1]   # (a groove: its edges catch the murk light)
+	cracks.texture_orm = crack[2]      # (matt inside the crack: no glint along it)
 	cracks.size = Vector3(1.1, 1.0, 1.5)
 	cracks.albedo_mix = 1.0
 	cracks.cull_mask = 1
@@ -189,8 +218,24 @@ func _ready() -> void:
 	add_child(cracks)
 	# The canal bed the piers stand in, seen through the murky window.
 	b.box(self, Vector3(14.0, 0.2, 13.0), PORT + Vector3(-1.5, -1.5, -7.0), b.paint(Color(0.05, 0.06, 0.05), 1.0))
-	b.cylinder(self, 0.4, 4.0, PORT + Vector3(-2.6, 0.6, -2.6), Vector3.ZERO, b.paint(Color(0.34, 0.34, 0.32), 0.9)).name = "PierW1"
-	b.stencil(self, "tunnel.port", PORT + Vector3(0, 0.6, 0.04), Vector3(0, 0, 1), 36)
+	b.cylinder(self, 0.4, 4.0, PORT + Vector3(-2.6, 0.6, -2.6), Vector3.ZERO, _wet_concrete()).name = "PierW1"
+	# The canal's murk all round, behind the piers (through the glass the empty background showed as a
+	# flat grey of fog with a hard edge where the bed ended): dark green-black water on every side,
+	# lightening a little with distance as the fog takes it.
+	var murk_mat := StandardMaterial3D.new()
+	murk_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	murk_mat.albedo_color = Color(0.012, 0.024, 0.022)
+	# (Each a little short of the others, of the tunnel's wall and of the piers' tops.)
+	for spec in [[Vector3(16.0, 4.55, 0.2), Vector3(PORT.x - 1.5, 1.675, -55.6)],
+			[Vector3(0.2, 4.55, 13.65), Vector3(PORT.x - 9.0, 1.675, -48.625)],
+			[Vector3(0.2, 4.55, 13.65), Vector3(PORT.x + 6.0, 1.675, -48.625)],
+			[Vector3(14.8, 0.1, 13.65), Vector3(PORT.x - 1.5, 3.9, -48.625)]]:
+		var w := b.box(self, spec[0], spec[1], murk_mat)
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.set_meta("qa_float_ok", true)   # (the water's extent, not a wall)
+	# Its name stencilled on the plate between two ribs (on the wall over the window, the raised plate
+	# hid it).
+	b.stencil(port_shutter, "tunnel.port", Vector3(0, 0.125, 0.0165), Vector3(0, 0, 1), 30).set_meta("qa_float_ok", true)
 	# Flooded end.
 	var water := b.paint(Color(0.04, 0.07, 0.07), 0.05, 0.3)
 	b.box(self, Vector3(6.0, 0.05, 3.0), Vector3(WATER_X + 3.0, 0.25, -40.0), water)
@@ -223,10 +268,6 @@ func _process(_delta: float) -> void:
 			_reel_angle -= 150.0 * _delta
 		for i in _reels.size():
 			Console.drive_joint(_reels[i], _reel_angle * (1.0 if i == 0 else 0.82), _delta, 30.0)
-		if _fuse_handle:
-			var unit := float(_fuse_handle.get_meta("unit"))
-			var out := float(_fuse_handle.get_meta("rest_z")) + (FUSE_PULL * unit if cut else 0.0)
-			_fuse_handle.position.z = move_toward(_fuse_handle.position.z, out, _delta * 0.25 * unit)
 
 
 ## Cuts a moving part out of a one-piece model: the triangles whose centres lie in `box` (the
@@ -495,102 +536,560 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 	return ""
 
 
-## A fracture in concrete: a jagged trunk climbing from the bottom edge, splitting into branches
-## that thin out, drawn dark with a faint damp halo (alpha), seeded so it is the same every run.
-static func _crack_texture() -> Texture2D:
-	var w := 256
+## Pier P2's concrete: the tunnel's old concrete, darkened and glossed by the water it stands in.
+static var _wet: StandardMaterial3D
+static func _wet_concrete() -> StandardMaterial3D:
+	if _wet:
+		return _wet
+	var mat := (StationBuilder.surface("concrete_old") as StandardMaterial3D).duplicate() as StandardMaterial3D
+	mat.albedo_color = Color(0.36, 0.37, 0.35)
+	mat.roughness = 0.48
+	mat.metallic_specular = 0.6
+	_wet = mat
+	return mat
+
+
+## A fracture in concrete: a jagged trunk climbing from the bottom edge in short straight runs
+## that kink at random (concrete splits along its aggregate, it does not curve), opening and closing
+## along its way, splitting into branches that thin out, with hairline spurs off it; a damp darker
+## halo either side (alpha). Its relief, a groove as deep as the crack is open (a normal map), and
+## its finish (ORM: matt and shadowed inside the crack, the damp edge glossier). Seeded: the same
+## every run. Made once.
+static var _crack_cache: Array = []
+static func _crack_textures() -> Array:
+	if not _crack_cache.is_empty():
+		return _crack_cache
+	var w := 384
 	var h := 512
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
+	var core := PackedFloat32Array()   # 0..1 the open crack
+	var depth := PackedFloat32Array()  # how deep the groove is (relative)
+	var halo := PackedFloat32Array()   # 0..1 the damp edge
+	core.resize(w * h)
+	depth.resize(w * h)
+	halo.resize(w * h)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2049
-	var stack: Array = [[Vector2(w * 0.55, h - 2.0), Vector2(0, -1), 17.0, 0]]   # wide enough to read on a 640-line feed
+	var up := Vector2(0, -1)
+	# [start, heading, width (px), generation, length (px)]
+	var stack: Array = [[Vector2(w * 0.52, h - 1.0), up, 7.5, 0, h * 1.2]]   # ~2 cm open at the waterline: it reads on the feed
 	while not stack.is_empty():
 		var c: Array = stack.pop_back()
 		var p: Vector2 = c[0]
-		var dir: Vector2 = c[1]
+		var base: Vector2 = c[1]
 		var width: float = c[2]
-		var depth: int = c[3]
-		var length := h * 1.1 if depth == 0 else rng.randf_range(70.0, 160.0) / (1.0 + depth * 0.5)   # the trunk runs the full height
+		var gen: int = c[3]
+		var length: float = c[4]
 		var walked := 0.0
-		while walked < length and width > 0.6 and p.y > 4.0:
-			dir = dir.rotated(rng.randf_range(-0.55, 0.55)).lerp(Vector2(0, -1), 0.18).normalized()
-			var step := rng.randf_range(4.0, 9.0)
-			var q := p + dir * step
-			_stroke(img, p, q, width)
+		while walked < length and width > 0.7 and p.y > 2.0 and p.x > 2.0 and p.x < w - 2.0:
+			base = base.rotated(rng.randf_range(-0.12, 0.12)).lerp(up, 0.06 if gen == 0 else 0.02).normalized()
+			var step := rng.randf_range(5.0, 13.0)
+			var q := p + base.rotated(rng.randf_range(-0.7, 0.7)) * step
+			var open := width * rng.randf_range(0.7, 1.25)
+			_stroke(core, depth, halo, w, h, p, q, open)
 			p = q
 			walked += step
-			width *= 0.985
-			if depth < 3 and rng.randf() < 0.06:
+			width *= 0.994 if gen == 0 else 0.975
+			if gen < 3 and rng.randf() < 0.07:   # a branch
 				var side := 1.0 if rng.randf() < 0.5 else -1.0
-				stack.append([p, dir.rotated(side * rng.randf_range(0.5, 1.1)), width * 0.6, depth + 1])
-		if depth == 0 and p.y > 30.0:   # the trunk carries on past its first run
-			stack.append([p, Vector2(0, -1), width * 0.8, 1])
-	img.flip_y()   # the decal maps the image's top to the bottom: the trunk rises from the waterline
+				stack.append([p, base.rotated(side * rng.randf_range(0.5, 1.2)), width * 0.55, gen + 1, rng.randf_range(50.0, 150.0) / (1.0 + gen * 0.4)])
+			if rng.randf() < 0.12:   # a hairline spur
+				var side := 1.0 if rng.randf() < 0.5 else -1.0
+				stack.append([p, base.rotated(side * rng.randf_range(0.6, 1.5)), 1.1, 3, rng.randf_range(12.0, 40.0)])
+	# Out to images, flipped (the decal maps the image's top to the bottom: the trunk rises from the
+	# waterline).
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var orm := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var normal := Image.create(w, h, false, Image.FORMAT_RGB8)
+	for y in h:
+		var fy := h - 1 - y
+		for x in w:
+			var i := y * w + x
+			var k := core[i]
+			var a := maxf(k, halo[i])
+			var v := lerpf(0.07, 0.012, k)
+			img.set_pixel(x, fy, Color(v, v, v * 0.9, a))
+			orm.set_pixel(x, fy, Color(lerpf(1.0, 0.25, k), lerpf(0.42, 1.0, k), 0.0))
+			# A groove: its walls face in towards the crack (height = -depth; image y flipped).
+			var dx := depth[y * w + mini(x + 1, w - 1)] - depth[y * w + maxi(x - 1, 0)]
+			var dy := depth[mini(y + 1, h - 1) * w + x] - depth[maxi(y - 1, 0) * w + x]
+			var n := Vector3(dx * 1.6, -dy * 1.6, 1.0).normalized()
+			normal.set_pixel(x, fy, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5))
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	orm.generate_mipmaps()
+	normal.generate_mipmaps()
+	_crack_cache = [ImageTexture.create_from_image(img), ImageTexture.create_from_image(normal), ImageTexture.create_from_image(orm)]
+	return _crack_cache
 
 
-static func _stroke(img: Image, a: Vector2, b: Vector2, width: float) -> void:
-	var n := int(ceil(a.distance_to(b)))
-	for k in n + 1:
-		var c := a.lerp(b, float(k) / maxf(n, 1))
-		var r := int(ceil(width * 2.2))
-		for dy in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				var px := Vector2i(int(c.x) + dx, int(c.y) + dy)
-				if px.x < 0 or px.y < 0 or px.x >= img.get_width() or px.y >= img.get_height():
-					continue
-				var d := Vector2(dx, dy).length()
-				var core := clampf(width * 0.5 + 0.5 - d, 0.0, 1.0)   # the open crack
-				var halo := clampf(1.0 - d / (width * 2.2), 0.0, 1.0) * 0.28   # damp edge
-				var old := img.get_pixelv(px)
-				var alpha := maxf(old.a, maxf(core, halo))
-				var v := lerpf(0.09, 0.015, core)
-				img.set_pixelv(px, Color(minf(old.r if old.a > 0.0 else 1.0, v), minf(old.g if old.a > 0.0 else 1.0, v), minf(old.b if old.a > 0.0 else 1.0, v * 0.9), alpha))
+## One straight run of a crack, `width` px open, into the fields (max with what is there).
+static func _stroke(core: PackedFloat32Array, depth: PackedFloat32Array, halo: PackedFloat32Array, w: int, h: int, a: Vector2, b: Vector2, width: float) -> void:
+	var reach := width * 2.2 + 3.0
+	var lo := Vector2i(maxi(int(minf(a.x, b.x) - reach), 0), maxi(int(minf(a.y, b.y) - reach), 0))
+	var hi := Vector2i(mini(int(maxf(a.x, b.x) + reach) + 1, w - 1), mini(int(maxf(a.y, b.y) + reach) + 1, h - 1))
+	var ab := b - a
+	var len2 := maxf(ab.length_squared(), 0.0001)
+	var deep := clampf(width / 7.5, 0.25, 1.0)
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			var pt := Vector2(x + 0.5, y + 0.5)
+			var t := clampf((pt - a).dot(ab) / len2, 0.0, 1.0)
+			var d := pt.distance_to(a + ab * t)
+			if d > reach:
+				continue
+			var i := y * w + x
+			var k := clampf(width * 0.5 + 0.5 - d, 0.0, 1.0)
+			core[i] = maxf(core[i], k)
+			depth[i] = maxf(depth[i], clampf(1.0 - d / (width * 0.5 + 1.0), 0.0, 1.0) * deep)
+			halo[i] = maxf(halo[i], (1.0 - d / reach) * 0.3)
 
 
-## What the robot works it moves itself, with the jaws (RobotBody.crank / pull): the valve's
-## handwheel, VS-N1's cover, the inspection shutter. What was already done when the tunnel was built
-## (a save) shows done.
-const WHEEL_OPEN := 480.0       # degrees: four strokes of the arm, a turn and a third (anticlockwise, seen from the tunnel)
+# ---------------------------------------------------------------- what the arm works
+
+## What the robot works moves with its jaws and stays where they leave it (RobotBody.turn_rim, drag:
+## every frame it goes as far as the jaws really take it): the valve's handwheel, VS-N1's two hasps
+## and its cover, the inspection shutter (the arm lifts it as high as it reaches, its counterweight
+## takes it the rest of the way), Sala K's fuse carrier. What the Simulation already had done when the
+## tunnel was built (a save, a later night) shows done; what it undoes (an earlier save) shows shut.
+const WHEEL_OPEN := 360.0       # degrees: a full turn, anticlockwise seen from the tunnel
+const WHEEL_PULL := 60.0        # degrees the jaws drag the rim round in one pull (six pulls: the rim turns in the
+                                # jaws as it goes, and a longer pull turned it past where they still pinch it)
+const LATCH_OPEN := 110.0       # degrees each hasp swings out on its knuckle (clear of the cover's way)
+const LATCH_FREE := 60.0        # past this a hasp is off the cover
+const COVER_POP := -9.0         # both hasps off, the gasket pushes the cover out this far
 const COVER_OPEN := -105.0
-const SHUTTER_UP := 0.86
-const SHUTTER_PULLED := 0.3     # how far the jaws lift it before its counterweight takes over
+const SHUTTER_UP := 0.87        # metres: its bottom edge over the window's frame, its top under the ceiling
+const SHUTTER_W := 1.4          # wide enough to cover the window's frame, its edges in the rails
+const SHUTTER_H := 0.82
+const SHUTTER_Z := 0.06         # its middle, out from the glass
+const HANDLE := Vector3(0, -0.34, 0.055)   # the handle bar's middle (shutter space)
+const HANDLE_R := 0.012
+## Let go, its counterweight takes it on up (Motion.Spring): pulling hardest as the jaws let go, the
+## rails' brake taking the speed off near the top, and it knocks onto its stop (hit_stop: the thud).
+const COUNTER_HZ := 0.5
+const COUNTER_ZETA := 1.0
+const COUNTER_OVER := 0.12      # metres past the stop the counterweight would carry it
+## Both hasps off, the gasket pushes the cover out onto them (a stiff little spring).
+const POP_HZ := 5.0
+const POP_ZETA := 0.45
+## How far out in front of each the arm's swivel stands to work it (metres, horizontally).
+const STAND := {"valve": 0.6, "junction": 0.55, "port": 0.5, "fuse": 0.55}
+var junction: Node3D
+var latches: Array = []         # VS-N1's hasps' joints: top, bottom
 var wheel_angle: float = 0.0
+var latch_angles: Array[float] = [0.0, 0.0]
 var cover_angle: float = 0.0
 var shutter_lift: float = 0.0
-var _seen_closed := {}           # fixture -> it was closed while this tunnel stood (the arm opens it)
+var fuse_out: float = 0.0       # metres the fuse carrier is drawn out of its holder
+var _counter: Motion.Spring     # the shutter's counterweight, once the jaws let go
+var _shutter_free: bool = false # let go: the counterweight is taking it up
+var _pop_spring: Motion.Spring  # the cover popping out on its gasket
+var _shutter_done := Callable()
+var _popped: bool = false
+var _working := {}              # fixture -> the arm is on it (the Simulation does not move it meanwhile)
+var _sim_done := {}             # fixture -> done, as the Simulation said last frame
+
+
+func _sim_says_done(fixture: String) -> bool:
+	var sim := Sim.sim
+	match fixture:
+		"valve":
+			return str(sim.world.fact("tunel.valvula_v3")) == "aberta"
+		"junction":
+			return sim.world.is_flag("robot.junction")
+		"port":
+			return sim.world.is_flag("robot.inspection")
+		"fuse":
+			return sim.world.is_flag("k.cut")
+	return false
+
+
+func _set_fixture(fixture: String, open: bool) -> void:
+	match fixture:
+		"valve":
+			wheel_angle = WHEEL_OPEN if open else 0.0
+		"junction":
+			latch_angles.fill(LATCH_OPEN if open else 0.0)
+			cover_angle = COVER_OPEN if open else 0.0
+			_popped = open
+			_pop_spring = null
+		"port":
+			shutter_lift = SHUTTER_UP if open else 0.0
+			_shutter_free = false
+		"fuse":
+			fuse_out = FUSE_PULL if open else 0.0
 
 
 func _sync_fixtures(delta: float) -> void:
 	var sim := Sim.sim
 	if sim == null:
 		return
+	if robot and not robot.is_working() and not _shutter_free:
+		_working.clear()   # (work the arm gave up on)
+	for f in ["valve", "junction", "port", "fuse"]:
+		var d := _sim_says_done(f)
+		if not _working.has(f) and _sim_done.has(f) and d != bool(_sim_done[f]):
+			_set_fixture(f, d)   # the Simulation changed it (a save loaded)
+		elif not _sim_done.has(f) and d:
+			_set_fixture(f, true)   # done before this tunnel stood
+		_sim_done[f] = d
+	if _shutter_free and _counter:   # its counterweight: speeding up, braking near the top, a thud on the stop
+		var was := _counter.x
+		_counter.step(delta)
+		if robot and _held_back(_counter.x - was):
+			_counter.x = was   # (a jaw still over its bar holds it: it goes once the jaws are off it)
+			_counter.v = 0.0
+		shutter_lift = _counter.x
+		if shutter_lift >= SHUTTER_UP - 0.0005 and absf(_counter.v) < 0.01:
+			shutter_lift = SHUTTER_UP
+			_shutter_free = false
+			if _shutter_done.is_valid():
+				_shutter_done.call()
+				_shutter_done = Callable()
+	if _pop_spring:
+		cover_angle = _pop_spring.step(delta)
+		if absf(_pop_spring.v) < 0.05 and absf(cover_angle - COVER_POP) < 0.05:
+			cover_angle = COVER_POP
+			_pop_spring = null
+	_place_fixtures()
+
+
+## The jaws let go of the shutter's handle: the counterweight takes it from where it is.
+func _let_shutter_go(done: Callable) -> void:
+	_counter = Motion.Spring.new(COUNTER_HZ, COUNTER_ZETA, 0.0, SHUTTER_UP, 0.12)
+	_counter.x = shutter_lift
+	_counter.goal = SHUTTER_UP + COUNTER_OVER
+	_counter.hit_stop.connect(func(speed: float, side: int) -> void:
+		if side > 0 and speed > 0.08 and robot:   # the thud on the top stop, as hard as it came
+			robot.hear("thunk", Motion.thud_db(speed, 0.5) + 2.0, 0.85, port_shutter.global_position + global_basis.y * SHUTTER_H * 0.5))
+	_shutter_free = true
+	_shutter_done = done
+
+
+## The shutter `rise` metres higher would run into a jaw (one not already in it).
+func _held_back(rise: float) -> bool:
+	if rise <= 0.0:
+		return false
+	var meshes := _meshes_of(port_shutter)
+	var up := Transform3D(Basis(), global_basis.y.normalized() * rise)
+	var moved := {}
+	for m in meshes:
+		moved[m] = up * (m as Node3D).global_transform
+	return robot.jaws_in(meshes, moved) and not robot.jaws_in(meshes)
+
+
+## The fixtures where they are (the joints set outright: the arm or the Simulation moved them).
+func _place_fixtures() -> void:
 	if handwheel:
-		if str(sim.world.fact("tunel.valvula_v3")) != "aberta":
-			wheel_angle = 0.0
-			_seen_closed["valve"] = true
-		elif not _seen_closed.has("valve"):
-			wheel_angle = WHEEL_OPEN
-		Console.drive_joint(handwheel, wheel_angle, delta, 25.0)
+		Console.drive_joint(handwheel, wheel_angle, 1.0, 1000.0)
+	for i in latches.size():
+		Console.drive_joint(latches[i], latch_angles[i], 1.0, 1000.0)
 	if junction_cover:
-		if not sim.world.is_flag("robot.junction"):
-			cover_angle = 0.0
-			_seen_closed["cover"] = true
-		elif not _seen_closed.has("cover"):
-			cover_angle = COVER_OPEN
-		Console.drive_joint(junction_cover, cover_angle, delta, 25.0)
+		Console.drive_joint(junction_cover, cover_angle, 1.0, 1000.0)
 	if port_shutter:
-		if not sim.world.is_flag("robot.inspection"):
-			shutter_lift = 0.0
-			_seen_closed["shutter"] = true
-		elif not _seen_closed.has("shutter") or shutter_lift >= SHUTTER_PULLED - 0.01:
-			shutter_lift = move_toward(shutter_lift, SHUTTER_UP, delta * 0.45)   # the counterweight
 		port_shutter.position.y = PORT.y + shutter_lift
+	if _fuse_handle:
+		_fuse_handle.position.z = float(_fuse_handle.get_meta("rest_z")) + fuse_out * float(_fuse_handle.get_meta("unit"))
 
 
-## Where the jaws grip each fixture (world space).
+## Done, by the arm or the Simulation (the robot console hides its prompt).
+func fixture_done(target: String) -> bool:
+	match target:
+		"valve_v3":
+			return wheel_angle >= WHEEL_OPEN - 5.0
+		"junction_vs_n1":
+			return cover_angle <= COVER_OPEN + 5.0
+		"inspection_port":
+			return shutter_lift >= SHUTTER_UP - 0.01 or _shutter_free
+		"sala_k_fuse":
+			return fuse_out >= FUSE_PULL - 0.005
+	return false
+
+
+## Inside VS-N1 (the Meshy box is a shell: opened, the wall showed through it and the cover's
+## inside was black): a galvanized liner and back plate, a DIN rail of terminal blocks with the
+## sensor's cores running down to the glands, the sensor's local logger with its data port (where the
+## robot connects: S09) and a green lamp, and a plate inside the cover. Built in the box's own space,
+## inside the opening the cover closes (measured: x -0.057 to 0.067, y 0.137 to 0.386, the back 5 cm
+## behind the front rim).
+const JB_IN := AABB(Vector3(-0.057, 0.137, -0.044), Vector3(0.124, 0.249, 0.07))
+func _furnish_junction(box: Node3D) -> void:
+	var b := StationBuilder
+	# Galvanized and passivated sheet: dull and oxidized, mostly diffuse (fully metallic, with no
+	# reflections in the dark tunnel, they read as black holes in the robot's lamp).
+	var zinc := b.surface("pipe").duplicate() as StandardMaterial3D
+	zinc.albedo_color = Color(0.5, 0.52, 0.5)
+	zinc.metallic = 0.3
+	var passivated := b.surface("pipe").duplicate() as StandardMaterial3D
+	passivated.albedo_color = Color(0.62, 0.58, 0.46)
+	passivated.metallic = 0.3
+	var lo := JB_IN.position
+	var hi := JB_IN.end
+	var mid := JB_IN.get_center()
+	var t := 0.0025
+	var parts: Array[MeshInstance3D] = []
+	parts.append(b.box(box, Vector3(JB_IN.size.x, JB_IN.size.y, t), Vector3(mid.x, mid.y, lo.z + t * 0.5), zinc))   # back
+	for sx in [-1.0, 1.0]:   # sides
+		parts.append(b.box(box, Vector3(t, JB_IN.size.y, JB_IN.size.z), Vector3(mid.x + sx * (JB_IN.size.x - t) * 0.5, mid.y, mid.z), zinc))
+	for sy in [-1.0, 1.0]:   # top and bottom
+		parts.append(b.box(box, Vector3(JB_IN.size.x - 2.0 * t, t, JB_IN.size.z), Vector3(mid.x, mid.y + sy * (JB_IN.size.y - t) * 0.5, mid.z), zinc))
+	# The mounting plate, standing off the back on four studs.
+	var plate_z := lo.z + t + 0.006
+	parts.append(b.box(box, Vector3(JB_IN.size.x - 0.02, JB_IN.size.y - 0.02, 0.002), Vector3(mid.x, mid.y, plate_z + 0.001), passivated))
+	var dark_steel := b.paint(Color(0.22, 0.22, 0.21), 0.45, 0.8)
+	for c in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
+		var at := Vector3(mid.x + c.x * (JB_IN.size.x * 0.5 - 0.016), mid.y + c.y * (JB_IN.size.y * 0.5 - 0.016), 0.0)
+		parts.append(b.cylinder(box, 0.003, 0.006, Vector3(at.x, at.y, lo.z + t + 0.003), Vector3(90, 0, 0), zinc))
+		parts.append(b.cylinder(box, 0.0035, 0.002, Vector3(at.x, at.y, plate_z + 0.003), Vector3(90, 0, 0), dark_steel))
+	var face := plate_z + 0.002
+	# The DIN rail and its terminal blocks (grey; the earth green and yellow, the neutral blue), an end
+	# stop either side.
+	var rail_y := hi.y - 0.06
+	parts.append(b.box(box, Vector3(JB_IN.size.x - 0.03, 0.035, 0.0075), Vector3(mid.x, rail_y, face + 0.00375), b.paint(Color(0.66, 0.67, 0.66), 0.32, 0.9)))
+	var grey := Color(0.46, 0.46, 0.44)
+	var colours := [grey, grey, grey, Color(0.16, 0.3, 0.55), grey, Color(0.45, 0.55, 0.15), grey]
+	var wires := [Color(0.35, 0.2, 0.1), Color(0.08, 0.08, 0.08), Color(0.45, 0.45, 0.45), Color(0.15, 0.28, 0.6), Color(0.35, 0.2, 0.1), Color(0.55, 0.6, 0.1), Color(0.08, 0.08, 0.08)]
+	var pitch := 0.0062
+	var x0 := mid.x - pitch * (colours.size() - 1) * 0.5
+	var block_z := face + 0.0075 + 0.0135
+	for i in colours.size():
+		var x := x0 + pitch * i
+		parts.append(b.box(box, Vector3(pitch - 0.0004, 0.046, 0.027), Vector3(x, rail_y, block_z), b.paint(colours[i], 0.55)))
+		for dy in [-0.016, 0.016]:   # its two screws, in their wells on the front
+			parts.append(b.cylinder(box, 0.0018, 0.0012, Vector3(x, rail_y + dy, block_z + 0.0136), Vector3(90, 0, 0), b.paint(Color(0.6, 0.6, 0.58), 0.35, 0.9)))
+		# The core from the block's foot down the left side to the glands in the bottom.
+		var top := Vector3(x, rail_y - 0.023, block_z - 0.004)
+		var bottom := Vector3(mid.x - 0.045 + i * 0.0065, lo.y + t, face + 0.008)
+		var core := b.cylinder(box, 0.0016, top.distance_to(bottom), (top + bottom) * 0.5, Vector3.ZERO, b.paint(wires[i], 0.45))
+		core.basis = Basis.looking_at((bottom - top).normalized(), Vector3.FORWARD) * Basis(Vector3.RIGHT, PI * 0.5)
+		parts.append(core)
+	for sx in [-1.0, 1.0]:
+		parts.append(b.box(box, Vector3(0.008, 0.04, 0.03), Vector3(x0 - pitch * 0.5 - 0.004 if sx < 0 else x0 + pitch * (colours.size() - 0.5) + 0.004, rail_y, block_z + 0.0015), b.paint(Color(0.3, 0.3, 0.29), 0.5)))
+	# The logger: a small grey case on the right under the rail, its round data port and its lamp.
+	var logger_c := Vector3(mid.x + 0.03, lo.y + 0.075, face + 0.013)
+	parts.append(b.box(box, Vector3(0.048, 0.06, 0.026), logger_c, b.paint(Color(0.16, 0.17, 0.17), 0.55, 0.2)))
+	parts.append(b.cylinder(box, 0.0075, 0.01, logger_c + Vector3(0.0, -0.012, 0.018), Vector3(90, 0, 0), b.paint(Color(0.55, 0.52, 0.42), 0.35, 0.85)))
+	parts.append(b.cylinder(box, 0.0045, 0.0012, logger_c + Vector3(0.0, -0.012, 0.0236), Vector3(90, 0, 0), b.paint(Color(0.03, 0.03, 0.03), 0.6)))
+	parts.append(b.cylinder(box, 0.0022, 0.002, logger_c + Vector3(0.014, 0.018, 0.014), Vector3(90, 0, 0), b.emissive(Color(0.3, 1.0, 0.4), 2.5)))
+	parts.append(b.box(box, Vector3(0.03, 0.009, 0.0006), logger_c + Vector3(-0.004, 0.018, 0.0133), b.paint(Color(0.7, 0.68, 0.6), 0.75)))   # its label
+	# Its lead in from the bottom, behind the cores.
+	var lead_top := logger_c + Vector3(-0.012, -0.03, -0.004)
+	var lead_bottom := Vector3(lead_top.x, lo.y + t, lead_top.z)
+	parts.append(b.cylinder(box, 0.0025, lead_top.y - lead_bottom.y, (lead_top + lead_bottom) * 0.5, Vector3.ZERO, b.paint(Color(0.1, 0.1, 0.1), 0.5)))
+	# The cover's inside: a plate over the back of its shell, clear of the box's rim when shut.
+	if junction_cover:
+		var cb := _part_box(junction_cover)
+		parts.append(b.box(junction_cover, Vector3(cb.size.x - 0.008, cb.size.y - 0.008, 0.0015),
+			Vector3(cb.get_center().x, cb.get_center().y, cb.position.z + 0.0065), zinc))
+	for p in parts:
+		p.set_meta("qa_float_ok", true)   # (fixed inside the box)
+		if p.get_aabb().get_longest_axis_size() < 0.03:
+			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Where a robot target is, in the tunnel's space (the head tilts to look at it).
+func target_point(id: String) -> Vector3:
+	match id:
+		"valve_v3":   # the handwheel, standing out from the wall
+			return VALVE
+		"junction_vs_n1":
+			return JUNCTION
+		"inspection_port":
+			return PORT
+		"sala_k_rack":
+			return K_RACK
+		"sala_k_fuse":   # the fuse box on Sala K's south wall (0.7–1.26 m), not the interaction point
+			return Vector3(K_FUSE.x, 0.98, -14.8)
+		"k_duct_grate":
+			return GRATE_POINT
+		"k_ramp_gate":
+			return RAMP_GATE_POINT
+	if line_k:
+		var t: Array = (line_k.data.get("targets", {}) as Dictionary).get(id, [])
+		if t.size() == 3:
+			return Vector3(float(t[0]), float(t[1]), float(t[2]))
+	return Vector3.INF
+
+
+## The robot works `target` (the robot console's E, the bench): it drives up to it and the arm does
+## what is seen to be done (Allan): turns the valve's wheel by its rim, swings VS-N1's hasps off and
+## pulls its cover open, lifts the inspection shutter, draws Sala K's fuse, takes the master tape, or
+## reaches in and grips (a rack, a console, a projector, the cells). `done` the moment it takes effect:
+## the wheel's last pull, the cover open, the shutter up, the fuse out, the tape shut in the jaws, the
+## jaws on the thing.
+func work(bot: RobotBody, target: String, done: Callable) -> void:
+	var at := to_global(target_point(target))
+	bot.aim = at
+	match target:
+		"valve_v3":
+			_work_valve(bot, done)
+		"junction_vs_n1":
+			_work_junction(bot, done)
+		"inspection_port":
+			_work_port(bot, done)
+		"sala_k_fuse":
+			_work_fuse(bot, done)
+		"lab_tape":   # the jaws take the master tape off the desk and keep it
+			bot.approach(at, func() -> void: bot.pick("tape", done, true))
+		_:
+			bot.approach(at, func() -> void: bot.reach(done))
+
+
+## The work on a fixture took effect: told now, and the Simulation's say from here on is that.
+func _finish(fixture: String, done: Callable) -> void:
+	if done.is_valid():
+		done.call()
+	_sim_done[fixture] = _sim_says_done(fixture)
+	_working.erase(fixture)
+
+
+## Stands the robot square in front of `at` (world), `out` (world) being the way the thing faces: the
+## swivel STAND[fixture] out along it, the robot facing the thing.
+func _stand(bot: RobotBody, fixture: String, at: Vector3, out: Vector3, then: Callable) -> void:
+	var flat := Vector3(out.x, 0.0, out.z).normalized()
+	_working[fixture] = true
+	bot.approach_spot(at + flat * float(STAND[fixture]), atan2(flat.x, flat.z), then)
+
+
+## Valve V-3: pull by pull, the jaws drag the handwheel's rim round (RobotBody.turn_rim).
+func _work_valve(bot: RobotBody, done: Callable) -> void:
+	_stand(bot, "valve", wheel_centre(), wheel_axis(), func() -> void:
+		bot.turn_rim(wheel_centre(), wheel_axis(), maxf(WHEEL_OPEN - wheel_angle, 1.0), WHEEL_PULL, func(deg: float) -> void:
+			wheel_angle += deg
+			Console.drive_joint(handwheel, wheel_angle, 1.0, 1000.0),
+			_finish.bind("valve", done)))
+
+
+## VS-N1: the jaws swing the top hasp off the cover, then the bottom one (the cover, held against its
+## gasket by them, springs out a finger's width as the second comes off), then take the cover by its
+## free edge, a jaw behind it, and draw it open round its hinges.
+func _work_junction(bot: RobotBody, done: Callable) -> void:
+	var face := junction.global_basis.z.normalized()
+	_stand(bot, "junction", junction.global_transform * Vector3(0.06, 0.27, 0.05), face, func() -> void:
+		var holds: Array = []
+		for i in latches.size():
+			if latch_angles[i] < LATCH_OPEN - 5.0:
+				holds.append(_latch_hold.bind(bot, i))
+		holds.append(_cover_hold.bind(done))
+		bot.drag(holds))
+
+
+## A hasp swung out on its knuckle by the jaws, from its free end.
+func _latch_hold(bot: RobotBody, i: int) -> Dictionary:
+	var pivot: Node3D = latches[i]
+	var axis := (pivot.get_parent_node_3d().global_basis * (pivot.get_meta("axis") as Vector3)).normalized()
+	var centre := pivot.global_position
+	var box := _part_box(pivot)   # (its own space)
+	var grip := pivot.global_transform * Vector3(box.position.x + 0.014, box.get_center().y, box.end.z - 0.0015)
+	var start := latch_angles[i]
+	var swing := LATCH_OPEN - start
+	var end := centre + Basis(axis, deg_to_rad(swing)) * (grip - centre)
+	return {"grip": grip, "from": junction.global_basis.z.normalized(), "meshes": _meshes_of(junction), "seconds": 1.6,
+		"path": func(k: float) -> Vector3: return centre + Basis(axis, deg_to_rad(swing * k)) * (grip - centre),
+		"follow": func(g: Vector3) -> void:
+			var turned := rad_to_deg(_flat(grip - centre, axis).signed_angle_to(_flat(g - centre, axis), axis))
+			latch_angles[i] = clampf(start + turned, 0.0, LATCH_OPEN + 5.0)
+			_place_fixtures(),   # (now: the jaws give and close on it as it stands this frame)
+		"leave": _flat(end - centre, axis).normalized(),
+		"after": func() -> void:   # both off the cover, and the jaws back from it: it springs out
+			if not _popped and latch_angles[0] > LATCH_FREE and latch_angles[1] > LATCH_FREE:
+				_pop(bot),
+		"pause": 0.3}
+
+
+## Both hasps off: the gasket behind the cover pushes it out a little (a dull click). (Held by the
+## second hasp's jaws until they are back from it: popping into them, it went through a jaw.)
+func _pop(bot: RobotBody) -> void:
+	_popped = true
+	bot.hear("click", -14.0, 0.45, junction_cover.global_position)
+	_pop_spring = Motion.Spring.new(POP_HZ, POP_ZETA, COVER_OPEN, 0.0, 0.2)
+	_pop_spring.x = cover_angle
+	_pop_spring.goal = COVER_POP
+
+
+## The cover taken by its free edge (a jaw behind it, the others on its face) and drawn open round its
+## hinges, as far as it goes.
+func _cover_hold(done: Callable) -> Dictionary:
+	var pivot := junction_cover
+	if _pop_spring:   # (the jaws take it as the gasket left it)
+		_pop_spring = null
+		_place_fixtures()
+	var axis := (pivot.get_parent_node_3d().global_basis * (pivot.get_meta("axis") as Vector3)).normalized()
+	var centre := pivot.global_position
+	# 12 mm in from its free edge, between the hasps, 6 mm behind it (where the gasket pushed it out from).
+	var grip := cover_latch(cover_angle, Vector3(-0.012, 0.0, -0.006))
+	var start := cover_angle
+	var swing := COVER_OPEN - start
+	return {"grip": grip, "from": pivot.global_basis.z.normalized(), "meshes": _meshes_of(junction), "seconds": 2.2,
+		"path": func(k: float) -> Vector3: return centre + Basis(axis, deg_to_rad(swing * k)) * (grip - centre),
+		"follow": func(g: Vector3) -> void:
+			var turned := rad_to_deg(_flat(grip - centre, axis).signed_angle_to(_flat(g - centre, axis), axis))
+			cover_angle = clampf(start + turned, COVER_OPEN - 3.0, 0.0)
+			_place_fixtures(),
+		"at_end": _finish.bind("junction", done),
+		"leave": junction.global_basis.z.normalized()}
+
+
+## The inspection shutter: the jaws close round its handle bar and lift it as high as the arm goes,
+## the plate going up with them; they let go and its counterweight carries it on up to its stop.
+func _work_port(bot: RobotBody, done: Callable) -> void:
+	var out := global_basis.z.normalized()
+	_stand(bot, "port", shutter_handle(shutter_lift), out, func() -> void:
+		var start := shutter_lift
+		var g0 := shutter_handle(start)
+		var up := global_basis.y.normalized()
+		bot.drag([{"grip": g0, "from": out, "meshes": _meshes_of(port_shutter), "seconds": 1.6, "as_far": true,
+			"path": func(k: float) -> Vector3: return g0 + up * (SHUTTER_UP - start) * k,
+			"follow": func(g: Vector3) -> void:
+				shutter_lift = clampf(start + (g - g0).dot(up), start, SHUTTER_UP)
+				port_shutter.position.y = PORT.y + shutter_lift,
+			"let_go": func() -> void: _let_shutter_go(_finish.bind("port", done))}]))
+
+
+## Sala K's fuse: the jaws close on the carrier's handle and draw it out of its holder.
+func _work_fuse(bot: RobotBody, done: Callable) -> void:
+	var box := _fuse_handle.get_parent_node_3d()
+	var out := box.global_basis.z.normalized()
+	_stand(bot, "fuse", fuse_point(FUSE_HANDLE.get_center()), out, func() -> void:
+		var start := fuse_out
+		# The jaws round the handle's outer part (its grip, clear of the holder's face).
+		var g0 := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3 + start))
+		bot.drag([{"grip": g0, "from": out, "meshes": _meshes_of(box), "seconds": 1.0,
+			"path": func(k: float) -> Vector3: return g0 + out * (FUSE_PULL - start) * k,
+			"follow": func(g: Vector3) -> void:
+				fuse_out = clampf(start + (g - g0).dot(out), start, FUSE_PULL)
+				_place_fixtures(),
+			"strain": 0.15, "jolt": 0.25, "catch": 0.1, "give_sound": ["click", -8.0, 0.6],   # out of its spring clips
+			"at_end": _finish.bind("fuse", done)}]))
+
+
+## A point of the fuse box (FUSE_HANDLE's space: metres from the box's origin, as built) in the world.
+## (The model is scaled up on import: its own transform would scale the metres again.)
+func fuse_point(p: Vector3) -> Vector3:
+	var box := _fuse_handle.get_parent_node_3d()
+	return box.get_parent_node_3d().global_transform * (box.position + p)
+
+
+## A moving part's mesh bounds in its joint's own space.
+static func _part_box(pivot: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for c in pivot.get_children():
+		if c is MeshInstance3D:
+			var b := (c as MeshInstance3D).transform * (c as MeshInstance3D).get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+	return box
+
+
+static func _meshes_of(node: Node) -> Array:
+	return node.find_children("*", "MeshInstance3D", true, false)
+
+
+static func _flat(v: Vector3, axis: Vector3) -> Vector3:
+	return v - axis * v.dot(axis)
+
+
+## Where the jaws work each fixture (world space).
 func wheel_centre() -> Vector3:
 	return handwheel.global_position if handwheel else to_global(VALVE)
 
@@ -600,12 +1099,21 @@ func wheel_axis() -> Vector3:
 	return (handwheel.get_parent_node_3d().global_basis * (handwheel.get_meta("axis") as Vector3)).normalized()
 
 
-func cover_latch(angle: float) -> Vector3:
-	var rest: Transform3D = junction_cover.get_meta("rest", junction_cover.transform)
-	var axis: Vector3 = (junction_cover.get_meta("axis") as Vector3).normalized()
-	var xf := junction_cover.get_parent_node_3d().global_transform * Transform3D(Basis(axis, deg_to_rad(angle)) * rest.basis, rest.origin)
-	return xf * Vector3(0.112, 0.0, 0.022)
+## VS-N1's cover's free edge, swung `angle` degrees on its hinges (world): measured on the cover's
+## own mesh, its outer edge at mid-height between the hasps and on its back face (`offset` from
+## there in the cover's own space: inwards -x, out from the box +z).
+func cover_latch(angle: float, offset: Vector3 = Vector3.ZERO) -> Vector3:
+	var pivot := junction_cover
+	var rest: Transform3D = pivot.get_meta("rest", pivot.transform)
+	var axis: Vector3 = (pivot.get_meta("axis") as Vector3).normalized()
+	var xf := pivot.get_parent_node_3d().global_transform * Transform3D(Basis(axis, deg_to_rad(angle)) * rest.basis, rest.origin)
+	var box := _part_box(pivot)
+	var mid_y := box.get_center().y
+	if latches.size() == 2 and latches[0] and latches[1]:
+		mid_y = ((latches[0] as Node3D).position.y + (latches[1] as Node3D).position.y) * 0.5 - rest.origin.y
+	return xf * (Vector3(box.end.x, mid_y, box.position.z) + offset)
 
 
+## The middle of the shutter's handle bar with the shutter lifted `lift` (world).
 func shutter_handle(lift: float) -> Vector3:
-	return to_global(PORT + Vector3(0, -0.34 + lift, 0.11))
+	return to_global(PORT + Vector3(0, lift, SHUTTER_Z) + HANDLE)
