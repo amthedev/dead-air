@@ -1007,6 +1007,8 @@ end.cego.decided,The link failed once the robot was in the lab.,A ligação caiu
 end.cego.other,Signal is lost at every bend: the antenna at K-49 (Hellem's task) and repeaters at the junctions hold the chain.,O sinal se perde a cada curva: a antena da K-49 (tarefa da Hellem) e os repetidores nos cruzamentos seguram a corrente.
 end.fora_de_alcance.decided,The robot never reached the lab.,O robô não chegou ao laboratório.
 end.fora_de_alcance.other,"The gallery plan is wrong: past the second junction, the way to the lab turns west.","A planta da galeria está errada: depois do segundo cruzamento, o caminho do laboratório vira para oeste."
+end.fora_de_alcance.decided.battery,"The robot found the west gallery, but its battery ran out before the lab.","O robô achou a galeria oeste, mas a bateria acabou antes do laboratório."
+end.fora_de_alcance.other.battery,"In the gallery the battery drains fast: the K cells, down the west branch of the first junction, recharge the robot, and every detour costs.","Na galeria a bateria cai rápido: as células K, no ramal oeste do primeiro cruzamento, recarregam o robô, e cada desvio custa caro."
 end.antes.decided,You kept every piece of the week and took the ENSAIO's hold to nothing.,Você guardou cada peça da semana e tirou todo o domínio do ENSAIO.
 end.silencio_real.decided,"Line K was cut at the station, in the shaft and in the lab.","A Linha K foi cortada na estação, no poço e no laboratório."
 end.silencio_real.other,"With every piece of the week kept and the ENSAIO's hold at zero, the frame of D1 stays open during the Echo.","Com todas as peças da semana guardadas e o domínio do ENSAIO em zero, o quadro de D1 fica aberto durante o Eco."
@@ -1016,7 +1018,7 @@ end.operador.decided,Nothing interrupted the rehearsal.,Nada interrompeu o ensai
 end.operador.other,"Three ways out: cut line K at its three points, go on the air over the Echo with the ENSAIO weakened, or one more you will find.","Três saídas: cortar a Linha K nos três pontos, ir ao ar por cima do Eco com o ENSAIO enfraquecido, ou mais uma, que você vai descobrir."
 end.report,SHIFT REPORT,RELATÓRIO DO TURNO
 end.signals,Signals logged: %d of %d,Sinais registrados: %d de %d
-end.other_way,Another way:,Havia outro jeito:
+end.other_way,Another way:,Havia outro jeito.
 end.trust.low,"Hellem did not trust you much.","A Hellem confiava pouco em você."
 end.trust.mid,"Hellem trusted you, with reservations.","A Hellem confiava em você, com reservas."
 end.trust.high,"Hellem trusted you.","A Hellem confiava em você."
