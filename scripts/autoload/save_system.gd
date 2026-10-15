@@ -5,9 +5,10 @@ extends Node
 signal saved(slot: String)
 signal loaded(slot: String)
 
-const DIR := "user://saves/"
+## Under UserDir: the player's user:// in the game, a throwaway folder in tests and dev runs.
+var DIR: String = UserDir.path("saves/")
 ## Results of each finished chapter, carried into the next (MISSION_01 §10).
-const CAMPAIGN := "user://campaign.json"
+var CAMPAIGN: String = UserDir.path("campaign.json")
 const QUICK := "quick"
 const AUTO := "auto"
 ## The nights in order: the story goes on by itself (no chapter select).
@@ -20,6 +21,10 @@ const WORLD_KEY := "_world"
 var player_state_provider: Callable
 ## Set by the station: applies a player state dictionary.
 var player_state_consumer: Callable
+
+
+func _exit_tree() -> void:
+	UserDir.cleanup()   # a dev run's own folder (the game's user:// is never touched)
 
 
 func save(slot: String) -> bool:

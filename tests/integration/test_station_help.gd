@@ -125,7 +125,7 @@ func test_a_note_clear_of_the_objective_stays_up_top() -> void:
 ## the pause menu, the ending card: all of them pause the night) it steps aside.
 func test_the_objective_steps_aside_under_a_page() -> void:
 	_objective_on()
-	await wait_frames(2)
+	await wait_process_frames(2)   # the line follows _process (wait_frames counts physics frames)
 	assert_true(station.hint._line.visible, "on while the night runs")
 	var doc := station.consoles["shift_notes"] as DocumentProp
 	doc._on_used(null)

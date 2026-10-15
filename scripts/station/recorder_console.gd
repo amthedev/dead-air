@@ -38,7 +38,10 @@ func _build() -> void:
 	align_model(cabinet, -0.2, 0.0)
 	var screen := add_tv(SCREEN_POS)
 	add_blocker(Vector3(0.55, 1.55, 0.45), Vector3(0, 0.77, 0.0))
-	add_interactable("console.recorder", Vector3(0.6, 0.6, 0.4), Vector3(0, 1.25, 0.2))
+	# The whole device answers the crosshair, not only its screen (PLAYTEST 02 item 25): the monitor
+	# on top and the cabinet below it, from 0.5 m up (clear of the floor) to over the screen. It
+	# stands alone in the radio room's corner, so nothing neighbours it.
+	add_interactable("console.recorder", Vector3(0.62, 1.1, 0.5), Vector3(0, 1.0, 0.1))
 	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.03, 0.42)).looking_at(screen.position, Vector3.UP)
 	var root := UiTheme.screen_root(screens[0].viewport)
 	var title := UiTheme.label(tr("recorder.title"), 24, UiTheme.PHOSPHOR_DIM)

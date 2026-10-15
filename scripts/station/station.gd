@@ -235,7 +235,12 @@ func _build_rooms() -> void:
 	b.room_shell(self, CORRIDOR, b.HEIGHT, true)
 	# Corridor walls: north (to radio room and archive), south (to energy and workshop), ends.
 	b.wall(self, "x", -1.25, -12.0, 12.0, [{"at": -8.25, "width": 1.1}, {"at": 0.0, "width": 1.3}])
-	b.wall(self, "x", 1.25, -12.0, 12.0, [{"at": -7.75, "width": 1.2}, {"at": 7.75, "width": 1.2}])
+	var south_doors := [{"at": -7.75, "width": 1.2}, {"at": 7.75, "width": 1.2}]
+	b.wall(self, "x", 1.25, -12.0, 12.0, south_doors, -1)
+	# Its other face is finished as each room: the energy room's own block and red band (PLAYTEST
+	# 02: in its corner the corridor's green band met the red one), the workshop's grey-green.
+	b.lining(self, "x", 1.25, ENERGY.position.x, ENERGY.end.x, south_doors, 1, "wall_block", "band_red")
+	b.lining(self, "x", 1.25, WORKSHOP.position.x, WORKSHOP.end.x, south_doors, 1, "", "band")
 	b.wall(self, "z", -12.0, -1.25, 1.25)
 	b.wall(self, "z", 12.0, -1.25, 1.25, [{"at": 0.0, "width": 1.4, "height": 2.25}])
 	# Radio room: plastered concrete, grey-green band.
@@ -579,7 +584,19 @@ func _duct_hanger(duct: Node, at: Vector3) -> void:
 ## positions were set by eye in captures. Collision boxes only where the player could walk into it.
 func _dress_cc0() -> void:
 	# --- Radio room
-	Kit.place(self, "SchoolChair_01", Vector3(0.1, 0, -6.85), 172.0)
+	# The radio room chair gets a solid shape so the player cannot walk through it (PLAYTEST 02):
+	# measured from the mesh, a block over the legs' footprint up to the seat (0.5 m) and the back
+	# as a slab; both stay under eye-to-worktop lines, so the radio and the notes still answer.
+	var chair := Kit.place(self, "SchoolChair_01", Vector3(0.1, 0, -6.85), 172.0)
+	var chair_body := StaticBody3D.new()
+	for spec in [[Vector3(0.56, 0.5, 0.66), Vector3(0, 0.25, -0.01)], [Vector3(0.46, 0.5, 0.07), Vector3(0, 0.75, -0.22)]]:
+		var chair_shape := CollisionShape3D.new()
+		var cb := BoxShape3D.new()
+		cb.size = spec[0]
+		chair_shape.shape = cb
+		chair_shape.position = spec[1]
+		chair_body.add_child(chair_shape)
+	chair.add_child(chair_body)
 	_place_on_wall("wall_clock", Vector3(-1.15, 2.05, -8.38), 0.0)
 	_freq_card(Vector3(-0.95, 1.32, -8.398))
 	Kit.place(self, "korean_fire_extinguisher_01", Vector3(3.62, 0, -7.95), -30.0)

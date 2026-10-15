@@ -4,7 +4,7 @@ extends Node
 
 signal changed(key: String)
 
-const PATH := "user://settings.cfg"
+var PATH: String = UserDir.path("settings.cfg")   # UserDir: tests and dev runs keep their own
 const BUSES := ["Master", "Ambience", "SFX", "Radio", "Voice", "Music", "UI"]
 const SUBTITLE_SIZES := [22, 28, 36, 46]
 

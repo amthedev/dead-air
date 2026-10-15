@@ -197,6 +197,43 @@ static func wall(parent: Node, axis: String, fixed: float, from: float, to: floa
 	tag = ""
 
 
+## One side of a wall that two rooms share, finished as the room on that side: a skin of `kind`
+## over the wall's face (none for "") and the room's lower band on it, cut round the same doors (build the wall
+## itself with its band on the other side only). `side` is +1/−1 as in wall().
+static func lining(parent: Node, axis: String, fixed: float, from: float, to: float, doors: Array, side: int, kind: String, band_kind: String) -> void:
+	tag = "wall"
+	var cuts: Array = []
+	for d in doors:
+		cuts.append([float(d["at"]) - float(d["width"]) * 0.5, float(d["at"]) + float(d["width"]) * 0.5, float(d.get("height", 2.15))])
+	cuts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var pieces: Array = []   # [start, end, bottom]
+	var cursor := from
+	for c in cuts:
+		if c[1] <= from or c[0] >= to:
+			continue
+		if c[0] > cursor:
+			pieces.append([cursor, c[0], 0.0])
+		pieces.append([maxf(c[0], from), minf(c[1], to), c[2]])   # over the door
+		cursor = c[1]
+	if cursor < to:
+		pieces.append([cursor, to, 0.0])
+	for p in pieces:
+		var length: float = p[1] - p[0]
+		var mid: float = (p[0] + p[1]) * 0.5
+		var h: float = HEIGHT - float(p[2])
+		var off: float = (WALL_T * 0.5 + 0.004) * side
+		var size := Vector3(length, h, 0.008) if axis == "x" else Vector3(0.008, h, length)
+		var pos := Vector3(mid, float(p[2]) + h * 0.5, fixed + off) if axis == "x" else Vector3(fixed + off, float(p[2]) + h * 0.5, mid)
+		if kind != "":
+			box(parent, size, pos, surface(kind))
+		if float(p[2]) <= 0.0:
+			var boff: float = (WALL_T * 0.5 + 0.013) * side
+			var bsize := Vector3(length, BAND, 0.01) if axis == "x" else Vector3(0.01, BAND, length)
+			var bpos := Vector3(mid, BAND * 0.5, fixed + boff) if axis == "x" else Vector3(fixed + boff, BAND * 0.5, mid)
+			box(parent, bsize, bpos, surface(band_kind))
+	tag = ""
+
+
 ## Light fixtures are Meshy models (playtest 1: "generic lamps"): an enamel pendant, a cast bunker
 ## bulkhead, an emergency box and a fluorescent batten. Each gets an emissive part where the bulb or
 ## glass is (the AI textures are unlit) and a real light. Positions are in the parent's space.
