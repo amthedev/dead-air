@@ -342,6 +342,7 @@ func mara_figure() -> Node3D:
 	_mara = Node3D.new()
 	add_child(_mara)
 	var model := MARA.instantiate() as Node3D
+	HandRig.sharpen_model(model)
 	model.rotation_degrees.y = 180.0
 	_mara.add_child(model)
 	ir_overlay(model)
@@ -416,6 +417,7 @@ func mara_double() -> Node3D:
 	var holder := Node3D.new()
 	add_child(holder)
 	var model := MARA.instantiate() as Node3D
+	HandRig.sharpen_model(model)
 	model.rotation_degrees.y = 180.0
 	holder.add_child(model)
 	ir_overlay(model)

@@ -1,0 +1,16 @@
+{
+  "id": "01a13f95-64e8-775e-85af-daacd0b78e7e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same woman, same face, same hair, same clothes, backpack and radio, same photorealistic style, full body, A-pose, standing straight facing the camera, arms held clearly away from the body at about 30 degrees. Both hands are closed in relaxed but firm fists as if each were gripping a vertical cylindrical handle about 3 cm thick: fingers curled, thumbs wrapped over the index fingers, an empty round hole through the middle of each fist. Nothing in the hands. Plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792068118718,
+  "started_at": 1792068118731,
+  "finished_at": 1792068152069,
+  "expires_at": 1792327352069,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a13f95-64e8-775e-85af-daacd0b78e7e_0.png?Expires=1792327352&Signature=bTXwCX0claS9G6gvRxhE1~OGdaGIswBDE0bz2YkgwLXyQxSb~NkbqoV-sgwEu012Y2CSBmbZmkJUenGM-oS8Gmwy9c2AAfJNhPJIF-uZJDBmr93OMR13UBmWKTbFmRwbyYTc9j0CHyYYkK8-FrLyDFu8pTW6e-Wm~6j2tNkji1b~mZkDwLrYQMJ2BBpOU9si8bsUKXjTrJ1Tzt-4yWwtdVjQJP5BqX9FVJ3c3fZeyd12mOtw25cpMtTKXKv~Eao1eN8L58SKjFwhcMZpPRDmObriVSzjDNuJBWyWoMdTmHGzdshdWfnnxBccFAakYJiaQIvOiqMm-HEB8jiAmNi7hA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

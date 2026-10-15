@@ -1,0 +1,16 @@
+{
+  "id": "01a13f87-ce4f-7214-8e84-33bb39cd8e19",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same man, same face, same clothes, same photorealistic style, full body, A-pose, standing straight facing the camera, arms held clearly away from the body at about 30 degrees. Both gloved hands are closed in firm fists as if each were gripping a vertical cylindrical handle about 4 cm thick: fingers curled tightly, thumbs wrapped over the index fingers, an empty round hole through the middle of each fist. Nothing in the hands. Plain light grey background, soft even studio lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792067228024,
+  "started_at": 1792067228045,
+  "finished_at": 1792067261917,
+  "expires_at": 1792326461917,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a13f87-ce4f-7214-8e84-33bb39cd8e19_0.png?Expires=1792326461&Signature=AOk0Jka4lV0hR9sRdbqckvZEg-e-oAyj~CGKdz2GV3R-MiwIzI6sG4tX2vVKFMRNSbCvXs8~5Tqhe2DmrjYumQ0EJWBt~LE35hVUuwe2ztXt6y5~KHZTQj7u1xjA4O5UADCyrQv54P8IJpc4juHL5fgWiXiDZRaWFERmrKjhM6i7JUy5715-SrHqUXXPs-LkZxsrMegqYVERB3aAPrFpmAmqUYChjTWLClkNNPOOQlJEBtWFp61pRWD7Mke9n9XlrnrTJEOFHB-woXZSBJWE~YwHmdp~WlPs-XuoVAgWa7FZfYtbXV~brsJpg5pfWGCH5tDPxqsTyo3QCMk8E6JOgQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
