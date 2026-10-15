@@ -23,7 +23,7 @@ _13/10/2026. Duas fontes:_
 A cadeia da noite 2 é: K1 (amperímetro) → K0 (planta elétrica) + **K2 (registrador de carga)** → ANALISAR "alimentadores" no Quadro → K3. O registrador só registra o K2 depois de **60 s de jogo seguidos em foco (30 s reais, medido)**, sem nenhum sinal de progresso. O Allan entrou nele cinco vezes, por 15, 17, 9, 6 e 5 s. Nunca teve o K2, então nunca o K3, e a noite não andou. Além disso, a planta elétrica dá o K0, mas o objetivo ("leia a planta... e depois ANALISE") não diz o que procurar no registrador nem marca o que já foi feito. **Corrigido em 14/10:** o K2 vem ao ver um salto da 3ª pena (ou 12 s reais lendo o papel, somados entre visitas, quando um salto já está desenhado; os cinco olhares do Allan dariam o K2 no primeiro). O papel pergunta "PENA 3: ???" e, em foco, mostra "OBSERVANDO A PENA 3" com a contagem até o próximo salto. O objetivo lista os passos e marca `[✓]` o que já foi feito. O K8 pelas câmeras não exige mais o registrador ligado (outra trava silenciosa da mesma cadeia).
 
 Outros achados da noite 2:
-- **A abertura** diz que a Hellem "cochila em pé perto da mesa do mapa", mas ela está sentada ao lado do registrador.
+- **A abertura** diz que a Hellem "cochila em pé perto da mesa do mapa", mas ela está sentada ao lado do registrador. **Corrigido em 14/10:** o texto da abertura (m02.intro, PT-BR e EN) passou a "sentada e quase cochilando na cadeira perto da mesa do mapa", que é onde ela de fato se senta (a cadeira ao lado da mesa do mapa, não o registrador).
 - **Tela preta contra a parede, também sem lanterna.**
   - A causa é a **iluminação**, não a câmera dentro da parede (medido pela sessão do jogador; corrigindo o diagnóstico anterior, que tinha tomado a caixa da malha pela face da parede).
   - Nesse trecho do corredor nenhuma luz chega à parede e o ambiente da estação é 0,02, por isso os pixels ficam exatamente em 0. Com a lanterna, a mesma parede aparece.
@@ -63,10 +63,15 @@ Outros achados da noite 2:
 21. **Na diálogo de objetivo do primeiro início**, o botão já selecionado é "Não, obrigado".
 
 ### Arte
-22. **O gráfico do registrador:** as barras duplas, vermelha e azul, saem do papel para a moldura.
-23. **A lanterna acesa no modo de foco** faz um clarão no meio do quadro de sinais.
-24. **No canto da sala de energia**, as faixas de pintura das duas paredes ficam em alturas diferentes.
-25. **As áreas de interação são pequenas:** o registrador só responde mirando na tela dele.
+22. **O gráfico do registrador:** as barras duplas, vermelha e azul, saem do papel para a moldura. **Verificado em 14/10:** já não se reproduz. As penas (verde, âmbar, azul) e os traços ficam dentro do papel verde, com folga até a moldura do CRT (captura `dev/out/fin/recorder_edge.png`); resolvido pelos commits de 13/10 do gráfico do registrador (a tinta fica no papel).
+23. **A lanterna acesa no modo de foco** faz um clarão no meio do quadro de sinais. **Verificado em 14/10:** já não se reproduz. Com a lanterna ligada em foco no quadro, a cortiça fica iluminada por igual, sem clarão no meio (captura `dev/out/fin/board_torch.png`); resolvido pelo feixe mais fraco no console (commit c2087f9).
+24. **No canto da sala de energia**, as faixas de pintura das duas paredes ficam em alturas diferentes. **Corrigido em 14/10:** a face da parede sul do corredor passou a ser revestida sala por sala (`StationBuilder.lining`): a sala de energia ganha o próprio bloco e a faixa vermelha, a oficina a cinza-esverdeada, então no canto a faixa não encontra mais a verde do corredor (capturas `dev/out/fin/power_nw2.png`, `power_n2.png`). Landou no commit 7b46394.
+25. **As áreas de interação são pequenas:** o registrador só responde mirando na tela dele. **Corrigido em 14/10:** a área do registrador passou a cobrir o aparelho inteiro (monitor + gabinete, de 0,5 m até acima da tela), não só o monitor; ele fica sozinho no canto da sala do rádio, sem vizinhos para sobrepor. Landou no commit 7b46394.
+
+## Correções físicas/visuais da estação (14/10)
+
+- **A cadeira da sala do rádio não tinha colisão** (o jogador a atravessava). Ganhou uma forma sólida (um bloco sobre as pernas até o assento e a encosta como laje), medida da malha, que fica sob as linhas olho→bancada, então o rádio e as anotações ainda respondem por trás dela (captura `dev/out/fin/radio_room.png`). Landou no commit 7b46394.
+- **As anotações de turno (prancheta) sobem sem mão (itens 2 e 16):** **ainda aberto.** A parte do item 16 (o fone encostava na prancheta) já estava resolvida pelo commit 8ce65f4. A mão que segura a prancheta foi tentada (braços IK do operador agarrando a presilha), mas o `inspetor-acabamento` reprovou (a mão aparece do nada sem alcance, os dedos atravessam a presilha, o antebraço cortado no cotovelo aparece oco, sem sombra, o aviso "[E] Usar o rádio" fica na tela, corte seco para a cartela) e a mudança quebrava testes do leitor de documentos. Foi revertida. Precisa do sistema de pega com alcance, fecho de dedos com teste de contato, e troca suave para a cartela, verificado quadro a quadro, antes de voltar.
 
 ### O que funcionou
 - **O quadro de sinais** com fios e conflitos, os metadados ("Depende de: S02, S05") e a fala "se o boletim só repete a câmera, é o seu sensor contra uma foto". **É o coração do jogo e funciona.**
