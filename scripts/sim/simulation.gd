@@ -46,6 +46,11 @@ var meters: Dictionary = {}          # id -> value
 var _meter_defs: Dictionary = {}
 var _tasks: Dictionary = {}
 var task: Dictionary = {}            # {id, left, slow}
+## Whether Hellem already stands where a task is done (task id -> bool), told by the station, which
+## walks her (MaraActor). Only picks her first words: "On my way." when she is already at the panel
+## (audit 15/10) becomes a task's "start_line_here" (default "m02.mara.on_it_here"). Not state: a
+## line said changes nothing in the night.
+var mara_at_task_spot: Callable
 var _outcome_rules: Array = []
 ## Chapter 3+: Teo's group as a second walker (routes.json "group_routes"), its persuasion rules,
 ## and the timeline montage (signals.json "timeline").
@@ -202,6 +207,40 @@ func seconds_to_eco() -> float:
 	if eco_active or ended:
 		return 0.0
 	return maxf(0.0, time_until(str(_mission.get("eco_at", "04:12"))))
+
+
+## The clock time of the next thing tonight that is known to come by the clock alone: a timed event
+## (events.json "at"), a walker reaching a line, a hazard or the end of a stretch, Hellem finishing a
+## task, a counter filling (mission.json "accumulators"), the Eco. INF when nothing is due. The
+## clock's hurry (ClockPacer) eases down to land on it; a beat no clock can foresee (a condition
+## coming true) stops the hurry where it happens instead.
+func next_beat_at() -> float:
+	var now := clock.time_s
+	var best := scheduler.next_at(now, self)
+	if not eco_active and not ended:
+		best = minf(best, MissionClock.parse(str(_mission.get("eco_at", "04:12"))))
+	best = minf(best, now + mara.seconds_to_next_mark(self))
+	best = minf(best, now + group.seconds_to_next_mark(self))
+	if not task.is_empty():
+		best = minf(best, now + maxf(0.0, float(task["left"])))
+	for id in _accumulators:
+		var acc: Dictionary = _accumulators[id]
+		var def: Dictionary = acc["def"]
+		if not acc["done"] and float(def["gain_rate"]) > 0.0 and Condition.evaluate(def["gain_when"], self):
+			best = minf(best, now + maxf(0.0, float(def["target"]) - float(acc["progress"])) / float(def["gain_rate"]))
+	return maxf(best, now)
+
+
+## Something is going wrong that the player could still stop: a meter rising (the air, with the
+## ventilation off) or the station's breaker down. The clock never hurries through it.
+func building_up() -> bool:
+	if not power.breaker_ok:
+		return true
+	for id in _meter_defs:
+		var def: Dictionary = _meter_defs[id]
+		if float(meters[id]) < float(def.get("max", 1e9)) and Condition.evaluate(def["gain_when"], self):
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- intents
@@ -744,9 +783,18 @@ func _start_task(id: String) -> Dictionary:
 		return {"ok": true, "accepted": false}
 	var slow := mara_condition() == "drowsy"
 	task = {"id": id, "left": float(def["seconds"]) * (2.0 if slow else 1.0), "slow": slow}
-	_say(str(def.get("start_line", "m02.mara.on_it")) if not slow else "m02.mara.sleepy")
+	_say(task_start_line(id, def) if not slow else "m02.mara.sleepy")
 	emitted.emit("task_started")
 	return {"ok": true, "accepted": true}
+
+
+## Her first words on taking a task: its own line, or "On my way."; when she already stands where
+## the task is done, its "start_line_here" (by default for the plain "On my way.", "I'm right here.").
+func task_start_line(id: String, def: Dictionary) -> String:
+	var here := mara_at_task_spot.is_valid() and bool(mara_at_task_spot.call(id))
+	if here and (def.has("start_line_here") or not def.has("start_line")):
+		return str(def.get("start_line_here", "m02.mara.on_it_here"))
+	return str(def.get("start_line", "m02.mara.on_it"))
 
 
 ## A task Hellem can be asked for now: its data condition holds and a one-off task is not done.

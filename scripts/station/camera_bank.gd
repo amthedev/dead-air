@@ -192,6 +192,15 @@ func _set_zoom(index: int) -> void:
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p:
 		p.refocus(target.global_transform)
+		p.refresh_controls_hint()
+
+
+func is_zoomed() -> bool:
+	return _zoom >= 0
+
+
+func controls_hint() -> String:
+	return InputHints.format(tr("ui.zoom_out_feed" if _zoom >= 0 else "ui.zoom_in_feed"))
 
 
 ## Zoomed on a feed: its stamp (camera, day and time) and its status line are the clue, and a note
@@ -208,6 +217,14 @@ func on_focus_exited() -> void:
 	_zoom = -1
 	_want = -1
 	super.on_focus_exited()
+
+
+## {focus_exit} leaning in on a feed leans back first, as at the board and the walls.
+func back_out() -> bool:
+	if _zoom >= 0:
+		_toggle_zoom(_zoom)
+		return true
+	return false
 
 
 func _refresh(delta: float) -> void:

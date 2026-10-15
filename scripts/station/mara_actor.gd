@@ -1348,6 +1348,12 @@ func _play_timed(clip: String, speed: float = 1.0, backwards: bool = false) -> v
 	_clip_left = _anim.get_animation(clip).length / speed if _anim and _anim.has_animation(clip) else 0.0
 
 
+## Whether she already stands where `task_id` is done, not walking (the Simulation picks her first
+## words by it: no "On my way." from someone at the panel already).
+func at_task_spot(task_id: String) -> bool:
+	return _path.is_empty() and _at == str(TASK_SPOT.get(task_id, "panel"))
+
+
 func _wanted_spot(sim: Simulation, task_id: String) -> String:
 	if epilogue_spot != "":
 		return epilogue_spot

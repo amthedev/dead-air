@@ -6,6 +6,7 @@ var sim: Simulation
 var lines: Array[String] = []
 
 const SPEED := 1.4   # the robot's metres per real second (RobotBody.SPEED); 2 game s per real s
+const REVEAL_S := 23.0   # game seconds: the lab video's reveal is read before Hellem answers it
 
 
 func before_each() -> void:
@@ -211,7 +212,7 @@ func test_the_video_reaches_the_station_and_is_recorded() -> void:
 func test_hellem_stays_and_confesses_with_trust() -> void:
 	sim.world.trust = 65
 	sim.signals.discover("L2", sim.clock.time_s)
-	sim.advance(1.0)
+	sim.advance(REVEAL_S)
 	assert_true(sim.signals.is_discovered("H1"))
 	assert_true(lines.has("m04.mara.confess"))
 	assert_true(sim.world.is_flag("mara.in_station"))
@@ -220,7 +221,7 @@ func test_hellem_stays_and_confesses_with_trust() -> void:
 func test_hellem_leaves_without_trust() -> void:
 	sim.world.trust = 50
 	sim.signals.discover("L2", sim.clock.time_s)
-	sim.advance(1.0)
+	sim.advance(REVEAL_S)
 	assert_true(sim.world.is_flag("hellem.left"))
 	assert_false(sim.world.is_flag("mara.in_station"))
 	assert_false(sim.apply({"type": "mara.task", "task": "cut_k49"})["ok"], "she is gone")
@@ -234,7 +235,7 @@ func test_telling_her_the_truth_first_keeps_her() -> void:
 	sim.advance(21.0)
 	assert_eq(sim.world.trust, 62)
 	sim.signals.discover("L2", sim.clock.time_s)
-	sim.advance(1.0)
+	sim.advance(REVEAL_S)
 	assert_true(sim.world.is_flag("hellem.confessed"))
 
 
@@ -248,7 +249,7 @@ func test_bringing_the_master_tape_home() -> void:
 	sim.advance(1.0)
 	assert_true(sim.world.is_flag("lab.tape_home"))
 	assert_true(sim.signals.is_discovered("L2"), "Hellem puts the tape on: it cannot be kept from her (audit 13/10)")
-	sim.advance(1.0)
+	sim.advance(REVEAL_S)
 	assert_true(sim.world.is_flag("hellem.confessed") or sim.world.is_flag("hellem.left"), "and she reacts to it")
 	_do({"type": "power.switch", "load": "cam01", "on": false})
 	_do({"type": "power.switch", "load": "tape_deck", "on": true})
@@ -319,3 +320,110 @@ func test_cutting_k_on_night_2_weakens_the_gallery() -> void:
 	assert_almost_eq(float(cut.k_base()["q"]), 0.5, 0.001, "its rack is dead: a weaker line")
 	cut.world.set_flag("k.antenna", true)
 	assert_almost_eq(float(cut.k_base()["q"]), 0.95, 0.001, "the antenna down the K-49 shaft makes up for it")
+
+
+## The objective the night shows now (data/hints/m04.json, first rule that holds).
+func _objective() -> String:
+	var hints: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/hints/m04.json"))
+	for rule in hints["objectives"]:
+		if Condition.evaluate(rule.get("when", {}), sim):
+			return str(rule["text"])
+	return ""
+
+
+## PLAYTEST 03 n4 #5: the note with the player's name on the lab's slide lasted 3 s and Hellem's
+## confession came on top of it. The note now holds (signals.json "note_seconds", real seconds) and
+## she answers only once it has been read.
+func test_hellem_waits_until_the_reveal_has_been_read() -> void:
+	sim.world.trust = 65
+	sim.signals.discover("L2", sim.clock.time_s)
+	sim.advance(10.0)
+	assert_false(lines.has("m04.mara.confess"), "not while the name is still on screen")
+	assert_false(sim.signals.is_discovered("H1"))
+	sim.advance(REVEAL_S - 10.0)
+	assert_true(lines.has("m04.mara.confess"), "then she answers it")
+	var hold := float(sim.signals.definition("L2").get("note_seconds", 0.0))
+	assert_gte(hold, 8.0, "the reveal's note stays long enough to read")
+	var gate := 0.0
+	var events: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/m04/events.json"))
+	for ev in events["events"]:
+		if ev["id"] == "hellem_hears":
+			for c in ev["when"]["all"]:
+				if c.has("discovered_for"):
+					gate = float(c["gte"])
+	var scale := float(sim.mission_data()["time_scale"])
+	assert_gte(gate / scale, hold + 1.0, "her answer waits for the note to go (game s / time scale = real s)")
+
+
+func test_she_reacts_to_the_tape_after_the_reveal_too() -> void:
+	sim.world.trust = 50
+	sim.signals.discover("L2", sim.clock.time_s)
+	sim.advance(2.0)
+	assert_false(sim.world.is_flag("hellem.left"), "the name first")
+	sim.advance(REVEAL_S)
+	assert_true(sim.world.is_flag("hellem.left"))
+
+
+## PLAYTEST 03 n4 #7: the antenna almost went unnoticed (nothing spoke of door K-49).
+func test_hellem_reminds_of_door_k49_at_the_start() -> void:
+	sim.advance(sim.time_until("02:52"))
+	assert_true(lines.has("m04.mara.k49_hint"))
+	assert_lt(lines.find("m04.mara.start"), lines.find("m04.mara.k49_hint"), "after the opening")
+
+
+func test_no_k49_reminder_once_she_is_on_it() -> void:
+	_do({"type": "mara.task", "task": "cut_k49"})
+	sim.advance(sim.time_until("02:52"))
+	assert_false(lines.has("m04.mara.k49_hint"))
+
+
+func test_no_k49_reminder_when_k_was_cut() -> void:
+	sim.world.set_flag("k.cut", true)   # night 2's fuse: her k_dead line already names the shaft
+	sim.advance(sim.time_until("02:52"))
+	assert_true(lines.has("m04.mara.k_dead"))
+	assert_false(lines.has("m04.mara.k49_hint"))
+
+
+## PLAYTEST 03 n4 #3: the K cells were first named in the end report.
+func test_hellem_names_the_k_cells_when_the_robot_reaches_the_gallery() -> void:
+	assert_false(lines.has("m04.mara.cells_hint"))
+	_to_gallery()
+	assert_true(lines.has("m04.mara.cells_hint"))
+
+
+func test_the_plan_shows_the_k_cells() -> void:
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("pt_BR")
+	assert_true(tr("sig.P1.note").contains("CÉLULAS K"))
+	TranslationServer.set_locale("en")
+	assert_true(tr("sig.P1.note").contains("K CELLS"))
+	TranslationServer.set_locale(locale)
+
+
+func test_low_battery_points_at_the_cells_until_they_were_used() -> void:
+	_to_gallery()
+	sim.robot.battery = 29.0
+	sim.advance(1.0)
+	assert_true(lines.has("m04.mara.battery_cells"))
+	assert_false(lines.has("m04.mara.battery"))
+
+
+func test_low_battery_after_the_cells_just_says_turn_back() -> void:
+	_to_gallery()
+	sim.world.set_flag("k.fed", true)
+	sim.robot.battery = 29.0
+	sim.advance(1.0)
+	assert_true(lines.has("m04.mara.battery"))
+	assert_false(lines.has("m04.mara.battery_cells"))
+
+
+func test_the_way_home_names_the_cells_when_the_battery_is_low() -> void:
+	_to_gallery()
+	sim.world.set_flag("lab.reached", true)
+	sim.signals.discover("L2", sim.clock.time_s)
+	sim.robot.battery = 60.0
+	assert_eq(_objective(), "obj.m04.home")
+	sim.robot.battery = 40.0
+	assert_eq(_objective(), "obj.m04.home_cells")
+	sim.world.set_flag("k.fed", true)
+	assert_eq(_objective(), "obj.m04.home", "once used, no more")

@@ -170,3 +170,16 @@ func test_a_note_stays_long_enough_to_read() -> void:
 	subs._note_left = 0.0
 	subs.show_note("Salvo", 3.0)
 	assert_eq(subs._note_left, 3.0, "a short note keeps its caller's time")
+
+
+## The same note again renews its time instead of queueing copies (inspection 15/10: five pulls on
+## the lever made 20 s of one sentence).
+func test_the_same_note_twice_is_not_queued() -> void:
+	var subs := station._subtitles
+	subs._note_left = 0.0
+	subs._notes.clear()
+	subs.show_note("Carga 13/12 U", 3.0)
+	subs.show_note("Salvo", 3.0)
+	subs.show_note("Carga 13/12 U", 3.0)
+	subs.show_note("Salvo", 3.0)
+	assert_eq(subs._notes.size(), 1, "one copy of each")

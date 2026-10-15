@@ -11,6 +11,9 @@ var DIR: String = UserDir.path("saves/")
 var CAMPAIGN: String = UserDir.path("campaign.json")
 const QUICK := "quick"
 const AUTO := "auto"
+## Written right before each of the night's big decisions (DecisionPoints): "Repeat from the
+## decision" on the ending card. Never what "Continue" resumes (that is the latest quick or auto save).
+const DECISION := "decision"
 ## The nights in order: the story goes on by itself (no chapter select).
 const CHAPTERS := ["m01", "m02", "m03", "m04", "m05"]
 const NEXT_KEY := "_next"   # in campaign.json, beside the per-chapter results: the night to play next
@@ -27,7 +30,7 @@ func _exit_tree() -> void:
 	UserDir.cleanup()   # a dev run's own folder (the game's user:// is never touched)
 
 
-func save(slot: String) -> bool:
+func save(slot: String, extra: Dictionary = {}) -> bool:
 	if not Sim.is_running():
 		return false
 	var data := {
@@ -36,6 +39,7 @@ func save(slot: String) -> bool:
 		"sim": Sim.sim.to_dict(),
 		"player": player_state_provider.call() if player_state_provider.is_valid() else {},
 	}
+	data.merge(extra)
 	DirAccess.make_dir_recursive_absolute(DIR)
 	if not _write_safely(DIR + slot + ".json", JSON.stringify(data, "\t")):
 		push_error("SaveSystem: cannot write %s" % slot)
@@ -134,6 +138,35 @@ func replay(mission_id: String) -> void:
 	Sim.new_game(mission_id)
 
 
+## The save point before a decision of the night in progress (DecisionPoints): its point id.
+func save_decision(point_id: String) -> bool:
+	return save(DECISION, {"decision": {"id": point_id, "mission": Sim.sim.mission_id,
+		"time_s": Sim.sim.clock.time_s}})
+
+
+## The decision point saved for this night: {"id", "mission", "time_s"}, or {} when there is none for
+## it (none reached yet, or the save belongs to another night).
+func decision_point(mission_id: String) -> Dictionary:
+	var data := read(DECISION)
+	var point: Dictionary = data.get("decision", {}) if data.get("decision") is Dictionary else {}
+	if point.is_empty() or str(point.get("mission", "")) != mission_id or mission_of(DECISION) != mission_id:
+		return {}
+	return point
+
+
+## Plays a night again from its last decision point: the story goes back to that night as with
+## replay(), and the station loads the decision save (its results are overwritten when it ends again,
+## as a whole replay's are). false when this night has no decision point saved.
+func replay_from_decision(mission_id: String) -> bool:
+	if decision_point(mission_id).is_empty():
+		return false
+	var all := _campaign()
+	all[NEXT_KEY] = mission_id
+	_write_campaign(all)
+	Engine.get_main_loop().set_meta("load_slot", DECISION)
+	return true
+
+
 ## The latest save of either kind (quick or auto), "" when there is none.
 func latest_loadable() -> String:
 	var best := ""
@@ -178,7 +211,7 @@ func resume() -> Dictionary:
 
 ## A new shift from the first night: the old saves and results are cleared.
 func start_over() -> void:
-	for slot in [QUICK, AUTO]:
+	for slot in [QUICK, AUTO, DECISION]:
 		for suffix in [".json", ".json.bak"]:
 			if FileAccess.file_exists(DIR + str(slot) + suffix):
 				DirAccess.remove_absolute(DIR + str(slot) + suffix)

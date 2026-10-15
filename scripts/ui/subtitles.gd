@@ -93,6 +93,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	Sim.presenting = false
 	if RenderingServer.frame_pre_draw.is_connected(_follow_pause):
 		RenderingServer.frame_pre_draw.disconnect(_follow_pause)
 
@@ -153,14 +154,35 @@ func busy() -> bool:
 	return _time_left > 0.0 or not _queue.is_empty()
 
 
-## Short system notes queue up so a burst (new signal + conflict) is read in order.
-func show_note(text: String, seconds: float = 3.0) -> void:
+## Short system notes queue up so a burst (new signal + conflict) is read in order. `first`: a
+## reveal (the player's name on the lab's slide) goes up at once; the note it covers waits its turn
+## again with the time it had left.
+func show_note(text: String, seconds: float = 3.0, first: bool = false) -> void:
 	seconds = maxf(seconds, note_time(text))   # never shorter than it takes to read (audit 15/10)
+	if first and _note_left > 0.0 and _note.text != text:
+		_notes.push_front({"text": _note.text, "seconds": maxf(_note_left, 1.5)})
+		_note_left = 0.0
+	# The same note again (a lever pulled five times) renews its time instead of queueing copies.
+	if _note_left > 0.0 and _note.text == text:
+		_note_left = maxf(_note_left, seconds)
+		return
+	for queued in _notes:
+		if str(queued["text"]) == text:
+			return
 	if _note_left > 0.0:
 		_notes.append({"text": text, "seconds": seconds})
 		return
 	_set_note(text)
 	_note_left = seconds
+
+
+## Takes a note away, on screen or still waiting in the queue: what it says is no longer true (the
+## clocks stopped running fast).
+func drop_note(text: String) -> void:
+	_notes = _notes.filter(func(n: Dictionary) -> bool: return str(n["text"]) != text)
+	if _note.text == text and _note_left > 0.0:
+		_note_left = 0.0
+		_note.visible = false
 
 
 ## The note across the top, wrapped inside the screen whatever its width.
@@ -344,6 +366,8 @@ func _process(delta: float) -> void:
 	_time_left -= delta
 	if _panel.visible:
 		_place_subtitle()
+	# While a line is said or read (and while more are waiting) the clock does not hurry by itself.
+	Sim.presenting = busy()
 	if _time_left > 0.0:
 		return
 	if _queue.is_empty():

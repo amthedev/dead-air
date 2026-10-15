@@ -10,10 +10,14 @@ signal closed
 
 const PAGES := ["controls", "receiver", "cameras", "board", "power", "robot", "archive", "intercom", "timeline"]
 const INK := Color(0.13, 0.12, 0.1)
+const PAPER_H := 760.0
+const BODY_H := 520.0
+const CHROME_H := 290.0   # the paper's margins, heading, title, rule and button row around the body
 
 var page: int = 0
 var _title: Label
 var _body: RichTextLabel
+var _paper: PanelContainer
 var _number: Label
 var _prev: Button
 var _next: Button
@@ -41,6 +45,7 @@ func _ready() -> void:
 	style.shadow_size = 24
 	paper.add_theme_stylebox_override("panel", style)
 	paper.custom_minimum_size = Vector2(1000, 760)
+	_paper = paper
 	center.add_child(paper)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
@@ -70,6 +75,11 @@ func _ready() -> void:
 	_body.add_theme_color_override("default_color", INK)
 	_body.add_theme_constant_override("line_separation", 6)
 	box.add_child(_body)
+	var cue := ScrollCue.new(_body, ScrollCue.COLOR, 18, UiTheme.PAPER)   # over its last line, bottom right
+	cue.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
+	cue.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cue.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_body.add_child(cue)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
@@ -86,6 +96,16 @@ func _ready() -> void:
 	row.add_child(_next)
 	row.add_child(_button(tr("book.close"), func() -> void: closed.emit()))
 	show_page(0)
+	visibility_changed.connect(_fit)
+	_fit()
+
+
+## The page inside the screen: at 720p the 760 px paper put its page number and buttons off it
+## (inspection 15/10); the body is shorter and scrolls instead.
+func _fit() -> void:
+	var room := get_viewport_rect().size.y - 24.0
+	_paper.custom_minimum_size.y = minf(PAPER_H, room)
+	_body.custom_minimum_size.y = minf(BODY_H, room - CHROME_H)
 
 
 func _button(text: String, action: Callable) -> Button:

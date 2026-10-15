@@ -5,6 +5,7 @@
 	"start": "01:28",
 	"eco_at": "04:12",
 	"settled_when": {"all": [{"any": [{"flag": "k.cut"}, {"k_on_bus": false}]}, {"clock_after": "03:21"}]},
+	"idle_when": {"all": [{"any": [{"flag": "k.cut"}, {"k_on_bus": false}]}, {"not": {"flag": "radio.on_air"}}]},
 	"end_after_eco_seconds": 120,
 	"time_scale": 2.0,
 	"trust_start": 55,

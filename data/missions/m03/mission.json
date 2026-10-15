@@ -5,6 +5,7 @@
 	"start": "02:20",
 	"eco_at": "04:12",
 	"settled_when": {"any": [{"group_state": "arrived"}, {"group_state": "lost"}, {"group_route": "after_fire"}]},
+	"idle_when": {"all": [{"not": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}}, {"any": [{"group_state": "arrived"}, {"group_state": "lost"}, {"all": [{"group_state": "en_route"}, {"group_route": "viaduto"}]}, {"flag": "group.plan", "eq": "ficar"}, {"all": [{"flag": "group.plan", "eq": "viaduto"}, {"fact": "hospital.portao_patio", "eq": "aberto"}, {"group_state": "idle"}, {"not": {"flag": "group.hold"}}]}]}]},
 	"end_after_eco_seconds": 120,
 	"time_scale": 2.0,
 	"trust_start": 55,

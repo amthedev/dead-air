@@ -23,6 +23,7 @@ var clearance: float = 0.0
 var paper: bool = false
 var _paper_mat: StandardMaterial3D   # baked (mipmapped) picture
 var _live_mat: ShaderMaterial        # the live viewport, filtered when small (paper_live.gdshader)
+var _want_live: bool = false         # live() since the last bake() began (it wins over a bake still waiting)
 
 
 ## A feed with `p_shared_world` renders the world it sits in (its own Camera3D somewhere in it)
@@ -98,9 +99,10 @@ func set_paper_glow(amount: float) -> void:
 func bake() -> void:
 	if not paper or _paper_mat == null:
 		return
+	_want_live = false
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
-	if not is_inside_tree():
+	if not is_inside_tree() or _want_live:   # someone came to work on it meanwhile: it stays live
 		return
 	var img := viewport.get_texture().get_image()
 	img.generate_mipmaps()
@@ -112,6 +114,7 @@ func bake() -> void:
 func live() -> void:
 	if not paper or _paper_mat == null:
 		return
+	_want_live = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_mesh.material_override = _live_mat
 

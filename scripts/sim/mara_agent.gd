@@ -157,6 +157,27 @@ func update(dt: float, sim: Simulation) -> Array[Dictionary]:
 	return events
 
 
+## Game seconds until her walk next reaches something that happens on it (the segment's mid line,
+## its hazard, its end, where the next segment's line or requirement comes); INF when she is not
+## walking, or stands waiting on a requirement (whatever lifts it is not on the clock). The clock's
+## hurry (ClockPacer) eases down so this lands at the clock's own pace.
+func seconds_to_next_mark(sim: Simulation) -> float:
+	if state != EN_ROUTE or not _segment_started:
+		return INF
+	var seg := current_segment()
+	var length := _segment_minutes(seg, sim) * 60.0
+	var marks: Array[float] = [length]
+	if seg.has("mid_line") and not _mid_done:
+		marks.append(length * 0.5)
+	if seg.has("hazard") and not _hazard_done:
+		marks.append(length * float(seg["hazard"].get("at", 0.5)))
+	var best := INF
+	for mark in marks:
+		if mark >= segment_elapsed:
+			best = minf(best, mark - segment_elapsed)
+	return best
+
+
 func _segment_minutes(seg: Dictionary, sim: Simulation) -> float:
 	var minutes := float(seg.get("minutes", 0.0))
 	if seg.has("extra_minutes") and not Condition.evaluate(seg.get("extra_unless", {}), sim):

@@ -1,0 +1,23 @@
+{
+	"_doc": "Save points right before each night's big decisions (DecisionPoints, scripts/sim/decision_points.gd). The ending card's 'Repeat from the decision' goes back to the last one reached. Label: decision.<mission>.<id>.",
+	"m01": [
+		{"id": "route", "objective": "obj.m01.route"},
+		{"id": "walk", "objective": "obj.m01.follow"}
+	],
+	"m02": [
+		{"id": "experiment", "objective": "obj.m02.experiment"},
+		{"id": "sala_k", "objective": "obj.m02.decide"}
+	],
+	"m03": [
+		{"id": "plan", "when": {"all": [{"flag": "teo.contacted"}, {"group_state": "idle"}, {"not": {"flag": "group.plan"}}]}},
+		{"id": "se07", "objective": "obj.m03.decide"}
+	],
+	"m04": [
+		{"id": "line_k", "when": {"robot_in_k": true}},
+		{"id": "lab", "when": {"flag": "lab.reached"}}
+	],
+	"m05": [
+		{"id": "debate", "when": {"discovered": "E1"}},
+		{"id": "choose", "objective": "obj.m05.choose"}
+	]
+}

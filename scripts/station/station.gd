@@ -72,6 +72,9 @@ var epilogue_light: float = 1.0     # the epilogue dims (or raises) every room l
 var clock_override: float = -1.0    # the wall clocks show this time instead of the night's (≥ 0)
 var hint: ObjectiveHint
 var _autosave_timer: float = 0.0
+## The night's save points before its big decisions (data/decision_points.json), looked at twice a second.
+var _decisions: DecisionPoints
+var _decision_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _hum_spin: float = 1.0    # the generator's speed, 0 stopped … 1 running (it spins up and down, never jumps)
 var _hum_load: float = 0.0    # the load its hum follows, eased (a trip or a switch never steps the pitch)
@@ -563,8 +566,14 @@ func set_state(state: Dictionary) -> void:
 
 ## Power events become on-screen notes; reconnected whenever a new Simulation starts (load).
 func _connect_sim(sim: Simulation) -> void:
+	_decisions = DecisionPoints.create(sim.mission_id)
+	_decision_timer = 0.0
+	if _mara:
+		sim.mara_at_task_spot = _mara.at_task_spot
 	sim.signals.signal_discovered.connect(func(id: String) -> void:
-		note(tr("note.new_signal") % ("%s — %s" % [id, tr("sig.%s.short" % id)]))
+		# A reveal holds longer and goes up first (signals.json "note_seconds"; PLAYTEST 03 n4 #5).
+		var hold := float(sim.signals.definition(id).get("note_seconds", 0.0))
+		_subtitles.show_note(tr("note.new_signal") % ("%s — %s" % [id, StoryText.fill(tr("sig.%s.short" % id))]), maxf(hold, 3.0), hold > 0.0)
 		AudioDirector.play_sfx("blip", -8.0, 1.2))
 	sim.signals.conflict_found.connect(func(fact: String) -> void:
 		note(tr("note.conflict") % tr("fact.%s" % fact)))
@@ -1728,11 +1737,28 @@ func _clock_hands(clock: Node3D) -> void:
 	_clocks.append(hands)
 
 
+## The second hand as drawn, in turns: while the clock hurries (ClockPacer, up to 400 game seconds a
+## real one) it would flash about the dial in 40° leaps, so it never turns faster than one turn a
+## real second, always forward, like a clock being set by hand, and catches up within a second once
+## the clock is back at its own pace (finishing inspector 15/10).
+var _second_turn: float = -1.0
+const SECOND_HAND_MAX_TURNS := 1.0
+
+
+func _second_hand(t: float) -> float:
+	var target := fmod(t, 60.0) / 60.0
+	if _second_turn < 0.0:
+		_second_turn = target
+	_second_turn = fmod(_second_turn + minf(fposmod(target - _second_turn, 1.0), SECOND_HAND_MAX_TURNS * get_process_delta_time()), 1.0)
+	return _second_turn
+
+
 func _update_clocks(sim: Simulation) -> void:
 	var t := fmod(clock_override if clock_override >= 0.0 else sim.clock.time_s, 43200.0)
+	var second := _second_hand(t)
 	for c in _clocks:
 		for part: String in c:
-			var turn: float = {"second": fmod(t, 60.0) / 60.0, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
+			var turn: float = {"second": second, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
 			var pivot := c[part] as Node3D
 			pivot.rotation.z = float(pivot.get_meta("rest")) - TAU * turn   # +z turns it anticlockwise, seen from the front
 
@@ -1806,6 +1832,19 @@ func _chapter_card() -> void:
 		l.add_theme_font_size_override("font_size", spec[1])
 		l.add_theme_color_override("font_color", spec[2])
 		box.add_child(l)
+	# After its first second, any key, click or button lifts it (audit 15/10: 4.2 s every time the
+	# night is played again); it says so, quietly, at the foot.
+	var skip := Label.new()
+	skip.text = InputHints.format(tr("chapter.skip"))
+	skip.add_theme_font_override("font", UiTheme.sans())
+	skip.add_theme_font_size_override("font_size", 18)
+	skip.add_theme_color_override("font_color", Color(0.45, 0.46, 0.43))
+	skip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	skip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	skip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	skip.position.y -= 36.0
+	skip.modulate.a = 0.0
+	bg.add_child(skip)
 	var t := create_tween()
 	t.tween_interval(2.6)
 	t.tween_property(bg, "modulate:a", 0.0, 1.6)
@@ -1813,6 +1852,43 @@ func _chapter_card() -> void:
 	var intro := "%s.intro" % sim.mission_id
 	if tr(intro) != intro:
 		t.tween_callback(func() -> void: note(tr(intro), 7.0))
+	_card = {"layer": layer, "bg": bg, "tween": t, "intro": intro, "at": Time.get_ticks_msec()}
+	skip.create_tween().tween_property(skip, "modulate:a", 1.0, 0.4).set_delay(CARD_SKIP_AFTER)
+
+
+## The chapter card can be lifted this long after it comes up.
+const CARD_SKIP_AFTER := 1.0
+var _card: Dictionary = {}
+
+
+## A key, a click or a button on the chapter card, once it has been up CARD_SKIP_AFTER: it fades in
+## 0.3 s (no cut to the room) and the night's opening note comes at once.
+func _input(event: InputEvent) -> void:
+	if _card.is_empty() or not is_instance_valid(_card["layer"]):
+		_card = {}
+		return
+	var press: bool = (event is InputEventKey and event.pressed and not event.echo) \
+		or (event is InputEventMouseButton and event.pressed) or (event is InputEventJoypadButton and event.pressed)
+	if not press:
+		return
+	get_viewport().set_input_as_handled()   # the key lifts the card and does nothing else
+	if Time.get_ticks_msec() - int(_card["at"]) < CARD_SKIP_AFTER * 1000.0:
+		return
+	skip_chapter_card()
+
+
+func skip_chapter_card() -> void:
+	if _card.is_empty() or not is_instance_valid(_card["layer"]):
+		return
+	var card := _card
+	_card = {}
+	(card["tween"] as Tween).kill()
+	var bg := card["bg"] as Control
+	var t := create_tween()
+	t.tween_property(bg, "modulate:a", 0.0, 0.3)
+	t.tween_callback((card["layer"] as Node).queue_free)
+	if tr(str(card["intro"])) != str(card["intro"]):
+		t.tween_callback(func() -> void: note(tr(str(card["intro"])), 7.0))
 
 
 ## A jolt through the station (breaker trip, the Eco, the blast door): the pendant lamps swing on
@@ -1992,6 +2068,20 @@ func _process(delta: float) -> void:
 	if _autosave_timer >= 300.0 and not sim.ended:
 		_autosave_timer = 0.0
 		SaveSystem.save(SaveSystem.AUTO)
+	_check_decisions(sim, delta)
+
+
+## A decision's moment came (its point's conditions began to hold): the night is saved right there,
+## for the ending card's "Repeat from the decision". The first look after a start or a load only
+## learns what already holds.
+func _check_decisions(sim: Simulation, delta: float) -> void:
+	_decision_timer -= delta
+	if _decisions == null or _decision_timer > 0.0:
+		return
+	_decision_timer = 0.5
+	var due := _decisions.check(sim)
+	if due != "":
+		SaveSystem.save_decision(due)
 
 
 ## The station's lights, as the power panel shows them, with the Eco's stutter and the old tube.
@@ -2089,6 +2179,11 @@ func _exit_tree() -> void:
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 
 
+## The clock hurrying by itself through dead time (ClockPacer) is said once per night in full, then
+## in a word each time it starts again; the wall clocks' hands and the radio's ▶▶ show it meanwhile.
+var _hurry_told: bool = false
+
+
 func _on_sim_event(event_name: String) -> void:
 	match event_name:
 		"eco_start":
@@ -2108,6 +2203,12 @@ func _on_sim_event(event_name: String) -> void:
 			note(tr("m01.mara.safe"), 6.0)
 		"night_settled":
 			note(tr("note.night_settled"), 6.0)
+		"hurry_started":
+			note(tr("note.hurry" if _hurry_told else "note.hurry_first"), 2.5 if _hurry_told else 6.0)
+			_hurry_told = true
+		"hurry_ended":   # back to the clock's own pace: the note saying they run goes too
+			_subtitles.drop_note(tr("note.hurry_first"))
+			_subtitles.drop_note(tr("note.hurry"))
 		"se07_reclosed":
 			note(tr("note.se07_reclosed"), 5.0)
 			AudioDirector.play_sfx("relay", -4.0, 0.8)
@@ -2175,7 +2276,8 @@ func _apply_dev_args() -> void:
 	if Engine.get_main_loop().has_meta("load_slot"):
 		var slot := str(Engine.get_main_loop().get_meta("load_slot"))
 		Engine.get_main_loop().remove_meta("load_slot")
-		SaveSystem.load_slot(slot)
+		if SaveSystem.load_slot(slot) and slot == SaveSystem.DECISION:
+			SaveSystem.save(SaveSystem.AUTO)   # "Continue" now resumes this replay, not the night that ended
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=", true, 1)
 		if parts.size() < 2:

@@ -69,6 +69,14 @@ func _build() -> void:
 	_status = UiTheme.label("", 20, UiTheme.PHOSPHOR_DIM)
 	_status.position = Vector2(14, 440)
 	root.add_child(_status)
+	add_reading_zoom(screen, ZOOM_FONT)   # nothing on it is a button: any press leans in, and back
+
+
+## Leaning in: the paper's hour marks (14 px, ~9.6 px on the screen from the focus view: audit
+## 15/10) stand Console.ZOOM_TEXT_PX tall at 720p; the whole tube still fits the frame.
+const ZOOM_FONT := 14.0
+
+
 
 
 func _on_used(player: Node) -> void:

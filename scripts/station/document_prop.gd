@@ -175,6 +175,7 @@ class DocumentReader:
 		box.add_child(scroll)
 		_scroll = scroll
 		_fit_page.call_deferred()
+		box.add_child(ScrollCue.new(scroll))   # while more of the page is below the fold
 		var hint := Label.new()
 		hint.text = tr("ui.close_hint")
 		hint.add_theme_font_override("font", UiTheme.sans())

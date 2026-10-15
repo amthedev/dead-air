@@ -6,6 +6,7 @@
 	"eco_at": "04:12",
 	"end_after_eco_seconds": 180,
 	"live_when": {"flag": "cam03.anomaly"},
+	"idle_when": {"any": [{"mara_state": "arrived"}, {"mara_state": "lost"}]},
 	"time_scale": 2.0,
 	"trust_start": 50,
 	"recorder_trust_min": 60,

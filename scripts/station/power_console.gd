@@ -70,6 +70,7 @@ func _build() -> void:
 	align_model(cabinet, -0.2, 0.0)
 	cabinet.position.x += 1.05
 	var screen := add_tv(Vector3(1.05, 1.12, -0.12))
+	add_reading_zoom(screen, 20.0)   # its rows read ~14 px from the focus view
 	add_blocker(Vector3(0.55, 1.55, 0.45), Vector3(1.05, 0.77, 0.0))
 	add_interactable("console.power", Vector3(0.6, 0.6, 0.4), Vector3(1.05, 1.25, 0.2))
 	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.03, 0.42)).looking_at(screen.position, Vector3.UP)

@@ -598,7 +598,8 @@ func _refresh(delta: float) -> void:
 	_hint.visible = hint != ""
 	_motor_sound(robot, dead)
 	if _map:
-		_map.visible = sim.robot_in_k or (not sim.knet.is_empty() and robot.global_position.y < tunnel.global_position.y - 1.0)
+		_map.visible = (sim.robot_in_k or (not sim.knet.is_empty() and robot.global_position.y < tunnel.global_position.y - 1.0)) \
+			and not Condition.evaluate(sim.mission_data().get("map_hidden_when", false), sim)   # (a slide on the wall: PLAYTEST 03 n4 #5)
 		if _map.visible:
 			_map.queue_redraw()
 	if focused:

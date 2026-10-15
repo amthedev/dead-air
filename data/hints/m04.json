@@ -3,6 +3,7 @@
 		{"when": {"eco_active": true}, "text": "obj.eco_started"},
 		{"when": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}, "text": "obj.m03.answer"},
 		{"when": {"all": [{"flag": "lab.reached"}, {"robot_in_k": true}, {"not": {"flag": "robot.has_tape"}}, {"not": {"discovered": "L2"}}]}, "text": "obj.m04.inside"},
+		{"when": {"all": [{"flag": "lab.reached"}, {"robot_in_k": true}, {"robot_battery_lte": 45}, {"not": {"flag": "k.fed"}}]}, "text": "obj.m04.home_cells"},
 		{"when": {"all": [{"flag": "lab.reached"}, {"robot_in_k": true}]}, "text": "obj.m04.home"},
 		{"when": {"all": [{"robot_in_k": true}, {"discovered": "X1"}, {"not": {"discovered": "X2"}}]}, "text": "obj.m04.lab"},
 		{"when": {"robot_in_k": true}, "text": "obj.m04.chain"},
