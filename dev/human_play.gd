@@ -279,11 +279,23 @@ func _step(delta: float) -> void:
 			if typed >= text.length():
 				_done()
 		"scroll":
-			if _glide(_cur["to"], delta):
+			# Like a click, the screens find what is under the wheel from the real cursor: borrow it
+			# (playtest 03, night 3: the radio's argument list never scrolled).
+			var phase := int(_cur.get("phase", 0))
+			if phase == 0 and _glide(_cur["to"], delta):
+				_borrow_cursor()
+				_cur["phase"] = 1
+				_cur["at"] = t
+			elif phase == 1 and t - float(_cur["at"]) > 0.1:
+				_glide(_cur["to"], delta)
 				var n := int(args[2])
 				for k in absi(n):
 					_button(MOUSE_BUTTON_WHEEL_DOWN if n > 0 else MOUSE_BUTTON_WHEEL_UP, true)
 					_button(MOUSE_BUTTON_WHEEL_DOWN if n > 0 else MOUSE_BUTTON_WHEEL_UP, false)
+				_cur["phase"] = 2
+				_cur["at"] = t
+			elif phase == 2 and t - float(_cur["at"]) > 0.1:
+				_return_cursor()
 				_done()
 		_:
 			_done()
