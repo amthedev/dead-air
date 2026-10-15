@@ -11,9 +11,11 @@ signal played(name: String, at: Variant)
 
 const RATE := 44100
 
-## The same one-shot asked for twice within this many seconds (two code paths answering one
-## event, both feet landing in one frame) plays once: a doubled sample phases and reads louder.
-const RETRIGGER_S := 0.03
+## The same one-shot asked for twice in the SAME process frame at the same place — two code paths
+## answering one event, both feet landing in one frame — plays once: a doubled sample phases and
+## reads louder. Keyed to the frame counter, not wall-clock seconds, so a fast headless run or a
+## hitch never swallows a legitimately repeated click (those always land on a later frame), and a
+## pause never counts down. A deliberately repeated sound is always at least one frame apart.
 ## And no more than this many copies of one sound at once (a burst of clicks never piles up).
 const MAX_VOICES := 6
 
@@ -102,9 +104,9 @@ func _may_start(name: String, position: Variant) -> bool:
 		return false
 	if int(_voices.get(name, 0)) >= MAX_VOICES:
 		return false
-	var now := Time.get_ticks_usec()
+	var now := Engine.get_process_frames()
 	var last: Array = _last_start.get(name, [])
-	if not last.is_empty() and now - int(last[0]) < int(RETRIGGER_S * 1e6):
+	if not last.is_empty() and now == int(last[0]):   # same frame only
 		var same_place: bool = position == null or last[1] == null or (position as Vector3).distance_to(last[1]) < 0.5
 		if same_place:
 			return false
