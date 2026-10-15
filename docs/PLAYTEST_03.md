@@ -271,3 +271,36 @@ Capturas em `dev/out/playtest03/n3/` (pasta ignorada pelo git). Prefixo `a`/`b` 
 - `b68ac09`: objetivos e falas do plano do viaduto e do plano de ficar, e o "decidir" com a hora certa de desarmar a SE-07. Inclui 3 testes novos em `tests/scenarios/test_m03_impossible_city.gd`.
 
 **Testes:** numa cópia limpa do `origin` (`13b1b14`) com as minhas mudanças, `tools/run_tests.sh` dá 421 de 422. A falha que sobra, `test_bulbs_go_dark_with_their_light` (`test_station_m02.gd`), também aparece sem as minhas mudanças. Ela passa sozinha e falha junto com o resto do arquivo, então depende da ordem dos testes.
+
+
+---
+
+# Mais coisas chatas (auditoria de 15/10)
+
+_15/10/2026. Sem jogar as noites do começo ao fim: li o código e os dados das 5 noites e dos menus, medi distâncias, tempos de leitura e tamanhos de letra, e conferi se cada ação recusada responde na tela. Ficaram de fora o que outras sessões estão fazendo agora (espera do relógio, cartões e conferência da noite 3, arco da SE-07, porta K-49, CAM-02, noite 4, túnel e direção do robô)._
+
+## Corrigido (commit `a40523e`)
+
+1. **Sintonizar o rádio era clicar 14 vezes, toda noite.** A noite começa em 144,10, e o Teo está em 151,10: 14 cliques em ">>" na noite 3, de novo na 5. **Corrigido:** no fim da fileira de sintonia há um botão que diz para onde vai ("→ 147,30"). Um clique leva à próxima estação conhecida (as duas do cartão na parede, e a do Teo depois que ele foi ouvido ou chamou). Se alguém está chamando, o botão vai direto para essa frequência. A busca do Teo na noite 2 continua sendo achada pelo jogador: a 151,10 só entra na memória depois que ele é ouvido. Teste `test_memory_button_goes_to_the_next_known_station`; captura `dev/out/chato/radio720.png` (na cópia de teste).
+2. **Noite 5: o objetivo só dizia o que fazer para cada final às 03:50.** Às 03:50 sobram 22 min de jogo até o Eco, e só a descida da Hellem ao laboratório (sem robô) leva 25 min. Quem esperava o objetivo já tinha perdido o final "Silêncio". **Corrigido:** o objetivo "Antes das 04:12: corte a linha K em todos os pontos... ou..." aparece às 03:20 (52 min antes do Eco) e agora diz também que a transmissão precisa do ENSAIO derrubado no rádio com provas (antes não dizia, e a transmissão falha com o ENSAIO forte). Teste `test_the_last_night_tells_the_endings_in_time`.
+3. **Avisos sumiam antes de dar para ler.** Toda nota tinha tempo fixo: a abertura de cada noite 7 s para 23–32 palavras; "o disjuntor desarmou: desligue algo e rearme na sala de ENERGIA" 3 s; 26 das 47 falas de portas e travas 4 s para 11–27 palavras (a do registrador pedia 8,7 s). **Corrigido:** uma nota fica no mínimo 1 s + 1 s para cada 3,5 palavras; as curtas ("Salvo") continuam como eram. Teste `test_a_note_stays_long_enough_to_read`.
+4. **Legendas longas cortadas em 12 s.** As confissões da Hellem (noites 4 e 5), a gaveta 214 e o plano do Teo têm 240–260 letras e pediam 16–17,5 s; sem dublagem gravada, ficavam 12 s, e o log do rádio é pequeno demais para reler. **Corrigido:** o teto passou a 18 s.
+5. **A alavanca do disjuntor geral não respondia nada** quando o disjuntor já estava ligado (o aviso "Disjuntor geral" aparece sempre). **Corrigido:** ela diz "O disjuntor geral está ligado: não há nada para rearmar." Teste `test_the_breaker_lever_says_it_is_already_on`.
+6. **"TEO: COMO ESTÁ A RUA?" durante o Eco** só fazia um bipe (nada passa no Eco). **Corrigido:** o botão fica apagado no Eco, como os outros do Teo.
+7. **No menu de pausa, um objetivo longo empurrava "Sair para o menu" para fora da tela** em 1280×720 (os "decida" das noites 2 e 3 têm 5–6 linhas). **Corrigido:** o objetivo fica à esquerda dos botões, não em cima; nas Configurações ele some para dar a largura ao painel. Capturas `dev/out/chato/pause720_pt_BR.png` e `pause720_en.png`.
+
+## Recomendado (maior, ou decisão do Allan)
+
+- **Letra pequena nas superfícies de dedução (o mais importante).** Medido pela distância da câmera em foco e a resolução das telas: no Quadro, o corpo dos cartões dá ~10 px na tela em 720p, as notas de conflito ~8,5 px; na parede da linha do tempo, ~8 px; no papel do registrador, ~9 px. É onde o jogo acontece. Sugestão: um "aproximar" no Quadro e na parede (como o clique na câmera), ou subir a fonte dos cartões em 30–40%.
+- **"Repetir esta noite" recomeça a noite inteira** (36 a 82 min reais até o Eco), com a cartela e a abertura de novo, e o salvamento automático é só por tempo (a cada ~2,5 min reais), sem um antes das decisões. Sugestão: um autosave no começo da noite e outro antes de cada decisão grande (portão da noite 1, S-49/fusível, plano do Teo, os finais da noite 5), e "Repetir a partir da decisão" no fim.
+- **Ida e volta até a sala de energia.** Toda noite começa com 0 a 2 U livres, e só o painel de energia desliga cargas e rearma o disjuntor (os comandos de campo só ligam as cargas da noite). Por isso o elevador da noite 1, a SE-07 da noite 3 e o amplificador da noite 5 obrigam a ir e voltar 17 m (~10 s andando) na hora apertada; na noite 2, cada carga fantasma derruba o disjuntor e manda o jogador à energia. Sugestão: os comandos de campo desligarem qualquer carga (rearmar continua no painel), ou 1 U a mais em cada noite.
+- **Robô sem interfone** (noite 4 e 5): todo pedido à Hellem e toda chamada do Teo custam ir do robô ao rádio e voltar (~35 m). Fica para a sessão da noite 4.
+- **As fitas não pulam:** a transcrição aparece a 14 letras/s e o sinal só conta no fim (15–20 s por fita). Na primeira vez é o clima; ao repetir a noite, é espera. Sugestão: na segunda vez, mostrar o texto inteiro de uma vez.
+- **A cartela do capítulo (4,2 s) não pula**, nem ao repetir a noite. Sugestão: pular com qualquer tecla depois da primeira vez.
+- **Documentos longos em 720p:** a primeira prancheta (104 palavras) tem metade abaixo da dobra, e o único sinal é a barra de rolagem. Sugestão: uma seta "▼ continua" quando há mais texto.
+- **Menores:** as setas ←/→ da parede da linha do tempo não dizem nada nas pontas (noite 3, outra sessão); "Tô indo." quando a Hellem já está no painel (precisa de fala nova e dublagem); fechar as Configurações recarrega o menu com o fade de 3 s.
+
+## O que conferi e está bem
+- Quase toda recusa da Simulação já tem resposta na tela: botão apagado com o motivo, linha no log, nota ou fala (disjuntor travado, carga demais, tarefa ocupada, Hellem dormindo, fora de sintonia, prova já tentada, fita sem energia).
+- Entrar e sair de um console leva 0,45 s e pode ser interrompido; documentos abrem em 0,28 s e pausam o jogo; nada força tempo de leitura.
+- Andar é pouco do tempo da noite (35 a 125 s andando por noite; correndo, metade).
