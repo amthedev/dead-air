@@ -159,6 +159,16 @@ func _toggle_zoom(index: int) -> void:
 	AudioDirector.play_sfx("button", -12.0)
 
 
+## Zoomed on a feed: its stamp (camera, day and time) and its status line are the clue, and a note
+## kept off them ("NOVO SINAL" sat on the zoomed CAM-04's stamp: playtest 15/10).
+const STAMP_BAND := Rect2(0, 0, 640, 84)
+func hud_keep_clear() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if focused and _zoom >= 0:
+		out.append(screen_rect_on_hud(_feeds[_zoom]["screen"], STAMP_BAND))
+	return out
+
+
 func on_focus_exited() -> void:
 	_zoom = -1
 	super.on_focus_exited()

@@ -9,7 +9,7 @@
 		{"when": {"flag": "group.plan", "eq": "ficar"}, "text": "obj.m03.plan_ficar"},
 		{"when": {"all": [{"flag": "group.plan", "eq": "viaduto"}, {"fact": "hospital.portao_patio", "eq": "aberto"}]}, "text": "obj.m03.plan_viaduto_open"},
 		{"when": {"flag": "group.plan", "eq": "viaduto"}, "text": "obj.m03.plan_viaduto"},
-		{"when": {"all": [{"flag": "teo.located"}, {"not": {"discovered": "R2"}}, {"not": {"discovered": "R3"}}, {"not": {"discovered": "R4"}}]}, "text": "obj.m03.watch"},
+		{"when": {"all": [{"flag": "teo.located"}, {"any": [{"not": {"discovered": "R2"}}, {"not": {"discovered": "R3"}}, {"not": {"discovered": "R4"}}]}]}, "text": "obj.m03.watch"},
 		{"when": {"all": [{"flag": "teo.located"}, {"not": {"discovered": "T1"}}]}, "text": "obj.m03.timeline"},
 		{"when": {"discovered": "T1"}, "text": "obj.m03.decide"},
 		{"when": {}, "text": "obj.m03.wait"}

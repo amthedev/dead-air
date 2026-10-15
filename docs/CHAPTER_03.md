@@ -48,10 +48,10 @@ Os quatro quadros da outra versão, na ordem em que acontecem (o jogador não sa
 A mecânica central, numa parede de papel na Sala de Rádio (parede sul, à direita da porta):
 
 - **Duas cordas:**
-  - **ESTA NOITE**, onde cada clipe novo entra pelo carimbo;
+  - **ESTA NOITE**, onde cada clipe novo entra pelo carimbo enquanto o jogador não mexeu na parede; depois do primeiro movimento (ou da primeira conferência), entra no fim da corda, para não deslocar nada do que já está preso;
   - **NÃO CABE NESTA NOITE**.
 - **Cada clipe** é uma folha impressa com a imagem, o ID, a fonte e o carimbo. Com ◀ ▶ o jogador muda a ordem; com ⇅ troca de corda.
-- **CONFERIR** custa **2 minutos** de jogo, o tempo de rebobinar e comparar. O resultado é:
+- **CONFERIR** custa **2 minutos** de jogo, o tempo de rebobinar e comparar. Se uma chamada começa nesses 2 minutos, o resultado avisa, e o rádio continua chamando; sintonizado, a chamada perdida chega. O resultado é:
   - **"A montagem fecha"**, que gera as deduções;
   - ou **"Não fecha: N peças fora do lugar"**, sem dizer quais.
 - **O que conta como certo:**

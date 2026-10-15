@@ -29,6 +29,7 @@ radio.hellem_weak,HELLEM (weak),HELLEM (fraco)
 radio.off_tune,[Hellem calling on %s: off frequency],[Hellem chamando em %s: fora de sintonia]
 radio.off_tune_note,HELLEM IS CALLING ON %s: TUNE THE RADIO,A HELLEM ESTÁ CHAMANDO EM %s: SINTONIZE O RÁDIO
 radio.repeats,[back on her frequency: Hellem repeats],[de volta à frequência dela: a Hellem repete]
+radio.teo_repeats,[he is still calling: what the set missed],[ele continua chamando: o que o rádio perdeu]
 radio.not_heard,"[not heard: you are on %s, Hellem is on %s]","[ela não ouviu: você está em %s, a Hellem em %s]"
 radio.propose,PROPOSE A ROUTE,PROPOR UMA ROTA
 radio.argument,Route: %s — your argument?,Rota: %s — seu argumento?
@@ -616,6 +617,11 @@ sig.R2.short,CAM-04: the group forces the tram door,CAM-04: o grupo força a por
 sig.R3.short,CAM-04: blue flash on the tram roof,CAM-04: clarão azul no teto do bonde
 sig.R4.short,"CAM-04: tram burning, metro gate down","CAM-04: bonde em chamas, grade do metrô fechada"
 sig.R5.short,CAM-04: burnt tram; a woman walks past,CAM-04: bonde queimado; uma mulher passa
+sig.R1.card,"Now: tram intact, metro gate open","Agora: bonde inteiro, grade do metrô aberta"
+sig.R2.card,The group forces the tram door,O grupo força a porta do bonde
+sig.R3.card,Blue flash on the tram roof,Clarão azul no teto do bonde
+sig.R4.card,"Tram burning, metro gate down","Bonde em chamas, grade do metrô fechada"
+sig.R5.card,Burnt tram; a woman walks past,Bonde queimado; uma mulher passa
 sig.R5.note,A woman walks alone past the burnt tram towards the hospital. Hellem's coat. Hellem's walk.,"Uma mulher passa sozinha pelo bonde queimado, rumo ao hospital. O casaco da Hellem. O andar da Hellem."
 sig.T1.short,"MONTAGE: forcing a live tram = arc, fire, gate shut","MONTAGEM: forçar o bonde vivo = arco, fogo, grade fechada"
 sig.T1.note,In the other version the group forces the door while the pantograph touches a live wire. The arc sets the tram alight; the smoke drops the Aurora metro gate. Tonight the wire is live too.,"Na outra versão, o grupo força a porta com o pantógrafo encostado num fio vivo. O arco põe fogo no bonde; a fumaça faz descer a grade do metrô Aurora. Hoje o fio também está vivo."
@@ -657,6 +663,8 @@ timeline.check,CHECK (2 min),CONFERIR (2 min)
 timeline.holds,The montage holds.,A montagem fecha.
 timeline.errors,Does not hold: %d piece(s) out of place.,Não fecha: %d peça(s) fora do lugar.
 timeline.deduced,Deduction: %s,Dedução: %s
+timeline.call_teo,"While the tapes ran, the radio started calling on 151.10: it is still ringing.","Enquanto as fitas rodavam, o rádio começou a chamar em 151,10: ainda está chamando."
+timeline.call_mara,"While the tapes ran, the radio started calling on 147.30: it is still ringing.","Enquanto as fitas rodavam, o rádio começou a chamar em 147,30: ainda está chamando."
 radio.teo_answer,"ANSWER TEO: ""RK-7 here, {operator}""","RESPONDER AO TEO: ""Aqui é a RK-7, {operator}"""
 radio.teo_tune,Teo is calling on 151.10. Tune him in.,"O Teo está chamando em 151,10. Sintonize."
 radio.teo_plan,TEO: CHANGE THE PLAN,TEO: MUDAR O PLANO
@@ -922,7 +930,7 @@ station.k49_welded,Door K-49 is welded shut. Someone with a torch could open it.
 menu.tagline,Someone is still listening.,Alguém ainda está ouvindo.
 menu.new_shift,New shift,Novo turno
 menu.night,Night %d — %s,Noite %d — %s
-menu.resume_night,"Night %d — %s, where you left it","Noite %d — %s, de onde você parou"
+menu.resume_where,where you left it,de onde você parou
 menu.confirm_title,Start a new shift?,Começar um novo turno?
 menu.confirm_body,This week's shifts and everything the station recorded will be erased.,Os turnos desta semana e tudo o que a estação registrou serão apagados.
 menu.confirm_ok,Start over,Começar de novo
@@ -993,6 +1001,8 @@ end.ficaram.decided.waited,"Teo agreed to a way out, then waited in the basement
 end.ficaram.other.waited,After 03:30 the group only leaves when you tell Teo 'go now'.,"Depois das 03:30, o grupo só sai quando você diz ao Teo 'saiam agora'."
 end.incendio.decided,"The tram burned, as CAM-04 had shown.","O bonde pegou fogo, como a CAM-04 tinha mostrado."
 end.incendio.other,"The fire starts with the arc at the pantograph: no power in the wire (relay SE-07), no flash.","O fogo começa no arco do pantógrafo: sem energia no fio (relé SE-07), não há clarão."
+end.incendio.decided.late,"You tripped SE-07 at {fact:se07.tripped_at}; the arc came first, at {fact:aurora.arc_at}.","Você desarmou a SE-07 às {fact:se07.tripped_at}; o arco veio antes, às {fact:aurora.arc_at}."
+end.incendio.other.late,"trip it when Teo says they are leaving: the 30 s pulse lands before they reach the tram, and SE-07 only closes again 10 min later.","desarme quando o Teo avisar que estão saindo: o pulso de 30 s termina antes de eles chegarem ao bonde, e a SE-07 só religa 10 min depois."
 end.perdidos.decided,The Echo caught them in the street.,O Eco os pegou na rua.
 end.perdidos.other,"Teo only moves when he trusts the route, and the street is no place to be at 04:12.","O Teo só anda quando confia na rota, e a rua não é lugar para estar às 04:12."
 end.perdidos.decided.waited,"Teo waited for your word. At 03:50 he set off on his own, too late to reach cover.","O Teo esperou a sua palavra. Às 03:50 saiu por conta própria, tarde demais para chegar a um abrigo."

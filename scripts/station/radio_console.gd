@@ -92,6 +92,10 @@ var _tuned_station: String = "-"   # what the Simulation was last told the recei
 ## them again once the receiver is back on 147.30, so tuning costs time, never the night (playtest
 ## 13/10: on 149.30, "SIGNAL ........", every line still came through clear).
 var _missed: Array[String] = []
+## Chapter 3: Teo's last call that reached the set tuned elsewhere (or while a montage check ran its
+## two minutes in a moment). He is still calling: once the receiver locks onto 151.10 the call comes
+## through, so the first words a player hears are his, not the answer's (playtest 15/10).
+var _teo_missed_call: String = ""
 var _note_cooldown: float = 0.0
 
 
@@ -389,6 +393,8 @@ func _refresh(delta: float) -> void:
 			Sim.intent({"type": "signal.observe", "id": "S01"})
 			_append("[color=#ffb347]%s[/color] %s" % [tr("radio.dc"), tr("m01.bulletin")])
 	_listen_teo(sim, on)
+	if _teo_missed_call != "" and tuned_to(TEO_FREQ) and on and _tuned_time > REPEAT_AFTER:
+		_repeat_teo_call(sim)
 	_note_cooldown = maxf(0.0, _note_cooldown - delta)
 	if not _missed.is_empty() and tuned_to(MARA_FREQ) and on and _tuned_time > REPEAT_AFTER:
 		_repeat_missed()
@@ -484,13 +490,19 @@ func _on_line(key: String, heard: bool) -> void:
 		line_received.emit(key, true)
 		return
 	if key.contains(".teo.") or key.contains(".hellem_radio."):   # chapter 3+: Teo's band, 151.10 only
+		var calling := key.contains(".teo.") and _teo_calling(Sim.sim)
 		if heard:
 			var who := tr("speaker.teo") if key.contains(".teo.") else tr("speaker.hellem")
 			_append("[color=#9fd3ff]%s:[/color] %s" % [who, StoryText.line(key)])
 			line_received.emit(key, true)
 			_voice_left = clampf(tr(key).length() / 15.0, 1.5, 8.0)
-		elif Sim.sim.power.is_powered("radio"):
-			_append("[color=#2f6b40]%s[/color]" % tr("radio.carrier"))
+			if calling:
+				_teo_missed_call = ""
+		else:
+			if Sim.sim.power.is_powered("radio"):
+				_append("[color=#2f6b40]%s[/color]" % tr("radio.carrier"))
+			if calling:
+				_teo_missed_call = key
 		return
 	if Sim.sim.world.is_flag("mara.in_station"):   # the intercom: no tuning, works in a blackout
 		_append("[color=#73ff9e]%s (%s):[/color] %s" % [tr("speaker.hellem"), tr("sub.intercom"), StoryText.line(key)])
@@ -526,6 +538,55 @@ func _heard_off_tune(key: String) -> void:
 	if _note_cooldown <= 0.0:
 		_note_cooldown = OFF_TUNE_NOTE_GAP
 		off_tune.emit(tr("radio.off_tune_note") % where)
+
+
+## The order the argument menus list the evidence in: what the player worked out (a montage, an
+## analysis) first, then the rest newest first, ties in the order the mission defines them. In the
+## order of definition, chapter 3's T1 came last, under A3 and R1–R5, below the fold (playtest 15/10).
+const CONCLUSION_SOURCES := ["montage", "analysis"]
+static func argument_order(sim: Simulation) -> Array[String]:
+	var ids := sim.signals.discovered_ids()
+	var rank := {}
+	for i in ids.size():
+		rank[ids[i]] = i
+	var concluded := func(id: String) -> bool:
+		return CONCLUSION_SOURCES.has(str(sim.signals.definition(id).get("source", "")))
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		var ca: bool = concluded.call(a)
+		var cb: bool = concluded.call(b)
+		if ca != cb:
+			return ca
+		if not ca:
+			var ta := sim.signals.discovered_at(a)
+			var tb := sim.signals.discovered_at(b)
+			if ta != tb:
+				return ta > tb
+		return int(rank[a]) < int(rank[b]))
+	return ids
+
+
+## The subtitles stay clear of both screens: a four-line line touched the buttons under them.
+func hud_keep_clear() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for screen in [_left, _right]:
+		out.append(screen_rect_on_hud(screen, Rect2(Vector2.ZERO, Vector2(screen.resolution))))
+	return out
+
+
+func _teo_calling(sim: Simulation) -> bool:
+	return sim.world.is_flag("teo.calling") and not sim.world.is_flag("teo.contacted")
+
+
+## Locked onto 151.10 while Teo is still calling: his call, which the set missed, comes through.
+func _repeat_teo_call(sim: Simulation) -> void:
+	var key := _teo_missed_call
+	_teo_missed_call = ""
+	if not _teo_calling(sim):
+		return
+	_append("[color=#2f6b40]%s[/color]" % tr("radio.teo_repeats"))   # marked like Hellem's repeats
+	_append("[color=#9fd3ff]%s:[/color] %s" % [tr("speaker.teo"), StoryText.line(key)])
+	line_received.emit(key, true)
+	_voice_left = clampf(tr(key).length() / 15.0, 1.5, 8.0)
 
 
 ## Back on 147.30: she says again what the set missed, marked as a repeat in the log.
@@ -605,7 +666,7 @@ func _rebuild_menu_if_needed(delta: float = 0.0) -> void:
 	_menu_signature = sig
 	var opened := menu != _shown_menu
 	if opened:   # an argument menu lists what was in hand when it opened; a new find never pushes rows down
-		_menu_ids.assign(sim.signals.discovered_ids())
+		_menu_ids.assign(argument_order(sim))
 	_marks_seen.clear()
 	_rows = VBoxContainer.new()
 	match _menu_state:

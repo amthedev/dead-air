@@ -203,7 +203,10 @@ func _night_line(resume: Dictionary) -> String:
 	var n := SaveSystem.CHAPTERS.find(mission) + 1
 	if n <= 0:
 		return ""
-	return tr("menu.resume_night" if from_save else "menu.night") % [n, tr("%s.title" % mission)]
+	var line := tr("menu.night") % [n, tr("%s.title" % mission)]
+	# "where you left it" on a line of its own: on one line it ran over the console in the room
+	# behind the menu (playtest 15/10, 1280×720).
+	return line + "\n" + tr("menu.resume_where") if from_save else line
 
 
 ## A menu entry: plain words that light up under the pointer, with a mark and a click of static.

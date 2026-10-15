@@ -191,3 +191,17 @@ func test_a_dark_cam03_says_nothing() -> void:
 	Sim.sim.advance(Sim.sim.time_until("03:24:01"))
 	assert_false(bank._anomaly_cue, "nothing on the screen, nothing to announce")
 
+
+
+## Playtest 15/10: at 1080p the HUD kept its 720p pixel size (objective and notes ~17 px). The
+## interface keeps its share of the screen from 810 px up; below that, its own size (the Deck fits).
+func test_the_interface_grows_with_the_window_from_810p() -> void:
+	assert_almost_eq(Settings.ui_scale(Vector2(1280, 720)), 1.0, 0.001)
+	assert_almost_eq(Settings.ui_scale(Vector2(1280, 800)), 1.0, 0.001)
+	assert_almost_eq(Settings.ui_scale(Vector2(1920, 1080)), 1.333, 0.001)
+	assert_almost_eq(Settings.ui_scale(Vector2(2560, 1440)), 1.778, 0.001)
+	assert_almost_eq(Settings.ui_scale(Vector2(2560, 1080)), 1.333, 0.001, "ultrawide: by its height")
+	await _screen(Vector2i(1920, 1080))
+	assert_almost_eq(get_tree().root.content_scale_factor, 1.333, 0.001)
+	var layout := get_tree().root.get_visible_rect().size
+	assert_almost_eq(layout.y, 810.0, 1.0, "1080p lays out the 1440×810 interface")

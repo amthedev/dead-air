@@ -50,6 +50,23 @@ func wants_movement_input() -> bool:
 	return false
 
 
+## Override: the parts of the frame (HUD pixels) that the notes and the subtitles keep off while
+## this console is in focus: the radio's screens, the zoomed camera's stamp (playtest 15/10).
+func hud_keep_clear() -> Array[Rect2]:
+	return []
+
+
+## Where a rect of one of this console's screens (its viewport's pixels) stands on the HUD now.
+func screen_rect_on_hud(screen: ScreenSurface, pixels: Rect2) -> Rect2:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return Rect2()
+	var r := Rect2(cam.unproject_position(screen.to_world_pos(pixels.position)), Vector2.ZERO)
+	for corner in [Vector2(pixels.end.x, pixels.position.y), pixels.end, Vector2(pixels.position.x, pixels.end.y)]:
+		r = r.expand(cam.unproject_position(screen.to_world_pos(corner)))
+	return r
+
+
 ## Override: keyboard/controller input while focused (pointer input goes to the screens).
 func focus_input(_event: InputEvent) -> bool:
 	return false

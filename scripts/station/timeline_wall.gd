@@ -14,10 +14,21 @@ const WALL_Z := -0.448
 const INK := Color(0.12, 0.11, 0.1)
 const INK_SOFT := Color(0.22, 0.2, 0.18)
 const STAMP_RED := Color(0.7, 0.12, 0.1)
-const CARD := Vector2(262, 350)
+## A card's words are read from the focus view, ~0.54 screen px per board px at 1280×720: a 30 px
+## caption (~16 px on screen) and a 26 px stamp (they were 18–20 px of the narrow pixel font,
+## ~9 px on screen: playtest 15/10). A card's caption is its own short line ("sig.<id>.card",
+## without the "CAM-04:" the printout already shows), else the signal's short text.
+const CARD := Vector2(262, 400)
 const CARD_STEP := 282.0
-const ROWS := {"tonight": 200.0, "other": 650.0}   # top of each row of cards
+const ROWS := {"tonight": 150.0, "other": 648.0}   # top of each row of cards
+const CAPTION_FONT := 30
+const STAMP_FONT := 26
+## How long a card just pinned on stands out when the operator is at the wall to see it.
+const FRESH_S := 3.0
 const PRINT_SIZE := Vector2i(320, 240)
+## The focus view stands this far from the paper: the board fills the frame's width (at 1.45 m it
+## took 72% of it, and the cards' words read ~9 px at 1280×720).
+const FOCUS_DISTANCE := 1.2
 
 var _board: ScreenSurface
 var _root: Control
@@ -35,6 +46,13 @@ var _prints: Dictionary = {}       # clip id -> Texture2D
 var _queue: Array[String] = []
 var _printing: bool = false
 var _print_shader: Shader
+## Cards pinned on since the operator last stood at the wall: each stands out (a red frame that
+## fades) for FRESH_S of the time spent there, so a new one is seen where it went.
+var _known: Dictionary = {}        # clip id -> true, every card the wall has shown
+var _fresh: Dictionary = {}        # clip id -> seconds of highlight left
+var _styles: Dictionary = {}       # clip id -> its card's StyleBoxFlat (this build)
+var _primed: bool = false
+var _focus_ms: int = 0             # when the operator last came to the wall (while cards are fresh)          # the first build (a new night, a loaded save) marks nothing new
 
 
 func _build() -> void:
@@ -61,7 +79,7 @@ func _build() -> void:
 	add_child(spot)
 	spot.position = Vector3(0, BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.18, WALL_Z + 0.45)
 	spot.look_at_from_position(spot.position, Vector3(0, BOARD_HEIGHT - 0.15, WALL_Z), Vector3.UP)
-	focus.transform = Transform3D(Basis(), Vector3(0, BOARD_HEIGHT, WALL_Z + 1.45)).looking_at(Vector3(0, BOARD_HEIGHT, WALL_Z), Vector3.UP)
+	focus.transform = Transform3D(Basis(), Vector3(0, BOARD_HEIGHT, WALL_Z + FOCUS_DISTANCE)).looking_at(Vector3(0, BOARD_HEIGHT, WALL_Z), Vector3.UP)
 	_build_ui()
 	_build_printer()
 	focus_entered.connect(_board.live)
@@ -77,11 +95,13 @@ func _build_ui() -> void:
 	paper.size = Vector2(BOARD_RES)
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(paper)
-	var title := _ink(_root, tr("timeline.title"), 40, INK, Vector2(44, 26))
+	var title := _ink(_root, tr("timeline.title"), 40, INK, Vector2(44, 20))
 	title.add_theme_font_override("font", UiTheme.stencil())
-	_ink(_root, tr("timeline.rule"), 26, STAMP_RED, Vector2(46, 82))
+	# The rule on the title's line, after it: the cards get the height.
+	var rule := _ink(_root, tr("timeline.rule"), 26, STAMP_RED, Vector2(0, 31))
+	rule.position.x = 44.0 + title.get_minimum_size().x + 48.0
 	for row in ROWS:
-		_ink(_root, tr("timeline.%s" % row), 28, INK_SOFT, Vector2(46, float(ROWS[row]) - 66.0)).add_theme_font_override("font", UiTheme.stencil())
+		_ink(_root, tr("timeline.%s" % row), 28, INK_SOFT, Vector2(46, float(ROWS[row]) - 68.0)).add_theme_font_override("font", UiTheme.stencil())
 	_strings = Control.new()
 	_strings.size = Vector2(BOARD_RES)
 	_strings.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,11 +110,11 @@ func _build_ui() -> void:
 	_cards = Control.new()
 	_cards.size = Vector2(BOARD_RES)
 	_root.add_child(_cards)
-	_empty = _ink(_root, tr("timeline.empty"), 28, INK_SOFT, Vector2(60, 330))
-	_result = _ink(_root, "", 30, STAMP_RED, Vector2(46, 1052))
-	_deduced = _ink(_root, "", 24, INK, Vector2(46, 1100))
+	_empty = _ink(_root, tr("timeline.empty"), 28, INK_SOFT, Vector2(60, 300))
+	_result = _ink(_root, "", 30, STAMP_RED, Vector2(46, 1058))
+	_deduced = _ink(_root, "", 24, INK, Vector2(46, 1096))
 	_deduced.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_deduced.size = Vector2(1500, 90)
+	_deduced.size = Vector2(1540, 100)
 	var check := _stamp(tr("timeline.check"), 30)
 	check.position = Vector2(1640, 1060)
 	check.pressed.connect(_check)
@@ -136,6 +156,7 @@ func _refresh(_delta: float) -> void:
 		if _is_photo(sim, sid) and not _prints.has(sid) and not _queue.has(sid):
 			_queue.append(sid)
 	_print_next()
+	_age_fresh(_delta)
 	var last: Dictionary = sim.timeline.last_result.get(THREAD, {})
 	var sig := "%s|%s|%s|%s" % [rows, _prints.size(), last, sim.signals.discovered_ids().size()]
 	if sig == _signature:
@@ -154,17 +175,26 @@ func _rebuild(sim: Simulation, rows: Dictionary) -> void:
 	for c in _cards.get_children():
 		c.queue_free()
 	_pins.clear()
+	_styles.clear()
+	for id in (rows["tonight"] as Array) + (rows["other"] as Array):
+		if not _known.has(id) and _primed:
+			_fresh[str(id)] = FRESH_S
+		_known[id] = true
+	_primed = true
 	var total := 0
 	for row in ROWS:
 		var list: Array = rows[row]
+		# Eight clips on one string would run off the paper: the cards of that string shrink a little,
+		# never overlapping (overlapped, a card hid its neighbour's stamp and → button).
+		var k := minf(1.0, (BOARD_RES.x - 80.0) / (float(list.size()) * CARD_STEP))
 		for i in list.size():
-			_card(sim, str(list[i]), row, Vector2(40.0 + i * CARD_STEP, float(ROWS[row])))
+			_card(sim, str(list[i]), row, Vector2(40.0 + i * CARD_STEP * k - CARD.x * (1.0 - k) * 0.5, float(ROWS[row])), k)
 			total += 1
 	_empty.visible = total == 0
 	_strings.queue_redraw()
 
 
-func _card(sim: Simulation, id: String, row: String, pos: Vector2) -> void:
+func _card(sim: Simulation, id: String, row: String, pos: Vector2, k: float = 1.0) -> void:
 	var card := Panel.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.95, 0.94, 0.9)
@@ -172,9 +202,12 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2) -> void:
 	style.shadow_size = 6
 	style.shadow_offset = Vector2(3, 5)
 	card.add_theme_stylebox_override("panel", style)
+	_styles[id] = style
+	_paint_fresh(id)
 	card.position = pos
 	card.size = CARD
 	card.pivot_offset = Vector2(CARD.x * 0.5, 0)
+	card.scale = Vector2(k, k)
 	card.rotation = deg_to_rad(float(absi(hash(id)) % 5) - 2.0)
 	_cards.add_child(card)
 	_pins.append(pos + Vector2(CARD.x * 0.5, 2))
@@ -186,8 +219,8 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2) -> void:
 			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # before the size: else the picture's own size wins
 			img.stretch_mode = TextureRect.STRETCH_SCALE
 			img.texture = _prints[id]
-			img.position = Vector2(11, 12)
-			img.size = Vector2(240, 180)
+			img.position = Vector2(21, 12)
+			img.size = Vector2(220, 165)
 			var m := ShaderMaterial.new()
 			m.shader = _print_shader
 			img.material = m
@@ -196,37 +229,95 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2) -> void:
 		else:
 			var wait := ColorRect.new()
 			wait.color = Color(0.3, 0.29, 0.27)
-			wait.position = Vector2(11, 12)
-			wait.size = Vector2(240, 180)
+			wait.position = Vector2(21, 12)
+			wait.size = Vector2(220, 165)
 			wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(wait)
-	else:
-		var slip := _ink(card, "%s\n%s" % [tr(str(sim.signals.sources.get(def.get("source", ""), {}).get("label_key", ""))), tr("sig.%s.short" % id)],
-			19, INK_SOFT, Vector2(14, 16))
-		slip.add_theme_font_override("font", UiTheme.mono())
+	else:   # a typed slip: where it came from, in the picture's place; what it says goes below
+		var slip := _ink(card, tr(str(sim.signals.sources.get(def.get("source", ""), {}).get("label_key", ""))),
+			24, INK_SOFT, Vector2(16, 16))
 		slip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # before the size, so the text wraps to it
-		slip.custom_minimum_size = Vector2(234, 0)
-		slip.size = Vector2(234, 176)
-	var head := _ink(card, id, 30, INK, Vector2(12, 196))
+		slip.custom_minimum_size = Vector2(230, 0)
+		slip.size = Vector2(230, 160)
+		slip.clip_text = true
+	var head := _ink(card, id, 36, INK, Vector2(12, 176))
 	head.add_theme_font_override("font", UiTheme.stencil())
-	var stamp := _ink(card, _stamp_text(sim, id), 20, STAMP_RED, Vector2(84, 202))
-	stamp.add_theme_font_override("font", UiTheme.mono())
-	var text := _ink(card, tr("sig.%s.short" % id) if _is_photo(sim, id) else "", 18, INK_SOFT, Vector2(12, 236))
+	_ink(card, _stamp_text(sim, id), STAMP_FONT, STAMP_RED, Vector2(76, 184))
+	var text := _ink(card, card_caption(id), CAPTION_FONT, INK, Vector2(12, 220))
+	text.add_theme_font_override("font", UiTheme.sans())
+	text.add_theme_constant_override("line_spacing", -4)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.clip_text = true
-	text.size = Vector2(240, 62)
-	text.add_theme_font_override("font", UiTheme.mono())
-	for spec in [["←", -1, false, 12.0], ["↕", 0, true, 101.0], ["→", 1, false, 190.0]]:   # glyphs the mono font has
-		var btn := _stamp(spec[0], 24)
+	text.size = Vector2(240, 128)
+	for spec in [["←", -1, false, 12.0], ["↕", 0, true, 99.0], ["→", 1, false, 186.0]]:   # glyphs the mono font has
+		var btn := _stamp(spec[0], 26)
 		btn.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
-		btn.position = Vector2(spec[3], 302)
-		btn.custom_minimum_size = Vector2(60, 38)
+		btn.position = Vector2(spec[3], 350)
+		btn.custom_minimum_size = Vector2(64, 42)
 		var step: int = spec[1]
 		var swap: bool = spec[2]
 		btn.pressed.connect(func() -> void:
 			Sim.intent({"type": "timeline.move", "thread": THREAD, "clip": id, "step": step, "swap": swap})
 			AudioDirector.play_sfx("button", -12.0, 1.3 if swap else 1.0))
 		card.add_child(btn)
+
+
+## What the HUD keeps off at the wall: tonight's string, where a new card comes in (a note there
+## sat on the very card it announced), and, for a while after a check, its result (a subtitle hid
+## "Does not hold" and the call that came in during the check: inspection 15/10).
+const RESULT_READ_S := 15.0
+var _result_at_ms: int = -1000000
+func hud_keep_clear() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not focused or _board == null:
+		return out
+	var right := 40.0
+	for c in _cards.get_children():
+		var card := c as Control
+		if card and not card.is_queued_for_deletion() and card.position.y < ROWS["other"] - 10.0:
+			right = maxf(right, card.position.x + CARD.x * (1.0 + card.scale.x) * 0.5)
+	if right > 40.0:
+		out.append(_board_rect_on_hud(Rect2(40, ROWS["tonight"] - 10.0, right - 40.0, CARD.y + 20.0)))
+	if Time.get_ticks_msec() - _result_at_ms < RESULT_READ_S * 1000.0:
+		out.append(_board_rect_on_hud(Rect2(40, _result.position.y - 6.0, BOARD_RES.x - 80.0, BOARD_RES.y - _result.position.y)))
+	return out
+
+
+## A rect of the paper (board pixels) on the HUD.
+func _board_rect_on_hud(r: Rect2) -> Rect2:
+	return screen_rect_on_hud(_board, r)
+
+
+## The highlight runs only while the operator is at the wall (a card that came in while he was at
+## the radio stands out when he comes back); the board is live then, so the fade is drawn.
+func _age_fresh(delta: float) -> void:
+	if _fresh.is_empty() or not focused:
+		_focus_ms = Time.get_ticks_msec()
+		return
+	if Time.get_ticks_msec() - _focus_ms < Player.FOCUS_TIME * 1000.0:
+		return   # the view is still gliding to the wall: the time starts once it is there
+	for id in _fresh.keys():
+		_fresh[id] = float(_fresh[id]) - delta
+		if float(_fresh[id]) <= 0.0:
+			_fresh.erase(id)
+		_paint_fresh(str(id))
+
+
+func _paint_fresh(id: String) -> void:
+	var style := _styles.get(id) as StyleBoxFlat
+	if style == null:
+		return
+	var k := clampf(float(_fresh.get(id, 0.0)) / FRESH_S, 0.0, 1.0)
+	k = minf(1.0, k * 2.0)   # full for the first half, then fades
+	style.set_border_width_all(roundi(8.0 * ceilf(k)))
+	style.border_color = Color(STAMP_RED, k)
+
+
+## The words under a card's picture: its own card line if the data has one, else its short text.
+static func card_caption(id: String) -> String:
+	var key := "sig.%s.card" % id
+	var own := TranslationServer.translate(key)
+	return own if own != key else TranslationServer.translate("sig.%s.short" % id)
 
 
 ## What the clip's own stamp says (day and time), as it was printed.
@@ -263,9 +354,12 @@ func _check() -> void:
 		_result.text = tr("timeline.errors") % int(result.get("errors", 0))
 		AudioDirector.play_sfx("button", -10.0, 0.7)
 	var lines: Array[String] = []
+	if str(result.get("call", "")) != "":   # the tapes ran over a call: the radio is still ringing
+		lines.append(tr("timeline.call_%s" % result["call"]))
 	for id in result.get("deductions", []):
 		lines.append(tr("timeline.deduced") % tr("sig.%s.short" % id))
 	_deduced.text = "\n".join(lines)
+	_result_at_ms = Time.get_ticks_msec()
 	_signature = ""
 
 

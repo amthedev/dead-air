@@ -17,6 +17,9 @@ var _threads: Dictionary = {}       # thread -> definition
 var arrangement: Dictionary = {}
 var checks: Dictionary = {}         # thread -> number of checks made
 var last_result: Dictionary = {}    # thread -> {ok, errors}
+## Threads the player has begun arranging (a move, an arrangement or a check): from then on a new
+## clip goes to the end of tonight's string, so nothing already pinned shifts under the pointer.
+var touched: Dictionary = {}        # thread -> true
 
 
 func setup(data: Dictionary) -> void:
@@ -51,7 +54,10 @@ func check_seconds(thread: String) -> float:
 
 
 ## A newly discovered clip goes on the "tonight" string, placed by its stamp among the others
-## (the player's first, naive montage is the clock's).
+## (the player's first, naive montage is the clock's). Once the player has begun arranging the
+## thread it goes to the end of that string instead: a clip slipped into the middle shifted every
+## card after it, and a click meant for one landed on its neighbour (playtest 15/10: A3 came in at
+## place 2 while the player was at the radio, and his next ↕ sent it down).
 func add_clip(clip: String, stamp_s: float, stamp_of: Callable) -> void:
 	var thread := thread_of(clip)
 	if thread == "":
@@ -60,7 +66,7 @@ func add_clip(clip: String, stamp_s: float, stamp_of: Callable) -> void:
 	if row.has(clip) or (arrangement[thread]["other"] as Array).has(clip):
 		return
 	var at := row.size()
-	for i in row.size():
+	for i in (0 if touched.has(thread) else row.size()):
 		if float(stamp_of.call(str(row[i]))) > stamp_s:
 			at = i
 			break
@@ -80,6 +86,7 @@ func arrange(thread: String, tonight: Array, other: Array) -> bool:
 		if not before.has(id) or after.count(id) != 1:
 			return false
 	arrangement[thread] = {"tonight": tonight.duplicate(), "other": other.duplicate()}
+	touched[thread] = true
 	return true
 
 
@@ -93,6 +100,7 @@ func move(thread: String, clip: String, step: int, swap: bool) -> bool:
 		var i := row.find(clip)
 		if i < 0:
 			continue
+		touched[thread] = true
 		if swap:
 			row.remove_at(i)
 			var dest: Array = rows["other" if row_name == "tonight" else "tonight"]
@@ -131,6 +139,7 @@ func errors(thread: String) -> int:
 ## Checks the montage. Returns {"ok", "errors", "deductions": [ids that the montage now proves]}.
 func check(thread: String) -> Dictionary:
 	checks[thread] = int(checks.get(thread, 0)) + 1
+	touched[thread] = true
 	var n := errors(thread)
 	var proven: Array[String] = []
 	if n == 0:
@@ -149,9 +158,20 @@ func to_dict() -> Dictionary:
 	return {"arrangement": arrangement.duplicate(true), "checks": checks.duplicate(), "last": last_result.duplicate(true)}
 
 
-func from_dict(d: Dictionary) -> void:
+## `stamp_of` (clip -> its stamp's time): tonight's string out of stamp order was being arranged.
+func from_dict(d: Dictionary, stamp_of: Callable = Callable()) -> void:
 	for thread in d.get("arrangement", {}):
 		var rows: Dictionary = d["arrangement"][thread]
 		arrangement[str(thread)] = {"tonight": (rows["tonight"] as Array).duplicate(), "other": (rows["other"] as Array).duplicate()}
 	checks = (d.get("checks", {}) as Dictionary).duplicate()
 	last_result = (d.get("last", {}) as Dictionary).duplicate(true)
+	# Not saved (the save keeps its shape): a thread checked, with a clip on the other string, or
+	# with tonight's string out of stamp order, was being arranged.
+	touched.clear()
+	for thread in arrangement:
+		var tonight: Array = arrangement[thread]["tonight"]
+		var by_stamp := tonight.duplicate()
+		if stamp_of.is_valid():
+			by_stamp.sort_custom(func(a: Variant, b: Variant) -> bool: return float(stamp_of.call(str(a))) < float(stamp_of.call(str(b))))
+		if int(checks.get(thread, 0)) > 0 or not (arrangement[thread]["other"] as Array).is_empty() or by_stamp != tonight:
+			touched[str(thread)] = true

@@ -105,13 +105,25 @@ static func report(outcome: String, sim: Simulation) -> Array[String]:
 	var variant := report_variant(outcome, sim)
 	var decided := _report_key("end.%s.decided" % outcome, variant)
 	if TranslationServer.translate(decided) != decided:
-		out.append("[color=#b8b4a8]%s[/color]" % TranslationServer.translate(decided))
+		out.append("[color=#b8b4a8]%s[/color]" % _fill_facts(TranslationServer.translate(decided), sim))
 	var other := _report_key("end.%s.other" % outcome, variant)
 	if TranslationServer.translate(other) != other:
-		out.append("[color=#8a8f86]%s %s[/color]" % [TranslationServer.translate("end.other_way"), TranslationServer.translate(other)])
+		out.append("[color=#8a8f86]%s %s[/color]" % [TranslationServer.translate("end.other_way"), _fill_facts(TranslationServer.translate(other), sim)])
 	if sim:
 		out.append("[color=#8a8f86]%s[/color]" % (TranslationServer.translate("end.signals") % [sim.signals.discovered_ids().size(), sim.signals.ids().size()]))
 	return out
+
+
+## "{fact:se07.tripped_at}" in a report line: that fact as the night left it (a time, a state), so the
+## report can say when the player acted ("You tripped SE-07 at 03:33; the arc came first").
+static func _fill_facts(text: String, sim: Simulation) -> String:
+	if sim == null or not text.contains("{fact:"):
+		return text
+	var re := RegEx.create_from_string("\\{fact:([^}]+)\\}")
+	for m in re.search_all(text):
+		var value: Variant = sim.world.fact(m.get_string(1))
+		text = text.replace(m.get_string(0), str(value) if value != null else "?")
+	return text
 
 
 ## Which variant of the shift report fits the night ("" = the plain lines). mission.json

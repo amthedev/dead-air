@@ -8,8 +8,9 @@
 			"segments": [
 				{"id": "hospital_door", "minutes": 1.5, "outdoor": true},
 				{"id": "tram_force", "minutes": 3, "outdoor": true, "start_line": "m03.teo.at_tram",
-					"hazard": {"when": {"fact": "tracao.aurora", "eq": "ligada"}, "at": 0.5, "do": [
+					"hazard": {"when": {"fact": "tracao.aurora", "eq": "ligada"}, "at": 0.8, "do": [
 						{"set_fact": {"aurora.bonde": "em_chamas", "aurora.grade": "fechada"}},
+						{"stamp_fact": "aurora.arc_at"},
 						{"set_flag": {"aurora.merged": true}},
 						{"group_injure": true},
 						{"emit": "tram_fire"},

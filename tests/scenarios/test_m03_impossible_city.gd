@@ -421,3 +421,148 @@ func test_staying_in_the_basement_leaves_nothing_to_decide() -> void:
 	assert_eq(_objective(), "obj.m03.plan_ficar")
 	_until("03:40")
 	assert_eq(_objective(), "obj.m03.plan_ficar")
+
+
+## Playtest 03, night 3: with only the first frame on the wall the corner already asked for the
+## montage. It asks once the frames the montage needs (R2, R3, R4) are in.
+func test_one_frame_does_not_ask_for_the_montage() -> void:
+	_contact()
+	_until("02:30")
+	_observe_all(["R1", "R4"])
+	assert_eq(_objective(), "obj.m03.watch", "one frame of the other version: nothing to put in order")
+	_observe_all(["R5", "R3"])
+	assert_eq(_objective(), "obj.m03.watch")
+	_observe_all(["R2"])
+	assert_eq(_objective(), "obj.m03.timeline")
+
+
+## Playtest 03: A3 came in at place 2 of tonight's string while the player had begun arranging, every
+## card after it shifted, and his next click moved the wrong one. Before the first move a new clip
+## goes in by its stamp (the naive montage); after it, to the end of the string.
+func test_a_clip_found_after_arranging_goes_to_the_end() -> void:
+	_contact()
+	_until("02:45")
+	_observe_all(["R1", "R3", "R4"])
+	var before: Array = (sim.timeline.arrangement["aurora"]["tonight"] as Array).duplicate()
+	_do({"type": "timeline.move", "thread": "aurora", "clip": "R4", "step": 0, "swap": true})
+	_observe_all(["R5"])   # stamped 02:41: by its stamp it would go near the front
+	var row: Array = sim.timeline.arrangement["aurora"]["tonight"]
+	assert_eq(row.back(), "R5")
+	before.erase("R4")
+	assert_eq(row.slice(0, row.size() - 1), before, "nothing already pinned moved")
+	var copy := Simulation.create("m03")
+	copy.from_dict(JSON.parse_string(JSON.stringify(sim.to_dict())))
+	assert_true(copy.timeline.touched.has("aurora"), "a loaded night remembers it")
+
+
+## Playtest 03: Teo called at 02:26 while CHECK ran its two minutes in a moment; only "[carrier]"
+## showed. The call is still ringing after the check, and the check says so.
+func test_a_call_during_the_check_is_told_and_still_rings() -> void:
+	_until("02:25")
+	var r := _do({"type": "timeline.check", "thread": "aurora"})
+	assert_eq(r["call"], "teo")
+	assert_true(sim.world.is_flag("teo.calling"))
+	assert_false(sim.world.is_flag("teo.contacted"))
+	assert_true(lines.has("m03.teo.call"))
+	var again := _do({"type": "timeline.check", "thread": "aurora"})
+	assert_eq(again["call"], "", "a call already ringing before the check is not news")
+	_do({"type": "radio.tune", "station": "teo"})
+	_do({"type": "group.answer"})
+
+
+## Playtest 03: T1, the montage that convinces Teo, came last in the radio's argument list, under
+## A3 and R1–R5. What the player worked out comes first, then the rest newest first.
+func test_the_argument_list_puts_conclusions_first() -> void:
+	_contact()
+	_until("02:45")
+	_observe_all(["R1", "R2", "R3", "R4"])
+	sim.advance(10.0)
+	_observe_all(["R5"])
+	_solve_montage()
+	var order := RadioConsole.argument_order(sim)
+	assert_true(order.size() > 3)
+	assert_eq(order.slice(0, 2), ["T1", "T2"], "the montage's deductions on top")
+	assert_lt(order.find("R5"), order.find("R1"), "then the newest first")
+	assert_lt(order.find("R1"), order.find("R2"), "found together: in the mission's order")
+	assert_lt(order.find("A1"), order.find("A3"), "Teo's first words (02:27) under the relay log (02:44)")
+	var ids := sim.signals.discovered_ids()
+	ids.sort()
+	var sorted := order.duplicate()
+	sorted.sort()
+	assert_eq(sorted, ids, "every discovered signal, once")
+
+
+## Two loads shed so the 2 U pulse fits, then the pulse.
+func _trip_se07() -> void:
+	_do({"type": "power.switch", "load": "recorder", "on": false})
+	_do({"type": "power.switch", "load": "cam02", "on": false})
+	_do({"type": "power.switch", "load": "relay_se07", "on": true})
+
+
+## Advances until Teo says a line (at most `limit` seconds).
+func _until_line(key: String, limit: float = 5400.0) -> void:
+	var t := 0.0
+	while not lines.has(key) and t < limit:
+		sim.advance(5.0)
+		t += 5.0
+	assert_true(lines.has(key), "%s was said" % key)
+
+
+## Allan, 15/10 (PLAYTEST 03, night 3, problem 2): tripping SE-07 when Teo says "At the tram" has to
+## work. The arc now comes late in the tram stretch (hazard.at 0.8): a pulse sent on his word lands
+## before it.
+func test_tripping_se07_on_teos_word_at_the_tram_holds() -> void:
+	_contact()
+	_until_line("m03.teo.at_tram")
+	sim.advance(20.0)   # a moment to react and reach the field controls
+	_trip_se07()
+	sim.advance(61.0)
+	assert_eq(sim.world.fact("tracao.aurora"), "desligada")
+	assert_false(sim.world.is_flag("aurora.merged"), "the pulse landed before the arc")
+	_until("04:15")
+	assert_eq(sim.outcome, "aurora")
+
+
+## A pulse that lands after the arc is too late, and the report says when it came and when the arc did.
+func test_a_late_trip_is_told_in_the_report() -> void:
+	_contact()
+	_until_line("m03.teo.at_tram")
+	sim.advance(110.0)
+	_trip_se07()
+	sim.advance(61.0)
+	assert_true(sim.world.is_flag("aurora.merged"), "the arc came first")
+	assert_true(sim.world.is_flag("se07.late"))
+	_until("04:15")
+	assert_eq(sim.outcome, "incendio")
+	var report := "\n".join(EndingCard.report("incendio", sim))
+	var tripped := str(sim.world.fact("se07.tripped_at"))
+	var arc := str(sim.world.fact("aurora.arc_at"))
+	assert_true(tripped.begins_with("03:3"), tripped)
+	assert_true(report.contains(tripped) and report.contains(arc), report)
+	assert_false(report.contains("{fact:"), "every time filled in")
+
+
+## Tripped too early, the report keeps the plain lines (SE-07 closed itself again before they came).
+func test_an_early_trip_keeps_the_plain_report() -> void:
+	_contact()
+	_until("03:00")
+	_trip_se07()
+	_until("04:15")
+	assert_eq(sim.outcome, "incendio")
+	assert_false(sim.world.is_flag("se07.late"))
+	assert_eq(EndingCard.report_variant("incendio", sim), "")
+
+
+## A save made after reordering tonight's string only (no ↕, no check) still counts as arranged.
+func test_a_reordered_string_is_still_arranged_after_loading() -> void:
+	_contact()
+	_until("02:45")
+	_observe_all(["R1", "R3", "R4"])
+	_do({"type": "timeline.move", "thread": "aurora", "clip": "R4", "step": -2, "swap": false})
+	var copy := Simulation.create("m03")
+	copy.from_dict(JSON.parse_string(JSON.stringify(sim.to_dict())))
+	assert_true(copy.timeline.touched.has("aurora"))
+	var fresh := Simulation.create("m03")
+	var untouched := Simulation.create("m03")
+	fresh.from_dict(JSON.parse_string(JSON.stringify(untouched.to_dict())))
+	assert_false(fresh.timeline.touched.has("aurora"), "a night not arranged yet keeps the stamp order")

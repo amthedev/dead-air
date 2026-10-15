@@ -867,10 +867,13 @@ func _ask_group() -> Dictionary:
 
 
 ## Checking the montage costs time (rewinding and comparing tapes); a montage that holds proves
-## the deductions whose clips it contains.
+## the deductions whose clips it contains. A call that starts while the tapes run is told with the
+## result ("call": who), as the radio keeps ringing: the two minutes pass in a moment, and the
+## call's first words went by unheard (playtest 15/10: Teo called at 02:26, mid-check).
 func _check_timeline(thread: String) -> Dictionary:
 	if not timeline.has_thread(thread):
 		return {"ok": false, "reason": "unknown_thread"}
+	var ringing := _calls_ringing()
 	advance(timeline.check_seconds(thread))
 	if ended:
 		return {"ok": false, "reason": "ended"}
@@ -880,7 +883,20 @@ func _check_timeline(thread: String) -> Dictionary:
 		if signals.discover(str(id), clock.time_s):
 			fresh.append(str(id))
 	world.set_flag("timeline.%s.ok" % thread, result["ok"])
-	return {"ok": true, "holds": result["ok"], "errors": result["errors"], "deductions": fresh}
+	var call := ""
+	for who in _calls_ringing():
+		if not ringing.has(who):
+			call = who
+	return {"ok": true, "holds": result["ok"], "errors": result["errors"], "deductions": fresh, "call": call}
+
+
+## Who is calling the station and not yet answered ("mara", "teo").
+func _calls_ringing() -> Array[String]:
+	var out: Array[String] = []
+	for who in ["mara", "teo"]:
+		if world.is_flag("%s.calling" % who) and not world.is_flag("%s.contacted" % who):
+			out.append(who)
+	return out
 
 
 ## The time a clip's stamp shows: its own stamp when the data gives one (a frame that arrived with
@@ -1178,7 +1194,7 @@ func from_dict(d: Dictionary) -> void:
 	task = (d.get("task", {}) as Dictionary).duplicate()
 	if d.has("group"):
 		group.from_dict(d["group"])
-	timeline.from_dict(d.get("timeline", {}))
+	timeline.from_dict(d.get("timeline", {}), clip_stamp)
 	if d.has("k"):
 		var k: Dictionary = d["k"]
 		robot_pos = Vector2(float(k["pos"][0]), float(k["pos"][1]))

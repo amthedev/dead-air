@@ -83,6 +83,7 @@
 	],
 	"report_variants": {
 		"perdidos": [{"when": {"flag": "group.hold"}, "variant": "waited"}],
+		"incendio": [{"when": {"flag": "se07.late"}, "variant": "late"}],
 		"ficaram": [{"when": {"not": {"flag": "group.plan", "eq": "ficar"}}, "variant": "waited"}]
 	},
 	"result_flags": {

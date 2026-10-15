@@ -90,6 +90,34 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
 - **Na planta elétrica**, ao rolar o texto sobra um pontinho da primeira linha no topo.
 - **A Hellem da abertura:** ela fica de fato perto da mesa do mapa (posição "home" em (1,9; −4,0)), mas quase fora da vista: só a mão dela aparece no canto, ao lado do tambor vermelho. Outra sessão está mexendo nesse texto.
 
+### Menores corrigidos em 15/10 (tarde)
+1. **Um quadro já manda montar:** o objetivo fica em "Observe a CAM-04" até haver R2, R3 e R4, os quadros que a montagem pede (`data/hints/m03.json`). Com só o R4 (ou R1+R4, R5, R3) ele não pede para montar.
+2. **O CONFERIR engolia a chamada:** a chamada nunca se perdia (a lâmpada pisca e o bipe toca até alguém responder), mas as primeiras palavras do Teo passavam nos 2 minutos instantâneos e o log só mostrava "[portadora]". Agora:
+   - o resultado da conferência diz "Enquanto as fitas rodavam, o rádio começou a chamar em 151,10: ainda está chamando";
+   - sintonizado em 151,10 com o Teo ainda chamando, a chamada que o rádio perdeu chega no log e na legenda (vale também para quem estava em outra frequência).
+3. **Cartão novo no meio da corda:** enquanto o jogador não mexeu na parede, o clipe novo entra pelo carimbo (a montagem ingênua do CHAPTER_03); depois do primeiro movimento ou da primeira conferência, entra no fim da corda e nada do que está preso se desloca. O cartão novo ganha uma moldura vermelha que some em 2 s de parede (só conta o tempo em que o jogador está na parede).
+4. **Letras dos cartões:** a câmera da parede chegou mais perto (1,45 → 1,2 m; o papel enche a largura da tela), a legenda do cartão passou para IBM Plex Sans 30 (era a fonte de pixel VT323 18), o carimbo para 26 e o ID para 36, em cartões mais altos (400). A legenda do cartão é uma linha própria sem o "CAM-04:" (`sig.R*.card`). Na tela: ~16 px a 1280×720 e ~24 px a 1080p (eram ~9 px). Oito clipes numa corda só se sobrepõem um pouco em vez de sair do papel.
+5. **Lista de argumentos:** primeiro o que o jogador deduziu (montagem, análise), depois o resto do mais novo para o mais antigo. A lista continua congelada enquanto está aberta (`a93cc64`).
+6. **"NOVO SINAL" sobre o carimbo da CAM-04 ampliada:** os consoles dizem que partes da imagem o HUD não pode cobrir (`Console.hud_keep_clear`). Com a câmera ampliada, a nota vai para a direita do carimbo; se não houver espaço, para baixo dele.
+7. **Legenda nos botões do rádio:** a caixa da legenda desce (até ficar logo acima do "[Q] sair") para não encostar nas telas do rádio. Com 4 linhas, ficam ~20 px entre o AGUARDAR e a caixa a 720p.
+8. **Menu:** "de onde você parou" passou para uma segunda linha, e a primeira termina antes do console do fundo.
+9. **Nota sobre a lâmpada pendente:** a faixa da nota ficou mais escura (0,45 → 0,70), e o texto se lê com o bulbo atrás.
+10. **HUD pequeno em 1080p:** a interface era desenhada para 1080p, então em 1080p tinha o mesmo tamanho em pixels de 720p. Agora, de 810 px de altura para cima, ela mantém sua fração da tela: desenha o layout de 1440×810 ampliado (1080p ×1,33, 1440p ×1,78, 4K ×2,67). Abaixo de 810 (720p, Deck) nada muda. Objetivo em 1080p: ~27 px (era 20).
+- **Capturas:** `scratchpad/hudfix_m3/dev/out/h3/` (`tl3_*`, `rad3_*`, `cam2_*`/`cam3_*`, `walk2_*`, `menu_*`), apagadas no fim da sessão; as do inspetor ficam em `dev/out/acabamento/`.
+- **Inspeção (`inspetor-acabamento`) e correções antes do commit:**
+  - com 8 clipes numa corda, os cartões se sobrepunham e escondiam o carimbo e o botão → do vizinho: agora os cartões daquela corda encolhem um pouco, sem sobrepor;
+  - a nota "NOVO SINAL" cobria justamente o cartão novo no fim da corda: na parede, ela não cobre a corda de cima (desce para a faixa entre as cordas);
+  - a legenda escondia o resultado do CONFERIR e a linha da chamada: por 15 s depois de conferir, a legenda sobe acima do resultado;
+  - a chamada repetida do Teo não tinha marca: agora vem com "[ele continua chamando: o que o rádio perdeu]", como as repetições da Hellem;
+  - a moldura do cartão novo contava o tempo durante a ida da câmera até a parede: agora conta depois que a câmera chega, dura 3 s, com borda de 8 px;
+  - quem só reordenou a corda de cima e salvou perdia a marca de "já mexeu": ao carregar, uma corda fora da ordem dos carimbos conta como arrumada.
+  - **Aprovado pelo inspetor:** objetivo do m03, ordem dos argumentos, carimbo da CAM-04 livre, legenda do rádio, menu, faixa sobre a lâmpada e a escala em 1080p (Configurações, pausa, energia, quadro, e o clique real do mouse acertando os botões do rádio em 1080p e 720p).
+- **Aberto:**
+  - na CAM-04 ampliada, a nota vai para a direita do carimbo e cobre o carimbo da CAM-02 do lado (meio fora da tela); a alternativa seria cobrir o alto da imagem principal;
+  - o log do rádio escreve cada fala logo que chega, e a legenda e a voz esperam a fala anterior terminar (até ~3 s de diferença). Isso vale para todas as falas, não é novo;
+  - no quadro de sinais, o texto do R2 passa por baixo do cartão A1 (já existia);
+  - as impressões dos quadros na parede mostram estantes, não a Rua Aurora (já era assim).
+
 ### Ferramenta (corrigido em `dev/human_play.gd`)
 - **Pausa automática:** quando outra janela tomava o foco, a noite pausava no meio de um lote (o menu de pausa apareceu às 01:33 na primeira tentativa). Agora o `human_play` marca `Engine.set_meta("human_play")`, e o `PauseMenu.dev_run()` respeita isso.
 - **`hold wait_time`** não fazia o tempo correr, porque os consoles leem a tecla em `_input`, que `Input.action_press` não alcança (`step_87.png`). Agora o `hold` também manda o evento da ação.
@@ -206,14 +234,15 @@ Capturas em `dev/out/playtest03/n3/` (pasta ignorada pelo git). Prefixo `a`/`b` 
   - `obj.m03.plan_ficar`: o grupo fica no subsolo, não falta decidir nada.
 - Verificado na tela (`v06_viaduto_aceito.png`, `v07_viaduto_portao_fechado.png`, `v08_viaduto_portao_aberto.png`).
 
-### 2. "Desarme quando eles chegarem lá" faz o jogador perder (corrigido o texto; o tempo fica para o Allan)
+### 2. "Desarme quando eles chegarem lá" faz o jogador perder (corrigido: texto, tempo e relatório)
 - O objetivo dizia "Tire o fio do caminho deles **quando eles chegarem lá**". Fiz isso: mandei o pulso quando o Teo disse "No bonde". O arco veio antes.
 - **Por quê:** o arco cai no meio do trecho do bonde (1,5 min de jogo depois de "No bonde"), e o pulso da SE-07 leva 1 min de jogo (30 s reais). Sobram uns 30 s de jogo, cerca de 15 s reais, só se o jogador já estiver nos comandos de campo com 2 U livres. Eu perdi por alguns segundos.
 - A janela boa é larga: de "Estamos indo" (03:30) até ~03:31:30 o desarme segura, porque a SE-07 só religa 10 min depois. Mas nada dizia isso.
 - **Correção:** `obj.m03.decide` agora diz "Desarme a SE-07 (comandos de campo) **quando o Teo avisar que estão saindo**: o pulso de 30 s a desarma e ela religa sozinha 10 min depois. Ou convença o Teo..." (`v05_decidir_novo.png`). Os "30 s" são os mesmos que a tela dos comandos de campo mostra.
-- **Decisão do Allan:**
-  - deixar a reação a "No bonde" possível (pôr o arco mais para o fim do trecho, `hazard.at` 0,5 → 0,8)?
-  - no relatório do fim, dizer "Você desarmou a SE-07 às 03:3x; o arco veio antes", em vez de só "Havia outro jeito"? Hoje parece que o jogador não fez nada.
+- **Decisão do Allan (aprovada em 15/10, feita):**
+  - o arco foi para o fim do trecho do bonde (`hazard.at` 0,5 → 0,8, `data/missions/m03/routes.json`): cai às 03:33:54, e um pulso mandado até ~50 s de jogo depois de "No bonde" ainda chega antes. Desarmar cedo demais continua falhando (a SE-07 religa 10 min depois), então a dedução da montagem ainda conta;
+  - quando o pulso chega depois do arco, o relatório diz "Você desarmou a SE-07 às 03:34; o arco veio antes, às 03:33." (hora real, PT-BR e EN) e, em "Havia outro jeito", "desarme quando o Teo avisar que estão saindo...". Os fatos `se07.tripped_at` e `aurora.arc_at` são carimbados pela simulação, e o relatório preenche `{fact:...}`.
+  - Testes: desarmar na fala "No bonde" (+20 s) leva ao desfecho PELO BONDE; desarmar tarde dá O ENSAIO com as duas horas no relatório; desarmar às 03:00 mantém o relatório normal.
 
 ### 3. "Acompanhe pela CAM-04" com o grupo indo pelo pátio (corrigido)
 - No caminho do viaduto, o Teo dizia "Olha a gente nessa câmera" e o objetivo mandava acompanhar pela CAM-04, que só mostra a Rua Aurora. Fiquei olhando a rua vazia por 20 minutos (`b21_acompanhe_cam04_rua_vazia.png`).
@@ -223,16 +252,16 @@ Capturas em `dev/out/playtest03/n3/` (pasta ignorada pelo git). Prefixo `a`/`b` 
   - objetivo `obj.m03.follow_yard`: "O grupo do Teo saiu pelo pátio. A CAM-04 só mostra a Rua Aurora: acompanhe pelo rádio, em 151,10." Vi na tela na primeira verificação (antes do rebase). A fala nova saiu como legenda às 03:30.
 - **Dublagem:** as duas falas novas ainda não têm voz (o jogo usa o murmúrio do rádio).
 
-### 4. Menores (não corrigidos)
-- **Um quadro já manda montar:** com só o R4, o objetivo pula para "Na parede da linha do tempo...". Com um quadro só não há o que ordenar. Sugestão: "Observe a CAM-04 até ter os quadros" até haver R2–R4, como o `obj.m03.watch` já faz pela metade.
-- **O CONFERIR (2 min) engole a chamada do Teo:** às 02:26 ele chamou durante a conferência, e o log mostrou só "[portadora perto de 151 MHz]". O objetivo avisou, então não travou.
-- **Cartão novo entra no meio da corda:** o A3 (02:27) entrou na posição 2 da corda de cima enquanto eu estava no rádio, e os botões se deslocaram. Voltei à parede e cliquei "⇅" onde antes estava o R2: desci o A3 sem querer (`a26_a3_entrou_e_desceu.png`). Sugestão: um destaque de 1–2 s no cartão novo.
-- **Letras pequenas nos cartões:** a legenda e o carimbo dos cartões da parede têm ~9 px a 1280×720 (`a16z_legendas_pequenas.png`). Dá para ler de perto, mas cansa. Clicar num cartão não amplia, como acontece na CAM-04.
+### 4. Menores (a maioria corrigida em 15/10; veja abaixo)
+- **(Corrigido)** **Um quadro já manda montar:** com só o R4, o objetivo pula para "Na parede da linha do tempo...". Com um quadro só não há o que ordenar. Sugestão: "Observe a CAM-04 até ter os quadros" até haver R2–R4, como o `obj.m03.watch` já faz pela metade.
+- **(Corrigido)** **O CONFERIR (2 min) engole a chamada do Teo:** às 02:26 ele chamou durante a conferência, e o log mostrou só "[portadora perto de 151 MHz]". O objetivo avisou, então não travou.
+- **(Corrigido)** **Cartão novo entra no meio da corda:** o A3 (02:27) entrou na posição 2 da corda de cima enquanto eu estava no rádio, e os botões se deslocaram. Voltei à parede e cliquei "⇅" onde antes estava o R2: desci o A3 sem querer (`a26_a3_entrou_e_desceu.png`). Sugestão: um destaque de 1–2 s no cartão novo.
+- **(Corrigido)** **Letras pequenas nos cartões:** a legenda e o carimbo dos cartões da parede têm ~9 px a 1280×720 (`a16z_legendas_pequenas.png`). Dá para ler de perto, mas cansa. Clicar num cartão não amplia, como acontece na CAM-04.
 - **A legenda cobre o resultado da conferência:** a fala da Hellem sobre o T1 tapa "A montagem fecha" e as deduções no rodapé da parede (`a29_legenda_cobre_resultado.png`). Some depois de ~8 s.
-- **A lista de argumentos do rádio é comprida:** o T1, que é a prova que convence, fica no fim, abaixo de A3, R1–R5. É preciso rolar (`b03_lista_rolada_t1.png`). Sugestão: deduções (T*) primeiro.
+- **(Corrigido)** **A lista de argumentos do rádio é comprida:** o T1, que é a prova que convence, fica no fim, abaixo de A3, R1–R5. É preciso rolar (`b03_lista_rolada_t1.png`). Sugestão: deduções (T*) primeiro.
 - **Sintonia:** a noite começa em 144,10, e o Teo está em 151,10: são 14 cliques em ">>" a cada noite.
 - **Segurar [T] para quando alguém fala**, e é preciso soltar e apertar de novo. Está certo (nada se perde), mas o jogador pode achar que o [T] parou de funcionar.
-- **No menu**, "Noite 3 — A Cidade Impossível, de onde você parou" passa por cima do console do fundo (`b01_menu_continuar_sobre_console.png`).
+- **(Corrigido)** **No menu**, "Noite 3 — A Cidade Impossível, de onde você parou" passa por cima do console do fundo (`b01_menu_continuar_sobre_console.png`).
 - **A CAM-04 "agora"**: uma silhueta clara na calçada esquerda aparece em alguns quadros da versão de agora (`a08b_cam04_agora.png`). Pode ser resto do quadro R5; vale olhar de perto.
 - **O relatório "Havia outro jeito: Com a SE-07..."** tem maiúscula depois dos dois-pontos.
 - **Já visto por outra sessão (não mexi):** o objetivo de 3–4 linhas cobria o título da parede e o cartão de frequências no foco do rádio (`a16_parede_objetivo_sobre_titulo.png`). O `964484b` passou o objetivo para o canto superior direito nos consoles, e o título da parede ficou livre (`v03_parede_titulo_livre.png`).

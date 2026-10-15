@@ -18,8 +18,19 @@ const TOP_GROUP := "hud_top"
 const GROUP := "subtitles"
 const NOTE_TOP := 60.0
 const NOTE_GAP := 12.0
-## The note's band (with "subtitle background" on): readable over a lit screen or paper.
+## The note's band (with "subtitle background" on): readable over a lit screen or paper, and over
+## a pendant lamp glowing right behind it (playtest 15/10: at 0.45 the bulb showed through), as
+## dark as the subtitles' own box.
 const NOTE_PAD := Vector2(12.0, 3.0)
+const BAND_ALPHA := 0.62
+const NOTE_BAND_ALPHA := 0.7
+## The subtitles' foot above the bottom of the screen, and the lowest it goes to keep clear of a
+## console's screens (Console.hud_keep_clear: four lines touched the radio's buttons).
+const SUB_BOTTOM := 70.0
+const SUB_BOTTOM_MIN := 46.0   # above the "[Q] leave" hint
+const KEEP_GAP := 8.0
+## Room a note needs beside a part of the frame it keeps off; with less it goes below it.
+const NOTE_SIDE_MIN := 220.0
 
 var _panel: PanelContainer
 var _label: RichTextLabel
@@ -96,11 +107,11 @@ func _apply_style() -> void:
 	_label.add_theme_font_size_override("normal_font_size", size)
 	_label.add_theme_font_size_override("bold_font_size", size)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0.62 if Settings.get_value("game/subtitle_background") else 0.0)
+	style.bg_color = Color(0, 0, 0, BAND_ALPHA if Settings.get_value("game/subtitle_background") else 0.0)
 	style.set_content_margin_all(14)
 	_panel.add_theme_stylebox_override("panel", style)
 	var band := StyleBoxFlat.new()
-	band.bg_color = Color(0, 0, 0, 0.45 if Settings.get_value("game/subtitle_background") else 0.0)
+	band.bg_color = Color(0, 0, 0, NOTE_BAND_ALPHA if Settings.get_value("game/subtitle_background") else 0.0)
 	band.content_margin_left = NOTE_PAD.x
 	band.content_margin_right = NOTE_PAD.x
 	band.content_margin_top = NOTE_PAD.y
@@ -234,6 +245,19 @@ func _place_note() -> void:
 		held_x += "%d:%d," % [roundi(r.position.x), roundi(r.end.x)]
 		if r.position.x < left + w and r.end.x > left:   # the same columns: keep to the band below
 			top = maxf(top, r.end.y + NOTE_GAP)
+	# A part of the console's frame the note keeps off (the zoomed camera's stamp): beside it, in the
+	# room to its right, or under it when that room is too narrow.
+	if focus:
+		var h := _note_height(w)
+		for keep in _keep_clear():
+			if not keep.grow(NOTE_GAP).intersects(Rect2(left, top, w, h)):
+				continue
+			var room_right := screen.x - ObjectiveHint.FOCUS_MARGIN.x - (keep.end.x + NOTE_GAP)
+			if room_right >= NOTE_SIDE_MIN:
+				w = _fit_width(minf(room, room_right))
+				left = screen.x - w - ObjectiveHint.FOCUS_MARGIN.x
+			else:
+				top = maxf(top, keep.end.y + NOTE_GAP)
 	if held_x != _held_x:
 		if held_x != "" and _held_x != "":   # the objective moved to another corner (a console in focus): the hold ends
 			_note_top = 0.0
@@ -253,6 +277,49 @@ func _place_note() -> void:
 	# 15/10: the K3 and K8 notes stood in a box two lines tall, the second one empty).
 	_note.update_minimum_size()
 	_note.size = Vector2(w, 0.0)
+
+
+## The note's height at width `w` (its band included).
+func _note_height(w: float) -> float:
+	var font := _note.get_theme_font("font")
+	var size := _note.get_theme_font_size("font_size")
+	var inner := w - 2.0 * (_note.get_theme_constant("outline_size") + NOTE_PAD.x)
+	return font.get_multiline_string_size(_note.text, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, inner), size).y + 2.0 * NOTE_PAD.y
+
+
+## What the console in focus asks the HUD to keep off (none while walking).
+func _keep_clear() -> Array[Rect2]:
+	var player := get_tree().get_first_node_in_group("player")
+	var console: Variant = player.get("console") if player else null
+	if console is Console:
+		return (console as Console).hud_keep_clear()
+	return []
+
+
+## The subtitles' box at the bottom centre, its foot lowered (never under SUB_BOTTOM_MIN) when a
+## console's screens reach down to it. Run every frame: the camera glides, the window may change.
+func _place_subtitle() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var size := _panel.size
+	var bottom := SUB_BOTTOM
+	var keeps := _keep_clear()
+	for keep in keeps:
+		if keep.position.x > (screen.x + size.x) * 0.5 or keep.end.x < (screen.x - size.x) * 0.5:
+			continue   # beside the box
+		var top := screen.y - bottom - size.y
+		if top >= keep.end.y + KEEP_GAP or screen.y - bottom <= keep.position.y - KEEP_GAP:
+			continue   # clear of it already
+		var lowered := screen.y - size.y - (keep.end.y + KEEP_GAP)
+		if keep.end.y > screen.y * 0.8 and keep.position.y - KEEP_GAP - size.y >= 0.0:
+			# Down at the foot of the screen (the wall's check result): the box goes up above it.
+			bottom = maxf(bottom, screen.y - (keep.position.y - KEEP_GAP))
+		else:   # screens above it: the box goes down, as far as just over the "[Q] leave" hint
+			bottom = minf(bottom, maxf(SUB_BOTTOM_MIN, lowered))
+	# Offsets from its anchor, the bottom centre.
+	_panel.offset_left = -size.x * 0.5
+	_panel.offset_right = size.x * 0.5
+	_panel.offset_top = -size.y - bottom
+	_panel.offset_bottom = -bottom
 
 
 ## The operator is at a console (focus mode), as ObjectiveHint sees it.
@@ -275,6 +342,8 @@ func _process(delta: float) -> void:
 	if _note.visible:
 		_place_note()
 	_time_left -= delta
+	if _panel.visible:
+		_place_subtitle()
 	if _time_left > 0.0:
 		return
 	if _queue.is_empty():
@@ -293,11 +362,7 @@ func _process(delta: float) -> void:
 	_label.text = "[center]%s[/center]" % line
 	_label.custom_minimum_size.x = minf(1100.0, get_viewport().get_visible_rect().size.x - 80.0)
 	_panel.reset_size()
-	var size := _panel.size   # offsets from its anchor, the bottom centre
-	_panel.offset_left = -size.x * 0.5
-	_panel.offset_right = size.x * 0.5
-	_panel.offset_top = -size.y - 70.0
-	_panel.offset_bottom = -70.0
+	_place_subtitle()
 
 
 ## Long enough to read: the words only (not the colour markup), at an easy subtitle pace. Up to

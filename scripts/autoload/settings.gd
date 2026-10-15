@@ -140,12 +140,23 @@ func _fit_window() -> void:
 	DisplayServer.window_set_position(free.position + (free.size - fitted) / 2)
 
 
-## The interface is laid out for 1080p. Above that it grows with the window (1440p ×1.33, 4K ×2)
-## instead of shrinking into a corner; at 1080p and below it keeps its own size, which the Deck's
-## 1280×800 fits (a plain canvas_items stretch shrank its smallest text to ~9 px there).
+## The interface keeps its share of the screen from 810 px of height up: its text and boxes are
+## sized for 1280×720 to 1440×810, and a larger window draws that same 1440×810 layout bigger
+## (1080p ×1.33, 1440p ×1.78, 4K ×2.67). Laid out for 1080p as before, the HUD at 1080p was its
+## 720p pixel size on a screen half as tall again: objective and notes ~17 px (playtest 15/10).
+## Below 810 it keeps its own size, which the Deck's 1280×800 and 1280×720 fit (a plain
+## canvas_items stretch shrank its smallest text to ~9 px there).
+const UI_BASE := Vector2(1440.0, 810.0)
+
+
 func _fit_ui() -> void:
 	var root := get_tree().root
-	root.content_scale_factor = maxf(1.0, minf(root.size.x / 1920.0, root.size.y / 1080.0))
+	root.content_scale_factor = ui_scale(Vector2(root.size))
+
+
+## How much the interface grows in a window of this size (pixels).
+static func ui_scale(window: Vector2) -> float:
+	return maxf(1.0, minf(window.x / UI_BASE.x, window.y / UI_BASE.y))
 
 
 func _system_language() -> String:
