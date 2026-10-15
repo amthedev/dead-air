@@ -242,12 +242,15 @@ func _swing(delta: float) -> void:
 		_pendant.rotation = Vector3(sin(_t * 0.6) * 0.035, 0, sin(_t * 0.43 + 1.0) * 0.03)
 	if _chair_seat:
 		var target := sin(_t * 0.11) * 14.0 + sin(_t * 0.037) * 9.0
-		var dir := signf(target - _chair_turn)
+		var was := float(_chair_seat.get_meta("angle", 0.0))
+		Console.drive_joint(_chair_seat, target, delta, 3.0)
+		# it creaks as the seat itself turns back (the target turned back a third of a second sooner)
+		var dir := signf(float(_chair_seat.get_meta("angle", 0.0)) - was)
 		if dir != 0.0 and dir != _chair_dir:
+			if _chair_dir != 0.0:
+				AudioDirector.play_sfx("chair", -24.0, _rng.randf_range(0.55, 0.7))
 			_chair_dir = dir
-			AudioDirector.play_sfx("chair", -24.0, _rng.randf_range(0.55, 0.7))   # it creaks as it turns back
 		_chair_turn = target
-		Console.drive_joint(_chair_seat, _chair_turn, delta, 3.0)
 	# The lamp: steady, but it stutters while she is near.
 	if _flicker > 0.0:
 		_flicker -= delta

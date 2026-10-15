@@ -2855,6 +2855,9 @@ func _motor_sound() -> void:
 	var level := _strain * 0.95   # straining against a seized valve: the motors work, nothing moves
 	for i in 7:
 		level = maxf(level, absf(_qd[i]) / float(JOINT_SPEED[i]) * (1.0 if i < 4 else 0.6))
+	# and the track motors with the hull's speed: driving or turning on the spot it was silent
+	if not carried:
+		level = maxf(level, maxf(absf(_speed) / SPEED, absf(_yaw_rate) / TURN * 0.7) * 0.8)
 	motor_level = clampf(level, 0.0, 1.0)
 	var own := noise.get_connections().is_empty() and is_inside_tree()
 	if own and motor_level > 0.02:

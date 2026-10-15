@@ -7,6 +7,9 @@ var _container: VBoxContainer
 var _ids: Array = []
 var _buttons: Dictionary = {}   # load id -> Button
 var _armed: Dictionary = {}     # load id -> msec until which a second press switches it on over capacity
+## The relay / breaker heard on a press. A console with real switches turns this off and sounds
+## them itself, when each toggle (and the main breaker handle) reaches its stop.
+var click: bool = true
 const ARM_MS := 3000
 
 
@@ -61,6 +64,8 @@ func _build(power: PowerGrid) -> void:
 				return
 			_armed.erase(load_id)
 			var result := Sim.intent({"type": "power.switch", "load": load_id, "on": on})
+			if not click:
+				return
 			if result.get("result", "") == "tripped":
 				AudioDirector.play_sfx("breaker", 0.0, 0.8)
 			else:

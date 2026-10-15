@@ -22,6 +22,10 @@ var _switches: Array[Node3D] = []
 var _main_lever: Node3D
 var _was_ok: bool = true
 var _was_switched: Array[bool] = []
+var _clicked: Array[bool] = []     # each toggle's click already heard for where it is going
+var _lever_clicked: bool = true    # and the main handle's clack
+var _switches_known: bool = false  # (the first frame takes the panel as it is, silently)
+const AT_STOP := 0.15              # within this share of its travel, a toggle has hit its stop
 ## Chapter 2: the generator's own ammeter, the feeder breakers, the generator switch, the K tie
 ## (S-49, only once its label is known) and the air quality line.
 var _feeders: HBoxContainer
@@ -131,7 +135,8 @@ func _switch_feeder(id: String, on: bool) -> void:
 
 func _reset_breaker() -> void:
 	var ok := bool(Sim.intent({"type": "power.reset_breaker"}).get("ok", false))
-	AudioDirector.play_sfx("breaker" if ok else "thunk", -2.0, 1.0 if ok else 0.7)
+	if not ok:   # refused: the handle will not go (reset, it clacks home as it lands: _animate_switches)
+		AudioDirector.play_sfx("thunk", -2.0, 0.7)
 
 
 ## A time left on a screen: "4:23".
@@ -204,6 +209,7 @@ func _refresh(_delta: float) -> void:
 	_show_reset(p)
 	if _load_rows == null:
 		_load_rows = LoadRows.new(_rows, p.ids())
+		_load_rows.click = false   # the toggles on the panel sound as they land (_animate_switches)
 	_load_rows.refresh(p)
 
 
@@ -252,19 +258,38 @@ func _animate_panel(p: PowerGrid) -> void:
 
 
 ## The toggles under the lamps flip with their loads; the main breaker handle drops when the
-## breaker trips (with a clack) and goes back up when it is reset.
+## breaker trips and goes back up when it is reset. Each one sounds where it is, on the frame it
+## hits its stop (they used to sound on the press, before anything on the panel had moved).
 func _animate_switches(p: PowerGrid, delta: float) -> void:
 	var ids := p.ids()
 	_was_switched.resize(_switches.size())
+	if _clicked.size() != _switches.size():
+		_clicked.resize(_switches.size())
+		_clicked.fill(true)
 	for i in _switches.size():
 		var on := i < ids.size() and p.is_switched(ids[i])
-		drive_joint(_switches[i], SWITCH_ON if on else 0.0, delta, 18.0)
-		if focused and on != _was_switched[i]:
-			reach("left", _switches[i], 0.6)
+		var to := SWITCH_ON if on else 0.0
+		drive_joint(_switches[i], to, delta, 18.0)
+		if on != _was_switched[i]:
+			_clicked[i] = not _switches_known
+			if focused:
+				reach("left", _switches[i], 0.6)
 		_was_switched[i] = on
+		if not _clicked[i] and _switches[i] and absf(float(_switches[i].get_meta("angle", to)) - to) <= absf(SWITCH_ON) * AT_STOP:
+			_clicked[i] = true
+			# (a slightly different pitch each: toggles landing together do not phase into one loud click)
+			AudioDirector.play_at("relay", grip_point(_switches[i]), self, -6.0, (1.0 if on else 0.85) * randf_range(0.96, 1.04))
 	if focused and p.breaker_ok and not _was_ok:
 		reach("left", _main_lever, 0.8)
-	drive_joint(_main_lever, 0.0 if p.breaker_ok else LEVER_TRIPPED, delta, 9.0 if p.breaker_ok else 22.0)
-	if _was_ok and not p.breaker_ok:
-		AudioDirector.play_at("thunk", global_position + Vector3(0.39, 0.98, 0.34), self, -2.0, 0.8)
+	var lever_to := 0.0 if p.breaker_ok else LEVER_TRIPPED
+	drive_joint(_main_lever, lever_to, delta, 9.0 if p.breaker_ok else 22.0)
+	if p.breaker_ok != _was_ok:
+		_lever_clicked = not _switches_known
+	if not _lever_clicked and _main_lever and absf(float(_main_lever.get_meta("angle", lever_to)) - lever_to) <= LEVER_TRIPPED * AT_STOP:
+		_lever_clicked = true   # tripped: it slams down (the cabinet thuds with it); reset: it clacks home
+		var at := grip_point(_main_lever)
+		AudioDirector.play_at("breaker", at, self, 0.0 if not p.breaker_ok else -2.0, 0.8 if not p.breaker_ok else 1.0)
+		if not p.breaker_ok:
+			AudioDirector.play_at("thunk", at, self, -4.0, 0.8)
 	_was_ok = p.breaker_ok
+	_switches_known = true

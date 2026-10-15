@@ -20,6 +20,8 @@ var _t: float = 0.0
 var _speed: float = 1.2
 var _walking: bool = false
 var _injured: bool = false
+var _feet: FootSteps        # her footfalls as she walks in (she walked in without a sound)
+var _feet_tail: float = 0.0
 
 
 ## Called by the station after building the blast door; the door becomes a child of the pivot.
@@ -62,9 +64,12 @@ func arrive(route: String, injured: bool) -> void:
 		_mara.position = HATCH + Vector3(-0.6, 0, -0.4)
 		_mara.rotation_degrees.y = 200.0
 		_play("Short_Breathe_and_Look_Around")
-		var t := create_tween()
+		# The cover is knocked loose from below, then dragged aside over the concrete: it gets going
+		# and comes to rest with its weight, and the scrape lasts exactly as long as the slide.
+		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		t.tween_property(hatch_cover, "position", hatch_cover.position + Vector3(0.75, 0, 0.1), 1.2)
 		AudioDirector.play_at("thunk", HATCH, self, -2.0, 0.6)
+		AudioDirector.play_at("scrape", HATCH, self, -4.0, 1.0)
 		return
 	_mara.position = VESTIBULE_FROM
 	_mara.look_at(_mara.global_position + Vector3(-1, 0, 0), Vector3.UP)
@@ -76,6 +81,9 @@ func arrive(route: String, injured: bool) -> void:
 		_speed = 0.55 if _injured else 1.1
 		_walking = true
 		_play("Injured_Walk" if _injured else "Walking_Woman")
+		var skeletons := _mara.find_children("*", "Skeleton3D", true, false)
+		if not skeletons.is_empty():
+			_feet = FootSteps.new(skeletons[0] as Skeleton3D)
 		if _anim:   # at her walk's own pace (MaraActor.WALK_PACE): her feet stay planted
 			_anim.speed_scale = _speed / float(MaraActor.WALK_PACE["Injured_Walk" if _injured else "Walking_Woman"]))
 
@@ -84,28 +92,44 @@ func arrive(route: String, injured: bool) -> void:
 ## the corridor), then it swings into the vestibule. Chapter 1's arrival and the last night's dawn;
 ## chain on the tween it returns.
 func open_door() -> Tween:
-	AudioDirector.play_at("breaker", DOOR_HINGE, self, 0.0, 0.5)
+	AudioDirector.play_at("clank", DOOR_HINGE, self, -8.0, 1.1)   # the wheel breaking free as it starts to turn
 	var t := create_tween()
 	var wheel := Console.joint(door_pivot.get_child(0) as Node3D, "wheel")
 	if wheel:
 		var rest := wheel.basis
 		var axis: Vector3 = (wheel.get_meta("axis") as Vector3).normalized()
-		t.tween_method(func(a: float) -> void: wheel.basis = Basis(axis, a) * rest, 0.0, TAU * 2.0, 1.8).set_trans(Tween.TRANS_SINE)
-		t.tween_callback(func() -> void: AudioDirector.play_at("thunk", DOOR_HINGE, self, -2.0, 0.6))
+		var notch := {"n": 0}
+		t.tween_method(func(a: float) -> void:
+			wheel.basis = Basis(axis, a) * rest
+			# its ratchet clicks every eighth of a turn as the bolts draw back (it turned in silence)
+			var n := int(a / (TAU / 8.0))
+			if n > int(notch["n"]) and n < 16:   # (the last notch is the bolts' clank)
+				notch["n"] = n
+				AudioDirector.play_at("relay", DOOR_HINGE, self, -6.0, 0.45),
+			0.0, TAU * 2.0, 1.8).set_trans(Tween.TRANS_SINE)
+		t.tween_callback(func() -> void: AudioDirector.play_at("clank", DOOR_HINGE, self, -2.0, 0.8))   # the bolts let go
 	t.tween_interval(0.3)
+	# the hinges groan as the leaf starts to move (they groaned 2.1 s early, with the wheel)
+	t.tween_callback(func() -> void: AudioDirector.play_at("creak", DOOR_HINGE, self, -2.0, 0.6))
 	t.tween_property(door_pivot, "rotation_degrees:y", 100.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	AudioDirector.play_at("chair", DOOR_HINGE, self, -2.0, 0.35)
 	return t
 
 
 ## The blast door swings shut and its bolts go home.
 func close_door() -> void:
 	var t := create_tween()
-	t.tween_property(door_pivot, "rotation_degrees:y", 0.0, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_callback(func() -> void: AudioDirector.play_at("creak", DOOR_HINGE, self, -4.0, 0.55))   # the hinges, as it moves
+	# it gathers speed and lands in its frame (the thunk at a dead-slow stop read as nothing hitting)
+	t.tween_property(door_pivot, "rotation_degrees:y", 0.0, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	t.tween_callback(func() -> void: AudioDirector.play_at("thunk", DOOR_HINGE, self, 0.0, 0.5))
 
 
 func _process(delta: float) -> void:
+	if _feet and (_walking or _feet_tail > 0.0):
+		_feet_tail = 0.6 if _walking else _feet_tail - delta
+		var landed := _feet.update(_mara, delta)
+		if landed != Vector3.INF:
+			AudioDirector.play_at("step", landed, self, -8.0, randf_range(0.9, 1.08))
 	if not _walking:
 		return
 	var length := _path[0].distance_to(_path[1])

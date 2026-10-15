@@ -60,6 +60,8 @@ var clock_override: float = -1.0    # the wall clocks show this time instead of 
 var hint: ObjectiveHint
 var _autosave_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
+var _hum_spin: float = 1.0    # the generator's speed, 0 stopped … 1 running (it spins up and down, never jumps)
+var _hum_load: float = 0.0    # the load its hum follows, eased (a trip or a switch never steps the pitch)
 var _tube: OmniLight3D
 var robot: RobotBody
 var tunnel: TunnelSet
@@ -956,7 +958,10 @@ func _update_k_door(sim: Simulation) -> void:
 	if flame != Vector3.INF and _torch_roar == null:
 		_torch_roar = AudioDirector.loop_3d("torch", _k_flash, "SFX", -14.0)
 	if _torch_roar:
-		_torch_roar.volume_db = -80.0 if flame == Vector3.INF else (-6.0 if touching else -14.0)
+		# the roar comes up with the flame (half a second from the striker), louder on the metal
+		var roar := -80.0 if flame == Vector3.INF else (-6.0 if touching else -14.0 + linear_to_db(maxf(up, 0.05)))
+		# onto the metal and off it the roar swells and eases in a tenth of a second, as the glare does
+		_torch_roar.volume_db = roar if flame == Vector3.INF else lerpf(_torch_roar.volume_db, roar, 1.0 - exp(-14.0 * dt))
 	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
 		_cut_riser(door)
 	if sim.world.is_flag("k49.open") and not _k49_open and not _leaf_in_way(door):
@@ -965,9 +970,13 @@ func _update_k_door(sim: Simulation) -> void:
 		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		for bead in door.get_node("Welds").get_children():
 			t.parallel().tween_property(bead, "transparency", 1.0, 0.8)
-		t.tween_callback(func() -> void: (door.get_node("Welds") as Node3D).visible = false)
+		t.tween_callback(func() -> void:
+			(door.get_node("Welds") as Node3D).visible = false
+			# the last bead lets go: the leaf drops onto its hinges and its bolts knock free, and only
+			# then does it swing, the hinges groaning as it moves (the groan played 0.8 s early)
+			AudioDirector.play_at("clank", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.8)
+			AudioDirector.play_at("creak", door.to_global(Vector3(0.005, 1.0, 0.496)), self, -2.0, 0.7))
 		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4)
-		AudioDirector.play_at("chair", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.5)
 		note(tr("station.k49_open"), 4.0)
 
 
@@ -1388,9 +1397,8 @@ func jolt(strength: float) -> void:
 func _animate_machines(sim: Simulation, delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	if _generator:
-		var running := sim.power.generator_on
 		var load := float(sim.power.demand()) / float(sim.power.capacity) if sim.power.breaker_ok else 0.15
-		var amp := (0.0012 + 0.0016 * load) if running else 0.0
+		var amp := (0.0012 + 0.0016 * load) * _hum_spin   # it shakes as fast as it hums: winding down, both fade
 		_generator.position = Vector3(-8.3 + sin(t * 61.0) * amp, sin(t * 47.0) * amp * 0.6, 6.3 + sin(t * 53.0) * amp * 0.7)
 	if _sway > 0.001:
 		_sway_t += delta
@@ -1419,6 +1427,10 @@ func _build_props() -> void:
 	b.box(self, Vector3(2.1, 1.5, 1.15), Vector3(-8.3, 0.75, 6.3), b.paint(Color.BLACK), true).visible = false
 	_hum = AudioDirector.loop_3d("hum", gen, "Ambience", -6.0)
 	_hum.position.y = 0.8
+	if Sim.sim:   # a night loaded with the generator off starts quiet, not winding down
+		_hum_spin = 1.0 if Sim.sim.power.generator_on else 0.0
+		var p := Sim.sim.power
+		_hum_load = float(p.demand()) / float(p.capacity) if p.breaker_ok else -1.0   # no glide at the start
 	# Blast door at the east end of the corridor (elevator side, locked).
 	var door := preload("res://assets/models/articulated/blast_door.scn").instantiate() as Node3D   # its wheel turns
 	add_child(door)
@@ -1514,8 +1526,15 @@ func _process(delta: float) -> void:
 		_drip_timer = randf_range(1.5, 5.0)
 		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
-	_hum.pitch_scale = 0.9 + 0.2 * load if sim.power.breaker_ok else 0.6
-	_hum.volume_db = -8.0 + 6.0 * load if sim.power.breaker_ok else -30.0
+	# The generator's hum: switched off it winds down over ~3 s (it hummed on at full), switched on it
+	# spins up in ~1.5 s; a trip sheds the load with a quick sag of pitch, not a step.
+	var running := sim.power.generator_on
+	_hum_spin = move_toward(_hum_spin, 1.0 if running else 0.0, delta / (1.5 if running else 3.0))
+	_hum_load = lerpf(_hum_load, load if sim.power.breaker_ok else -1.0, 1.0 - exp(-6.0 * delta))
+	var shed := clampf(-_hum_load, 0.0, 1.0)   # 0 on the bus … 1 tripped
+	var on_bus := maxf(_hum_load, 0.0)
+	_hum.pitch_scale = maxf(0.05, lerpf(0.9 + 0.2 * on_bus, 0.6, shed) * lerpf(0.35, 1.0, _hum_spin))
+	_hum.volume_db = lerpf(-8.0 + 6.0 * on_bus, -30.0, shed) + linear_to_db(maxf(_hum_spin, 0.001))
 	_autosave_timer += delta * sim.clock.scale
 	if _autosave_timer >= 300.0 and not sim.ended:
 		_autosave_timer = 0.0

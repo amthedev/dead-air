@@ -51,7 +51,7 @@ var _hud: CanvasLayer
 var _prompt: Label
 var _leave_hint: Label
 var _dot: ColorRect
-var _step_timer: float = 0.0
+var _feet: FootSteps   # footfalls read off the body's own walk (FootSteps)
 var _bob: float = 0.0
 var _look_grace: float = 0.3   # ignore the mouse jump when the window grabs the cursor
 
@@ -394,15 +394,20 @@ func _clear_of_walls(at: Vector3, radius: float) -> Vector3:
 	return Vector3(at.x * free[0], at.y, at.z * free[0])
 
 
-func _footsteps(delta: float, moving: bool) -> void:
-	if not moving:
-		_step_timer = 0.0
+## A step sounds when one of the body's feet lands (the walk, the run, a shuffle turning on the
+## spot, the last foot coming down after stopping), not on a timer of its own.
+func _footsteps(delta: float, _moving: bool) -> void:
+	if _feet == null:
+		var skeletons := body.find_children("*", "Skeleton3D", true, false)
+		if skeletons.is_empty():
+			return
+		_feet = FootSteps.new(skeletons[0] as Skeleton3D)
+	if console != null or not is_on_floor():
+		_feet.reset()
 		return
-	var sprinting := Input.is_action_pressed("sprint")
-	_step_timer -= delta
-	if _step_timer <= 0.0:
-		_step_timer = 0.36 if sprinting else 0.52
-		AudioDirector.play_sfx("step", -14.0, randf_range(0.9, 1.1))
+	if _feet.update(self, delta) != Vector3.INF:
+		var running := Vector2(velocity.x, velocity.z).length() > 2.0
+		AudioDirector.play_sfx("step", -6.0 if running else -8.0, randf_range(0.9, 1.1))   # (at -14 the room tone buried them)
 
 
 func _look(yaw: float, pitch: float) -> void:
@@ -469,7 +474,7 @@ func enter_focus(target: Console) -> void:
 	target.on_focus_entered()
 	focus_changed.emit(target)
 	Sim.intent({"type": "operator.focus", "console": str(target.name)})   # chapter 5: it says so first
-	AudioDirector.play_sfx("chair", -10.0)
+	AudioDirector.play_sfx("step", -18.0, 0.85)   # a foot shifting as he steps up to it (there is no chair to creak)
 
 
 func exit_focus() -> void:

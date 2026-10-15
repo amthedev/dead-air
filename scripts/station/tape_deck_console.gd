@@ -28,6 +28,7 @@ var _tx_tape: String = "tx_d4"
 var _hold: float = 0.0
 var _play_t: float = 0.0
 var _tape_audio: AudioStreamPlayer3D
+var _reel_speed: float = 0.0   # rad/s the reels turn at (they take time to get going and to stop)
 var _tape_voice: AudioStreamPlayer3D   # the dub of a transcribed tape (VoiceLines), from the deck
 var _signature: String = ""
 
@@ -233,10 +234,15 @@ func focus_input(event: InputEvent) -> bool:
 func _refresh(delta: float) -> void:
 	var sim := Sim.sim
 	var running := sim.power.is_powered("tape_deck") and _mode in ["tracking", "playing", "tx"]
+	# The transport spins up and runs down with the reels' weight, and its hiss and pitch go with
+	# them (reels and sound used to start and stop dead, together, in one frame).
+	var want := (3.0 if _mode != "tracking" else 1.2) if running else 0.0
+	_reel_speed = move_toward(_reel_speed, want, delta * (6.0 if want > _reel_speed else 4.0))
 	for r in _reels:
-		if running:
-			r.rotate_y(delta * (3.0 if _mode != "tracking" else 1.2))
-	_tape_audio.volume_db = -14.0 if running else -80.0
+		r.rotate_y(delta * _reel_speed)
+	var k := clampf(_reel_speed / 1.2, 0.0, 1.0)   # full hiss once it runs at tracking speed
+	_tape_audio.volume_db = -14.0 + linear_to_db(maxf(k, 0.001)) if _reel_speed > 0.01 else -80.0
+	_tape_audio.pitch_scale = lerpf(0.5, 1.0, clampf(_reel_speed / 3.0, 0.0, 1.0))
 	if not sim.power.is_powered("tape_deck"):
 		return
 	match _mode:

@@ -15,7 +15,8 @@ var lift: AnimatableBody3D
 var lift_state: String = "up"
 var _feed_cam: Camera3D
 var _levers: Array[Node3D] = []
-var _lift_sound: float = 0.0
+var _lift_motor: AudioStreamPlayer3D   # the lift's winch: one loop that follows the platform's speed
+var _lift_last_y: float = NAN
 var _feed: ScreenSurface
 var _telemetry: Label
 var _hint: Label
@@ -120,13 +121,19 @@ func _move_lift(state: String) -> void:
 	var station := get_tree().get_first_node_in_group("station") as Station
 	var depth := Station.TUNNEL_DEPTH if station else 4.0
 	var to_y := -depth if state == "lowering" else 0.0
-	AudioDirector.play_at("relay", lift.global_position, self, -2.0, 0.6)
-	_lift_sound = 0.0
+	AudioDirector.play_at("relay", lift.global_position, self, -2.0, 0.6)   # the winch's contactor
+	if _lift_motor == null:
+		_lift_motor = AudioDirector.loop_3d("motor", lift, "SFX", -80.0)
+		_lift_motor.autoplay = false
+	_lift_last_y = lift.position.y
+	_lift_motor.volume_db = -80.0
+	_lift_motor.play()
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(lift, "position:y", to_y, LIFT_SECONDS)
 	t.tween_callback(func() -> void:
 		lift_state = "down" if state == "lowering" else "up"
 		robot.carried = false
+		_lift_motor.stop()   # (the winch had already wound down with the platform)
 		AudioDirector.play_at("thunk", lift.global_position, self, -2.0, 0.7))
 
 
@@ -137,10 +144,16 @@ func _update_lift() -> void:
 	var robot := tunnel.robot
 	if robot.carried:
 		robot.global_position.y = lift.global_position.y + 0.02
-		_lift_sound -= get_process_delta_time()
-		if _lift_sound <= 0.0:
-			_lift_sound = 0.45
-			AudioDirector.play_at("hum", lift.global_position, self, -14.0, 0.5)
+		# The winch whines with the platform's speed: it winds up as the lift eases away and down
+		# as it eases in (it was a looping hum started anew every 0.45 s: each copy looped for ever).
+		var dt := get_process_delta_time()
+		if _lift_motor and _lift_motor.playing and dt > 0.0 and not is_nan(_lift_last_y):
+			var depth := absf(Station.TUNNEL_DEPTH)
+			var peak := depth * PI / (2.0 * LIFT_SECONDS)   # the sine ease's top speed
+			var level := clampf(absf(lift.position.y - _lift_last_y) / dt / maxf(peak, 0.01), 0.0, 1.0)
+			_lift_motor.volume_db = linear_to_db(maxf(level, 0.001)) - 8.0
+			_lift_motor.pitch_scale = 0.55 + 0.35 * level
+		_lift_last_y = lift.position.y
 	var station := get_tree().get_first_node_in_group("station")
 	if station:
 		_turn_beacon(station.get_node_or_null("LiftBeacon") as Node3D)

@@ -151,7 +151,8 @@ var _going: String = ""
 var _path: PackedVector3Array = PackedVector3Array()
 var _leg: int = 0
 var _clip: String = ""
-var _step_timer: float = 0.0
+var _footfall: FootSteps       # her footfalls, read off her walk (FootSteps)
+var _feet_tail: float = 0.0   # seconds more to listen after she stops (the last foot coming down)
 var _flashlight: SpotLight3D
 var _body: AnimatableBody3D
 var _acted_on: String = ""   # the task she already reached for (plays the lever clip once)
@@ -924,6 +925,7 @@ func _process(delta: float) -> void:
 	var off := angle_difference(rotation.y, _yaw_goal)
 	_turning = _path.is_empty() and absf(off) > 0.12
 	rotation.y = rotate_toward(rotation.y, _yaw_goal, (STAND_TURN if _path.is_empty() else YAW_RATE) * delta)
+	_footfalls(delta)
 	if _scar == null and sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
 	# Chapter 5: down the K-49 shaft to the lab (gone from the archive while she is down there), and
@@ -1335,6 +1337,25 @@ func _start_walk(to: String) -> void:
 	_clip_left = 0.0
 
 
+## A step where her foot lands, when it lands: walking, stepping round on the spot, and the last
+## foot after she stops (a timer beside the clip drifted off her planted feet).
+func _footfalls(delta: float) -> void:
+	if _skel == null or not visible:
+		return
+	if _footfall == null:
+		_footfall = FootSteps.new(_skel)
+	if not _path.is_empty() or _turning:
+		_feet_tail = 0.6
+	elif _feet_tail > 0.0:
+		_feet_tail -= delta
+	else:
+		_footfall.reset()
+		return
+	var landed := _footfall.update(self, delta)
+	if landed != Vector3.INF:
+		AudioDirector.play_at("step", landed, get_parent(), -8.0, randf_range(0.9, 1.08))
+
+
 func _walk(delta: float, drowsy: bool) -> void:
 	var speed := DROWSY_SPEED if drowsy else WALK_SPEED
 	var slow_search := _going == "archive" and str(Sim.sim.task.get("id", "")) == "follow_cable" \
@@ -1369,10 +1390,6 @@ func _walk(delta: float, drowsy: bool) -> void:
 		return
 	var walk := "Injured_Walk" if drowsy else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman")
 	_play(walk, speed / float(WALK_PACE[walk]))
-	_step_timer -= delta
-	if _step_timer <= 0.0:
-		_step_timer = 0.95 / speed * 0.55
-		AudioDirector.play_at("step", global_position + Vector3(0, 0.05, 0), get_parent(), -14.0, randf_range(0.9, 1.08))
 
 
 ## Where she should face (the model faces +Z). She turns there at YAW_RATE, never in one frame
