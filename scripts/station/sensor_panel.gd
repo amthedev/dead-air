@@ -119,7 +119,9 @@ func _refresh(delta: float) -> void:
 	if not link:
 		vs_note = tr("sensors.no_link")
 	elif pump:
-		vs = 3.0 + randf_range(-2.6, 2.6)
+		# (the pump's shaking, as a sum of unrelated tones: no new random number each frame, so the
+		# pen draws the same scrawl at any frame rate and in a replay)
+		vs = 3.0 + 2.6 * (0.55 * sin(t * 23.1) + 0.3 * sin(t * 37.7 + 1.3) + 0.15 * sin(t * 61.3 + 0.4))
 		vs_note = tr("sensors.noise")
 	else:
 		vs = 4.1 + sin(t * 1.7) * 0.15 + sin(t * 9.0) * 0.35
@@ -176,6 +178,13 @@ class ChartPaper:
 	var _shift: float = 0.0          # grid phase
 	var _font: Font
 	static var _numbers: RegEx       # the digits in a reading (see _kind)
+	## The pens: light arms with some mass on a quick spring (as the recorder's: NIB_OMEGA 26 rad/s,
+	## damping 0.6), stopped at the edges of their band; the ink is where the tip went, sub-step by
+	## sub-step (a trace that jumped from frame to frame drew straight lines no pen drew).
+	const PEN_HZ := 26.0 / TAU
+	const PEN_ZETA := 0.6
+	const INK_DT := 1.0 / 120.0
+	var _pens: Array[Motion.Spring] = []
 
 	func feed(delta: float, vs: float, vs_note: String, sg: float, sg_note: String, link: bool) -> void:
 		var dx := SPEED * delta
@@ -188,7 +197,17 @@ class ChartPaper:
 				list.pop_front()
 			var band: Vector2 = BANDS[ch]
 			var v := clampf(vs / 6.0, 0.0, 1.0) if ch == 0 else clampf(sg / 100.0 * 4.0, 0.0, 1.0)
-			list.append([0.0, lerpf(band.y, band.x, v)])
+			var goal := lerpf(band.y, band.x, v)
+			if _pens.size() <= ch:
+				var pen := Motion.Spring.new(PEN_HZ, PEN_ZETA, band.x, band.y, 0.1)
+				pen.snap_to(goal)
+				_pens.append(pen)
+			var nib := _pens[ch]
+			nib.goal = goal
+			var n := maxi(1, ceili(delta / INK_DT))
+			for i in n:   # (oldest first: further from the pen)
+				nib.step(delta / n)
+				list.append([dx * float(n - 1 - i) / n, nib.x])
 		for s in _stamps:
 			s[0] += dx
 		while not _stamps.is_empty() and _stamps[0][0] > PEN_X:

@@ -289,7 +289,15 @@ static func drive_joint(pivot: Node3D, amount: float, delta: float, speed: float
 	if not pivot.has_meta("rest"):
 		pivot.set_meta("rest", pivot.transform)
 		pivot.set_meta("angle", 0.0)
-	var value := lerpf(float(pivot.get_meta("angle")), amount, minf(1.0, speed * delta))
+	var value := amount
+	if speed < 1000.0:   # (1000 and up: put it there, a part posed or driven by its own physics)
+		value = _drive_step(pivot, amount, delta, speed)
+	else:
+		var d: Variant = (pivot.get_meta("drive_m") if pivot.has_meta("drive_m") else null)
+		if d is Motion.Drive:
+			(d as Motion.Drive).x = amount
+			(d as Motion.Drive).v = 0.0
+			(d as Motion.Drive).target = amount
 	pivot.set_meta("angle", value)
 	var axis: Vector3 = (pivot.get_meta("axis") as Vector3).normalized()
 	var rest: Transform3D = pivot.get_meta("rest")
@@ -297,6 +305,49 @@ static func drive_joint(pivot: Node3D, amount: float, delta: float, speed: float
 		pivot.transform = Transform3D(rest.basis, rest.origin + rest.basis * axis * value)
 	else:
 		pivot.transform = Transform3D(Basis(axis, deg_to_rad(value)) * rest.basis, rest.origin)
+
+
+## A part's motor (Motion.Drive, kept on the pivot): it speeds up, cruises and brakes onto where it
+## is sent, and follows a mark that moves without overshooting it (it used to approach
+## exponentially: off at full speed, never quite there). Its limits: the pivot's "drive" meta
+## {"vmax", "amax", "notch", "pull"} (degrees, or metres on a slide), else from `speed` (the old
+## rate: a quick part has a quick motor). A long throw is spun faster (a hand turns a big knob
+## quickly), so nothing takes much longer than it did.
+static func _joint_drive(pivot: Node3D, amount: float, speed: float) -> Motion.Drive:
+	var d: Variant = (pivot.get_meta("drive_m") if pivot.has_meta("drive_m") else null)
+	if d is Motion.Drive:
+		return d
+	var slide := str(pivot.get_meta("type", "")).begins_with("slide")
+	var profile: Dictionary = pivot.get_meta("drive", {})
+	var vmax := float(profile.get("vmax", clampf(speed * (0.04 if slide else 25.0), 0.05 if slide else 60.0, 0.6 if slide else 600.0)))
+	var amax := float(profile.get("amax", vmax * speed * 0.75))
+	var drive := Motion.Drive.new(vmax, amax)
+	drive.x = float(pivot.get_meta("angle", 0.0))
+	drive.target = drive.x
+	pivot.set_meta("drive_m", drive)
+	pivot.set_meta("drive_vmax", vmax)
+	if profile.has("notch") or profile.has("positions"):
+		var detent := Motion.Detent.new(drive, float(profile.get("notch", 0.0)), float(profile.get("pull", 0.3)), profile.get("positions", []))
+		pivot.set_meta("detent_m", detent)
+		if pivot.has_meta("on_click"):
+			detent.clicked.connect(pivot.get_meta("on_click") as Callable)
+	return drive
+
+
+static func _drive_step(pivot: Node3D, amount: float, delta: float, speed: float) -> float:
+	var d := _joint_drive(pivot, amount, speed)
+	var base := float(pivot.get_meta("drive_vmax"))
+	if absf(amount - d.target) > base * 0.25:   # sent far: the hand spins it faster
+		d.vmax = maxf(base, absf(amount - d.x) * speed * 0.5)
+		d.amax = maxf(d.amax, d.vmax * speed * 0.75)
+		d.brake = d.amax
+	elif absf(amount - d.x) < base * 0.1:   # (closing in: back to its own pace)
+		d.vmax = base
+	d.follow(amount, delta, speed)
+	var detent: Variant = (pivot.get_meta("detent_m") if pivot.has_meta("detent_m") else null)
+	if detent is Motion.Detent:
+		return (detent as Motion.Detent).step(delta)
+	return d.x
 
 
 ## The grip of an articulated part, in world space: the top of a lever, the face of a knob.

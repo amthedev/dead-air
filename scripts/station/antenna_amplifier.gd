@@ -30,6 +30,10 @@ var _gauge: Gauge
 var _lenses: Array[StandardMaterial3D] = []
 var _spill: OmniLight3D
 var _mod: float = 0.0
+## The pilots' filaments, 0 cold .. 1 white: a bulb takes ~80 ms to light and to go dark (they
+## snapped on and off like LEDs); its glow goes as the square (dim red first, then bright).
+const FILAMENT := 0.08
+var _fil: Array[float] = [0.0, 0.0, 0.0]
 
 
 func _ready() -> void:
@@ -222,7 +226,9 @@ func _process(delta: float) -> void:
 	else:
 		_gauge.value = 0.08 if powered else 0.0
 		_gauge.jitter = 0.0
-	_lenses[0].emission_energy_multiplier = 2.2 if powered else 0.0
-	_lenses[1].emission_energy_multiplier = 3.0 if on_air else 0.0
-	_lenses[2].emission_energy_multiplier = 0.4 + 2.6 * _mod if on_air else 0.0
-	_spill.light_energy = 0.22 if on_air else 0.0
+	var want: Array[float] = [1.0 if powered else 0.0, 1.0 if on_air else 0.0, (0.4 + 2.6 * _mod) / 3.0 if on_air else 0.0]
+	var peak: Array[float] = [2.2, 3.0, 3.0]
+	for i in 3:
+		_fil[i] = move_toward(_fil[i], want[i], delta / FILAMENT)
+		_lenses[i].emission_energy_multiplier = peak[i] * _fil[i] * _fil[i]
+	_spill.light_energy = 0.22 * _fil[1] * _fil[1]

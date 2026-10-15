@@ -8,6 +8,10 @@ var _lamp: MeshInstance3D
 var _door: Node3D
 var _leaf: Node3D
 var _open_until: int = 0   # ms: the door stays open a little after she has gone in
+var _synced_at: int = -1   # ms of the last sync (it runs ~5×/s: the leaf moves by the time between)
+## The door operator: it sets off gently, runs, and slows over the last part of its travel onto
+## its stop (metres along its slide).
+const LEAF_DRIVE := {"vmax": 0.32, "amax": 0.55}
 
 
 func _build() -> void:
@@ -56,7 +60,11 @@ func sync(sim: Simulation) -> void:
 	if at_elevator and sim.power.is_powered("elevator"):
 		_open_until = Time.get_ticks_msec() + 6000
 	# The right leaf slides behind the left one.
-	Console.drive_joint(_leaf, -0.6 if Time.get_ticks_msec() < _open_until else 0.0, 0.2, 2.5)
+	var now := Time.get_ticks_msec()
+	var dt := clampf((now - _synced_at) / 1000.0, 0.0, 0.5) if _synced_at >= 0 else 0.0
+	_synced_at = now
+	_leaf.set_meta("drive", LEAF_DRIVE)
+	Console.drive_joint(_leaf, -0.6 if now < _open_until else 0.0, dt, 2.5)
 	if sim.world.is_flag("cam03.anomaly") or at_elevator:
 		m.visible = true
 		m.position = Vector3(-1.5, 0, -1.6)

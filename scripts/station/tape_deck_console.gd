@@ -32,6 +32,18 @@ var _hold: float = 0.0
 var _play_t: float = 0.0
 var _tape_audio: AudioStreamPlayer3D
 var _reel_speed: float = 0.0   # rad/s the reels turn at (they take time to get going and to stop)
+## The transport: the tape's speed past the heads (m/s), a motor with the reels' weight on it. It
+## sets off SPIN_DELAY after the transport's thunk (the pinch roller closes, then the capstan pulls)
+## and brakes to a stop; each reel turns at that speed over its own radius, which changes as the
+## tape goes from the left reel to the right.
+const TAPE_PLAY := 0.15        # m/s past the heads, played
+const TAPE_TRACK := 0.06       # and while searching for tracking
+const SPIN_DELAY := 0.4
+const HUB_R := 0.03            # the reels' hubs and full packs (m)
+const PACK_R := 0.1
+var _transport := Motion.Drive.new(0.2, 0.45, 0.3)
+var _running: bool = false
+var _spin_wait: float = 0.0
 var _tape_voice: AudioStreamPlayer3D   # the dub of a transcribed tape (VoiceLines), from the deck
 var _signature: String = ""
 
@@ -291,16 +303,26 @@ func focus_input(event: InputEvent) -> bool:
 
 func _refresh(delta: float) -> void:
 	var sim := Sim.sim
-	var running := sim.power.is_powered("tape_deck") and _mode in ["tracking", "playing", "tx"]
-	# The transport spins up and runs down with the reels' weight, and its hiss and pitch go with
-	# them (reels and sound used to start and stop dead, together, in one frame).
-	var want := (3.0 if _mode != "tracking" else 1.2) if running else 0.0
-	_reel_speed = move_toward(_reel_speed, want, delta * (6.0 if want > _reel_speed else 4.0))
-	for r in _reels:
-		r.rotate_y(delta * _reel_speed)
-	var k := clampf(_reel_speed / 1.2, 0.0, 1.0)   # full hiss once it runs at tracking speed
-	_tape_audio.volume_db = -14.0 + linear_to_db(maxf(k, 0.001)) if _reel_speed > 0.01 else -80.0
-	_tape_audio.pitch_scale = lerpf(0.5, 1.0, clampf(_reel_speed / 3.0, 0.0, 1.0))
+	var running := sim.power.is_powered("tape_deck") and _mode in ["tracking", "playing", "yard", "tx"]
+	if running and not _running:
+		_spin_wait = SPIN_DELAY   # (its thunk went with the button: the roller is closing now)
+	elif _running and not running and _transport.v > 0.01:
+		AudioDirector.play_at("thunk", to_global(Vector3(0, 1.2, 0)), self, -12.0, 1.2)   # the stop key
+	_running = running
+	_spin_wait = maxf(_spin_wait - delta, 0.0)
+	var want := (TAPE_TRACK if _mode == "tracking" else TAPE_PLAY) if running and _spin_wait <= 0.0 else 0.0
+	_transport.drive_velocity(want, delta)
+	var v := maxf(_transport.v, 0.0)
+	# How far through the tape: the playback's share of its length (a transcript, its own pace).
+	var p := clampf(_play_t / PLAYBACK_SECONDS, 0.0, 1.0) if _mode in ["playing", "yard"] else fmod(_play_t / 60.0, 1.0)
+	var r_left := sqrt(HUB_R * HUB_R + (1.0 - p) * (PACK_R * PACK_R - HUB_R * HUB_R))
+	var r_right := sqrt(HUB_R * HUB_R + p * (PACK_R * PACK_R - HUB_R * HUB_R))
+	_reels[0].rotate_y(delta * v / r_left)
+	_reels[1].rotate_y(delta * v / r_right)
+	_reel_speed = v / r_left
+	var k := clampf(v / TAPE_TRACK, 0.0, 1.0)   # full hiss once it runs at tracking speed
+	_tape_audio.volume_db = -14.0 + linear_to_db(maxf(k, 0.001)) if v > 0.002 else -80.0
+	_tape_audio.pitch_scale = lerpf(0.5, 1.0, clampf(v / TAPE_PLAY, 0.0, 1.0))
 	if not sim.power.is_powered("tape_deck"):
 		return
 	match _mode:

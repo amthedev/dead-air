@@ -30,6 +30,15 @@ var _lenses: Array[StandardMaterial3D] = []
 var _spill: Array[OmniLight3D] = []
 var _button: MeshInstance3D
 var _testing: bool = false
+## The test button, metres in: pushed by the thumb (a Drive) to the bottom of its travel, where its
+## contact closes with a click and the lamps light; let go, its spring (a Spring with a stop at
+## the top) brings it back out, the contact opening halfway.
+var _press: Motion.Drive
+var _spring: Motion.Spring
+var _rest: Vector3
+var _held: float = 0.0
+var _phase: String = ""      # "" | "in" | "held" | "out"
+var _glow: float = 0.0       # the lamps' filaments, 0 cold .. 1 lit (they warm and cool in ~80 ms)
 
 
 func _ready() -> void:
@@ -175,20 +184,58 @@ func _light(i: int, color: Color, energy: float) -> void:
 	_spill[i].light_energy = 0.06 * energy
 
 
-## The guarded button goes in; every lamp lights (the bulbs are good); it comes back out.
+## The guarded button goes in; at the bottom its contact closes and every lamp lights (the bulbs are
+## good); held a moment, let go, its spring brings it back out and the lamps go back to the board.
 func _lamp_test() -> void:
 	if _testing:
 		return
 	_testing = true
-	AudioDirector.play_at("click", global_position + Vector3(0, 1.4, 0), self, -6.0, 0.7)
-	var rest := _button.position
-	var t := create_tween()
-	t.tween_property(_button, "position", rest + Vector3(0, 0, -BUTTON_TRAVEL), 0.08)
-	t.tween_callback(func() -> void:
+	_rest = _button.position
+	_press = Motion.Drive.new(0.25, 9.0, 9.0, 0.0, BUTTON_TRAVEL)
+	_press.set_target(BUTTON_TRAVEL)
+	_spring = Motion.Spring.new(9.0, 0.45, 0.0, BUTTON_TRAVEL, 0.25)
+	_spring.hit_stop.connect(func(speed: float, side: int) -> void:
+		if side < 0:   # back against its guard ring
+			AudioDirector.play_at("click", _button.global_position, self, Motion.thud_db(speed, 0.2, -26.0) - 8.0, 1.2))
+	_phase = "in"
+	_held = 0.0
+
+
+const LAMP_HOLD := 1.4      # seconds the thumb keeps it down
+const FILAMENT := 0.08      # seconds a filament takes to light or go dark
+
+
+func _process(delta: float) -> void:
+	if not _testing:
+		return
+	var depth := 0.0
+	match _phase:
+		"in":
+			depth = _press.step(delta)
+			if depth >= BUTTON_TRAVEL:   # bottomed: the contact closes, in this frame
+				AudioDirector.play_at("click", _button.global_position, self, -6.0, 0.7)
+				_phase = "held"
+		"held":
+			depth = BUTTON_TRAVEL
+			_held += delta
+			if _held >= LAMP_HOLD:
+				_spring.snap_to(BUTTON_TRAVEL)
+				_spring.goal = -0.002   # (its spring presses it on against the ring)
+				_phase = "out"
+		"out":
+			depth = maxf(_spring.step(delta), 0.0)
+			if absf(_spring.v) < 0.001 and depth <= 0.0005:
+				depth = 0.0
+				_phase = ""
+	var lit := _phase == "held" or (_phase == "out" and depth > BUTTON_TRAVEL * 0.5)
+	var was := _glow
+	_glow = move_toward(_glow, 1.0 if lit else 0.0, delta / FILAMENT)
+	if _glow != was:   # each lamp between what the board shows and the test's full glow
+		var g := _glow * _glow
 		for i in ROWS.size():
-			_light(i, TEST, 3.2))
-	t.tween_interval(1.4)
-	t.tween_property(_button, "position", rest, 0.12)
-	t.tween_callback(func() -> void:
-		_show_state()
-		_testing = false)
+			var on: bool = ROWS[i][1] == "sector.ok"
+			_light(i, (GREEN if on else RED).lerp(TEST, g), lerpf(2.0 if on else 1.4, 3.2, g))
+	_button.position = _rest + Vector3(0, 0, -depth)
+	if _phase == "" and _glow <= 0.0:
+		_button.position = _rest
+		_testing = false

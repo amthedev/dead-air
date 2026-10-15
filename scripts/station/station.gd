@@ -82,8 +82,8 @@ var lift: AnimatableBody3D
 var _arrival: MaraArrival
 var _mara: MaraActor
 var _generator: Node3D
-var _sway: float = 0.0          # pendant lamps swinging after a jolt (trip, Eco, blast door)
-var _sway_t: float = 0.0
+var _fabric := StationMotion.new()   # the pendants' swing and the generator's rotor (station_motion.gd)
+var _pendants_known: bool = false
 var _robot_t: float = 0.0
 var _k_revealed: bool = false
 ## What Hellem moves by hand (the forced drawer, the last archive shelf) waits for her hand on it:
@@ -420,7 +420,7 @@ func _build_consoles() -> void:
 	(consoles["power"] as PowerConsole).breaker_landed.connect(func(ok: bool) -> void:
 		_update_lights(Sim.sim, 0.0)   # the rooms go dark / light up on the frame the handle lands
 		if not ok:   # the handle slams down: the station shakes with it, then the note says why
-			jolt(0.6)
+			jolt(0.6, (consoles["power"] as Node3D).global_position)
 			_note_trip(Sim.sim))
 	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
 	var sim := Sim.sim
@@ -1816,28 +1816,34 @@ func _chapter_card() -> void:
 
 
 ## A jolt through the station (breaker trip, the Eco, the blast door): the pendant lamps swing on
-## their chains and settle, their light and shadows swinging with them.
-func jolt(strength: float) -> void:
-	_sway = maxf(_sway, strength)
-	_sway_t = 0.0
+## their chains, each pushed away from `from` (world space; INF: the whole station shakes) and less
+## the further it hangs, and settle; their light and shadows swing with them.
+func jolt(strength: float, from: Vector3 = Vector3.INF) -> void:
+	_know_pendants()
+	_fabric.jolt(strength, from, bool(Settings.get_value("access/reduce_effects")))
+
+
+func _know_pendants() -> void:
+	if _pendants_known:
+		return
+	var seen := {}
+	for light in _room_lights:
+		var pivot := light.get_parent().get_parent() as Node3D
+		if pivot and pivot.has_meta("pendant") and not seen.has(pivot):
+			seen[pivot] = true
+			_fabric.add_pendant(pivot)
+	_pendants_known = not seen.is_empty()   # (a jolt before the rooms are lit finds them later)
 
 
 ## The machines move while they run: the generator shivers on its mounts at its load, the docked
 ## robot's camera head scans slowly, and pendants swing after a jolt.
 func _animate_machines(sim: Simulation, delta: float) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
+	var load := float(sim.power.demand()) / float(sim.power.capacity) if PowerConsole.breaker_shown() else 0.15
+	var shake := _fabric.step_generator(sim.power.generator_on, load, delta)   # (it shakes at the rotor's speed)
+	_hum_spin = _fabric.rotor.x
 	if _generator:
-		var load := float(sim.power.demand()) / float(sim.power.capacity) if PowerConsole.breaker_shown() else 0.15
-		var amp := (0.0012 + 0.0016 * load) * _hum_spin   # it shakes as fast as it hums: winding down, both fade
-		_generator.position = Vector3(-8.3 + sin(t * 61.0) * amp, sin(t * 47.0) * amp * 0.6, 6.3 + sin(t * 53.0) * amp * 0.7)
-	if _sway > 0.001:
-		_sway_t += delta
-		_sway = maxf(0.0, _sway - delta * 0.12)
-		var angle := deg_to_rad(4.5 * _sway) * sin(_sway_t * 3.1)
-		for light in _room_lights:
-			var pivot := light.get_parent().get_parent() as Node3D
-			if pivot and pivot.has_meta("pendant"):
-				pivot.rotation = Vector3(angle, 0, angle * 0.6)
+		_generator.position = Vector3(-8.3, 0.0, 6.3) + shake
+	_fabric.step_pendants(delta)
 	if robot:
 		robot.idle_scan = sim.robot.docked and not robot.is_moving()
 
@@ -1902,6 +1908,7 @@ func _build_props() -> void:
 	_hum.position.y = 0.8
 	if Sim.sim:   # a night loaded with the generator off starts quiet, not winding down
 		_hum_spin = 1.0 if Sim.sim.power.generator_on else 0.0
+		_fabric.set_rotor(_hum_spin)
 		var p := Sim.sim.power
 		_hum_load = float(p.demand()) / float(p.capacity) if p.breaker_ok else -1.0   # no glide at the start
 	# Blast door at the east end of the corridor (elevator side, locked).
@@ -1930,8 +1937,8 @@ func _build_props() -> void:
 	_arrival.set_meta("qa", "wall")   # the vestibule behind the blast door is structure
 	add_child(_arrival)
 	_arrival.setup(door, hatch)
-	_arrival.bolts_moved.connect(func() -> void: jolt(0.35))   # the blast door's bolts, as they give or go home
-	_arrival.leaf_slammed.connect(func() -> void: jolt(0.25))   # and its leaf, slamming into the frame
+	_arrival.bolts_moved.connect(func() -> void: jolt(0.35, door.global_position))   # the blast door's bolts, as they give or go home
+	_arrival.leaf_slammed.connect(func() -> void: jolt(0.25, door.global_position))   # and its leaf, slamming into the frame
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
 	_dress_cc0()
@@ -1974,10 +1981,8 @@ func _process(delta: float) -> void:
 		_drip_timer = randf_range(1.5, 5.0)
 		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
-	# The generator's hum: switched off it winds down over ~3 s (it hummed on at full), switched on it
-	# spins up in ~1.5 s; a trip sheds the load with a quick sag of pitch, not a step.
-	var running := sim.power.generator_on
-	_hum_spin = move_toward(_hum_spin, 1.0 if running else 0.0, delta / (1.5 if running else 3.0))
+	# The generator's hum goes with its rotor (_hum_spin, StationMotion: up in ~4.5 s through its
+	# mounts' resonance, down in ~7.5 s); a trip sheds the load with a quick sag of pitch, not a step.
 	_hum_load = lerpf(_hum_load, load if PowerConsole.breaker_shown() else -1.0, 1.0 - exp(-6.0 * delta))
 	var shed := clampf(-_hum_load, 0.0, 1.0)   # 0 on the bus … 1 tripped
 	var on_bus := maxf(_hum_load, 0.0)
@@ -2292,8 +2297,9 @@ func _apply_dev_args() -> void:
 			"flag":   # dev: set world flags (a,b,...) as if the story got there (e.g. k49.open)
 				for f in parts[1].split(","):
 					Sim.sim.world.set_flag(f, true)
-			"jolt":   # dev: swing the pendant lamps
-				jolt(float(parts[1]))
+			"jolt":   # dev: swing the pendant lamps 1 s in
+				var strength := float(parts[1])
+				get_tree().create_timer(1.0).timeout.connect(func() -> void: jolt(strength))
 			"scale":   # dev: 3D render scale (measure ~1080p cost inside a larger window)
 				get_viewport().scaling_3d_scale = float(parts[1])
 			"qa":

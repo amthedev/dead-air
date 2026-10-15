@@ -125,8 +125,10 @@ func sync(sim: Simulation) -> void:
 		_flash.light_energy = 0.0
 		_span.rotation_degrees.x = 0.0
 		_bag.visible = t < 2.5
-		_bag.position = Vector3(1.4 + t * 0.6, 2.1 - t * t * 0.35, -3.0 + t * 0.3)
-		_bag.rotation_degrees += Vector3(3, 5, 2)
+		# Falling against the air: it drifts with the wind, tumbles at its own pace (by the time since
+		# it let go, not by how often the feed is drawn) and flutters as the drag catches its sides.
+		_bag.position = Vector3(1.4 + t * 0.6 + sin(t * 7.0) * 0.03, 2.1 - t * t * 0.35, -3.0 + t * 0.3)
+		_bag.rotation_degrees = Vector3(20, 35, 10) + Vector3(15, 25, 10) * t + Vector3(sin(t * 9.0) * 9.0, 0.0, sin(t * 11.0 + 1.0) * 7.0) * minf(t * 2.0, 1.0)
 		set_rain(t > 1.0)
 		_water.set_shader_parameter("flow", 1.0)   # the canal moves again
 		return
@@ -142,5 +144,21 @@ func pose_recording(_recording: String, t: float) -> void:
 	for l in _lamps:
 		set_lamp(l, lamps_on)
 	_flash.light_energy = 8.0 * clampf(1.0 - absf(t - 8.2) * 2.0, 0.0, 1.0)
-	_span.rotation_degrees.x = -11.0 * smoothstep(9.0, 14.0, t)
+	_span.rotation_degrees.x = span_sag(t)
 	_bag.visible = t < 8.0
+
+
+## The broken span (degrees): it holds until 9 s, then drops all at once onto what is left of its
+## bearings and bounces there, a damped oscillation (ζ ≈ 0.2) settling at its 11° sag by ~14 s.
+const SPAN_SAG := -11.0
+const SPAN_W := 3.0
+const SPAN_ZETA := 0.2
+
+
+static func span_sag(t: float) -> float:
+	var tau := t - 9.0
+	if tau <= 0.0:
+		return 0.0
+	var wd := SPAN_W * sqrt(1.0 - SPAN_ZETA * SPAN_ZETA)
+	var decay := exp(-SPAN_ZETA * SPAN_W * tau)
+	return SPAN_SAG * (1.0 - decay * (cos(wd * tau) + SPAN_ZETA * SPAN_W / wd * sin(wd * tau)))

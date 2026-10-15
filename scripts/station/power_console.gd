@@ -25,12 +25,12 @@ var _was_switched: Array[bool] = []
 var _clicked: Array[bool] = []     # each toggle's click already heard for where it is going
 var _lever_clicked: bool = true    # and the main handle's clack
 var _switches_known: bool = false  # (the first frame takes the panel as it is, silently)
-const TOGGLE_SNAP := 0.07          # seconds: a toggle's over-centre spring throws it to its stop
+const TOGGLE_SNAP := 0.06          # seconds: a toggle's over-centre spring throws it to its stop
 const LEVER_SNAP := 0.09           # the breaker's spring throws its handle down when it trips
 const LEVER_PUSH := 0.35           # the hand pushes it back up, easing in and out
 const OVER_CENTRE := 0.7          # pushed by hand, the share of its travel before its spring takes over
 const REBOUND := 0.04              # share of its travel a snapped part bounces back off its stop…
-const REBOUND_TIME := 0.08         # …and settles in this long
+const REBOUND_TIME := 0.11         # …and settles in this long (two bounces, the second a third of the first)
 ## What the station shows of the power follows this panel's parts, not the Simulation's instant:
 ## the lights go out (and the cabinet jolts) when the breaker handle lands, come back when it is home,
 ## and a load's lamp and screen follow its toggle as it lands (Allan's finishing standard: the effect
@@ -407,7 +407,8 @@ static func _throw(pivot: Node3D, to: float, delta: float, seconds: float, snap:
 	var back := (t - seconds) / REBOUND_TIME
 	if landed:
 		value = to   # the frame it lands, it is on its stop
-	elif back > 0.0 and back < 1.0:   # then off it a little and back onto it
-		value = to - (to - from) * REBOUND * sin(PI * back)
+	elif back > 0.0 and back < 1.0:   # then off it a little and back onto it, twice, dying away
+		var hop := back / 0.62 if back < 0.62 else (back - 0.62) / 0.38
+		value = to - (to - from) * REBOUND * sin(PI * hop) * (1.0 if back < 0.62 else 0.33)
 	drive_joint(pivot, value, 1.0, 1.0e6)
 	return landed

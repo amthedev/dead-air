@@ -6,6 +6,11 @@ extends Console
 
 const MODEL := preload("res://assets/models/articulated/camera_bank.scn")
 const STICK_LEAN := 16.0   # degrees the joystick tips forward while leaning in on a feed
+## The view leans in (or back out) once the stick is this far through its throw, with a click of
+## its detent: the hand moves the stick and the stick moves the view, not the other way round.
+const STICK_GATE := 0.7
+const STICK_DRIVE := {"vmax": 110.0, "amax": 900.0}   # degrees: a thumb-sized stick, pushed briskly
+const STICK_RETURN := {"vmax": 220.0, "amax": 2400.0}  # its centring spring throws it back faster
 const FEED_SIZE := Vector2(0.235, 0.188)
 const FEEDS := [
 	{"id": "cam01", "x": -0.325, "set": "bridge", "label": "CAM-01", "place": "cam.place.cam01", "signal": "S02", "quality": 0.82},
@@ -24,6 +29,7 @@ const EYE_LOOK := Vector3(-0.4, 0.9, -6.6)
 
 var _feeds: Array[Dictionary] = []
 var _zoom: int = -1
+var _want: int = -1     # the feed clicked: the view goes there once the stick has been pushed over
 var _meters: Array[Gauge] = []
 var _watch: Array[float] = [0.0, 0.0, 0.0]
 var _watch_frame: Array[String] = ["", "", ""]
@@ -150,13 +156,42 @@ func _make_overlay(viewport: SubViewport, def: Dictionary, index: int) -> Dictio
 
 
 func _toggle_zoom(index: int) -> void:
-	_zoom = -1 if _zoom == index else index
-	reach("left", _stick, 0.9)   # the camera joystick, as the view moves
+	_want = -1 if _want == index else index
+	reach("left", _stick, 0.9)   # the camera joystick: the view moves when it does (_step_stick)
+
+
+## The stick, under the hand: pushed over (or let back to centre by its spring), and past
+## STICK_GATE of its throw the detent clicks and the view goes where it was sent.
+func _step_stick(delta: float) -> void:
+	if _stick == null:
+		_set_zoom(_want)
+		return
+	var leaning := _want >= 0
+	# (it waits for the hand on it: Console.part_free, from the hands' own work, once it is there)
+	if not has_method("part_free") or bool(call("part_free", "left", _stick)):
+		_stick.set_meta("drive", STICK_DRIVE if leaning else STICK_RETURN)
+		var d: Variant = (_stick.get_meta("drive_m") if _stick.has_meta("drive_m") else null)
+		if d is Motion.Drive:
+			var prof: Dictionary = STICK_DRIVE if leaning else STICK_RETURN
+			(d as Motion.Drive).vmax = float(prof["vmax"])
+			(d as Motion.Drive).amax = float(prof["amax"])
+			(d as Motion.Drive).brake = float(prof["amax"])
+			_stick.set_meta("drive_vmax", float(prof["vmax"]))
+		drive_joint(_stick, -STICK_LEAN if leaning else 0.0, delta, 10.0)
+	var through := -float(_stick.get_meta("angle", 0.0)) / STICK_LEAN
+	if _want != _zoom and (through >= STICK_GATE if leaning else through <= 1.0 - STICK_GATE):
+		AudioDirector.play_at("click", grip_point(_stick), self, -14.0, 1.3)
+		_set_zoom(_want)
+
+
+func _set_zoom(index: int) -> void:
+	if index == _zoom:
+		return
+	_zoom = index
 	var target: Marker3D = focus if _zoom < 0 else _feeds[_zoom]["zoom"]
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p:
 		p.refocus(target.global_transform)
-	AudioDirector.play_sfx("button", -12.0)
 
 
 ## Zoomed on a feed: its stamp (camera, day and time) and its status line are the clue, and a note
@@ -171,12 +206,13 @@ func hud_keep_clear() -> Array[Rect2]:
 
 func on_focus_exited() -> void:
 	_zoom = -1
+	_want = -1
 	super.on_focus_exited()
 
 
 func _refresh(delta: float) -> void:
 	var sim := Sim.sim
-	drive_joint(_stick, -STICK_LEAN if _zoom >= 0 else 0.0, delta, 6.0)
+	_step_stick(delta)
 	var visible_now := _notifier.is_on_screen() or focused
 	_sync_timer -= delta
 	var do_sync := _sync_timer <= 0.0

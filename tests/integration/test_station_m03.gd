@@ -181,6 +181,7 @@ func test_a_note_keeps_off_the_zoomed_cameras_stamp() -> void:
 		await _focus_at(bank, bank.focus.global_transform)
 		if bank._zoom != 0:
 			bank._toggle_zoom(0)
+			await wait_seconds(1.5)   # (the view leans in once the hand has pushed the stick over)
 		await _focus_at(bank, (bank._feeds[0]["zoom"] as Marker3D).global_transform)
 		station._subtitles._set_note(tr("note.new_signal") % ("R1 — " + tr("sig.R1.short")))
 		station._subtitles._note_left = 3.0
