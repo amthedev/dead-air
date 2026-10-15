@@ -21,6 +21,10 @@ const GRID_STEP := Vector2(266, 162)
 const GRID_COLS := 5
 const NOTES_AT := Vector2(44, 812)    # conflict notes, along the bottom of the cork
 const NOTE_W := 430.0
+## Leaning in (a click on the paper): the smallest print on the board, the conflict notes' 19 px,
+## stands Console.ZOOM_TEXT_PX tall at 720p (it read ~8.5 px from the focus view: audit 15/10).
+const ZOOM_FONT := 19.0
+const SHEET_AT := Vector2(1424, 104)   # the typed sheet (the selected card's file)
 
 var _board: ScreenSurface
 var _root: Control
@@ -107,6 +111,11 @@ func _build_ui() -> void:
 	cork.stretch_mode = TextureRect.STRETCH_SCALE
 	cork.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(cork)
+	# Under everything that answers a click: a click on bare cork or paper leans in (or back out).
+	var catcher := Control.new()
+	catcher.size = Vector2(BOARD_RES)
+	_root.add_child(catcher)
+	_catch(catcher)
 	# Title strip, taped on.
 	var title := _paper(Vector2(40, 26), Vector2(700, 66), Color(0.93, 0.9, 0.8), -0.6)
 	_header = _ink_label(title, "", 28, INK, Vector2(70, 13))   # clear of the tape on its corners
@@ -121,6 +130,7 @@ func _build_ui() -> void:
 	_root.add_child(_yarn)
 	_cards = Control.new()
 	_cards.size = Vector2(BOARD_RES)
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (its cards and buttons still take their clicks)
 	_root.add_child(_cards)
 	_empty = _paper(Vector2(60, 230), Vector2(760, 96), Color(0.96, 0.94, 0.86), -1.2, _cards)   # an index card
 	_ink_label(_empty, tr("board.empty"), 28, INK, Vector2(28, 28))
@@ -128,7 +138,7 @@ func _build_ui() -> void:
 	_conflicts.size = Vector2(BOARD_RES)
 	_conflicts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_conflicts)
-	var sheet := _paper(Vector2(1424, 104), Vector2(590, 1040), Color(0.95, 0.94, 0.9), 0.5)
+	var sheet := _paper(SHEET_AT, Vector2(590, 1040), Color(0.95, 0.94, 0.9), 0.5)
 	_clip(sheet, Vector2(245, -26))
 	_detail = RichTextLabel.new()
 	_detail.bbcode_enabled = true
@@ -141,9 +151,11 @@ func _build_ui() -> void:
 	_detail.add_theme_color_override("default_color", INK)
 	_detail.scroll_active = true
 	sheet.add_child(_detail)
+	_catch(_detail)
 	_inspect = _stamp_button(tr("board.open_meta"), 24)
 	_inspect.position = Vector2(30, 950)
 	_inspect.pressed.connect(func() -> void:
+		zoom_follow(_board, SHEET_AT + Vector2(295, 300), ZOOM_FONT)
 		Sim.intent({"type": "signal.inspect", "id": _selected})
 		AudioDirector.play_sfx("blip", -10.0)
 		_signature = "")
@@ -274,6 +286,18 @@ func _stamp_button(text: String, size: int) -> Button:
 	return b
 
 
+## A press on `control` that no button took: lean in on that spot of the board, or back out.
+func _catch(control: Control) -> void:
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		var press := event as InputEventMouseButton
+		if press and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
+			paper_click(_board, control.get_global_transform() * press.position, ZOOM_FONT))
+
+
+func controls_hint() -> String:
+	return zoom_hint()
+
+
 # ---------------------------------------------------------------- refresh
 
 func _refresh(delta: float) -> void:
@@ -358,6 +382,7 @@ func _rebuild_cards(ids: Array) -> void:
 			_selected = sid
 			_reading = ""
 			_signature = ""
+			zoom_follow(_board, pos + CARD * 0.5, ZOOM_FONT)
 			AudioDirector.play_sfx("button", -12.0))
 		_cards.add_child(card)
 		var head := _ink_label(card, sid, 30, INK, Vector2(14, 12))
@@ -403,8 +428,10 @@ func _rebuild_conflicts(sim: Simulation) -> void:
 		note.size = Vector2(NOTE_W, 150)
 		note.pivot_offset = Vector2(NOTE_W * 0.5, 75)
 		note.rotation = deg_to_rad(float(absi(hash(fact)) % 5) - 2.0)
+		_catch(note)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 8)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		note.add_child(col)
 		var parts: Array[String] = []
 		var colour := 0
@@ -420,6 +447,7 @@ func _rebuild_conflicts(sim: Simulation) -> void:
 		text.add_theme_color_override("font_color", INK)
 		text.custom_minimum_size = Vector2(NOTE_W - 24, 0)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(text)
 		# The ANALYZE stamp, or once analysed (and nothing new on it since) the verdict, which shows
 		# the analysis on the sheet again.
@@ -505,6 +533,7 @@ func _analyze(fact: String) -> void:
 		AudioDirector.play_sfx("button", -12.0)
 	_reading = fact
 	_signature = ""
+	zoom_follow(_board, SHEET_AT + Vector2(295, 300), ZOOM_FONT)   # the answer is typed on the sheet
 
 
 ## What the cards on a conflict are ("" = no such conflict on the board now).

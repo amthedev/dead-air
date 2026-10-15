@@ -179,7 +179,8 @@ func _input(event: InputEvent) -> void:
 
 func _focus_unhandled(event: InputEvent) -> void:
 	if event.is_action_pressed("focus_exit"):
-		exit_focus()
+		if not console.back_out():   # leaning in on a paper: first back to the console's view
+			exit_focus()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventJoypadButton and event.is_action_pressed("interact") and not console.wants_movement_input():
@@ -210,9 +211,12 @@ func _forward_pointer(event: InputEvent) -> void:
 		return
 	var area := hit["collider"] as Area3D
 	if area and area.has_meta("screen"):
-		(area.get_meta("screen") as ScreenSurface).push_pointer(event, hit["position"])
+		var screen := area.get_meta("screen") as ScreenSurface
+		screen.push_pointer(event, hit["position"])
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			arms.tap(hit["position"])
+			if console:   # off its buttons, a reading screen leans in (Console.add_reading_zoom)
+				console.screen_pressed(screen, screen.to_viewport_pos(hit["position"]))
 
 
 func _virtual_click() -> void:
@@ -486,10 +490,18 @@ func _on_device_changed(_gamepad: bool) -> void:
 	_write_leave_hint()
 
 
+## A console's controls changed (leaning in on a paper and back): the footer says so.
+func refresh_controls_hint() -> void:
+	_write_leave_hint()
+
+
 func _write_leave_hint() -> void:
 	if console == null:
 		return
 	var controls := console.controls_hint()
+	if console.is_zoomed():   # {focus_exit} leans back first (the zoom line says so)
+		_leave_hint.text = controls
+		return
 	_leave_hint.text = (controls + "   ·   " if controls != "" else "") + InputHints.format(tr("ui.leave_console"))
 
 

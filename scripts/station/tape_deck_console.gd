@@ -31,6 +31,7 @@ var _tape_audio: AudioStreamPlayer3D
 var _reel_speed: float = 0.0   # rad/s the reels turn at (they take time to get going and to stop)
 var _tape_voice: AudioStreamPlayer3D   # the dub of a transcribed tape (VoiceLines), from the deck
 var _signature: String = ""
+var _skip_hint: Label
 
 
 func _build() -> void:
@@ -50,6 +51,7 @@ func _build() -> void:
 	align_model(cart, -0.4, 0.0)
 	cart.position.x += 1.15
 	var screen := add_tv(Vector3(1.0, 0.96, -0.2))
+	add_reading_zoom(screen, 20.0)   # its status line and hint read ~13 px from the focus view
 	add_blocker(Vector3(1.27, 1.4, 0.75), Vector3(1.15, 0.7, -0.03))
 	add_interactable("console.tapes", Vector3(1.6, 0.6, 0.4), Vector3(0.5, 1.1, 0.35))
 	# Square on the playback monitor's measured glass (it sat off to the right of the view).
@@ -101,6 +103,19 @@ func _build_ui() -> void:
 	_transcript.size = Vector2(600, 330)
 	_transcript.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_player_view.add_child(_transcript)
+	# Under the buttons: a click on the picture shows a transcript whole at once (audit 15/10: 15–20 s
+	# of letters coming up, every time the night is played again), or a recording already seen to its end.
+	var skip := Control.new()
+	skip.size = Vector2(640, 480)
+	skip.gui_input.connect(func(event: InputEvent) -> void:
+		var press := event as InputEventMouseButton
+		if press and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
+			skip_to_end())
+	_player_view.add_child(skip)
+	_skip_hint = _at(UiTheme.label(tr("tapes.skip_hint"), 18, UiTheme.PHOSPHOR_DIM), Vector2(0, 8))
+	_skip_hint.size = Vector2(626, 26)
+	_skip_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_player_view.add_child(_skip_hint)
 	_tracking_label = _at(UiTheme.label(tr("tapes.tracking"), 22), Vector2(14, 406))
 	_player_view.add_child(_tracking_label)
 	_tracking_bar = ProgressBar.new()
@@ -172,6 +187,41 @@ func _set_mode(mode: String) -> void:
 		_tape_voice.stream = VoiceLines.stream(_tx_prefix() + "_transcript")
 		if _tape_voice.stream:
 			_tape_voice.play()
+
+
+## A click on the playback: a transcript shows whole at once (the dub stops, the signal counts as
+## heard); a recording jumps to its end only when it was already seen (the first viewing is the clue).
+func skip_to_end() -> void:
+	var sim := Sim.sim
+	if sim == null or not sim.power.is_powered("tape_deck"):
+		return
+	match _mode:
+		"tx":
+			var full := StoryText.line(_tx_prefix() + "_transcript")
+			var rate := 14.0
+			if _tape_voice.stream:
+				rate = full.length() / maxf(1.0, _tape_voice.stream.get_length())
+			if _play_t * rate >= full.length():
+				return
+			_play_t = full.length() / rate
+			_tape_voice.stop()
+			AudioDirector.play_sfx("click", -14.0, 1.4)   # the deck's fast-forward key
+		"playing", "yard":
+			var tape := "cam01_d1" if _mode == "playing" else "cam02_d3"
+			if sim.world.is_flag("tape.%s" % tape) and _play_t < PLAYBACK_SECONDS:
+				_play_t = PLAYBACK_SECONDS
+				AudioDirector.play_sfx("click", -14.0, 1.4)
+
+
+func _skippable() -> bool:
+	match _mode:
+		"tx":
+			return true
+		"playing":
+			return Sim.sim.world.is_flag("tape.cam01_d1")
+		"yard":
+			return Sim.sim.world.is_flag("tape.cam02_d3")
+	return false
 
 
 func _tx_prefix() -> String:
@@ -252,6 +302,7 @@ func _refresh(delta: float) -> void:
 	_tape_audio.pitch_scale = lerpf(0.5, 1.0, clampf(_reel_speed / 3.0, 0.0, 1.0))
 	if not sim.power.is_powered("tape_deck"):
 		return
+	_skip_hint.visible = _skippable() and _play_t < _end_t()
 	match _mode:
 		"list":
 			_rebuild_list()
@@ -299,6 +350,17 @@ func _refresh(delta: float) -> void:
 			if _play_t * rate >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape):
 				Sim.intent({"type": "tape.play", "tape": _tx_tape})
 			_status.text = StoryText.line(prefix + "_meta")
+
+
+## Where the playing tape ends (its _play_t): the transcript's last letter, or the recording's length.
+func _end_t() -> float:
+	if _mode != "tx":
+		return PLAYBACK_SECONDS
+	var full := StoryText.line(_tx_prefix() + "_transcript")
+	var rate := 14.0
+	if _tape_voice.stream:
+		rate = full.length() / maxf(1.0, _tape_voice.stream.get_length())
+	return full.length() / rate
 
 
 ## The playback set not on screen lives outside the tree: free it with the deck.

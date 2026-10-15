@@ -72,6 +72,9 @@ var epilogue_light: float = 1.0     # the epilogue dims (or raises) every room l
 var clock_override: float = -1.0    # the wall clocks show this time instead of the night's (≥ 0)
 var hint: ObjectiveHint
 var _autosave_timer: float = 0.0
+## The night's save points before its big decisions (data/decision_points.json), looked at twice a second.
+var _decisions: DecisionPoints
+var _decision_timer: float = 0.0
 var _hum: AudioStreamPlayer3D
 var _hum_spin: float = 1.0    # the generator's speed, 0 stopped … 1 running (it spins up and down, never jumps)
 var _hum_load: float = 0.0    # the load its hum follows, eased (a trip or a switch never steps the pitch)
@@ -541,6 +544,10 @@ func set_state(state: Dictionary) -> void:
 
 ## Power events become on-screen notes; reconnected whenever a new Simulation starts (load).
 func _connect_sim(sim: Simulation) -> void:
+	_decisions = DecisionPoints.create(sim.mission_id)
+	_decision_timer = 0.0
+	if _mara:
+		sim.mara_at_task_spot = _mara.at_task_spot
 	sim.signals.signal_discovered.connect(func(id: String) -> void:
 		# A reveal holds longer and goes up first (signals.json "note_seconds"; PLAYTEST 03 n4 #5).
 		var hold := float(sim.signals.definition(id).get("note_seconds", 0.0))
@@ -1446,6 +1453,19 @@ func _chapter_card() -> void:
 		l.add_theme_font_size_override("font_size", spec[1])
 		l.add_theme_color_override("font_color", spec[2])
 		box.add_child(l)
+	# After its first second, any key, click or button lifts it (audit 15/10: 4.2 s every time the
+	# night is played again); it says so, quietly, at the foot.
+	var skip := Label.new()
+	skip.text = InputHints.format(tr("chapter.skip"))
+	skip.add_theme_font_override("font", UiTheme.sans())
+	skip.add_theme_font_size_override("font_size", 18)
+	skip.add_theme_color_override("font_color", Color(0.45, 0.46, 0.43))
+	skip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	skip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	skip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	skip.position.y -= 36.0
+	skip.modulate.a = 0.0
+	bg.add_child(skip)
 	var t := create_tween()
 	t.tween_interval(2.6)
 	t.tween_property(bg, "modulate:a", 0.0, 1.6)
@@ -1453,6 +1473,43 @@ func _chapter_card() -> void:
 	var intro := "%s.intro" % sim.mission_id
 	if tr(intro) != intro:
 		t.tween_callback(func() -> void: note(tr(intro), 7.0))
+	_card = {"layer": layer, "bg": bg, "tween": t, "intro": intro, "at": Time.get_ticks_msec()}
+	skip.create_tween().tween_property(skip, "modulate:a", 1.0, 0.4).set_delay(CARD_SKIP_AFTER)
+
+
+## The chapter card can be lifted this long after it comes up.
+const CARD_SKIP_AFTER := 1.0
+var _card: Dictionary = {}
+
+
+## A key, a click or a button on the chapter card, once it has been up CARD_SKIP_AFTER: it fades in
+## 0.3 s (no cut to the room) and the night's opening note comes at once.
+func _input(event: InputEvent) -> void:
+	if _card.is_empty() or not is_instance_valid(_card["layer"]):
+		_card = {}
+		return
+	var press: bool = (event is InputEventKey and event.pressed and not event.echo) \
+		or (event is InputEventMouseButton and event.pressed) or (event is InputEventJoypadButton and event.pressed)
+	if not press:
+		return
+	get_viewport().set_input_as_handled()   # the key lifts the card and does nothing else
+	if Time.get_ticks_msec() - int(_card["at"]) < CARD_SKIP_AFTER * 1000.0:
+		return
+	skip_chapter_card()
+
+
+func skip_chapter_card() -> void:
+	if _card.is_empty() or not is_instance_valid(_card["layer"]):
+		return
+	var card := _card
+	_card = {}
+	(card["tween"] as Tween).kill()
+	var bg := card["bg"] as Control
+	var t := create_tween()
+	t.tween_property(bg, "modulate:a", 0.0, 0.3)
+	t.tween_callback((card["layer"] as Node).queue_free)
+	if tr(str(card["intro"])) != str(card["intro"]):
+		t.tween_callback(func() -> void: note(tr(str(card["intro"])), 7.0))
 
 
 ## A jolt through the station (breaker trip, the Eco, the blast door): the pendant lamps swing on
@@ -1582,6 +1639,20 @@ func _process(delta: float) -> void:
 	if _autosave_timer >= 300.0 and not sim.ended:
 		_autosave_timer = 0.0
 		SaveSystem.save(SaveSystem.AUTO)
+	_check_decisions(sim, delta)
+
+
+## A decision's moment came (its point's conditions began to hold): the night is saved right there,
+## for the ending card's "Repeat from the decision". The first look after a start or a load only
+## learns what already holds.
+func _check_decisions(sim: Simulation, delta: float) -> void:
+	_decision_timer -= delta
+	if _decisions == null or _decision_timer > 0.0:
+		return
+	_decision_timer = 0.5
+	var due := _decisions.check(sim)
+	if due != "":
+		SaveSystem.save_decision(due)
 
 
 ## The station's lights, as the power panel shows them, with the Eco's stutter and the old tube.
@@ -1776,7 +1847,8 @@ func _apply_dev_args() -> void:
 	if Engine.get_main_loop().has_meta("load_slot"):
 		var slot := str(Engine.get_main_loop().get_meta("load_slot"))
 		Engine.get_main_loop().remove_meta("load_slot")
-		SaveSystem.load_slot(slot)
+		if SaveSystem.load_slot(slot) and slot == SaveSystem.DECISION:
+			SaveSystem.save(SaveSystem.AUTO)   # "Continue" now resumes this replay, not the night that ended
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=", true, 1)
 		if parts.size() < 2:

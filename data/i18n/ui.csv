@@ -1089,3 +1089,23 @@ settings.max_fps.none,None,Sem limite
 note.cam03_irregular,CAM-03: IRREGULAR SIGNAL,CAM-03: SINAL IRREGULAR
 obj.eco_started,The Echo has begun. The night ends in moments.,O Eco começou. A noite acaba em instantes.
 obj.m05.eco,The Echo has begun. Hold to what you chose until it passes.,O Eco começou. Mantenha o que você escolheu até ele passar.
+ui.zoom_in,click the paper: lean in,clique no papel: aproximar
+ui.zoom_out,click the middle or {focus_exit}: lean back · click near an edge: look there,clique no meio ou {focus_exit}: afastar · clique perto da borda: olhar ali
+ui.zoom_in_feed,click a screen: lean in,clique numa tela: aproximar
+ui.zoom_out_feed,click or {focus_exit}: lean back,clique ou {focus_exit}: afastar
+decision.m01.route,before proposing a route to Hellem,antes de propor uma rota à Hellem
+decision.m01.walk,as Hellem sets out,quando a Hellem sai
+decision.m02.experiment,before the two-person test,antes do teste a dois
+decision.m02.sala_k,before deciding about line K,antes de decidir sobre a linha K
+decision.m03.plan,before choosing Teo's plan,antes de escolher o plano do Teo
+decision.m03.se07,before tripping SE-07,antes de desarmar a SE-07
+decision.m04.line_k,as the robot enters line K,quando o robô entra na linha K
+decision.m04.lab,as the robot reaches the lab,quando o robô chega ao laboratório
+decision.m05.debate,as the REHEARSAL starts its claims,quando o ENSAIO começa a afirmar
+decision.m05.choose,before the last choice,antes da última escolha
+end.replay_decision,Repeat from the decision,Repetir a partir da decisão
+end.replay_decision_at,"%s, %s","%s, %s"
+tapes.skip_hint,click: skip to the end,clique: pular para o fim
+ui.more_below,↓ more below: scroll,↓ continua: role para baixo
+chapter.skip,any key: skip,qualquer tecla: pular
+ui.zoom_in_screen,click the screen: lean in,clique na tela: aproximar

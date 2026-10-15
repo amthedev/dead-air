@@ -363,10 +363,199 @@ func on_focus_entered() -> void:
 
 func on_focus_exited() -> void:
 	focused = false
+	zoom_surface = null
 	focus_exited.emit()
+
+
+# ---------------------------------------------------------------- reading zoom
+
+## Small print where the game happens read 8–10 px at 1280×720 from the focus views (audit 15/10:
+## the board's cards ~10 px, the timeline's stamps ~8 px, the recorder's paper ~9 px). As on the camera
+## bank, one click leans in on the spot under the pointer, close enough that the surface's smallest
+## print stands ZOOM_TEXT_PX tall on a 720-line frame (more at 1080p: the view scales with it); a click
+## on nothing, or {focus_exit}, leans back.
+const ZOOM_TEXT_PX := 17.0
+const ZOOM_REF_HEIGHT := 720.0
+## Leaning in, the middle of the frame (this share of its half-size each way): a click there leans
+## back, one outside it looks there.
+const ZOOM_MIDDLE := 0.64
+
+## The surface leaned in on (null: the console's own focus view) and the pixel it is centred on.
+var zoom_surface: ScreenSurface = null
+var zoom_pixel: Vector2 = Vector2.ZERO
+var _zoom_font: float = 0.0
+var _zoom_whole: bool = false   # a whole screen leaned in on (Console.add_reading_zoom)
+## A whole screen leaned in on takes at most this share of the frame's height, from near its top:
+## the subtitles' band at the foot stays clear of it (they hid the recorder's hour marks).
+const WHOLE_SHARE := 0.78
+const WHOLE_TOP := 0.02
+
+
+## How tall print of `font_px` (surface pixels, `m_per_px` metres each) stands on a frame `height`
+## lines tall, seen square from `distance` metres through a vertical field of view of `fov_deg`.
+static func text_px_at(m_per_px: float, font_px: float, distance: float, fov_deg: float, height: float = ZOOM_REF_HEIGHT) -> float:
+	return font_px * m_per_px * height / (2.0 * distance * tan(deg_to_rad(fov_deg) * 0.5))
+
+
+## The distance at which that print stands `text_px` tall on a 720-line frame.
+static func zoom_distance_for(m_per_px: float, font_px: float, fov_deg: float, text_px: float = ZOOM_TEXT_PX) -> float:
+	return font_px * m_per_px * ZOOM_REF_HEIGHT / (2.0 * text_px * tan(deg_to_rad(fov_deg) * 0.5))
+
+
+func is_zoomed() -> bool:
+	return zoom_surface != null
+
+
+## Leans in on `pixel` of `screen` (its viewport's pixels) so that its print of `font_px` reads
+## ZOOM_TEXT_PX; the view stays on the surface (no bare wall at its edges).
+func zoom_to(screen: ScreenSurface, pixel: Vector2, font_px: float, whole: bool = false) -> void:
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p == null or p.console != self:
+		return
+	zoom_surface = screen
+	zoom_pixel = pixel
+	_zoom_font = font_px
+	_zoom_whole = whole
+	p.refocus(zoom_transform(screen, pixel, font_px, p.camera.fov, get_viewport().get_visible_rect().size, whole))
+	p.refresh_controls_hint()
+	AudioDirector.play_sfx("step", -24.0, 1.3)   # leaning in, a shoe on the floor
+
+
+## Back to the console's own focus view.
+func unzoom() -> void:
+	if zoom_surface == null:
+		return
+	zoom_surface = null
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p and p.console == self:
+		p.refocus(focus.global_transform)
+		p.refresh_controls_hint()
+		AudioDirector.play_sfx("step", -24.0, 1.1)
+
+
+## A click on a zoomable surface: leans in on it, or back out when already leaning in.
+func toggle_zoom(screen: ScreenSurface, pixel: Vector2, font_px: float, whole: bool = false) -> void:
+	if zoom_surface != null:
+		unzoom()
+	else:
+		zoom_to(screen, pixel, font_px, whole)
+
+
+## A click on bare paper (no button took it): in the focus view it leans in on that spot; leaning
+## in, a click near the edge of the view looks there, one in the middle leans back.
+func paper_click(screen: ScreenSurface, pixel: Vector2, font_px: float) -> void:
+	if zoom_surface == null or not _in_middle(screen, pixel):
+		zoom_to(screen, pixel, font_px)
+	else:
+		unzoom()
+
+
+## Whether `pixel` of `screen` is in the middle of the frame now (not near its edges).
+func _in_middle(screen: ScreenSurface, pixel: Vector2) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or zoom_surface != screen:
+		return false
+	var p := get_tree().get_first_node_in_group("player") as Player
+	var view: Transform3D = cam.global_transform
+	if p and p.console == self:   # where the view is going, if it is still gliding there
+		view = zoom_transform(screen, zoom_pixel, _zoom_font, cam.fov, get_viewport().get_visible_rect().size, _zoom_whole)
+	var local := view.affine_inverse() * screen.to_world_pos(pixel)
+	if local.z >= 0.0:
+		return false
+	var half_h := tan(deg_to_rad(cam.fov) * 0.5)
+	var frame := get_viewport().get_visible_rect().size
+	var ndc := Vector2(local.x / -local.z / (half_h * frame.x / frame.y), local.y / -local.z / half_h)
+	return absf(ndc.x) < ZOOM_MIDDLE and absf(ndc.y) < ZOOM_MIDDLE
+
+
+## Leaning in, a click on something near the edge of the view brings it to the middle; in the focus
+## view, it leans in on it. (A press on a card, a stamp: the press does its own work too.)
+func zoom_follow(screen: ScreenSurface, pixel: Vector2, font_px: float) -> void:
+	if zoom_surface == null:
+		zoom_to(screen, pixel, font_px)
+		return
+	if not _in_middle(screen, pixel):
+		zoom_to(screen, pixel, font_px)
+
+
+## The camera transform that looks square at `pixel` of `screen` from the reading distance, centred
+## on it as far as the surface's edges allow. `whole`: the whole screen in the frame, near its top
+## (no nearer than WHOLE_SHARE of the frame's height allows).
+static func zoom_transform(screen: ScreenSurface, pixel: Vector2, font_px: float, fov_deg: float, frame: Vector2, whole: bool = false) -> Transform3D:
+	var m_per_px := screen.size_m.x / float(screen.resolution.x)
+	var d := zoom_distance_for(m_per_px, font_px, fov_deg)
+	var t := tan(deg_to_rad(fov_deg) * 0.5)
+	if whole:
+		d = maxf(d, screen.size_m.y / WHOLE_SHARE / (2.0 * t))
+		d = maxf(d, screen.size_m.x / (2.0 * t * frame.x / maxf(frame.y, 1.0)) / 0.96)
+	var half_h := d * t
+	var half := Vector2(half_h * frame.x / maxf(frame.y, 1.0), half_h)
+	var local := Vector2((pixel.x / float(screen.resolution.x) - 0.5) * screen.size_m.x,
+		(0.5 - pixel.y / float(screen.resolution.y)) * screen.size_m.y)
+	for axis in 2:
+		var room := screen.size_m[axis] * 0.5 - half[axis]
+		local[axis] = 0.0 if room <= 0.0 else clampf(local[axis], -room, room)
+	if whole:   # its top edge just under the frame's top
+		local = Vector2(0.0, screen.size_m.y * 0.5 - half.y * (1.0 - WHOLE_TOP * 2.0))
+	var basis := screen.global_transform.basis.orthonormalized()
+	var centre := screen.to_global(Vector3(local.x, local.y, 0.0))
+	return Transform3D(basis, centre + basis.z * d)
+
+
+## {focus_exit} at a console: first back out of a zoom (true), then leave (false).
+func back_out() -> bool:
+	if zoom_surface != null:
+		unzoom()
+		return true
+	return false
+
+
+## The footer's zoom line for a console with readable surfaces.
+## `pans`: leaning in shows only part of the surface (a click near the edge looks there); `screen`:
+## a CRT with buttons on it (a press off them leans in) rather than paper.
+func zoom_hint(pans: bool = true, screen: bool = false) -> String:
+	if zoom_surface == null:
+		return tr("ui.zoom_in_screen" if screen else "ui.zoom_in")
+	return InputHints.format(tr("ui.zoom_out" if pans else "ui.zoom_out_feed"))
+
+
+## Screens whose print leans in on a press that no button took (ScreenSurface -> its smallest font,
+## px): the CRTs at the tape deck, the power and field panels and the radio read 13–15 px from their
+## focus views. The whole tube fits the frame leaned in, so any such press leans in, and back.
+var _reading_zoom: Dictionary = {}
+
+
+func add_reading_zoom(screen: ScreenSurface, font_px: float) -> void:
+	_reading_zoom[screen] = font_px
+
+
+## A left press landed on `screen` at `pixel` (after its viewport had it): off its buttons, it leans
+## in on a reading screen, or back out.
+func screen_pressed(screen: ScreenSurface, pixel: Vector2) -> void:
+	if not _reading_zoom.has(screen):
+		return
+	if interactive(screen.viewport.gui_get_hovered_control()):
+		return
+	if zoom_surface != null and zoom_surface != screen:
+		zoom_to(screen, Vector2(screen.resolution) * 0.5, float(_reading_zoom[screen]), true)
+	else:
+		toggle_zoom(screen, Vector2(screen.resolution) * 0.5, float(_reading_zoom[screen]), true)
+
+
+## Whether a control (or one it sits in) takes presses itself: a button, a slider or scroll bar, a
+## text field, a list, a text with links in it.
+static func interactive(control: Control) -> bool:
+	var c: Node = control
+	while c is Control:
+		if c is BaseButton or c is Range or c is LineEdit or c is TextEdit or c is ItemList or c is Tree:
+			return true
+		if c is RichTextLabel and not c.get_signal_connection_list("meta_clicked").is_empty():
+			return true   # (a plain text, scrolling or not, takes the wheel, not the press)
+		c = c.get_parent()
+	return false
 
 
 ## A line of this console's own controls, shown beside "leave" at the foot of the screen while in
 ## focus ("" for none). The robot's keys were nowhere on screen (playtest 03).
 func controls_hint() -> String:
-	return ""
+	return zoom_hint(false, true) if not _reading_zoom.is_empty() else ""

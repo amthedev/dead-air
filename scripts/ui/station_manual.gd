@@ -75,6 +75,11 @@ func _ready() -> void:
 	_body.add_theme_color_override("default_color", INK)
 	_body.add_theme_constant_override("line_separation", 6)
 	box.add_child(_body)
+	var cue := ScrollCue.new(_body, ScrollCue.COLOR, 18, UiTheme.PAPER)   # over its last line, bottom right
+	cue.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
+	cue.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cue.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_body.add_child(cue)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)

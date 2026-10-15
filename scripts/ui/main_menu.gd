@@ -27,6 +27,15 @@ var _leaving: bool = false
 ## A short window (1280x720, 1366x768): the menu is drawn tighter so its last entry clears the foot
 ## of the screen (with Continue and Credits it reached "On shift" at 720 px).
 var _compact: bool = false
+## The menu reloads itself to show a change (the settings' language, a new name): it comes back as it
+## was, with no fade from black (audit 15/10: 3 s of black after closing the settings), the entry
+## that was used in focus.
+static var _quiet_reload: String = ""   # the text of the entry to focus ("" = a normal start)
+
+
+func _reload_quietly(entry_text: String) -> void:
+	_quiet_reload = entry_text
+	get_tree().reload_current_scene()
 
 
 func _ready() -> void:
@@ -56,19 +65,27 @@ func _ready() -> void:
 	_settings.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_settings.closed.connect(func() -> void:
 		_settings.visible = false
-		get_tree().reload_current_scene())
+		_reload_quietly(tr("menu.settings").to_upper()))
 	side.add_child(_settings)
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
-	create_tween().tween_property(_fade, "color:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
+	var quiet := _quiet_reload
+	_quiet_reload = ""
+	if quiet != "":
+		_fade.color.a = 0.0
+	else:
+		create_tween().tween_property(_fade, "color:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
 	AudioDirector.set_loop("drone", -80.0)   # no room drone on the title screen: it carried into the night and read as the menu's music (Allan, 14/10)
 	AudioDirector.set_loop("static", -33.0, 1.0, "Radio")
 	AudioDirector.set_loop("vent", -30.0)
 	if not _entries.is_empty():
 		_entries[0].grab_focus()
+		for e in _entries:
+			if quiet != "" and e.text == quiet:
+				e.grab_focus()
 	if OS.get_cmdline_user_args().has("--settings"):   # dev: open straight on the settings
 		_open_settings()
 		var tabs := _settings.find_children("*", "TabContainer", true, false)
@@ -178,7 +195,7 @@ func _build_menu() -> void:
 		shift.add_theme_color_override("font_color", DIM)
 		foot.add_child(shift)
 		var change := _link(tr("menu.change_name"), func() -> void:
-			_ask_name(func() -> void: get_tree().reload_current_scene(), true))
+			_ask_name(func() -> void: _reload_quietly("-"), true))
 		foot.add_child(change)
 
 

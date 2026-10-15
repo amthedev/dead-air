@@ -131,6 +131,8 @@ func _build() -> void:
 	add_interactable("console.radio", Vector3(1.3, 0.69, 0.59), Vector3(0, 1.105, -0.135))
 	_left = add_fitted_screen(model, "screen_left", Vector2i(400, 300))
 	_right = add_fitted_screen(model, "screen_right", Vector2i(400, 300))
+	add_reading_zoom(_left, 18.0)   # the tuning row and the log read ~14 px from the focus view
+	add_reading_zoom(_right, 18.0)
 	# Lean in close: the two CRTs fill the view.
 	var mid := (_left.position + _right.position) * 0.5
 	var normal := _left.transform.basis.z

@@ -29,6 +29,9 @@ const PRINT_SIZE := Vector2i(320, 240)
 ## The focus view stands this far from the paper: the board fills the frame's width (at 1.45 m it
 ## took 72% of it, and the cards' words read ~9 px at 1280×720).
 const FOCUS_DISTANCE := 1.2
+## Leaning in (a click on the paper): the smallest print on it, a typed slip's source and the
+## deductions under CHECK (24 px), stands Console.ZOOM_TEXT_PX tall at 720p (stamps read ~14 px).
+const ZOOM_FONT := 24.0
 
 var _board: ScreenSurface
 var _root: Control
@@ -95,6 +98,10 @@ func _build_ui() -> void:
 	paper.size = Vector2(BOARD_RES)
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(paper)
+	var catcher := Control.new()   # a click on bare paper leans in on it (or back out)
+	catcher.size = Vector2(BOARD_RES)
+	_root.add_child(catcher)
+	_catch(catcher)
 	var title := _ink(_root, tr("timeline.title"), 40, INK, Vector2(44, 20))
 	title.add_theme_font_override("font", UiTheme.stencil())
 	# The rule on the title's line, after it: the cards get the height.
@@ -109,6 +116,7 @@ func _build_ui() -> void:
 	_root.add_child(_strings)
 	_cards = Control.new()
 	_cards.size = Vector2(BOARD_RES)
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (its cards and buttons still take their clicks)
 	_root.add_child(_cards)
 	_empty = _ink(_root, tr("timeline.empty"), 28, INK_SOFT, Vector2(60, 300))
 	_result = _ink(_root, "", 30, STAMP_RED, Vector2(46, 1058))
@@ -210,6 +218,7 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2, k: float = 1.
 	card.scale = Vector2(k, k)
 	card.rotation = deg_to_rad(float(absi(hash(id)) % 5) - 2.0)
 	_cards.add_child(card)
+	_catch(card)
 	_pins.append(pos + Vector2(CARD.x * 0.5, 2))
 	var def := sim.signals.definition(id)
 	# The picture: the printed frame, or a typed slip for radio and relay entries.
@@ -347,6 +356,7 @@ func _check() -> void:
 	var result := Sim.intent({"type": "timeline.check", "thread": THREAD})
 	if not result.get("ok", false):
 		return
+	zoom_follow(_board, Vector2(BOARD_RES.x * 0.5, _result.position.y), ZOOM_FONT)   # where the answer is written
 	if result.get("holds", false):
 		_result.text = tr("timeline.holds")
 		AudioDirector.play_sfx("beep", -6.0, 1.3)
@@ -388,6 +398,18 @@ func _print_next() -> void:
 
 
 # ---------------------------------------------------------------- paper helpers
+
+## A press on `control` that no button took: lean in on that spot of the paper, or back out.
+func _catch(control: Control) -> void:
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		var press := event as InputEventMouseButton
+		if press and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
+			paper_click(_board, control.get_global_transform() * press.position, ZOOM_FONT))
+
+
+func controls_hint() -> String:
+	return zoom_hint()
+
 
 func _ink(parent: Control, text: String, size: int, color: Color, pos: Vector2) -> Label:
 	var l := Label.new()

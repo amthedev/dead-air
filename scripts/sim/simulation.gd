@@ -46,6 +46,11 @@ var meters: Dictionary = {}          # id -> value
 var _meter_defs: Dictionary = {}
 var _tasks: Dictionary = {}
 var task: Dictionary = {}            # {id, left, slow}
+## Whether Hellem already stands where a task is done (task id -> bool), told by the station, which
+## walks her (MaraActor). Only picks her first words: "On my way." when she is already at the panel
+## (audit 15/10) becomes a task's "start_line_here" (default "m02.mara.on_it_here"). Not state: a
+## line said changes nothing in the night.
+var mara_at_task_spot: Callable
 var _outcome_rules: Array = []
 ## Chapter 3+: Teo's group as a second walker (routes.json "group_routes"), its persuasion rules,
 ## and the timeline montage (signals.json "timeline").
@@ -778,9 +783,18 @@ func _start_task(id: String) -> Dictionary:
 		return {"ok": true, "accepted": false}
 	var slow := mara_condition() == "drowsy"
 	task = {"id": id, "left": float(def["seconds"]) * (2.0 if slow else 1.0), "slow": slow}
-	_say(str(def.get("start_line", "m02.mara.on_it")) if not slow else "m02.mara.sleepy")
+	_say(task_start_line(id, def) if not slow else "m02.mara.sleepy")
 	emitted.emit("task_started")
 	return {"ok": true, "accepted": true}
+
+
+## Her first words on taking a task: its own line, or "On my way."; when she already stands where
+## the task is done, its "start_line_here" (by default for the plain "On my way.", "I'm right here.").
+func task_start_line(id: String, def: Dictionary) -> String:
+	var here := mara_at_task_spot.is_valid() and bool(mara_at_task_spot.call(id))
+	if here and (def.has("start_line_here") or not def.has("start_line")):
+		return str(def.get("start_line_here", "m02.mara.on_it_here"))
+	return str(def.get("start_line", "m02.mara.on_it"))
 
 
 ## A task Hellem can be asked for now: its data condition holds and a one-off task is not done.

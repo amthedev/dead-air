@@ -1,6 +1,6 @@
 # DEAD AIR: roteiro de dublagem
 
-**Total: 276 falas, 4 vozes.**
+**Total: 277 falas, 4 vozes.**
 Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; a coluna EN fica de referência para uma versão em inglês.
 
 ## Regras para quem grava
@@ -12,7 +12,7 @@ Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; 
 - **[ruído]** / **[static]** e "..." = pausa ou falha do sinal: deixe o silêncio, não leia a palavra.
 - Grave 2 ou 3 versões das falas mais importantes (marcadas pela emoção da cena); a gente escolhe.
 
-## HELLEM: 172 falas (~3039 palavras)
+## HELLEM: 173 falas (~3045 palavras)
 
 Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo rádio com o operador. Cansada, com medo, mas teimosa e com vontade própria: discute, desconfia, às vezes ironiza. Nada de grito de filme de terror; o medo é contido, voz baixa, respiração. Carrega culpa por algo que aconteceu às 23:47.
 
@@ -190,6 +190,7 @@ Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo r�
 | 170 | Noite 4 | `m04.mara.k49_hint` | Mais uma coisa. A porta K-49, no arquivo, continua soldada. Atrás dela tem um poço que desce direto até o cabo K. Com o maçarico da oficina e uns minutos, eu abro. E alguma coisa pendurada lá dentro ouviria o robô bem mais fundo do que o rack. | One more thing. Door K-49, in the archive, is still welded shut. Behind it there's a shaft that drops straight to the K cable. With the workshop torch and a few minutes I can open it. And something hung down there would hear the robot a lot deeper than the rack does. | Lembrete no começo da noite: aponta a porta K-49 e o poço, sem dizer o que fazer com eles |
 | 171 | Noite 4 | `m04.mara.cells_hint` | Ele desceu. Estou com a planta aberta aqui. No primeiro cruzamento, um ramal vai para oeste até um banco de baterias: 'células K'. Se ele ficar sem carga lá embaixo, é a única recarga para a volta. ...Só que é energia da Linha K. Tudo que puxa do K, alguma coisa do outro lado sente. | It's down. I've got the plan open here. At the first junction, a spur runs west to a battery bank: 'K cells'. If it runs dry down there, that's the only charge for the way back. ...It's Line K power, though. Whatever draws on K, something on the other end feels it. | Quando o robô chega à galeria: as células K na planta, e o preço, sem número |
 | 172 | Noite 4 | `m04.mara.battery_cells` | A bateria do robô está abaixo de um terço. Ou você dá meia-volta logo, ou ele passa nas células K, no ramal oeste do primeiro cruzamento. E essa carga a gente paga de outro jeito. | The robot's battery is under a third. Either you turn it around soon, or it stops at the K cells, the west spur at the first junction. And we pay for that charge some other way. | Bateria abaixo de um terço sem ter usado as células: as duas saídas |
+| 173 | Noite 2 | `m02.mara.on_it_here` | Já estou aqui. Deixa comigo. | I'm right here. On it. | No lugar de "Tô indo." quando ela já está onde a tarefa se faz (no painel, segurando a ligação B) |
 
 ## TEO: 47 falas (~742 palavras)
 

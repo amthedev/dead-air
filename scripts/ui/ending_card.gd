@@ -55,8 +55,9 @@ func _ready() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.add_child(_text)
 	box.add_child(_scroll)
+	box.add_child(ScrollCue.new(_scroll, Color(0.79, 0.73, 0.54)))   # a long ending: more below
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 26)
+	gap.custom_minimum_size = Vector2(0, 0)
 	box.add_child(gap)
 	_row = VBoxContainer.new()
 	_row.add_theme_constant_override("separation", 2)
@@ -88,12 +89,39 @@ func _buttons() -> void:
 		SaveSystem.replay(_mission)
 		get_tree().reload_current_scene())
 	_row.add_child(again)
+	# The night again from its last decision point (audit 15/10: a whole night is 36 to 82 real
+	# minutes to try one decision another way), with the moment it goes back to.
+	var point := SaveSystem.decision_point(_mission)
+	if not point.is_empty():
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 0)
+		var from := MenuTheme.entry_button(tr("end.replay_decision"))
+		from.pressed.connect(func() -> void:
+			get_tree().paused = false
+			if SaveSystem.replay_from_decision(_mission):
+				get_tree().reload_current_scene())
+		box.add_child(from)
+		var detail := Label.new()
+		detail.text = decision_detail(_mission, point)
+		detail.add_theme_font_size_override("font_size", 19)
+		detail.add_theme_color_override("font_color", Color(0.62, 0.62, 0.58))
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_left", 28)
+		pad.add_child(detail)
+		box.add_child(pad)
+		_row.add_child(box)
 	var menu := MenuTheme.entry_button(tr("end.menu"))
 	menu.pressed.connect(func() -> void:
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 	_row.add_child(menu)
 	go.grab_focus.call_deferred()
+
+
+## "03:14, before proposing a route to Hellem": when the decision point is and what it is before.
+static func decision_detail(mission_id: String, point: Dictionary) -> String:
+	var label := TranslationServer.translate("decision.%s.%s" % [mission_id, str(point.get("id", ""))])
+	return TranslationServer.translate("end.replay_decision_at") % [MissionClock.format(float(point.get("time_s", 0.0))), label]
 
 
 ## The shift report under the outcome (13/10 UX audit: an ending should say what decided the night
@@ -232,7 +260,8 @@ func _present(lines: Array[String]) -> void:
 
 
 func _fit_text() -> void:
-	var room := get_viewport().get_visible_rect().size.y - 440.0   # night, title, buttons and gaps
+	# Night, title and gaps (~290 px), and the buttons under the text (three, or four with the decision).
+	var room := get_viewport().get_visible_rect().size.y - 290.0 - _row.get_combined_minimum_size().y
 	_scroll.custom_minimum_size = Vector2(1000, minf(room, _text.get_content_height() + 8.0))
 
 
