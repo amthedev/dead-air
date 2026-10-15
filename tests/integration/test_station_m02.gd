@@ -284,12 +284,21 @@ func test_bulbs_go_dark_with_their_light() -> void:
 	var glass := (bulbs[0] as Light3D).get_meta("glass") as MeshInstance3D
 	var mat := glass.material_override as StandardMaterial3D
 	assert_gt(mat.emission_energy_multiplier, 1.0, "lit")
+	# The room follows the panel's toggle as it lands (13b1b14: the effect after its cause), not the
+	# instant the Simulation switches: wait for it, up to the panel's own give-way time.
 	Sim.intent({"type": "power.switch", "load": "lights", "on": false})
-	station._process(0.1)
-	assert_eq(mat.emission_energy_multiplier, 0.0, "dark with the light off")
+	assert_true(await _glass_until(mat, func(e: float) -> bool: return e == 0.0), "dark with the light off")
 	Sim.intent({"type": "power.switch", "load": "lights", "on": true})
-	station._process(0.1)
-	assert_gt(mat.emission_energy_multiplier, 1.0, "lit again")
+	assert_true(await _glass_until(mat, func(e: float) -> bool: return e > 1.0), "lit again")
+
+
+func _glass_until(mat: StandardMaterial3D, ok: Callable) -> bool:
+	for i in 180:   # ~3 s of frames
+		await wait_process_frames(1)
+		station._process(0.016)
+		if ok.call(mat.emission_energy_multiplier):
+			return true
+	return false
 
 
 ## PLAYTEST_02 item 18 / playtest 03: at a console the objective covered the Board's title and the
