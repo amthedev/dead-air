@@ -140,3 +140,126 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
 - `test_robot_finds_sala_k_and_the_loop_tape` e `test_robot_turns_the_valve`, sobre o robô dirigindo até o alvo.
 
 Elas vêm de edições em andamento de outras sessões em `station.gd` e `robot_body.gd`.
+
+
+---
+
+# Noite 3 — jogada inteira "como pessoa"
+
+_15/10/2026, de madrugada. O Claude jogou a **noite 3 (m03, "A Cidade Impossível")** pela tela, com o `dev/human_play.gd`, decidindo só pelo que aparecia. Ninguém tinha jogado a noite 3 pela interface antes._
+
+**Como comecei:** numa cópia APFS só minha (`scratchpad/n3play_q7k`), com pasta de dados própria (`DEAD AIR humanplay n3`) e o `campaign.json` do fim da noite 2 do playtest de ontem (`_next: m03`, Teo ouvido 3 vezes, linha K isolada). O menu ofereceu **CONTINUAR · Noite 3 — A Cidade Impossível**, e entrei por ali.
+
+**Antes de jogar, o jogo não abria.** No `origin` de então, `player.gd` e `robot_console.gd` não compilavam: duas partes do commit `4e74705` tinham caído dentro da função errada. O menu nem carregava. Corrigido em `b5f6774` (veja abaixo).
+
+**Joguei duas vezes:**
+1. **Pelo viaduto** (convencer o Teo): desfecho **A VOLTA PELO VIADUTO**, 13 de 13 sinais, montagem fechada, gaveta 214 aberta, a Hellem viu a outra Hellem.
+2. **Pelo bonde, desarmando a SE-07** ("Repetir esta noite"): desfecho **O ENSAIO** (incêndio). Desarmei a SE-07 tarde demais (problema 2).
+
+Capturas em `dev/out/playtest03/n3/` (pasta ignorada pelo git). Prefixo `a`/`b` = primeira partida, `c` = segunda, `v` = verificação das correções.
+
+## Linha do tempo (1ª partida)
+
+| Relógio do jogo | O que fiz | O que vi |
+|---|---|---|
+| 02:20 | Menu → Continuar | Cartela "CAPÍTULO 3 · A CIDADE IMPOSSÍVEL · Dia 5 · 02:20" (`a02_cartela.png`). Abertura: "Em 151,10, alguém vai chamar." Objetivo: "Observe a CAM-04 (banco de câmeras, tela da esquerda)" (`a03_abertura.png`). |
+| 02:20 | Banco de câmeras | O primeiro quadro (R4, bonde em chamas) entra em 3 s, e o objetivo **já manda montar a linha do tempo** (`a06_um_quadro_ja_manda_montar.png`). |
+| 02:21 | Cliquei na tela da CAM-04 | Ela amplia. A rua pula entre "agora" e a outra versão; o carimbo muda junto. A Hellem: "Quem era aquela, passando pelo bonde?" (`a08_cam04_ampliada_r5.png`). |
+| 02:23 | Esperei na CAM-04 | Os 5 quadros (R1–R5) em ~3 min de jogo. |
+| 02:24 | Parede da linha do tempo | Cópias impressas na corda "ESTA NOITE". Pus R1→R5 em ordem de causa, todos em cima, e CONFERI: **"Não fecha: 4 peça(s) fora do lugar."** (`a18_nao_fecha_4.png`). Entendi que a outra versão vai embaixo. |
+| 02:26 | Rádio | O Teo chamou **durante** os 2 minutos do CONFERIR. Sintonizei 144,10 → 151,10 (14 cliques em ">>") e respondi. Ele conta o plano (03:30, bonde 12, metrô Aurora) (`a23_teo_atendido.png`). |
+| 02:28 | Parede de novo | O cartão A3 (fala do Teo) tinha entrado na corda de cima, e meu clique o mandou para baixo sem querer (`a26_a3_entrou_e_desceu.png`). Corrigi, desci R2–R5 e CONFERI: **"A montagem fecha"**, T1 e T2 (`a30_montagem_fecha.png`). |
+| 02:31 | Rádio → MUDAR O PLANO → Pátio e viaduto | Tentei primeiro com R4 sozinho: "Em qual eu acredito?". Com T1: "...Somos nós. Naquela imagem." **O objetivo continuou "Tire o fio... ou convença o Teo"** (problema 1, `b04_viaduto_aceito_objetivo_igual.png`). |
+| 02:32 | Interfone: plantas da tração | A Hellem acha A0 e a gaveta de 213 turnos (`b07_gaveta_214.png`). |
+| 02:44–02:52 | [T] no rádio | SE-07 religou sozinha (A1); o Teo: "as luzes do bonde acenderam" (A2). Conferi de novo: T3. |
+| 03:07 | Interfone: olhar a CAM-04 | "Esse casaco é meu... Eu não tenho cicatriz." Arrepia. |
+| 03:09 | Comandos de campo → portão das ambulâncias | "Portão... ABERTO" (`b18_portao_aberto.png`). |
+| 03:30 | Banco de câmeras | O Teo: "Estamos indo. Olha a gente nessa câmera." Objetivo: "Acompanhe pela CAM-04". **A CAM-04 mostra a rua vazia**: eles foram pelo pátio (problema 3, `b21_acompanhe_cam04_rua_vazia.png`). |
+| 03:49 | — | "Descemos pela entrada do viaduto. Todos nós." |
+| 04:12 | Eco | As câmeras viram chuvisco branco (`b22_eco.png`). |
+| 04:14 | Fim | **A VOLTA PELO VIADUTO**, 13 de 13 sinais (`b23_fim_viaduto.png`, `b24_fim_viaduto_relatorio.png`). |
+
+**Tempo:** da abertura à montagem fechada, ~10 min de jogo e ~6 min reais. A noite inteira, uns 30 min reais, a maior parte segurando [T].
+
+**2ª partida (pelo bonde):** montagem (02:26), Teo atendido, sala de ENERGIA → desliguei a CAM-03 para ter 2 U livres (`c42_energia_corta_cam03.png`). Nos comandos de campo, esperei o Teo. Quando ele disse **"No bonde. O Caio já enfiou a barra na porta."**, mandei o pulso da SE-07. O arco veio antes de o pulso terminar (`c52_se07_tarde.png`): **O ENSAIO**, "O Teo trouxe nove pessoas de volta" (`c55_fim_ensaio.png`, `c56_fim_ensaio_relatorio.png`).
+
+## Problemas, por ordem de peso
+
+### 0. O jogo não abria (corrigido, `b5f6774`)
+- O commit `4e74705` (correções da noite 2) pôs o contorno do aviso "[Q] sair" dentro de `_unhandled_input` do `player.gd` e o `controls_hint()` no meio do `match` de `_target_point` do `robot_console.gd`.
+- `Player` e `RobotConsole` não compilavam, e o menu principal também falhava. Qualquer pessoa que baixasse o `origin` não conseguiria jogar.
+- **Correção:** só movi as linhas para o lugar certo.
+
+### 1. Depois de convencer o Teo, o objetivo continuava "decida" (corrigido)
+- O Teo aceitou o viaduto às 02:31 e, até 03:30, o canto seguia mandando desarmar a SE-07 ou convencer o Teo. É o mesmo caso do problema 2 da noite 2.
+- **Correção** (`data/hints/m03.json`, chaves em `data/i18n/ui.csv`):
+  - `obj.m03.plan_viaduto`: o Teo vai pelo pátio e pelo viaduto, e o portão está fechado: abra-o nos comandos de campo antes de eles saírem, às 03:30, ou eles perdem tempo arrombando;
+  - `obj.m03.plan_viaduto_open`: o mesmo com o portão já aberto, e "espere perto do rádio (segure [T])";
+  - `obj.m03.plan_ficar`: o grupo fica no subsolo, não falta decidir nada.
+- Verificado na tela (`v06_viaduto_aceito.png`, `v07_viaduto_portao_fechado.png`, `v08_viaduto_portao_aberto.png`).
+
+### 2. "Desarme quando eles chegarem lá" faz o jogador perder (corrigido o texto; o tempo fica para o Allan)
+- O objetivo dizia "Tire o fio do caminho deles **quando eles chegarem lá**". Fiz isso: mandei o pulso quando o Teo disse "No bonde". O arco veio antes.
+- **Por quê:** o arco cai no meio do trecho do bonde (1,5 min de jogo depois de "No bonde"), e o pulso da SE-07 leva 1 min de jogo (30 s reais). Sobram uns 30 s de jogo, cerca de 15 s reais, só se o jogador já estiver nos comandos de campo com 2 U livres. Eu perdi por alguns segundos.
+- A janela boa é larga: de "Estamos indo" (03:30) até ~03:31:30 o desarme segura, porque a SE-07 só religa 10 min depois. Mas nada dizia isso.
+- **Correção:** `obj.m03.decide` agora diz "Desarme a SE-07 (comandos de campo) **quando o Teo avisar que estão saindo**: o pulso de 30 s a desarma e ela religa sozinha 10 min depois. Ou convença o Teo..." (`v05_decidir_novo.png`). Os "30 s" são os mesmos que a tela dos comandos de campo mostra.
+- **Decisão do Allan:**
+  - deixar a reação a "No bonde" possível (pôr o arco mais para o fim do trecho, `hazard.at` 0,5 → 0,8)?
+  - no relatório do fim, dizer "Você desarmou a SE-07 às 03:3x; o arco veio antes", em vez de só "Havia outro jeito"? Hoje parece que o jogador não fez nada.
+
+### 3. "Acompanhe pela CAM-04" com o grupo indo pelo pátio (corrigido)
+- No caminho do viaduto, o Teo dizia "Olha a gente nessa câmera" e o objetivo mandava acompanhar pela CAM-04, que só mostra a Rua Aurora. Fiquei olhando a rua vazia por 20 minutos (`b21_acompanhe_cam04_rua_vazia.png`).
+- Se o grupo esperava o sinal no plano do viaduto, às 03:50 o Teo dizia "Vamos **pelo bonde**" e ia pelo viaduto.
+- **Correção:**
+  - falas novas `m03.teo.leaving_yard` ("Estamos indo. Pelos fundos, pelo pátio. A sua câmera não vai ver a gente agora.") e `m03.teo.leaving_late_yard` ("Não dá pra esperar mais. Vamos pelo pátio."), escolhidas em `data/missions/m03/events.json` pelo plano;
+  - objetivo `obj.m03.follow_yard`: "O grupo do Teo saiu pelo pátio. A CAM-04 só mostra a Rua Aurora: acompanhe pelo rádio, em 151,10." Vi na tela na primeira verificação (antes do rebase). A fala nova saiu como legenda às 03:30.
+- **Dublagem:** as duas falas novas ainda não têm voz (o jogo usa o murmúrio do rádio).
+
+### 4. Menores (não corrigidos)
+- **Um quadro já manda montar:** com só o R4, o objetivo pula para "Na parede da linha do tempo...". Com um quadro só não há o que ordenar. Sugestão: "Observe a CAM-04 até ter os quadros" até haver R2–R4, como o `obj.m03.watch` já faz pela metade.
+- **O CONFERIR (2 min) engole a chamada do Teo:** às 02:26 ele chamou durante a conferência, e o log mostrou só "[portadora perto de 151 MHz]". O objetivo avisou, então não travou.
+- **Cartão novo entra no meio da corda:** o A3 (02:27) entrou na posição 2 da corda de cima enquanto eu estava no rádio, e os botões se deslocaram. Voltei à parede e cliquei "⇅" onde antes estava o R2: desci o A3 sem querer (`a26_a3_entrou_e_desceu.png`). Sugestão: um destaque de 1–2 s no cartão novo.
+- **Letras pequenas nos cartões:** a legenda e o carimbo dos cartões da parede têm ~9 px a 1280×720 (`a16z_legendas_pequenas.png`). Dá para ler de perto, mas cansa. Clicar num cartão não amplia, como acontece na CAM-04.
+- **A legenda cobre o resultado da conferência:** a fala da Hellem sobre o T1 tapa "A montagem fecha" e as deduções no rodapé da parede (`a29_legenda_cobre_resultado.png`). Some depois de ~8 s.
+- **A lista de argumentos do rádio é comprida:** o T1, que é a prova que convence, fica no fim, abaixo de A3, R1–R5. É preciso rolar (`b03_lista_rolada_t1.png`). Sugestão: deduções (T*) primeiro.
+- **Sintonia:** a noite começa em 144,10, e o Teo está em 151,10: são 14 cliques em ">>" a cada noite.
+- **Segurar [T] para quando alguém fala**, e é preciso soltar e apertar de novo. Está certo (nada se perde), mas o jogador pode achar que o [T] parou de funcionar.
+- **No menu**, "Noite 3 — A Cidade Impossível, de onde você parou" passa por cima do console do fundo (`b01_menu_continuar_sobre_console.png`).
+- **A CAM-04 "agora"**: uma silhueta clara na calçada esquerda aparece em alguns quadros da versão de agora (`a08b_cam04_agora.png`). Pode ser resto do quadro R5; vale olhar de perto.
+- **O relatório "Havia outro jeito: Com a SE-07..."** tem maiúscula depois dos dois-pontos.
+- **Já visto por outra sessão (não mexi):** o objetivo de 3–4 linhas cobria o título da parede e o cartão de frequências no foco do rádio (`a16_parede_objetivo_sobre_titulo.png`). O `964484b` passou o objetivo para o canto superior direito nos consoles, e o título da parede ficou livre (`v03_parede_titulo_livre.png`).
+
+### Ferramenta (corrigido em `dev/human_play.gd`)
+- **`scroll` não rolava as telas dos consoles**, porque elas acham o que está sob a roda pelo cursor real. Agora o `scroll` empresta o cursor, como o `click` (`a36_lista_nao_rola_ferramenta.png` → `b03_lista_rolada_t1.png`). Para continuar, salvei com F5, reabri o jogo e entrei de novo pelo Continuar.
+- **Lição:** o `drag` também não arrasta barras de rolagem (o movimento vai sem botão apertado). Ainda não corrigido.
+
+## O que funcionou
+- **A CAM-04 é o melhor momento da noite:** clicar amplia, o bonde queima e desqueima, a Hellem reage ao R5. Os 5 quadros vêm em ~3 min, e o carimbo de cada um conta a história.
+- **"Não fecha: 4 peças fora do lugar"** ensina sem entregar. Na segunda conferência, a montagem fechou e veio a fala da Hellem ("Eles ficam trancados do lado de fora às quatro e doze").
+- **O Teo contesta prova solta** ("Em qual eu acredito?") e cede com a montagem ("Aquela é a jaqueta do Caio"). Funciona como o CHAPTER_03 pede.
+- **Hellem:** a gaveta com 213 turnos e "Eu não tenho cicatriz" são fortes.
+- **Os comandos de campo** dizem quanto está livre, quando a SE-07 religou e onde cortar carga ("sala de ENERGIA").
+- **O Eco** se vê: as câmeras viram chuvisco branco.
+- **Os dois desfechos** têm texto próprio e mostram o caminho não escolhido.
+
+## Inspeção de acabamento
+- O agente `inspetor-acabamento` olhou a primeira versão dos textos, antes do rebase sobre o `964484b`, e parou no meio quando a base mudou. Ele achou, e eu corrigi:
+  - o objetivo dizia "pulso leva um minuto" e a tela dizia "pulso 30s": agora os dois dizem 30 s;
+  - o "decidir" tinha 5 linhas e quase encostava nas telas do rádio: encurtei para 4;
+  - o `plan_viaduto` mandava "abra o portão" e "fique perto do rádio" juntos: ficou só o portão, com "antes de eles saírem";
+  - o "Não falta decidir nada" virou "Não há mais nada a decidir".
+- **Recapturei depois do rebase** (objetivo no canto direito nos consoles):
+  - na CAM-04 ampliada, o objetivo não cobre a imagem (`v02_cam04_objetivo_no_canto_direito.png`);
+  - no rádio, o "decidir" termina em y≈110, longe das telas (`v05_decidir_novo.png`);
+  - nos comandos de campo, longe do monitor (`v07`, `v08`).
+- **Aberto:**
+  - não vi o texto em EN na tela (o tamanho é parecido com o PT);
+  - o aviso "NOVO SINAL: R3 — ..." fica bem em cima do carimbo do quadro ampliado da CAM-04, justo a pista de tempo (`v02`);
+  - a legenda de 4 linhas encosta nos botões de baixo das telas do rádio (a caixa começa logo abaixo de "AGUARDAR").
+
+## Commits
+- `b5f6774`: o jogo volta a compilar (`player.gd`, `robot_console.gd`).
+- `5b91565`: o `scroll` do `human_play` rola as telas dos consoles.
+- `b68ac09`: objetivos e falas do plano do viaduto e do plano de ficar, e o "decidir" com a hora certa de desarmar a SE-07. Inclui 3 testes novos em `tests/scenarios/test_m03_impossible_city.gd`.
+
+**Testes:** numa cópia limpa do `origin` (`13b1b14`) com as minhas mudanças, `tools/run_tests.sh` dá 421 de 422. A falha que sobra, `test_bulbs_go_dark_with_their_light` (`test_station_m02.gd`), também aparece sem as minhas mudanças. Ela passa sozinha e falha junto com o resto do arquivo, então depende da ordem dos testes.
