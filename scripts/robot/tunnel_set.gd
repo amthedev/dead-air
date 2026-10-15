@@ -89,6 +89,7 @@ func _ready() -> void:
 		b.box(self, Vector3(0.2, 2.6, 28.45), Vector3(-1.6, 1.3, -26.775), wall, true)
 		b.box(self, Vector3(0.2, 1.3, 1.1), Vector3(-1.6, 1.95, K_DUCT_Z), wall, true)
 		_build_sala_k()
+		KCable.build(self)   # line K's cable from the hatch to the duct, to follow with the lamp (playtest 03)
 		var k: Dictionary = Sim.sim.mission_data().get("k_network", {})
 		if not k.is_empty():
 			line_k = LineKSet.new()
@@ -375,9 +376,14 @@ func _grate_panel(parent: Node3D, at: Vector3, along: Vector3, width: float, hei
 ## for those bolts; CHAPTER_02's broken grate is how night 2 finds it).
 func _build_bolted_grate() -> void:
 	var b := StationBuilder
-	var panel := _grate_panel(self, Vector3(-1.47, 0.62, K_DUCT_Z), Vector3(0, 0, 1), 1.16, 1.24, 9, true)
-	panel.set_meta("qa_embed_ok", true)   # its edges are bolted into the wall's face
+	# Stood 2 cm off the wall on spacers at its corners: the K cable runs down that wall face and
+	# turns into the duct behind the grate's south post (finishing inspector 15/10: the post went
+	# through the cable and its corner cover).
+	var panel := _grate_panel(self, Vector3(-1.448, 0.62, K_DUCT_Z), Vector3(0, 0, 1), 1.16, 1.24, 9, true)
+	panel.set_meta("qa_embed_ok", true)   # its spacers are bolted into the wall's face
 	for y in [-0.56, 0.56]:
+		for z in [-0.565, 0.565]:
+			b.box(panel, Vector3(0.022, 0.05, 0.03), Vector3(-0.026, y, z), b.surface("rust"))   # spacer, on the wall
 		for z in [-0.52, 0.52]:
 			b.box(panel, Vector3(0.03, 0.05, 0.05), Vector3(0.03, y, z), b.surface("rust"))
 
@@ -469,8 +475,24 @@ func _build_sala_k() -> void:
 	Kit.place(self, "old_military_crate", Vector3(-10.25, 0, -14.0), 90.0)
 	Kit.place(self, "old_military_crate", Vector3(-11.32, 0, -10.15), 90.0)
 	b.pipe(self, Vector3(-11.3, 0.026, -13.05), Vector3(-11.35, 0.026, -12.66), 0.025)   # on the floor, cells to the rack's side
-	b.pipe(self, Vector3(-11.9, 1.9, -12.6), Vector3(-11.9, 2.4, -12.6), 0.03)
-	b.pipe(self, Vector3(-11.9, 2.35, -12.6), Vector3(-7.6, 2.35, -12.6), 0.03)
+	# The rack's cable in its pipe: up, along under the ceiling and into the K cable's junction box's
+	# north face (KCable), its elbows round.
+	var py := KCable.PIPE_Y
+	b.pipe(self, Vector3(-11.9, 1.9, -12.6), Vector3(-11.9, py, -12.6), 0.03)
+	b.pipe(self, Vector3(-11.9, py, -12.6), Vector3(KCable.PIPE_X, py, -12.6), 0.03)
+	b.pipe(self, Vector3(KCable.PIPE_X, py, -12.6), Vector3(KCable.PIPE_X, py, KCable.BOX.z - KCable.BOX_SIZE.z * 0.5), 0.03)
+	for elbow in [Vector3(-11.9, py, -12.6), Vector3(KCable.PIPE_X, py, -12.6)]:
+		var joint := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.03
+		ball.height = 0.06
+		ball.radial_segments = 12
+		ball.rings = 6
+		joint.mesh = ball
+		joint.material_override = b.surface("pipe")
+		joint.position = elbow
+		joint.set_meta("qa", "pipe")
+		add_child(joint)
 	# Someone sat here, facing the rack, listening.
 	Kit.place(self, "SchoolChair_01", Vector3(-10.3, 0, -11.3), -100.0)
 	Kit.place(self, "office_notepads", Vector3(-11.3, 0.301, -14.2), 70.0).position.y = 0.301

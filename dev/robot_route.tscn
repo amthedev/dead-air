@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://dev/robot_route.gd" id="1"]
+
+[node name="RobotRoute" type="Node"]
+script = ExtResource("1")
