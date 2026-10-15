@@ -38,7 +38,7 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
 
 ## Problemas, por ordem de peso
 
-### 1. Achar o duto da Sala K com o robô é difícil demais (em parte corrigido, 15/10)
+### 1. Achar o duto da Sala K com o robô é difícil demais (corrigido, 15/10)
 - **O que aconteceu:**
   - O túnel é escuro e a imagem do robô é um círculo de farol.
   - O giro do robô tem inércia: um toque curto em A/D girou de 35° a 120°, e às vezes continuou girando depois de soltar.
@@ -56,7 +56,21 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
   - assim que a porta soldada é achada (K5), a Hellem diz pelo interfone: "Se esse cabo desce pro túnel de serviço, ele sai pelo duto velho da parede oeste... uns doze metros da base do robô. Manda o robô e olha pra esquerda." (`m02.mara.k_duct`, evento `k_duct_hint` em `data/missions/m02/events.json`, uma vez só e nunca depois do K6). A fala entrou no roteiro de dublagem (nº 112);
   - o passo do objetivo diz o mesmo: "O túnel, com o robô: duto à esquerda, uns 12 m da base" (cabe numa linha);
   - conferido: saindo da base, o duto (com a grade chutada no chão) fica mesmo à esquerda.
-- **Falta (sessão do robô):** o próprio cabo K correndo na parede do túnel até o duto.
+- **Corrigido depois (sessão do robô, 15/10): o cabo K e a planta do túnel.**
+  - **O cabo K na parede oeste, toda noite** (`scripts/robot/k_cable.gd`):
+    - um cabo preto de 24 mm desce da laje no canto da escotilha e corre a 1,05 m pela parede até o batente do duto;
+    - sai da laje por um prensa-cabo (flange no teto, porca sextavada);
+    - vira para dentro do duto sob uma tampa de canto de chapa (um cabo de chumbo não dobra no raio da aresta) e, na Sala K, sob outra, segue um palmo e sobe até uma caixa de passagem com tampa de 4 parafusos encostada no teto, onde chega o cano do cabo do rack;
+    - braçadeiras de meia-cana assentadas na parede a cada 0,8 m no máximo, uma a 3,5 cm de cada ponta das tampas;
+    - plaquetas de latão gasto com um "K" em relevo a cada ~3 m, a primeira ao lado da base, penduradas por um gancho de arame aberto por cima do cabo;
+    - não tem marcador flutuando: quem segue o cabo com o farol chega ao duto. Ele aparece também na visão noturna.
+  - **A planta do túnel no console do robô** (como no Duskers):
+    - fica no canto direito da imagem, embaixo da telemetria, sem painel por trás (só as linhas, com borda escura), e se desenha conforme o robô passa ou ilumina (nunca através da parede);
+    - mostra o "você está aqui" com o rumo, o cabo K tracejado colado à parede, o "K" do duto depois de visto, a base (quadrado com X) e, tracejados fracos, os lados abertos para o que ainda não foi visto;
+    - nunca fica menor que 16 px por metro: num trecho grande, segue o robô;
+    - sem sinal, deixa o robô no último lugar que o vídeo mostrou e não aprende nada;
+    - cabe na curva da tela a 1280×720 e a 1920×1080.
+  - Testes: `tests/integration/test_k_cable_and_plan.gd`. Ferramenta de captura: `dev/robot_route.tscn`, que dirige o robô pelo console como um jogador.
 
 ### 2. Depois de decidir, o objetivo continuava "Decida até as 04:12" (corrigido)
 - Abri a S-49 às 01:46, e até as 03:44 o canto continuou mandando decidir (`step_92.png`, `step_97.png`). No fim aparece "ESPERAR O ECO (nada mais a decidir)" ao lado do "Decida".

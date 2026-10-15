@@ -42,7 +42,7 @@ _15/10/2026. Base: os livros clássicos de game design, os jogos com a mesma pro
 |---|---|---|
 | Esperar sem nada a fazer (fim das noites) | Rogers, Schell (curva) | Agente fazendo o relógio acelerar sozinho quando não há nada a decidir |
 | Clicar e nada acontecer | Flow (feedback) | Corrigido (ANALISAR, disjuntor, registrador) |
-| Achar o duto no escuro | Schell (sensação de solução), Duskers | Placa "BASE 12 m" e fala da Hellem feitas; o cabo K na parede está com a sessão do robô |
+| Achar o duto no escuro | Schell (sensação de solução), Duskers | Placa "BASE 12 m", fala da Hellem, cabo K na parede até o duto e planta do túnel que se desenha: feitos |
 | Perder por 15 s sem entender | Juul | Arco mais tarde e relatório dizendo a hora (agente fazendo) |
 | Texto pequeno, aviso por cima | Hodent | Avisos corrigidos; escala do HUD em 1080p com um agente |
 | "Confie em mim" sempre funcionava | Koster (sem padrão para aprender) | Corrigido (pede confiança) |
@@ -52,7 +52,7 @@ _15/10/2026. Base: os livros clássicos de game design, os jogos com a mesma pro
 
 1. **Dica no tempo certo, na voz da Hellem** (Schell: "dê dicas"; Rogers). Se o jogador fica vários minutos sem progredir no mesmo passo, a Hellem comenta algo que aponta a direção sem dar a resposta, e uma segunda vez fica mais clara. É diegética, só acontece para quem travou e não aparece na tela como instrução. _Feito sem decisão nova: é o que o Allan pediu ("não ficar chato")._ **Feito em 15/10:** `data/nudges/m01.json` … `m05.json` dizem, por passo do objetivo (as mesmas chaves de `data/hints/`), depois de quantos minutos reais sem progresso vem cada fala; o `Nudges` (`scripts/sim/nudges.gd`) conta só com a noite rodando e o rádio/interfone em silêncio, nunca com chamado pendente, nunca duas vezes (fica no save). 57 falas novas da Hellem (5, 20, 10, 10 e 12 por noite), no roteiro de dublagem. Na noite 5, se ela foi embora, ninguém dá a dica.
 2. **Todo final explica a causa** (Juul). Hoje só a SE-07 vai dizer a hora do erro. O relatório de cada noite deve dizer o que aconteceu, quando e por quê, em linguagem da história. _Feito sem decisão nova._
-3. **Planta do túnel que se desenha** (Duskers), no console do robô: trechos já percorridos, "você está aqui", o duto e o cabo K quando descobertos. _Depende da sessão do robô (dona do túnel); vou propor a ela._
+3. **Planta do túnel que se desenha** (Duskers), no console do robô: trechos já percorridos, "você está aqui", o duto e o cabo K quando descobertos. _Feito em 15/10 (`TunnelPlan`, console do robô; veja PLAYTEST_03, problema 1)._
 4. **Conversa nos momentos calmos** (Firewatch): a Hellem comentando o que o jogador faz, com escolhas rápidas de resposta. Enche o silêncio de personagem, mas **acrescenta falas à dublagem**. _Precisa da decisão do Allan._
 5. **Curva de interesse medida** (Schell): para cada noite, o tempo real entre acontecimentos que importam (o agente do tempo morto mede). Meta: nada passar de ~2 min reais sem algo novo para ver, decidir ou ouvir.
 
