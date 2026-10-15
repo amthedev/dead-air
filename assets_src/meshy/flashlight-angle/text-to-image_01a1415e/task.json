@@ -1,0 +1,16 @@
+{
+  "id": "01a1415e-aba5-715e-932f-483d4942d464",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept, single object on plain background, side view: a 1970s military angle-head flashlight, olive drab worn metal, L-shaped: a straight cylindrical body 18 cm long with a ribbed grip and a belt clip, and at its top a head bent at 90 degrees with a round glass lens facing sideways, a slide switch on the side, scuffed paint, realistic materials, no hands, no text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792098085805,
+  "started_at": 1792098085810,
+  "finished_at": 1792098117356,
+  "expires_at": 1792357317356,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1415e-aba5-715e-932f-483d4942d464_0.png?Expires=1792357317&Signature=e~4xKoQSQ-vFvWMczVX1KQbsq92IpzSM018xY7WBzD7iCNZd503sDLLkMGE2FKg976Ziavoaz0Ufc1Mq4putDopJ5aOR3WbaUXfnzg9xIPjuKj6GoA7HjZHLzvqVf06XwVpJ9JgrW9eAvUGwKYTxreaG5096pxroRsNIsmN8TSoc3Qkcb62Xvt~S~EV~uvB5F4jpr-wU4eZTk2Mg50WOWTO2Ua51pCH-OCM6hu6gfKseKcJkevdtHV6xaN7kTZ0cRwzkb4d5jA5djJz14JVz0EOoecnYWTaK-vsjiXCnEvoXL1lJSH~qmq337DpznDdcsdWH04DMiVcVjo4dEywxcg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

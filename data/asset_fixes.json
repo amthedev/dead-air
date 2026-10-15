@@ -426,5 +426,13 @@
 			40
 		],
 		"drop_islands": 0.004
+	},
+	"res://assets/models/props/flashlight_angle.glb": {
+		"metallic": 0.5,
+		"normal_scale": 0.5,
+		"smooth": [
+			4,
+			40
+		]
 	}
 }

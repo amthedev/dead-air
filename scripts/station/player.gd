@@ -19,7 +19,7 @@ const ROOM_LOOKAHEAD := 0.15  # seconds of a turn the arm's room is also measure
 const BOUNCE_FADE := 0.1      # seconds for the thrown-back light to move over to another surface
 const BODY_AWAY := 0.15       # at a console, the body steps aside once the hand is down out of view
 const BOUNCE_ENERGY := 0.35   # the flashlight's light thrown back off a wall right in front of it
-const BOUNCE_RANGE := 0.8
+const BOUNCE_RANGE := 1.3
 const BOUNCE_OFF := 0.3       # how far off the surface it comes from (a wash, not a second spot)
 const BOUNCE_NEAR := 0.15     # full while the wall is this close to the lens, none from BOUNCE_REACH
 const BOUNCE_REACH := 0.6
@@ -36,6 +36,7 @@ var camera: Camera3D
 var flashlight: SpotLight3D
 var _eye_ball := SphereShape3D.new()   # (for the eyes' clearance from walls)
 var _bounce_beam: bool = false
+var _hand_fill: OmniLight3D   # the lit scene's light back on the hand and the flashlight (only them)
 var _turn_rate: float = 0.0   # how fast the eyes turn (rad/s, + left)
 var _yaw_last: float = 0.0
 var _bounces: Array[OmniLight3D] = []   # the light thrown back: two, to cross over between surfaces
@@ -99,10 +100,23 @@ func _ready() -> void:
 		bounce.light_energy = 0.0
 		bounce.light_cull_mask = PlayerBody.ALL_LAYERS & ~(1 << (PlayerBody.LAYER_THIRD_PERSON - 1))
 		bounce.shadow_enabled = false
+		bounce.light_volumetric_fog_energy = 0.0   # (its fog flickered a frame as it came on)
 		bounce.visible = false
 		bounce.top_level = true
 		add_child(bounce)
 		_bounces.append(bounce)
+	# The hand and the flashlight in front of a beam that lights the room catch some of it back:
+	# otherwise they were a black cut-out against the lit wall beyond (14/10 finishing audit).
+	_hand_fill = OmniLight3D.new()
+	_hand_fill.light_color = Color(1.0, 0.93, 0.82)
+	_hand_fill.light_energy = 0.12
+	_hand_fill.light_specular = 0.2
+	_hand_fill.omni_range = 1.0
+	_hand_fill.light_volumetric_fog_energy = 0.0
+	_hand_fill.light_cull_mask = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)
+	_hand_fill.position = Vector3(0.05, -0.05, -0.6)
+	_hand_fill.visible = false
+	camera.add_child(_hand_fill)
 	_build_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Settings.changed.connect(func(key: String) -> void:
@@ -296,11 +310,12 @@ func _hold_flashlight(delta: float) -> void:
 	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
 		AudioDirector.play_sfx("click", -8.0)
 	flashlight.visible = beam
+	_hand_fill.visible = beam and console == null
 	# From the lens while the hand holds it up; at a console it goes to the chest (clipped to the
 	# vest's strap) as the hand comes down, and back to the lens as the hand comes up again (14/10
 	# finishing audit: on the way out it stayed at the chest with the flashlight already in view).
 	if body.holding():
-		_beam_from = eye.affine_inverse() * body.lens()
+		_beam_from = Transform3D(Basis.IDENTITY, eye.affine_inverse() * body.lens().origin)   # (from the lens, where the eyes look)
 	var at_chest := 1.0 - smoothstep(0.0, 1.0, body._hold)   # (on from where it last was, once the body steps aside)
 	var low := Transform3D(Basis.looking_at(Vector3(-0.15, 0.22, -0.75).normalized()), Vector3(0.15, -0.25, 0.0))
 	flashlight.transform = _beam_from.interpolate_with(low, at_chest) if light_on else low
@@ -341,7 +356,7 @@ func _throw_back(beam: bool, share: float, delta: float) -> void:
 	if at != Vector3.INF:
 		if cur.light_energy <= 0.0:
 			cur.global_position = at
-		elif cur.global_position.distance_to(at) > 0.25:   # another surface: cross over to it
+		elif cur.global_position.distance_to(at) > 0.12:   # another surface: cross over to it
 			_bounce_i = 1 - _bounce_i
 			other = cur
 			cur = _bounces[_bounce_i]
@@ -377,7 +392,7 @@ func _follow_head(delta: float) -> void:
 	# where they are going is held back (no snap when turning in a corner), and where they are,
 	# should they lag into one, by a little less.
 	var wanted := Vector2(eye.x, eye.z).length()
-	eye = _clear_of_walls(eye, EYE_CLEAR)
+	eye = _clear_of_walls(eye, EYE_CLEAR * (1.0 - 0.6 * down))   # (looking down, the eyes can lean out over the chest)
 	# Looking down at a wall, the eyes cannot lean out over the chest: they stay up instead of
 	# sinking into it (14/10 finishing audit: the view filled with the inside of the vest).
 	eye.y += minf(wanted - Vector2(eye.x, eye.z).length(), 0.14 * down) * 0.8

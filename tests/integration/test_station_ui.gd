@@ -337,13 +337,22 @@ func test_player_has_a_body_that_walks_and_runs() -> void:
 	var body := station.player.body
 	assert_not_null(body)
 	body.drive(Vector3.ZERO, 0.1)
-	assert_eq(body._clip, PlayerBody.IDLE)
+	assert_eq(body._clip, PlayerBody._pose("LOW_IDLE"), "standing, the flashlight off at his side")
 	body.drive(Vector3(0, 0, -1.5), 0.1)
-	assert_eq(body._clip, PlayerBody.WALK)
+	assert_eq(body._clip, PlayerBody._pose("LOW_WALK"))
 	body.drive(Vector3(0, 0, -3.4), 0.1)
 	assert_eq(body._clip, PlayerBody.RUN)
 	body.drive(Vector3(0, 0, 1.5), 0.1)
 	assert_lt(body._players[0].speed_scale, 0.0, "walking backwards plays the walk in reverse")
+	# Switched on, with room ahead: his Meshy poses holding it up (no arm bent by code).
+	body.hold_light(Transform3D.IDENTITY, 70.0, 5.0, 5.0, true, 0.1)
+	body.drive(Vector3.ZERO, 0.1)
+	assert_eq(body._clip, PlayerBody._pose("TORCH_IDLE"))
+	body.drive(Vector3(0, 0, -1.5), 0.1)
+	assert_eq(body._clip, PlayerBody._pose("TORCH_WALK"))
+	body.hold_light(Transform3D.IDENTITY, 70.0, 0.1, 5.0, true, 0.1)   # (a wall right in front)
+	body.drive(Vector3.ZERO, 0.1)
+	assert_eq(body._clip, PlayerBody._pose("LOW_IDLE"), "no room to hold it up: down at his side")
 
 
 func test_mara_walks_in_through_the_blast_door() -> void:

@@ -279,7 +279,7 @@ func _build_people() -> void:
 		if anim:
 			_borrow_clips(model, anim)
 		if anim:
-			for clip in ["Casual_Walk", "Idle", "Run_02", "Long_Breathe_and_Look_Around", "Step_Forward_and_Push"]:
+			for clip in ["Casual_Walk", "Idle", "Run_02", "Idle_9", "Step_Forward_and_Push"]:
 				if anim.has_animation(clip):
 					anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 		holder.visible = false
@@ -503,7 +503,7 @@ func pose_frame(id: String) -> void:
 			_pose(1, NEAR_DOOR + Vector3(0.4, 0, -0.45), 90.0, "Step_Forward_and_Push", 1.1)
 			for i in range(2, GROUP_SIZE):
 				var at := NEAR_DOOR + Vector3(1.1 + (i % 3) * 0.7, 0, 1.4 - (i / 3) * 1.1)
-				_pose(i, at, 60.0 + i * 9.0, "Long_Breathe_and_Look_Around", 0.9 * i)   # waiting, not on guard
+				_pose(i, at, 60.0 + i * 9.0, "Idle_9", 0.9 * i)   # waiting, not on guard
 		"R3":   # the arc: blue-white over the roof, people thrown back
 			_set_tram("intacto", true, true)
 			_set_shutter(false)
@@ -652,7 +652,7 @@ func _live_group(sim: Simulation) -> void:
 			var spot := NEAR_DOOR + Vector3(0.35 + (i / 2) * 0.75 * float(i > 1), 0, 0.3 - (i % 2) * 0.7 + float(i > 1) * 0.6)
 			p.position = spot
 			p.rotation_degrees.y = 90.0   # facing the car
-			_play(i, "Step_Forward_and_Push" if i < 2 else "Long_Breathe_and_Look_Around")
+			_play(i, "Step_Forward_and_Push" if i < 2 else "Idle_9")
 			if _anims[i]:
 				_anims[i].speed_scale = 1.0
 			continue
@@ -674,7 +674,7 @@ func _live_group(sim: Simulation) -> void:
 		p.position = pos
 		if ahead.distance_to(pos) > 0.01:
 			p.look_at(Vector3(ahead.x, pos.y, ahead.z), Vector3.UP)   # the holder's −Z is the model's front
-		_play(i, clip if t < 1.0 else "Long_Breathe_and_Look_Around")
+		_play(i, clip if t < 1.0 else "Idle_9")
 		if _anims[i]:
 			_anims[i].speed_scale = _group_pace if t < 1.0 else 1.0
 		p.visible = not (seg == "aurora_stairs" and t >= 0.9)

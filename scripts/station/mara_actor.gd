@@ -43,12 +43,18 @@ const TASK_SPOT := {"follow_cable": "archive", "find_plan": "cabinet", "look_cam
 ## Her extra clips (Meshy, same rig), as libraries "x" (sitting, dozing, talking, the radio,
 ## crouching, alert) and "y" (torch search, headache, drinking, seated talk, listening, the Eco,
 ## waving for help, collapsing). See add_extra_clips().
-const EXTRA := preload("res://assets/animations/hellem_extra.glb")
-const EXTRA2 := preload("res://assets/animations/hellem_extra2.glb")
-const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.glb"], ["lower", "res://assets/animations/hellem_lower.glb"],
-	["point", "res://assets/animations/hellem_point.glb"], ["ladder", "res://assets/animations/hellem_ladder.glb"],
-	["mug_stand", "res://assets/animations/hellem_mug_stand.glb"], ["lamp_take", "res://assets/animations/hellem_lamp_take.glb"],
-	["ladder_top", "res://assets/animations/hellem_ladder_top.glb"]]
+const EXTRA := preload("res://assets/animations/hellem_extra.res")
+const EXTRA2 := preload("res://assets/animations/hellem_extra2.res")
+const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.res"], ["lower", "res://assets/animations/hellem_lower.res"],
+	["point", "res://assets/animations/hellem_point.res"], ["ladder", "res://assets/animations/hellem_ladder.res"],
+	["mug_stand", "res://assets/animations/hellem_mug_stand.res"], ["lamp_take", "res://assets/animations/hellem_lamp_take.res"],
+	["ladder_top", "res://assets/animations/hellem_ladder_top.res"], ["lamp_search", "res://assets/animations/hellem_lamp_search.res"],
+	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"]]
+## Her poses holding the flashlight up (Meshy text-to-motion on her rig, 15/10; Allan: "toda pose você
+## gera no Meshy e só faz a transição"): searching, standing, and walking with it. Played in place.
+const TORCH_IDLE := "z/torch_idle"
+const TORCH_WALK := "z/torch_walk"
+const TORCH_WALK_PACE := 0.87   # the ground her walk with it covers at its own speed (m/s, from the hips)
 ## Chapter 5, down the K-49 shaft (station.gd: door K-49 at (−10.88, 0, −3.3), its ladder at
 ## Station.K_LADDER_X): the sill she turns round on, and where she hangs on the ladder.
 const SHAFT_SILL := Vector3(-10.95, 0, -3.3)
@@ -61,6 +67,10 @@ const MOUNT_ANCHOR := Vector3(-11.47, -1.02, -3.3)
 const LADDER_TOP_Y := -1.02   # (dev measure: her hips stay put across the switch)
 ## At the bottom she goes on into the passage under the far wall (to line K), out of sight in it.
 const SHAFT_PASSAGE := [Vector3(-12.2, 0, -3.3 + Station.PASSAGE_Z), Vector3(-13.65, 0, -3.3 + Station.PASSAGE_Z)]
+## Searching with it (Meshy text-to-motion on her rig, 14/10): the flashlight up in her right hand at
+## her chest, swept left and right as she looks (Allan: "the girl holding the flashlight looks
+## strange": the library's torch clip raised her empty left hand and left the flashlight hanging).
+const LAMP_SEARCH := "z/torch_idle"
 const LAMP_CLIP := "z/lamp_take"   # Meshy text-to-motion on her rig: the flashlight off her strap
 const LAMP_GRAB := 1.2       # her hand closes on it at the strap
 const LAMP_TAKE := 0.3       # seconds for it to settle from the clip into her grip
@@ -87,8 +97,8 @@ const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle
 ## Clips that are blended into (or out of) more slowly than the usual 0.35 s: kneeling down to cut
 ## the door and getting up from it (13/10 finishing audit: she dropped to her knees in 0.2 s).
 const SLOW_BLEND := {"z/weld": 0.9, "x/Female_Crouch_Pick_Up_Place_Side": 0.6}
-const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight.glb")
-const LOOPS := ["Idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
+const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight_angle.glb")   # (an angle head: held up with the thumb up, its lens ahead)
+const LOOPS := ["Idle", "z/torch_walk", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
 	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
 	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help",
 	"z/weld", "z/lower", "z/point", "z/Ladder_Climb"]
@@ -119,9 +129,13 @@ const DRINKS := {
 	# and puts it back: "take" and "put" are when her hand closes on it and lets it go.
 	"z/mug_stand": {"hand": "Left", "sip": [2.4, 3.0, 3.7, 4.3], "take": 1.85, "put": 8.0},
 }
+const SIP_SLOW := 0.4       # the drinking clip's pace with the mug at her lips
 const MUG_HALF := 0.0425     # half the mug's height (its rim is this far above its centre)
 const MUG_TAKE := 0.35       # seconds for the mug to go from its drum into her closing hand (and back)
 const MUG_RADIUS := 0.042
+const CLIP_NAMES := {"Ladder_Climb_Loop": "Ladder_Climb"}   # (the library renamed it, 15/10)
+const FIST_ALONG := 11.5     # the middle of her closed fist, from the wrist along the fingers (cm; measured)
+const HANDLE_GAP := 2.0      # the mug's side from the middle of the fist (its handle in between, cm)
 ## Her rig has no finger bones: each hand is one bone, fingers straight as in the A-pose (Allan:
 ## "separate her hand when she drinks so she holds the thing properly"). At start each hand gets
 ## three bones of its own, cut from the hand's vertices: the four fingers in two joints and the
@@ -210,6 +224,11 @@ var _pull_w: float = 0.0
 var _ladder_ik := {}         # "Left"/"Right" -> [TwoBoneIK3D, target, pole]: her hands on the ladder's stiles
 var _ladder_w: float = 0.0
 var _hand_turn: HandTurn     # and turns it so the mug tilts to her mouth
+var _head_level: HeadLevel   # keeps her face level while she drinks
+var _sip_slowed: bool = false   # the clip slowed down at her lips
+var _body_col: BodyCollision   # keeps her arms out of her body
+var _lamp_glass: MeshInstance3D   # her flashlight's lens, lit with the beam
+var _lamp_aim: LampAim       # turns her right hand so the flashlight points where she looks
 var _fingers := {}           # "Right"/"Left" -> [knuckle bone, middle joint bone, thumb bone]
 var _grip := {"Right": 0.0, "Left": 0.0}   # 0 relaxed … 1 closed round the mug (eased)
 var _skel: Skeleton3D
@@ -217,13 +236,17 @@ var _skel: Skeleton3D
 
 func _ready() -> void:
 	_model = CitySet.MARA.instantiate() as Node3D
+	HandRig.sharpen_model(_model)   # (the arms bend at the elbow and wrist only)
 	add_child(_model)
 	var players := _model.find_children("*", "AnimationPlayer", true, false)
 	_anim = players[0] if not players.is_empty() else null
 	if _anim:
 		add_extra_clips(_anim)
 	_feet = _plant_feet()
-	_split_fingers()
+	# (her hands are modelled closed, as fists round a handle (Meshy, 15/10): nothing to curl)
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		_skel = skeletons[0] as Skeleton3D
 	_mug = _make_mug()
 	# The cutting torch (Meshy): hose fittings at its −X end, the valve body, the grip, the tubes
 	# and the head bent down to the nozzle at its +X end. Held by the grip, the nozzle at the door.
@@ -237,6 +260,8 @@ func _ready() -> void:
 	for clip in LOOPS:
 		if _anim and _anim.has_animation(clip):
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	if _anim and _anim.has_animation(LAMP_SEARCH):   # (back and forth: its step ends 16 cm from where it began)
+		_anim.get_animation(LAMP_SEARCH).loop_mode = Animation.LOOP_PINGPONG
 	# A solid body so the player walks around her, not through her.
 	_body = AnimatableBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -255,15 +280,27 @@ func _ready() -> void:
 	_flashlight.spot_angle = 22.0
 	_flashlight.shadow_enabled = true
 	_flashlight.visible = false
-	var probe := FLASHLIGHT_MODEL.instantiate() as Node3D
-	var head := Kit.section(probe, 0.02)["center"] as Vector3   # the middle of its lens
-	probe.free()
-	_lamp = _held(FLASHLIGHT_MODEL, 0.65, 0.0, Vector3(Kit.size_of_scene(FLASHLIGHT_MODEL).position.x, head.y, head.z))
+	_lamp = _hold_lamp()
 	if _lamp:
+		var model := _lamp.get_child(0) as Node3D
 		var lens := _lamp.get_meta("tip") as Vector3
-		_flashlight.position = lens
-		_flashlight.rotation_degrees = Vector3(0, 90, 0)   # its beam out of the lens (the model's −X)
-		(_lamp.get_child(0) as Node3D).add_child(_flashlight)
+		var facing := _lamp.get_meta("facing") as Vector3
+		_flashlight.transform = Transform3D(Basis.looking_at(facing, Vector3.UP if absf(facing.y) < 0.99 else Vector3.FORWARD), lens)   # its beam out of the lens
+		model.add_child(_flashlight)
+		# Its glass, lit while the beam is on (the lens was dark, the light from nowhere).
+		var disc := CylinderMesh.new()
+		disc.top_radius = float(_lamp.get_meta("radius")) * 0.7
+		disc.bottom_radius = disc.top_radius
+		disc.height = 0.002
+		var lit := StandardMaterial3D.new()
+		lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		lit.albedo_color = Color(1.0, 0.95, 0.84)
+		_lamp_glass = MeshInstance3D.new()
+		_lamp_glass.mesh = disc
+		_lamp_glass.material_override = lit
+		_lamp_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_lamp_glass.transform = Transform3D(Basis(Quaternion(Vector3.UP, facing)), lens - facing * 0.003)   # (its flat faces along the lens)
+		model.add_child(_lamp_glass)
 		_lamp.visible = false
 		_lamp_strap = _make_lamp_strap()
 	else:
@@ -271,28 +308,33 @@ func _ready() -> void:
 	global_position = SPOTS["home"]["pos"]
 	_face(SPOTS["home"]["face"], true)
 	_play("Idle")
+	if _skel and not OS.get_cmdline_user_args().has("--nocol"):   # (last of her modifiers: her arms never into her body, whatever put them there; --nocol: dev A/B)
+		for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+			if mi.skin:
+				_body_col = BodyCollision.add_to(_skel, mi)
+				if _body:
+					_body_col.exclude = [_body.get_rid()]
+				break
 
 
 ## Adds her extra Meshy clips to an AnimationPlayer of her model (also used by the city cameras).
 static func add_extra_clips(anim: AnimationPlayer) -> void:
-	for spec in [["x", EXTRA], ["y", EXTRA2]]:
-		if anim.has_animation_library(spec[0]):
-			continue
-		var extra := (spec[1] as PackedScene).instantiate()
-		var source := extra.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-		anim.add_animation_library(spec[0], source.get_animation_library(""))
-		extra.free()
+	for spec in [["x", EXTRA], ["y", EXTRA2]]:   # (clip libraries cut from Meshy's files: dev/extract_clips.gd)
+		if not anim.has_animation_library(spec[0]):
+			anim.add_animation_library(spec[0], spec[1])
 	# "z": her work at the K-49 shaft and at the cameras (Meshy text-to-motion on her rig, 13/10) and
 	# the shaft's ladder; one clip per file, renamed for what she does.
 	if not anim.has_animation_library("z"):
 		var lib := AnimationLibrary.new()
 		for spec in WORK_CLIPS:
-			var file := (load(str(spec[1])) as PackedScene).instantiate()
-			var source := file.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+			var source := load(str(spec[1])) as AnimationLibrary
 			for clip in source.get_animation_list():
-				var name := str(spec[0]) if str(clip) == "retarget_clip" else str(clip)
-				lib.add_animation(name, source.get_animation(clip))
-			file.free()
+				var name: String = str(spec[0]) if str(clip) == "retarget_clip" else str(CLIP_NAMES.get(str(clip), str(clip)))
+				var take := source.get_animation(clip)
+				if name.begins_with("torch_"):   # (Meshy's walk carries her forward in the hips: the actor walks her)
+					take = take.duplicate(true) as Animation
+					PlayerBody._in_place(take)
+				lib.add_animation(name, take)
 		# Climbing in place: the climb's rise (and its creep towards the ladder) taken out of the
 		# hips, so it loops on the spot and the actor moves at that pace ("climb": cm per second).
 		var climb := (lib.get_animation("Ladder_Climb") as Animation).duplicate(true) as Animation
@@ -485,10 +527,10 @@ func _make_mug() -> Node3D:
 		palm = (palm - fingers * palm.dot(fingers)).normalized()
 		var thumb := rest.inverse() * Vector3.BACK
 		thumb = (thumb - fingers * thumb.dot(fingers) - palm * thumb.dot(palm)).normalized()
-		# In the closed hand: against the palm's face just under the knuckles, centred across the
-		# fingers, which close round it (the hand's space is in centimetres).
-		var g: Dictionary = GRIPS[side]
-		var centre := thumb * float(g.get("mug_across", g["across"])) + fingers * (float(g["knuckle"]) - 1.2) + palm * (float(g["front"]) + MUG_RADIUS * 100.0)
+		# Her fist is modelled round a handle: a tool's handle runs through its middle along the
+		# thumb's side, and the mug, held by its handle, stands off the palm's side of it (the
+		# hand's space is in centimetres).
+		var centre := fingers * FIST_ALONG + palm * (HANDLE_GAP + MUG_RADIUS * 100.0)
 		_mug_local[side] = Transform3D(Basis(palm, thumb, palm.cross(thumb)).orthonormalized(), centre * _mug_scale / 100.0)
 	var mug := Node3D.new()
 	mug.name = "Mug"
@@ -509,8 +551,24 @@ func _make_mug() -> Node3D:
 	rim.mesh = ring
 	rim.position.y = MUG_HALF
 	rim.material_override = StationBuilder.paint(Color(0.1, 0.16, 0.3), 0.4, 0.2)
+	# Its handle, upright on the side towards her fist, which closes through it (15/10 audit: a mug
+	# without one, the fist stuck to a smooth cylinder).
+	var handle := MeshInstance3D.new()
+	var loop := TorusMesh.new()
+	loop.inner_radius = 0.019
+	loop.outer_radius = 0.027
+	handle.mesh = loop
+	handle.rotation_degrees.x = 90.0   # (its ring upright, in the plane through the fist)
+	handle.position.x = -MUG_RADIUS + 0.002
+	handle.material_override = body.material_override
+	mug.add_child(handle)
 	mug.add_child(rim)
 	mug.visible = false
+	# Drinking, her head stays level (tipped back only a little for the sip), before the mug is
+	# brought to her lips.
+	_head_level = HeadLevel.new()
+	sk.add_child(_head_level)
+	_head_level.influence = 0.0
 	# The sip: aim, two-bone IK on that arm, then the hand's turn (all at influence 0 until a sip).
 	_cup = CupToLips.new()
 	_cup.actor = self
@@ -535,6 +593,9 @@ func _make_mug() -> Node3D:
 	sk.add_child(_hand_turn)
 	_hand_turn.influence = 0.0
 	_aim_arm("Right")
+	_lamp_aim = LampAim.new()
+	sk.add_child(_lamp_aim)
+	_lamp_aim.influence = 0.0
 	# On the K-49 shaft's ladder: each hand on its stile (its own IK, after the drinking one).
 	for side in ["Left", "Right"]:
 		var target := Node3D.new()
@@ -657,6 +718,13 @@ func _split_fingers() -> void:
 ## The hands follow what they hold: closed round the mug in the hand that drinks, round the torch
 ## in the right hand while it is lit, and otherwise relaxed (slightly curled).
 func _hands_update(delta: float) -> void:
+	if _lamp_glass:
+		_lamp_glass.visible = _flashlight.visible
+	if _lamp_aim and _lamp and _flashlight and _mug_attach.has("Right"):
+		if _lamp_aim.lens_dir == Vector3.ZERO:   # (the beam in the hand's own space: it is fixed in the fist)
+			var hand_basis := (_mug_attach["Right"] as Node3D).global_basis.orthonormalized()
+			_lamp_aim.lens_dir = (hand_basis.inverse() * -_flashlight.global_basis.z).normalized()
+		_lamp_aim.influence = 0.0   # (her Meshy poses aim it, TORCH_IDLE / TORCH_WALK: nothing turned by code)
 	if _fingers.is_empty():
 		return
 	var skel := _skel
@@ -694,7 +762,7 @@ func _held(scene: PackedScene, frac: float, roll: float, tip: Vector3) -> Node3D
 	var cut := Kit.section(model, frac)
 	var radius := float(cut["radius"]) * scale.x
 	var frame: Transform3D = _mug_local["Right"]
-	frame.origin -= frame.basis.x * (MUG_RADIUS - radius) * _mug_scale   # the handle against the palm
+	frame.origin -= frame.basis.x * (MUG_RADIUS + HANDLE_GAP / 100.0) * _mug_scale   # the handle through the fist
 	var holder := Node3D.new()
 	holder.transform = frame.scaled_local(Vector3.ONE * _mug_scale)
 	_mug_attach["Right"].add_child(holder)
@@ -704,6 +772,24 @@ func _held(scene: PackedScene, frac: float, roll: float, tip: Vector3) -> Node3D
 	holder.add_child(model)
 	holder.set_meta("tip", tip)
 	holder.set_meta("radius", radius)
+	holder.visible = false
+	return holder
+
+
+## The angle-head flashlight in her right fist (HandRig.hold_angle_head: its body up through the
+## fist, its lens the way her knuckles face); the holder's metas "tip" and "facing" are its lens and
+## the way it faces, in the model's own space.
+func _hold_lamp() -> Node3D:
+	if not _mug_attach.has("Right"):
+		return null
+	var holder := Node3D.new()
+	_mug_attach["Right"].add_child(holder)
+	var model := FLASHLIGHT_MODEL.instantiate() as Node3D
+	holder.add_child(model)
+	var shape := HandRig.hold_angle_head(_skel, "Right", model, Vector3(0.0, FIST_ALONG, 0.0))
+	holder.set_meta("tip", shape["lens_at"])
+	holder.set_meta("facing", shape["lens"])
+	holder.set_meta("radius", shape["radius"])
 	holder.visible = false
 	return holder
 
@@ -835,7 +921,8 @@ func _make_lamp_strap() -> Node3D:
 	attach.bone_name = "Spine02"
 	_skel.add_child(attach)
 	var model := FLASHLIGHT_MODEL.instantiate() as Node3D
-	model.transform = LAMP_ON_STRAP
+	var strap := LAMP_ON_STRAP.orthonormalized()   # (measured for the old straight flashlight, its length along X)
+	model.transform = Transform3D(strap.basis * Basis(Vector3.BACK, -PI / 2.0) * Basis.from_scale(Vector3.ONE * _mug_scale), strap.origin)
 	attach.add_child(model)
 	return attach
 
@@ -887,6 +974,12 @@ func _drink_update() -> void:
 		for ik: TwoBoneIK3D in _arm_ik.values():
 			ik.influence = 0.0
 		_hand_turn.influence = 0.0
+		_head_level.influence = 0.0
+		if _body_col:
+			_body_col.skip = {}
+		if _sip_slowed:
+			_sip_slowed = false
+			_anim.speed_scale = 1.0
 		return
 	var side := str(drink["hand"])
 	if _cup.side != side:
@@ -897,6 +990,13 @@ func _drink_update() -> void:
 	for other: String in _arm_ik:
 		(_arm_ik[other] as TwoBoneIK3D).influence = w if other == side else 0.0
 	_cup.sip = w
+	if _body_col:   # (at her lips the mug's hand is meant to come in close: the arm is left alone)
+		_body_col.skip = {side: w}   # (eased with the sip: no jump as it lets go)
+	_head_level.influence = 1.0
+	_head_level.max_up = lerpf(4.0, 20.0, w)
+	if not _posed:   # (at her lips she takes her time: the clip's sip was 0.7 s)
+		_anim.speed_scale = lerpf(1.0, SIP_SLOW, w)
+		_sip_slowed = true
 	_hand_turn.influence = 1.0   # the mug stays upright in her hand outside the sip
 	if _has_rest and take >= 0.0:   # off the drum into her closing hand, and back
 		var w_take := smoothstep(take, take + MUG_TAKE, t) * (1.0 - smoothstep(put - MUG_TAKE, put, t))
@@ -1021,7 +1121,7 @@ func _process(delta: float) -> void:
 	elif _at == "cameras" and task_id == "look_cam04":
 		_play("z/point")
 	elif _at in ["archive", "cabinet"] and task_id in ["follow_cable", "find_plan"]:
-		_play("y/Torch_Look_Around")   # (no crouch: it turned the beam backwards, through her)
+		_play(LAMP_SEARCH)   # (no crouch: it turned the beam backwards, through her)
 	elif sim.eco_active:
 		if not _eco_seen:
 			_eco_seen = true
@@ -1255,11 +1355,12 @@ func dev_pose(spec: String) -> void:
 		_play("y/falling_down")
 		return
 	_play(parts[1])
-	_anim.get_animation(parts[1]).loop_mode = Animation.LOOP_LINEAR
+	if parts[1] != LAMP_SEARCH:
+		_anim.get_animation(parts[1]).loop_mode = Animation.LOOP_LINEAR
 	if _torch:
 		_torch.visible = parts[1] == "z/weld"
 	if _lamp:
-		_lamp.visible = parts[1].contains("Torch")
+		_lamp.visible = parts[1].contains("Torch") or parts[1] == LAMP_SEARCH
 		_flashlight.visible = _lamp.visible
 		if _lamp_strap:
 			_lamp_strap.visible = not _lamp.visible
@@ -1504,6 +1605,9 @@ func _play(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
 		clip = "z/Idle_Turn_Left" if angle_difference(rotation.y, _yaw_goal) > 0.0 else "z/Idle_Turn_Right"
 	if _anim == null or not _anim.has_animation(clip):
 		return
+	if WALK_PACE.has(clip) and clip != "Injured_Walk" and _lamp and _lamp.visible and _lamp_state == "held":
+		speed *= float(WALK_PACE[clip]) / TORCH_WALK_PACE   # (the same ground, at her walk with it up)
+		clip = TORCH_WALK
 	_anim.speed_scale = speed
 	var key := clip + ("<" if backwards else "")
 	if key != _clip:
@@ -1609,6 +1713,96 @@ class CupToLips:
 		target.global_position = sk.global_transform * hand.origin
 		var shoulder := sk.get_bone_global_pose(sk.find_bone(side + "Arm")).origin
 		pole.global_position = sk.global_transform * (shoulder + (up * -0.3 + out * 0.25 - f * 0.05) * unit)
+
+
+## Drinking: her face no more than `max_up` degrees above level (the drinking clip threw her head
+## back 40° and she seemed to stare at the ceiling: Allan, "não sei se vai beber ou olhar algo").
+class HeadLevel:
+	extends SkeletonModifier3D
+
+	var max_up: float = 5.0
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		_level()
+
+	func _process_modification() -> void:
+		_level()
+
+	func _level() -> void:
+		var sk := get_skeleton()
+		if sk == null:
+			return
+		var bone := sk.find_bone("Head")
+		var pose := sk.get_bone_global_pose(bone)
+		var front := sk.get_bone_global_pose(sk.find_bone("headfront")).origin
+		var f := (front - pose.origin).normalized()
+		var flat := Vector3(f.x, 0.0, f.z)
+		if flat.length() < 0.05:
+			return
+		flat = flat.normalized()
+		var m := deg_to_rad(max_up)
+		if f.y <= sin(m):
+			return
+		var to := (flat * cos(m) + Vector3.UP * sin(m)).normalized()
+		sk.set_bone_global_pose(bone, Transform3D(Basis(Quaternion(f, to)) * pose.basis, pose.origin))
+
+
+## Last: turns her right hand about its wrist so the flashlight in it points where her face is
+## turned, a little down (14/10, Allan: "the girl holding the flashlight looks strange": the clips'
+## hand held it across her, its beam off to her side or at the floor).
+class LampAim:
+	extends SkeletonModifier3D
+
+	const WRIST_TURN := 35.0
+	var lens_dir := Vector3.ZERO   # the beam's direction in the hand bone's space
+	var down_deg: float = 14.0
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		_aim()
+
+	func _process_modification() -> void:
+		_aim()
+
+	func _aim() -> void:
+		var sk := get_skeleton()
+		if sk == null or lens_dir == Vector3.ZERO:
+			return
+		var head := sk.get_bone_global_pose(sk.find_bone("Head")).origin
+		var front := sk.get_bone_global_pose(sk.find_bone("headfront")).origin
+		var f := (front - head) * Vector3(1, 0, 1)
+		if f.length() < 0.001:
+			return
+		f = f.normalized()
+		var a := deg_to_rad(down_deg)
+		var want := (f * cos(a) - Vector3.UP * sin(a)).normalized()
+		# Mostly by the forearm, swung at the elbow without twisting it (turned about its own
+		# length at the hand, the skin wrung like a sweet wrapper: 15/10 audit); what is left at
+		# the wrist, at most WRIST_TURN degrees.
+		var fore := sk.find_bone("RightForeArm")
+		var hand := sk.find_bone("RightHand")
+		var fp := sk.get_bone_global_pose(fore)
+		var hp := sk.get_bone_global_pose(hand)
+		var now := (hp.basis.orthonormalized() * lens_dir).normalized()
+		if now.dot(want) < 0.9999:
+			var along := (hp.origin - fp.origin).normalized()
+			var swing := _swing(Quaternion(now, want), along)
+			sk.set_bone_global_pose(fore, Transform3D(Basis(swing) * fp.basis, fp.origin))
+			hp = sk.get_bone_global_pose(hand)
+			now = (hp.basis.orthonormalized() * lens_dir).normalized()
+		if now.dot(want) < 0.9999:
+			var rest := Quaternion(now, want)
+			if rest.get_angle() > deg_to_rad(WRIST_TURN):
+				rest = Quaternion.IDENTITY.slerp(rest, deg_to_rad(WRIST_TURN) / rest.get_angle())
+			sk.set_bone_global_pose(hand, Transform3D(Basis(rest) * hp.basis.orthonormalized(), hp.origin))
+
+	## `q` without its turn about `axis` (swing–twist split).
+	static func _swing(q: Quaternion, axis: Vector3) -> Quaternion:
+		var v := Vector3(q.x, q.y, q.z)
+		var p := axis * v.dot(axis)
+		var twist := Quaternion(p.x, p.y, p.z, q.w)
+		if twist.length_squared() < 0.000001:
+			return q
+		return q * twist.normalized().inverse()
 
 
 ## After the arm IK: turns the drinking hand so the mug tilts to her mouth (influence = the sip).

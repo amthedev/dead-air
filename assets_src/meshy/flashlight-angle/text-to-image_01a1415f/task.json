@@ -1,0 +1,16 @@
+{
+  "id": "01a1415f-5e12-713b-aad2-5712e5c8b91a",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset, single object, plain background, side view: vintage military angle-head flashlight (like the US Army MX-991), olive drab worn metal. A vertical ribbed cylinder body 16 cm tall with a belt clip; on top a round head turned 90 degrees, ONE round glass lens facing to the right, perpendicular to the body. The body's bottom is a closed screw cap, no lens there. No hands, no text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792098131490,
+  "started_at": 1792098131495,
+  "finished_at": 1792098164859,
+  "expires_at": 1792357364859,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1415f-5e12-713b-aad2-5712e5c8b91a_0.png?Expires=1792357364&Signature=Ap2URKiIJQE0LBUdfYJSZP4Dop3eolfsidhy~URfkoSRWWapiZ2RRIuKifI4zXczL~yoVs0eCzNgJYHMr8T-y3KLP1fyA02yUrxmkMW1IHVLsgB3bazGl-2sfb6TDf38-5dmbZPGw9TrRKTJ5xTeK7yD~H8AfGV3JERnkzfUmWFwLMUsazDmmwxTx67eUtWN5ZpFttU5CgrNq4FEUfn1-oOMd81oq17qDbQbIfjPDQsRopWk094Z1~~HUtVhD3kWRRy-ybGks4oN9UaJQ7JY~HpcfigS6gCMCdbbMyVLxl4i9eGTzEWTdK2nb8DOw3DTadILfZBhaBPaymWkqX5BnA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
