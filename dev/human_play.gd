@@ -125,6 +125,11 @@ func _state() -> Dictionary:
 		s["outcome"] = sim.outcome
 		s["signals"] = sim.signals.discovered_ids()
 		s["trust"] = sim.world.trust if "trust" in sim.world else null
+		# The robot's own numbers (its telemetry drowns in the feed's noise when the link is weak).
+		s["robot_battery"] = snappedf(float(sim.robot.battery), 0.1)
+		if not sim.knet.is_empty():
+			s["k_signal"] = snappedf(sim.k_signal(), 0.01)
+			s["repeaters"] = sim.repeaters.size()
 	var station: Node = current_scene if current_scene and current_scene.get("player") else null
 	if station:
 		var p: Node3D = station.get("player")
