@@ -139,6 +139,7 @@ func _ready() -> void:
 	_subtitles = Subtitles.new()
 	add_child(_subtitles)
 	(consoles["radio"] as RadioConsole).line_received.connect(_subtitles.on_radio_line)
+	_subtitles.line_started.connect((consoles["radio"] as RadioConsole).play_recorded)
 	(consoles["radio"] as RadioConsole).line_received.connect(func(key: String, _audible: bool) -> void:
 		if key.contains(".ensaio."):
 			_flicker = maxf(_flicker, 0.9))

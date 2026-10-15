@@ -4,6 +4,10 @@ extends CanvasLayer
 ## player's setting, optional background. Also shows short system notes (saved, locked door).
 
 const CHARS_PER_SECOND := 15.0
+
+## A line comes up now (subtitles on or off): the radio plays its recorded voice, if the dub has one,
+## so the voice and the subtitle start together and the next line waits for both.
+signal line_started(key: String, heard: bool)
 ## Controls that hold a piece of the top of the screen (the objective line in the corner). A note
 ## across the top that would share their band drops below them (playtest 13/10, 1280×720: "NOVO
 ## SINAL" was written across the objective and neither could be read).
@@ -16,7 +20,7 @@ const NOTE_PAD := Vector2(12.0, 3.0)
 var _panel: PanelContainer
 var _label: RichTextLabel
 var _note: Label
-var _queue: Array[String] = []
+var _queue: Array[Dictionary] = []   # {text, key, heard}
 var _time_left: float = 0.0
 var _note_left: float = 0.0
 var _note_top: float = 0.0   # where the note on screen stands: it may drop, never climb, until the next
@@ -88,8 +92,6 @@ func _apply_style() -> void:
 
 ## Fed by the radio console, so subtitles only show what the receiver actually picked up.
 func on_radio_line(key: String, heard: bool) -> void:
-	if not Settings.get_value("game/subtitles"):
-		return
 	var text := StoryText.line(key) if heard else tr("radio.lost")
 	var speaker := tr("speaker.hellem")
 	var via := tr("sub.radio")
@@ -107,7 +109,8 @@ func on_radio_line(key: String, heard: bool) -> void:
 		via = tr("sub.radio")
 	elif Sim.sim and Sim.sim.world.is_flag("mara.in_station"):
 		via = tr("sub.intercom")
-	_queue.append("[b][color=#ffb347]%s[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [speaker, via, text])
+	_queue.append({"text": "[b][color=#ffb347]%s[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [speaker, via, text],
+		"key": key, "heard": heard})
 
 
 var _notes: Array[Dictionary] = []
@@ -174,17 +177,24 @@ func _process(delta: float) -> void:
 	if _queue.is_empty():
 		_panel.visible = false
 		return
-	var line: String = _queue.pop_front()
+	var entry: Dictionary = _queue.pop_front()
+	var line := str(entry["text"])
+	var heard := bool(entry["heard"])
+	line_started.emit(str(entry["key"]), heard)
+	_time_left = reading_time(line)
+	if heard:
+		_time_left = maxf(_time_left, VoiceLines.length(str(entry["key"])) + VoiceLines.TAIL)
+	_panel.visible = Settings.get_value("game/subtitles")   # off: the lines keep their pace, unseen
+	if not _panel.visible:
+		return
 	_label.text = "[center]%s[/center]" % line
 	_label.custom_minimum_size.x = minf(1100.0, get_viewport().get_visible_rect().size.x - 80.0)
-	_panel.visible = true
 	_panel.reset_size()
 	var size := _panel.size   # offsets from its anchor, the bottom centre
 	_panel.offset_left = -size.x * 0.5
 	_panel.offset_right = size.x * 0.5
 	_panel.offset_top = -size.y - 70.0
 	_panel.offset_bottom = -70.0
-	_time_left = reading_time(line)
 
 
 ## Long enough to read: the words only (not the colour markup), at an easy subtitle pace.

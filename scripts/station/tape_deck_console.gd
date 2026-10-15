@@ -28,6 +28,7 @@ var _tx_tape: String = "tx_d4"
 var _hold: float = 0.0
 var _play_t: float = 0.0
 var _tape_audio: AudioStreamPlayer3D
+var _tape_voice: AudioStreamPlayer3D   # the dub of a transcribed tape (VoiceLines), from the deck
 var _signature: String = ""
 
 
@@ -54,6 +55,10 @@ func _build() -> void:
 	focus.transform = Transform3D(Basis(), screen.position + Vector3(0, 0.05, 0.44)).looking_at(screen.position, Vector3.UP)
 	_tape_audio = AudioDirector.loop_3d("tape", self, "SFX", -80.0)
 	_tape_audio.position = Vector3(0, 1.2, 0)
+	_tape_voice = AudioStreamPlayer3D.new()
+	_tape_voice.bus = "Voice"
+	_tape_voice.position = _tape_audio.position
+	add_child(_tape_voice)
 	_build_ui()
 
 
@@ -154,6 +159,15 @@ func _set_mode(mode: String) -> void:
 	_play_t = 0.0
 	_hold = 0.0
 	_signature = ""
+	_tape_voice.stop()
+	if mode == "tx":
+		_tape_voice.stream = VoiceLines.stream(_tx_prefix() + "_transcript")
+		if _tape_voice.stream:
+			_tape_voice.play()
+
+
+func _tx_prefix() -> String:
+	return "tapes.tx" if _tx_tape == "tx_d4" else "tapes.%s" % _tx_tape
 
 
 func _rebuild_list() -> void:
@@ -261,11 +275,15 @@ func _refresh(delta: float) -> void:
 		"tx":
 			_play_t += delta
 			# Transcribed audio tapes: the operator's transmission (tx_d4), the K loop (k_loop).
-			var prefix := "tapes.tx" if _tx_tape == "tx_d4" else "tapes.%s" % _tx_tape
+			var prefix := _tx_prefix()
 			var full := StoryText.line(prefix + "_transcript")
-			_transcript.text = full.substr(0, int(_play_t * 14.0))
+			# The words come up as they are said: with the dub, at the recording's own pace.
+			var rate := 14.0
+			if _tape_voice.stream:
+				rate = full.length() / maxf(1.0, _tape_voice.stream.get_length())
+			_transcript.text = full.substr(0, int(_play_t * rate))
 			(_noise.material as ShaderMaterial).set_shader_parameter("amount", 0.06)
-			if _play_t * 14.0 >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape):
+			if _play_t * rate >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape):
 				Sim.intent({"type": "tape.play", "tape": _tx_tape})
 			_status.text = StoryText.line(prefix + "_meta")
 

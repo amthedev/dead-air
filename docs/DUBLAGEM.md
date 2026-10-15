@@ -6,6 +6,7 @@ Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; 
 ## Regras para quem grava
 
 - **Um arquivo por fala**, com o nome exato do código (ex.: `m01.mara.contact_1.wav`). É assim que o jogo acha o áudio.
+- **Onde pôr no jogo:** `assets/audio/voice/pt_BR/` (e `assets/audio/voice/en/` para inglês), em `.ogg`, `.wav` ou `.mp3`. O jogo já toca sozinho: a fala começa junto com a legenda, a legenda espera a gravação acabar, o rádio sem energia corta a voz, e as fitas mostram o texto no ritmo da gravação. Fala ainda sem arquivo continua com o chiado de "voz de rádio", então dá para receber as gravações aos poucos.
 - Formato: WAV ou FLAC, 48 kHz, 24 bits, mono, sala seca (sem eco, sem música, sem efeito). Rádio, chiado e fita são postos no jogo.
 - **[NOME]** é o nome que o jogador digita. **Pule o nome** e emende a frase naturalmente (a legenda mostra o nome). Ex.: "Noite sete, [NOME]. Eu sei..." vira "Noite sete. Eu sei...".
 - **[ruído]** / **[static]** e "..." = pausa ou falha do sinal: deixe o silêncio, não leia a palavra.

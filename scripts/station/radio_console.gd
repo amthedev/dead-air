@@ -62,6 +62,11 @@ var _marks_seen: Dictionary = {}
 var _log_lines: Array[String] = []
 var _static: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
+## The dub (VoiceLines): a recorded line plays here, started with its subtitle; the babble keeps quiet
+## for a line that has a recording.
+var _recorded: AudioStreamPlayer3D
+var _recorded_needs_radio: bool = false
+var _dubbed: bool = false
 var silenced: bool = false   # the last night's "Silence": line K dead, not even static
 var _voice_left: float = 0.0
 var _tuned_time: float = 0.0
@@ -110,6 +115,12 @@ func _build() -> void:
 	_static.position = Vector3(0.3, 1.0, 0.2)
 	_voice = AudioDirector.loop_3d("babble", self, "Voice", -80.0)
 	_voice.position = _static.position
+	_recorded = AudioStreamPlayer3D.new()
+	_recorded.bus = "Voice"
+	_recorded.position = _static.position
+	add_child(_recorded)
+	# A recording waiting its turn keeps the babble off until the line before it is done.
+	line_received.connect(func(key: String, audible: bool) -> void: _dubbed = _dubbed or (audible and VoiceLines.has(key)))
 	var lamp_fit := fit_data(source_of(model), "call_lamp")
 	var lamp_relief: Array = lamp_fit["relief"]
 	var lamp_base := float(lamp_relief[lamp_relief.size() / 2][(lamp_relief[0] as Array).size() / 2])
@@ -297,9 +308,11 @@ func _refresh(delta: float) -> void:
 	if not sim.power.is_powered("radio"):
 		_static.volume_db = -80.0
 		_voice.volume_db = -80.0
+		if _recorded.playing and _recorded_needs_radio:   # the set went dead mid-sentence
+			_recorded.stop()
 	else:
 		_static.volume_db = -80.0 if silenced else lerpf(-12.0, -26.0, strength) + (6.0 if sim.eco_active else 0.0)
-		_voice.volume_db = -8.0 if _voice_left > 0.0 else -80.0
+		_voice.volume_db = -8.0 if _voice_left > 0.0 and not _dubbed and not _recorded.playing else -80.0
 	# Call lamp blinks while Mara is calling and nobody answered.
 	var calling := ((sim.world.is_flag("mara.calling") and not sim.world.is_flag("mara.contacted"))
 		or (sim.world.is_flag("teo.calling") and not sim.world.is_flag("teo.contacted"))) and on
@@ -320,7 +333,7 @@ func _animate_meters(sim: Simulation, strength: float, delta: float) -> void:
 	var powered := sim.power.is_powered("radio")
 	var audio := 0.0
 	if powered:
-		audio = randf_range(0.45, 0.85) if _voice_left > 0.0 else 0.12 + (1.0 - strength) * 0.12
+		audio = randf_range(0.45, 0.85) if _voice_left > 0.0 or _recorded.playing else 0.12 + (1.0 - strength) * 0.12
 	var values := [strength if powered else 0.0, audio, 0.62 if powered else 0.0,
 		float(sim.power.demand()) / float(sim.power.capacity) if powered else 0.0]
 	for i in _vu.size():
@@ -397,6 +410,23 @@ func _on_line(key: String, heard: bool) -> void:
 	_append("[color=#73ff9e]%s:[/color] %s" % [tr("speaker.hellem"), StoryText.line(key)])
 	line_received.emit(key, true)
 	_voice_left = clampf(tr(key).length() / 15.0, 1.5, 7.0)
+
+
+## The recorded voice of a line, as its subtitle comes up (Subtitles.line_started). Your own voice
+## (chapter 5) and the intercom do not need the set; everything else is cut by a dead radio.
+func play_recorded(key: String, heard: bool) -> void:
+	if not heard:
+		return
+	var s := VoiceLines.stream(key)
+	if s == null:   # not recorded yet: the babble, now that its subtitle is up
+		_dubbed = false
+		_voice_left = maxf(_voice_left, clampf(tr(key).length() / 15.0, 1.5, 8.0))
+		return
+	_recorded_needs_radio = not key.contains(".ensaio.") and not Sim.sim.world.is_flag("mara.in_station")
+	if _recorded_needs_radio and not Sim.sim.power.is_powered("radio"):
+		return
+	_recorded.stream = s
+	_recorded.play()
 
 
 func _append(line: String) -> void:
