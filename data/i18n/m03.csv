@@ -23,6 +23,8 @@ m03.teo.ask_fire,Smoke everywhere. The tram's still burning.,Fumaça pra todo la
 m03.teo.t15,Fifteen minutes. Everyone's got their shoes on.,Quinze minutos. Todo mundo de sapato no pé.
 m03.teo.leaving,We're going. Watch us on that camera.,Estamos indo. Olha a gente nessa câmera.
 m03.teo.leaving_late,We can't wait any longer. We're going through the tram.,Não dá pra esperar mais. Vamos pelo bonde.
+m03.teo.leaving_yard,"We're going. Out the back, by the yard. Your camera won't see us now.","Estamos indo. Pelos fundos, pelo pátio. A sua câmera não vai ver a gente agora."
+m03.teo.leaving_late_yard,"We can't wait any longer. We're going, by the yard.","Não dá pra esperar mais. Vamos pelo pátio."
 m03.teo.at_tram,At the tram. Caio's got the bar in the door.,No bonde. O Caio já enfiou a barra na porta.
 m03.teo.fire,"—a LIGHT, blue, it's— it's burning, the tram's on fire— back, BACK—","—uma LUZ, azul, tá— tá pegando fogo, o bonde— pra trás, PRA TRÁS—"
 m03.teo.gate_closed,The metro gate came down by itself. We can't get through. Going back inside.,A grade do metrô desceu sozinha. Não dá pra passar. Voltando pra dentro.

@@ -365,3 +365,59 @@ func test_save_and_load_keep_the_group_and_the_montage() -> void:
 	assert_eq(copy.timeline.arrangement["aurora"]["tonight"], sim.timeline.arrangement["aurora"]["tonight"])
 	assert_true(copy.world.is_flag("group.hold"))
 	assert_eq(copy.group.state, sim.group.state)
+
+
+## The corner objective (data/hints/m03.json) for the present state: first matching rule.
+func _objective() -> String:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/hints/m03.json"))
+	for rule in data["objectives"]:
+		if Condition.evaluate((rule as Dictionary).get("when", {}), sim):
+			return str(rule["text"])
+	return ""
+
+
+## Playtest 03, night 3: once Teo took the yard way the corner still said "decide", and on the way it
+## said to follow them on CAM-04, which only shows Rua Aurora (an empty street), with Teo saying
+## "watch us on that camera".
+func test_the_objective_and_teo_follow_the_viaduct_plan() -> void:
+	_contact()
+	_until("02:45")
+	_observe_all(["R2", "R3", "R4"])
+	_solve_montage()
+	assert_eq(_objective(), "obj.m03.decide")
+	_do({"type": "group.propose", "plan": "viaduto", "evidence": "T1"})
+	assert_eq(_objective(), "obj.m03.plan_viaduto", "the gate is still shut")
+	_until("03:10")
+	_do({"type": "power.switch", "load": "gate_patio", "on": true})
+	sim.advance(61.0)
+	assert_eq(_objective(), "obj.m03.plan_viaduto_open")
+	_until("03:31")
+	assert_eq(_objective(), "obj.m03.follow_yard")
+	assert_true(lines.has("m03.teo.leaving_yard"))
+	assert_false(lines.has("m03.teo.leaving"), "not 'watch us on that camera': it cannot see the yard")
+	_until("03:50")
+	assert_eq(_objective(), "obj.m03.done")
+
+
+func test_holding_on_the_viaduct_plan_leaves_by_the_yard() -> void:
+	_contact()
+	_until("02:45")
+	_observe_all(["R2", "R3", "R4"])
+	_solve_montage()
+	_do({"type": "group.propose", "plan": "viaduto", "evidence": "T1"})
+	_do({"type": "group.propose", "plan": "esperar"})
+	_until("03:51")
+	assert_eq(sim.group.route_id, "viaduto")
+	assert_true(lines.has("m03.teo.leaving_late_yard"))
+	assert_false(lines.has("m03.teo.leaving_late"), "it said 'we're going through the tram'")
+
+
+func test_staying_in_the_basement_leaves_nothing_to_decide() -> void:
+	_contact()
+	_until("02:45")
+	_observe_all(["R2", "R3", "R4"])
+	_solve_montage()
+	_do({"type": "group.propose", "plan": "ficar", "evidence": "T1"})
+	assert_eq(_objective(), "obj.m03.plan_ficar")
+	_until("03:40")
+	assert_eq(_objective(), "obj.m03.plan_ficar")
