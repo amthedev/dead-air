@@ -27,7 +27,7 @@ func _button_with(root: Node, text: String) -> Button:
 func test_chapter_two_station_layout() -> void:
 	assert_true(station.consoles.has("recorder"))
 	assert_true(station.consoles.has("plan"))
-	assert_false(station.consoles.has("works_log"), "chapter 1's works log is not on the desk")
+	assert_true(station.consoles.has("works_log"), "the works log read on night 1 is still on the desk (the persistent world)")
 	assert_not_null(station.get_node_or_null("Hellem"), "Hellem is inside the station")
 	assert_not_null(station.get_node_or_null("KDoor"))
 
@@ -162,8 +162,10 @@ func test_tag_and_shelf_reveal_the_welded_door() -> void:
 	var shelf := station.get_node("Shelf2") as Node3D
 	var before := shelf.position
 	station._process(0.1)
-	await wait_seconds(2.5)
-	assert_gt(shelf.position.distance_to(before), 0.5, "the shelf slid away from the door")
+	assert_eq(station._shelf_move, "waiting", "it waits for a hand on it (it never slides by itself in sight)")
+	for i in 90:   # nobody came, and the operator is not looking at it: found pulled out
+		station._step_shelf(0.1)
+	assert_gt(shelf.position.distance_to(before), 0.5, "the shelf stands away from the door")
 	var gap := station.get_node("ShelfGap") as Interactable
 	assert_false(gap.enabled, "the gap offers nothing more once the shelf is out (playtest 03)")
 

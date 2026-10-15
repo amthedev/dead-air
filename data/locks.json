@@ -1,5 +1,5 @@
 {
-	"persist": ["flag:k.cut", "flag:k.cut.lab"],
+	"persist": ["flag:k.cut", "flag:k.cut.lab", "flag:k49.found", "flag:tapes.shelf"],
 	"locks": {
 		"valve_v3": {
 			"initial": "locked",
@@ -80,6 +80,71 @@
 			"done": {"flag": "k.cut.lab"},
 			"use_when_locked": {"line": "locks.lab_breaker.locked", "sfx": "thunk"},
 			"after_done": {"line": "locks.lab_breaker.done", "sfx": "click"}
+		},
+		"archive_cabinet": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m03"},
+			"use_when_locked": {"line": "locks.archive_cabinet.locked", "sfx": "rattle"}
+		},
+		"cabinet_drawer": {
+			"initial": "locked",
+			"done": {"any": [{"flag": "found.drawer214"}, {"mission_gte": "m05"}]},
+			"use_when_locked": {"line": "locks.cabinet_drawer.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.cabinet_drawer.done", "sfx": "thunk"},
+			"persist": ["flag:found.drawer214"]
+		},
+		"timeline_wall": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m03"},
+			"done": {"mission_gte": "m04"},
+			"use_when_locked": {"line": "locks.timeline_wall.locked", "sfx": "cork"},
+			"after_done": {"line": "locks.timeline_wall.done", "sfx": "cork"},
+			"persist": ["flag:timeline.pinned"]
+		},
+		"plan_1971": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m02"},
+			"use_when_locked": {"line": "locks.plan_1971.locked", "sfx": "thunk"}
+		},
+		"recorder": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m02"},
+			"use_when_locked": {"line": "locks.recorder.locked", "sfx": "cloth"}
+		},
+		"amplifier_case": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m05"},
+			"use_when_locked": {"line": "locks.amplifier_case.locked", "sfx": "thunk"}
+		},
+		"k49_gap": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m02"},
+			"use_when_locked": {"line": "locks.k49_gap.locked", "sfx": "thunk"}
+		},
+		"k49_shelf": {
+			"initial": "locked",
+			"done": {"any": [{"flag": "k49.found"}, {"discovered": "K5"}, {"mission_gte": "m04"}]}
+		},
+		"k49_door": {
+			"initial": "locked",
+			"done": {"flag": "k49.open"},
+			"use_when_locked": {"line": "locks.k49_door.locked", "sfx": "thunk"},
+			"persist": ["flag:k49.open"]
+		},
+		"k_riser": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m05"},
+			"done": {"flag": "k.cut.riser"},
+			"use_when_locked": {"line": "locks.k_riser.locked", "sfx": "thunk"},
+			"after_done": {"line": "locks.k_riser.done", "sfx": "thunk"}
+		},
+		"field_link": {
+			"initial": "locked",
+			"unlock": {"mission_gte": "m03"},
+			"done": {"mission_gte": "m04"},
+			"use_when_locked": {"line": "locks.field_link.locked", "sfx": "click"},
+			"after_done": {"line": "locks.field_link.done", "sfx": "click"},
+			"persist": ["fact:tracao.aurora", "fact:hospital.portao_patio", "fact:se07.reclosed_at"]
 		}
 	}
 }

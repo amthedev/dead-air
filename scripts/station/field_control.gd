@@ -3,6 +3,10 @@ extends Console
 ## Remote relays in the radio room (playtest 1: three walks to the power room just to press a gate
 ## or the elevator were dead time). Same loads and budget as the power room; shedding other loads
 ## and resetting the breaker still happen there.
+##
+## The remote substations' line (data/locks.json "field_link") is on the screen every night: NO LINK
+## before night three, the relays themselves on night three, and after it LINK LOST with the
+## relays' last reading as night three left them (its facts carried in the persistent world).
 
 const LOADS := ["gate_deck", "gate_walkway", "elevator", "pump", "sg_n2"]
 ## Chapter 2 has no field relays: the city link (feeder B) is what can be shed from here.
@@ -13,6 +17,7 @@ var _load_rows: LoadRows
 var _free: Label
 var _breaker: Label
 var _relay_state: Label   # chapter 3: what the remote substations and the hospital gate report
+var _remote: Button       # other nights: the remote substations' line, not linked (pressing says why)
 
 
 func _build() -> void:
@@ -47,6 +52,37 @@ func _build() -> void:
 	_relay_state.size = Vector2(612, 100)
 	_relay_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_relay_state)
+	if Sim.sim.locks.state("field_link") != Locks.OPEN:
+		_remote = Button.new()
+		_remote.flat = true
+		_remote.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_remote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_remote.position = Vector2(10, 326)
+		_remote.custom_minimum_size = Vector2(612, 0)
+		_remote.size = Vector2(612, 100)
+		_remote.add_theme_font_size_override("font_size", 20)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			_remote.add_theme_color_override(c, UiTheme.PHOSPHOR_DIM if c != "font_hover_color" else UiTheme.PHOSPHOR)
+		_remote.pressed.connect(func() -> void:
+			var station := get_tree().get_first_node_in_group("station") as Station
+			if station:
+				station.try_lock("field_link", to_global(Vector3(0, 1.0, 0.25))))
+		root.add_child(_remote)
+		_remote.text = _remote_text(Sim.sim)
+
+
+## The remote line on a night it is not linked: NO LINK, or LINK LOST and the last reading.
+func _remote_text(sim: Simulation) -> String:
+	if sim.locks.state("field_link") == Locks.LOCKED:
+		return "%s\n%s" % [tr("locks.field.remote"), tr("locks.field.no_link")]
+	var world := sim.world
+	var reading: Array[String] = []
+	if world.fact("tracao.aurora") != null:
+		var at := str(world.fact("se07.reclosed_at")) if world.fact("se07.reclosed_at") != null else "02:44"
+		reading.append(tr("field.se07_live") % at if str(world.fact("tracao.aurora")) == "ligada" else tr("field.se07_dead"))
+	if world.fact("hospital.portao_patio") != null:
+		reading.append(tr("field.gate_open") if str(world.fact("hospital.portao_patio")) == "aberto" else tr("field.gate_shut"))
+	return "%s\n%s %s" % [tr("locks.field.remote"), tr("locks.field.link_lost"), " · ".join(reading)]
 
 
 func _refresh(_delta: float) -> void:
@@ -66,7 +102,7 @@ func _refresh(_delta: float) -> void:
 		_load_rows = LoadRows.new(_rows, ids)
 	_load_rows.refresh(p)
 	var world := Sim.sim.world
-	if world.fact("tracao.aurora") != null:
+	if _remote == null and world.fact("tracao.aurora") != null:   # night three: live readings
 		var live := str(world.fact("tracao.aurora")) == "ligada"
 		var closed_at := str(world.fact("se07.reclosed_at")) if world.fact("se07.reclosed_at") != null else "02:44"
 		_relay_state.text = "%s\n%s" % [(tr("field.se07_live") % closed_at) if live else tr("field.se07_dead"),

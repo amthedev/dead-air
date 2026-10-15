@@ -124,6 +124,9 @@ func test_hellem_walks_to_the_cabinet_and_opens_the_drawer() -> void:
 	assert_true(Sim.sim.signals.is_discovered("G214"))
 	var cabinet := station.consoles["cabinet"] as ArchiveCabinet
 	cabinet._refresh(0.1)
+	assert_eq(cabinet._drawer, "waiting", "the drawer waits for her hand")
+	for i in 90:
+		cabinet._refresh(0.1)
 	assert_true(cabinet._opened, "the forced drawer stands open")
 
 

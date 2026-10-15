@@ -11,10 +11,19 @@ var _held: Node3D
 var _lifting: bool = false
 
 
-func _init(p_signal_id: String = "", p_title_key: String = "", p_body_key: String = "") -> void:
+## The paper's lock in the persistent world (data/locks.json), "" for none: the 1971 plan stays in
+## its sealed drawing tube until night two, and lies out of it (the tube beside it) from then on.
+var lock_id: String = ""
+const TUBE_LEN := 0.56
+const TUBE_R := 0.04
+const TUBE_AT := Vector3(0.04, TUBE_R + 0.002, -0.22)   # behind the sheet, along the desk
+
+
+func _init(p_signal_id: String = "", p_title_key: String = "", p_body_key: String = "", p_lock_id: String = "") -> void:
 	signal_id = p_signal_id
 	title_key = p_title_key
 	body_key = p_body_key
+	lock_id = p_lock_id
 
 
 func _build() -> void:
@@ -32,12 +41,65 @@ func _build() -> void:
 	sheet.position = Vector3(0, y + 0.012, 0.02)
 	_held.add_child(sheet)
 	add_interactable("console.read", Vector3(0.4, 0.3, 0.45), Vector3(0, y + 0.1, 0))
+	if lock_id != "":
+		_build_tube(Sim.sim.locks.state(lock_id) == Locks.LOCKED)
+
+
+## A steel drawing tube lying on the desk. Sealed: its cap on, a twist of wire through cap and tube
+## and the company's lead seal on it, a paper tag; the sheet is still inside it (no clipboard). Open:
+## the cap off beside it and the plan out on its clipboard.
+func _build_tube(sealed: bool) -> void:
+	var b := StationBuilder
+	var steel := b.paint(Color(0.24, 0.27, 0.25), 0.5, 0.6)
+	var tube := Node3D.new()
+	tube.name = "Tube"
+	tube.position = TUBE_AT
+	tube.rotation_degrees.z = 90.0   # lying along the desk (the cylinder's axis along x)
+	add_child(tube)
+	var body := b.cylinder(tube, TUBE_R, TUBE_LEN, Vector3.ZERO, Vector3.ZERO, steel)
+	body.set_meta("qa", "console_part")
+	var ring := b.paint(Color(0.18, 0.19, 0.18), 0.45, 0.7)
+	b.cylinder(tube, TUBE_R + 0.002, 0.012, Vector3(0, -TUBE_LEN * 0.5 + 0.006, 0), Vector3.ZERO, ring)   # the closed end's rim
+	var cap_len := 0.06
+	if sealed:
+		b.cylinder(tube, TUBE_R + 0.003, cap_len, Vector3(0, TUBE_LEN * 0.5 - cap_len * 0.5 + 0.01, 0), Vector3.ZERO, ring)
+		# the seal: a wire looped through the cap's lug and the tube's, pinched in a lead disc
+		var wire := b.paint(Color(0.55, 0.55, 0.52), 0.4, 0.9)
+		var seam_y := TUBE_LEN * 0.5 - cap_len + 0.01
+		b.box(tube, Vector3(0.0016, 0.05, 0.0016), Vector3(TUBE_R + 0.004, seam_y, 0.0), wire)
+		var lead := b.cylinder(tube, 0.011, 0.005, Vector3(TUBE_R + 0.0055, seam_y - 0.03, 0.0), Vector3(0, 0, 90), b.paint(Color(0.42, 0.43, 0.45), 0.55, 0.5))
+		lead.set_meta("qa_attach", body)
+		var tag := Label3D.new()
+		tag.text = tr("locks.plan_1971.tag")
+		tag.font = UiTheme.mono()
+		tag.font_size = 20
+		tag.pixel_size = 0.0006
+		tag.modulate = Color(0.14, 0.13, 0.12)
+		tag.outline_size = 0
+		tag.shaded = true
+		tag.double_sided = false
+		b.box(tube, Vector3(0.002, 0.13, 0.032), Vector3(TUBE_R + 0.001, -0.06, 0), b.paint(UiTheme.PAPER, 0.95)).set_meta("qa_attach", body)
+		# on the tube's top (its own +x is up), the text running along it
+		tag.transform = Transform3D(Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)), Vector3(TUBE_R + 0.0024, -0.06, 0))
+		tube.add_child(tag)
+		_held.visible = false   # the plan is rolled inside
+		interactable.prompt_key = "locks.prompt.plan_tube"
+		interactable.position = TUBE_AT + Vector3(0, 0.03, 0)
+	else:
+		# the cap off, lying on its side at the open end
+		var cap := b.cylinder(self, TUBE_R + 0.003, cap_len, TUBE_AT + Vector3(-(TUBE_LEN * 0.5 + 0.07), 0.003, 0.04), Vector3(0, 30, 90), ring)
+		cap.set_meta("qa", "console_part")
 
 
 func _on_used(_player: Node) -> void:
 	if _reader or _lifting:
 		return
-	if signal_id != "":
+	if lock_id != "" and Sim.sim.locks.state(lock_id) == Locks.LOCKED:   # still sealed: it says so
+		var station := get_tree().get_first_node_in_group("station") as Station
+		if station:
+			station.try_lock(lock_id, to_global(TUBE_AT))
+		return
+	if signal_id != "" and Sim.sim.signals.is_defined(signal_id):   # a later night: only read again
 		Sim.intent({"type": "signal.observe", "id": signal_id})
 	AudioDirector.play_sfx("chair", -12.0, 1.6)
 	# Pick it up: the clipboard lifts and tilts towards the reader, then the page fills the view;

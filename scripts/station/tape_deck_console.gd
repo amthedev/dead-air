@@ -4,6 +4,9 @@ extends Console
 ##  • CAM-01 D1 23:40 (damaged): hold the tracking in the clean band to recover it, then watch
 ##    the Silence hit the bridge. Recovery costs 6 game minutes (Sim intent "tape.play").
 ##  • TX RK-7 / D4: a transmission in the operator's own voice. Costs 4 game minutes.
+## The persistent world: a tape found on a night stays on the archive's shelf for the nights after
+## it (flag "tapes.shelf", written by Station.world_record), listed under tonight's and played as it
+## was (no new evidence); a tape never found does not appear.
 
 const MODEL := preload("res://assets/models/station/tape_deck.glb")
 const RECOVER_HOLD := 2.5
@@ -163,10 +166,10 @@ func _set_mode(mode: String) -> void:
 	for b in _tracking_buttons:
 		b.visible = mode == "tracking"
 	_rec_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if mode in ["tracking", "playing", "yard"] else SubViewport.UPDATE_DISABLED
+	(_rec_viewport.get_parent() as Control).visible = mode != "tx"   # no frozen frame of the last tape behind a transcript
 	_play_t = 0.0
 	_hold = 0.0
 	_signature = ""
-	(_rec_viewport.get_parent() as Control).visible = mode != "tx"   # no frozen frame of the last tape behind a transcript
 	_tape_voice.stop()
 	if mode == "tx":
 		_tape_voice.stream = VoiceLines.stream(_tx_prefix() + "_transcript")
@@ -185,17 +188,19 @@ func _rebuild_list() -> void:
 	for id in defs:   # a tape is listed once whatever it needs (a patched line...) is there
 		if Condition.evaluate((defs[id] as Dictionary).get("requires", {}), sim):
 			tapes.append(str(id))
-	var sig := "%s%s%s" % [tapes, sim.world.is_flag("tape.cam01_d1"), sim.world.is_flag("tape.tx_d4")]
+	var shelf := _shelf(sim)
+	var sig := "%s%s%s%s" % [tapes, sim.world.is_flag("tape.cam01_d1"), sim.world.is_flag("tape.tx_d4"), shelf.size()]
 	if sig == _signature:
 		return
 	_signature = sig
 	for c in _list.get_children():
 		c.queue_free()
-	for tape in tapes:
-		var id: String = tape
-		var done := sim.world.is_flag("tape.%s" % id)
+	for tape in tapes + shelf:
+		var id: String = str(tape["id"]) if tape is Dictionary else str(tape)
+		var archived := tape is Dictionary
+		var done := bool(tape["played"]) if archived else sim.world.is_flag("tape.%s" % id)
 		var b := Button.new()
-		b.text = "%s%s" % [tr("tapes.%s" % id), "  ✓" if done else ""]
+		b.text = "%s%s%s" % [tr("tapes.%s" % id), "  " + tr("locks.tapes.archived") if archived else "", "  ✓" if done else ""]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(612, 0)
@@ -212,7 +217,53 @@ func _rebuild_list() -> void:
 				_tx_tape = id
 				_set_mode("tx"))
 		_list.add_child(b)
-	_list.add_child(UiTheme.label(tr("tapes.hint"), 20, UiTheme.PHOSPHOR_DIM))
+	_list.add_child(UiTheme.label(tr("tapes.hint") if shelf.is_empty() else tr("locks.tapes.shelf_hint"), 20, UiTheme.PHOSPHOR_DIM))
+
+
+## The earlier nights' tapes on the shelf that are not tonight's own: [{"id", "night", "played"}].
+func _shelf(sim: Simulation) -> Array:
+	var kept: Variant = sim.world.flag("tapes.shelf")
+	var defs: Dictionary = sim.mission_data().get("tapes", {})
+	return (kept as Array).filter(func(e: Variant) -> bool: return e is Dictionary and not defs.has(str((e as Dictionary).get("id", "")))) if kept is Array else []
+
+
+## A tape this night defines (its playing records evidence); a shelf tape only plays.
+func _tonight(id: String) -> bool:
+	return (Sim.sim.mission_data().get("tapes", {}) as Dictionary).has(id)
+
+
+## What the shelf holds after tonight: the earlier nights' tapes and tonight's found ones (whatever
+## it takes to have the reel in hand, a patched line, the robot's trip, held at some point: what
+## played is kept as played). A tape never found stays off it.
+static func shelf_record(sim: Simulation) -> Array:
+	var shelf: Array = []
+	var kept: Variant = sim.world.flag("tapes.shelf")
+	if kept is Array:
+		shelf = (kept as Array).duplicate(true)
+	var defs: Dictionary = sim.mission_data().get("tapes", {})
+	for id in defs:
+		var played := sim.world.is_flag("tape.%s" % id)
+		if not played and not Condition.evaluate(_without_power((defs[id] as Dictionary).get("requires", {})), sim):
+			continue
+		shelf = shelf.filter(func(e: Variant) -> bool: return str((e as Dictionary).get("id", "")) != str(id))
+		shelf.append({"id": str(id), "night": sim.mission_id, "played": played})
+	return shelf
+
+
+## A tape's "requires" with the deck's power taken as given (a reel on the shelf is found whether or
+## not the deck is switched on as the night ends).
+static func _without_power(cond: Variant) -> Variant:
+	if cond is Dictionary:
+		var c := cond as Dictionary
+		if c.has("power_on"):
+			return {}
+		var out := {}
+		for k in c:
+			out[k] = _without_power(c[k])
+		return out
+	if cond is Array:
+		return (cond as Array).map(func(sub: Variant) -> Variant: return _without_power(sub))
+	return cond
 
 
 ## Only one set lives in the playback world at a time (both own a camera and an environment).
@@ -264,7 +315,7 @@ func _refresh(delta: float) -> void:
 				_hold += delta
 				_status.text = tr("tapes.locking") % int(_hold / RECOVER_HOLD * 100.0)
 				if _hold >= RECOVER_HOLD:
-					var result := Sim.intent({"type": "tape.play", "tape": "cam01_d1"})
+					var result := Sim.intent({"type": "tape.play", "tape": "cam01_d1"}) if _tonight("cam01_d1") else {"ok": true}
 					if result.get("ok", false):
 						_status.text = tr("tapes.recovered")
 					_set_mode("playing")
@@ -283,7 +334,7 @@ func _refresh(delta: float) -> void:
 			_yard_set.pose_recording("cam02_d3", _play_t)
 			var t := MissionClock.parse("02:09:30") + _play_t * 6.0
 			_status.text = "%s  D3 %s" % [tr("tapes.playing"), MissionClock.format(t, true)]
-			if _play_t >= 14.0 and not sim.world.is_flag("tape.cam02_d3"):
+			if _play_t >= 14.0 and not sim.world.is_flag("tape.cam02_d3") and _tonight("cam02_d3"):
 				Sim.intent({"type": "tape.play", "tape": "cam02_d3"})
 		"tx":
 			_play_t += delta
@@ -296,7 +347,7 @@ func _refresh(delta: float) -> void:
 				rate = full.length() / maxf(1.0, _tape_voice.stream.get_length())
 			_transcript.text = full.substr(0, int(_play_t * rate))
 			(_noise.material as ShaderMaterial).set_shader_parameter("amount", 0.06)
-			if _play_t * rate >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape):
+			if _play_t * rate >= full.length() and not sim.world.is_flag("tape.%s" % _tx_tape) and _tonight(_tx_tape):
 				Sim.intent({"type": "tape.play", "tape": _tx_tape})
 			_status.text = StoryText.line(prefix + "_meta")
 

@@ -29,6 +29,10 @@
 	"meters": [
 		{"id": "co2", "gain_when": {"not": {"power_on": "ventilation"}}, "gain_rate": 1.0, "loss_rate": 1.0, "max": 2400}
 	],
+	"accumulators": [
+		{"id": "world_k49_found", "gain_when": {"discovered": "K5"}, "gain_rate": 1.0, "loss_rate": 0.0, "target": 0.001,
+			"on_complete": [{"set_flag": {"k49.found": true}}]}
+	],
 	"co2_limits": {"drowsy": 900, "asleep": 1500},
 	"tasks": {
 		"feeder_b_off": {"seconds": 40, "do": [{"feeder": {"B": false}}], "done_line": "m02.mara.b_off"},

@@ -28,7 +28,8 @@ func test_continue_builds_the_saved_nights_station() -> void:
 	await wait_frames(3)
 	assert_eq(Sim.sim.mission_id, "m02")
 	assert_true(station.consoles.has("recorder"), "night 2's load recorder is in the radio room")
-	assert_false(station.consoles.has("works_log"), "night 1's works log is not")
+	assert_true(station.consoles.has("works_log"), "night 1's works log stays on the archive desk")
+	assert_eq(Sim.sim.locks.state("plan_1971"), Locks.OPEN, "and night 2's plan is out of its tube")
 	assert_almost_eq(Sim.sim.clock.time_s, MissionClock.parse("01:31"), 2.0, "the save's time")
 	var rules: Array = station.hint._rules
 	assert_gt(rules.size(), 0)

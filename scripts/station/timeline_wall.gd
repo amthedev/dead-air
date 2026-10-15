@@ -5,6 +5,11 @@ extends Console
 ## a printout (CAM-04 frames are printed from the camera's own picture; radio and relay entries are
 ## typed slips). ← → move a clip along its string, ↕ moves it to the other string; CHECK asks the
 ## Simulation whether the montage holds (it costs two minutes). Paper: readable without power.
+##
+## The persistent world (data/locks.json "timeline_wall"): the cork board is on the wall every night.
+## Before night three it is bare (trying it says so) and its strip light is off; on night three the
+## paper goes up; from night four it is a record, read-only, of what was pinned (flag
+## "timeline.pinned", written by Station.world_record at the end of night three).
 
 const THREAD := "aurora"
 const BOARD_SIZE := Vector2(2.2, 1.29)
@@ -26,9 +31,13 @@ const STAMP_FONT := 26
 ## How long a card just pinned on stands out when the operator is at the wall to see it.
 const FRESH_S := 3.0
 const PRINT_SIZE := Vector2i(320, 240)
+const CORK_T := 0.01        # the cork's thickness on the wall (the paper lies just over it)
 ## The focus view stands this far from the paper: the board fills the frame's width (at 1.45 m it
 ## took 72% of it, and the cards' words read ~9 px at 1280×720).
 const FOCUS_DISTANCE := 1.2
+
+var _mode: String = Locks.LOCKED   # the lock's state tonight: bare cork, live montage, or filed record
+var _record: Dictionary = {}       # filed: {"cards": [clip info], "checked", "errors"}
 
 var _board: ScreenSurface
 var _root: Control
@@ -57,20 +66,30 @@ var _focus_ms: int = 0             # when the operator last came to the wall (wh
 
 func _build() -> void:
 	var b := StationBuilder
+	_mode = Sim.sim.locks.state("timeline_wall")
+	if _mode == Locks.DONE:
+		var kept: Variant = Sim.sim.world.flag("timeline.pinned")
+		_record = kept if kept is Dictionary else {}
 	add_blocker(Vector3(BOARD_SIZE.x - 0.1, 1.2, 0.1), Vector3(0, BOARD_HEIGHT, WALL_Z + 0.05))
 	add_interactable("console.timeline", Vector3(BOARD_SIZE.x, 1.1, 0.3), Vector3(0, BOARD_HEIGHT, WALL_Z + 0.15))
-	# Butcher paper on battens, screwed to the wall; a striplight over it.
+	# A cork board on battens, screwed to the wall; the butcher paper over it from night three; a
+	# striplight over it, switched on once there is something to read.
 	var batten := b.paint(Color(0.36, 0.26, 0.16), 0.6)
 	for y in [BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.02, BOARD_HEIGHT - BOARD_SIZE.y * 0.5 - 0.02]:
 		b.box(self, Vector3(BOARD_SIZE.x + 0.1, 0.04, 0.025), Vector3(0, y, WALL_Z + 0.0125), batten).set_meta("qa_attach", self)
-	_board = ScreenSurface.new(BOARD_SIZE, BOARD_RES)
-	_board.paper = true
-	_board.position = Vector3(0, BOARD_HEIGHT, WALL_Z + 0.012)
-	add_child(_board)
-	screens.append(_board)
-	var tube := b.box(self, Vector3(1.2, 0.05, 0.07), Vector3(0, BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.2, WALL_Z + 0.12), b.emissive(Color(1.0, 0.95, 0.85), 3.0))
+	b.box(self, Vector3(BOARD_SIZE.x, BOARD_SIZE.y, CORK_T), Vector3(0, BOARD_HEIGHT, WALL_Z + CORK_T * 0.5), _cork()).set_meta("qa_attach", self)
+	var lit := _mode != Locks.LOCKED
+	if lit:
+		_board = ScreenSurface.new(BOARD_SIZE, BOARD_RES)
+		_board.paper = true
+		_board.position = Vector3(0, BOARD_HEIGHT, WALL_Z + CORK_T + 0.002)
+		add_child(_board)
+		screens.append(_board)
+	var tube := b.box(self, Vector3(1.2, 0.05, 0.07), Vector3(0, BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.2, WALL_Z + 0.12),
+		b.emissive(Color(1.0, 0.95, 0.85), 3.0) if lit else b.paint(Color(0.78, 0.77, 0.72), 0.35))
 	tube.set_meta("qa_attach", self)
 	var spot := SpotLight3D.new()
+	spot.visible = lit
 	spot.light_color = Color(1.0, 0.93, 0.8)
 	spot.light_energy = 2.6
 	spot.spot_range = 2.2
@@ -80,10 +99,74 @@ func _build() -> void:
 	spot.position = Vector3(0, BOARD_HEIGHT + BOARD_SIZE.y * 0.5 + 0.18, WALL_Z + 0.45)
 	spot.look_at_from_position(spot.position, Vector3(0, BOARD_HEIGHT - 0.15, WALL_Z), Vector3.UP)
 	focus.transform = Transform3D(Basis(), Vector3(0, BOARD_HEIGHT, WALL_Z + FOCUS_DISTANCE)).looking_at(Vector3(0, BOARD_HEIGHT, WALL_Z), Vector3.UP)
+	if not lit:
+		return
 	_build_ui()
-	_build_printer()
+	if _mode == Locks.OPEN or (_record.get("cards", []) as Array).any(func(c: Variant) -> bool: return bool((c as Dictionary).get("photo", false))):
+		_build_printer()
 	focus_entered.connect(_board.live)
 	focus_exited.connect(func() -> void: _board.bake.call_deferred())
+
+
+## Old cork: speckled brown, matt, a little uneven.
+static func _cork() -> StandardMaterial3D:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	noise.frequency = 0.09
+	noise.seed = 49
+	var tex := NoiseTexture2D.new()
+	tex.width = 512
+	tex.height = 512
+	tex.seamless = true
+	tex.noise = noise
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.27, 0.17, 0.09))
+	ramp.set_color(1, Color(0.66, 0.5, 0.33))
+	ramp.add_point(0.55, Color(0.5, 0.35, 0.21))
+	tex.color_ramp = ramp
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.roughness = 0.96
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(2.2, 2.2, 2.2)
+	return mat
+
+
+## Bare cork before night three: trying it says so (and does not take the view). Filed, from night
+## four: it says so, then it can be read.
+func _on_used(player: Node) -> void:
+	if _mode != Locks.OPEN:
+		var station := get_tree().get_first_node_in_group("station") as Station
+		if station:
+			station.try_lock("timeline_wall", to_global(Vector3(0, BOARD_HEIGHT, WALL_Z + 0.02)))
+		if _mode == Locks.LOCKED:
+			return
+	super(player)
+
+
+## What the wall leaves for the nights after tonight: the clips pinned on it, by string, with what
+## each card shows ({} when nothing was pinned). Filed nights pass their record on unchanged.
+static func record(sim: Simulation) -> Dictionary:
+	if not sim.timeline.has_thread(THREAD):
+		var kept: Variant = sim.world.flag("timeline.pinned")
+		return kept if kept is Dictionary else {}
+	var rows: Dictionary = sim.timeline.arrangement[THREAD]
+	var cards: Array = []
+	for row in ROWS:
+		for id in rows[row]:
+			cards.append(_clip_info(sim, str(id), str(row)))
+	if cards.is_empty():
+		return {}
+	var last: Dictionary = sim.timeline.last_result.get(THREAD, {})
+	return {"cards": cards, "checked": not last.is_empty(), "errors": int(last.get("errors", -1))}
+
+
+## One card: its clip, string, and what it shows (a printed CAM-04 frame or a typed slip, the stamp).
+static func _clip_info(sim: Simulation, id: String, row: String) -> Dictionary:
+	var def := sim.signals.definition(id)
+	return {"id": id, "row": row, "photo": str(def.get("source", "")) == "cam04",
+		"src": str(sim.signals.sources.get(def.get("source", ""), {}).get("label_key", "")),
+		"stamp": _stamp_text(sim, id)}
 
 
 func _build_ui() -> void:
@@ -110,15 +193,21 @@ func _build_ui() -> void:
 	_cards = Control.new()
 	_cards.size = Vector2(BOARD_RES)
 	_root.add_child(_cards)
-	_empty = _ink(_root, tr("timeline.empty"), 28, INK_SOFT, Vector2(60, 300))
+	_empty = _ink(_root, tr("timeline.empty") if _mode == Locks.OPEN else "", 28, INK_SOFT, Vector2(60, 300))
 	_result = _ink(_root, "", 30, STAMP_RED, Vector2(46, 1058))
 	_deduced = _ink(_root, "", 24, INK, Vector2(46, 1096))
 	_deduced.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_deduced.size = Vector2(1540, 100)
-	var check := _stamp(tr("timeline.check"), 30)
-	check.position = Vector2(1640, 1060)
-	check.pressed.connect(_check)
-	_root.add_child(check)
+	if _mode == Locks.OPEN:
+		var check := _stamp(tr("timeline.check"), 30)
+		check.position = Vector2(1640, 1060)
+		check.pressed.connect(_check)
+		_root.add_child(check)
+	else:   # filed: a rubber stamp across the corner, and nothing to press
+		var filed := _ink(_root, tr("locks.timeline_wall.stamp"), 64, STAMP_RED, Vector2(1580, 30))
+		filed.add_theme_font_override("font", UiTheme.stencil())
+		filed.rotation = deg_to_rad(-6.0)
+		filed.modulate.a = 0.8
 
 
 ## A private copy of the street in its own world, posed and rendered once per CAM-04 frame.
@@ -147,54 +236,69 @@ void fragment() {
 # ---------------------------------------------------------------- refresh
 
 func _refresh(_delta: float) -> void:
-	var sim := Sim.sim
-	if not sim.timeline.has_thread(THREAD):
+	if _mode == Locks.LOCKED:
 		return
-	var rows: Dictionary = sim.timeline.arrangement[THREAD]
-	for id in (rows["tonight"] as Array) + (rows["other"] as Array):
-		var sid := str(id)
-		if _is_photo(sim, sid) and not _prints.has(sid) and not _queue.has(sid):
+	var sim := Sim.sim
+	var cards: Array = []
+	var last: Dictionary = {}
+	if _mode == Locks.DONE:
+		cards = _record.get("cards", [])
+	elif sim.timeline.has_thread(THREAD):
+		var rows: Dictionary = sim.timeline.arrangement[THREAD]
+		for row in ROWS:
+			for id in rows[row]:
+				cards.append(_clip_info(sim, str(id), str(row)))
+		last = sim.timeline.last_result.get(THREAD, {})
+	else:
+		return
+	for c in cards:
+		var sid := str(c["id"])
+		if bool(c["photo"]) and _print_vp and not _prints.has(sid) and not _queue.has(sid):
 			_queue.append(sid)
 	_print_next()
 	_age_fresh(_delta)
-	var last: Dictionary = sim.timeline.last_result.get(THREAD, {})
-	var sig := "%s|%s|%s|%s" % [rows, _prints.size(), last, sim.signals.discovered_ids().size()]
+	var sig := "%s|%s|%s|%s" % [cards, _prints.size(), last, sim.signals.discovered_ids().size()]
 	if sig == _signature:
 		return
 	_signature = sig
-	_rebuild(sim, rows)
+	_rebuild(cards)
 	if not focused:
 		_board.bake.call_deferred()
 
 
-func _is_photo(sim: Simulation, id: String) -> bool:
-	return str(sim.signals.definition(id).get("source", "")) == "cam04"
-
-
-func _rebuild(sim: Simulation, rows: Dictionary) -> void:
+func _rebuild(cards: Array) -> void:
 	for c in _cards.get_children():
 		c.queue_free()
 	_pins.clear()
 	_styles.clear()
-	for id in (rows["tonight"] as Array) + (rows["other"] as Array):
-		if not _known.has(id) and _primed:
-			_fresh[str(id)] = FRESH_S
-		_known[id] = true
+	for c in cards:
+		var cid := str(c["id"])
+		if not _known.has(cid) and _primed:
+			_fresh[cid] = FRESH_S
+		_known[cid] = true
 	_primed = true
-	var total := 0
-	for row in ROWS:
-		var list: Array = rows[row]
+	var counts := {"tonight": 0, "other": 0}
+	for c in cards:
+		counts[str(c["row"])] = int(counts[str(c["row"])]) + 1
+	var placed := {"tonight": 0, "other": 0}
+	for c in cards:
+		var row := str(c["row"])
 		# Eight clips on one string would run off the paper: the cards of that string shrink a little,
 		# never overlapping (overlapped, a card hid its neighbour's stamp and → button).
-		var k := minf(1.0, (BOARD_RES.x - 80.0) / (float(list.size()) * CARD_STEP))
-		for i in list.size():
-			_card(sim, str(list[i]), row, Vector2(40.0 + i * CARD_STEP * k - CARD.x * (1.0 - k) * 0.5, float(ROWS[row])), k)
-			total += 1
-	_empty.visible = total == 0
+		var k := minf(1.0, (BOARD_RES.x - 80.0) / (float(counts[row]) * CARD_STEP))
+		var i := int(placed[row])
+		_card(c, Vector2(40.0 + i * CARD_STEP * k - CARD.x * (1.0 - k) * 0.5, float(ROWS[row])), k)
+		placed[row] = i + 1
+	_empty.visible = cards.is_empty()
 	_strings.queue_redraw()
+	if _mode == Locks.DONE and bool(_record.get("checked", false)):   # the last check, as it was stamped
+		var errors := int(_record.get("errors", -1))
+		_result.text = tr("timeline.holds") if errors == 0 else tr("timeline.errors") % errors
 
 
-func _card(sim: Simulation, id: String, row: String, pos: Vector2, k: float = 1.0) -> void:
+func _card(info: Dictionary, pos: Vector2, k: float = 1.0) -> void:
+	var id := str(info["id"])
+	var photo := bool(info["photo"])
 	var card := Panel.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.95, 0.94, 0.9)
@@ -211,9 +315,8 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2, k: float = 1.
 	card.rotation = deg_to_rad(float(absi(hash(id)) % 5) - 2.0)
 	_cards.add_child(card)
 	_pins.append(pos + Vector2(CARD.x * 0.5, 2))
-	var def := sim.signals.definition(id)
 	# The picture: the printed frame, or a typed slip for radio and relay entries.
-	if _is_photo(sim, id):
+	if photo:
 		if _prints.get(id) != null:
 			var img := TextureRect.new()
 			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # before the size: else the picture's own size wins
@@ -234,21 +337,22 @@ func _card(sim: Simulation, id: String, row: String, pos: Vector2, k: float = 1.
 			wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(wait)
 	else:   # a typed slip: where it came from, in the picture's place; what it says goes below
-		var slip := _ink(card, tr(str(sim.signals.sources.get(def.get("source", ""), {}).get("label_key", ""))),
-			24, INK_SOFT, Vector2(16, 16))
+		var slip := _ink(card, tr(str(info["src"])), 24, INK_SOFT, Vector2(16, 16))
 		slip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # before the size, so the text wraps to it
 		slip.custom_minimum_size = Vector2(230, 0)
 		slip.size = Vector2(230, 160)
 		slip.clip_text = true
 	var head := _ink(card, id, 36, INK, Vector2(12, 176))
 	head.add_theme_font_override("font", UiTheme.stencil())
-	_ink(card, _stamp_text(sim, id), STAMP_FONT, STAMP_RED, Vector2(76, 184))
+	_ink(card, str(info["stamp"]), STAMP_FONT, STAMP_RED, Vector2(76, 184))
 	var text := _ink(card, card_caption(id), CAPTION_FONT, INK, Vector2(12, 220))
 	text.add_theme_font_override("font", UiTheme.sans())
 	text.add_theme_constant_override("line_spacing", -4)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.clip_text = true
 	text.size = Vector2(240, 128)
+	if _mode != Locks.OPEN:
+		return   # filed: pinned where it was left, nothing to move
 	for spec in [["←", -1, false, 12.0], ["↕", 0, true, 99.0], ["→", 1, false, 186.0]]:   # glyphs the mono font has
 		var btn := _stamp(spec[0], 26)
 		btn.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
@@ -321,7 +425,7 @@ static func card_caption(id: String) -> String:
 
 
 ## What the clip's own stamp says (day and time), as it was printed.
-func _stamp_text(sim: Simulation, id: String) -> String:
+static func _stamp_text(sim: Simulation, id: String) -> String:
 	var observed := str(sim.signals.definition(id).get("observed_at", "live"))
 	if observed == "live":
 		return "D%d %s" % [int(sim.mission_data().get("day", 5)), MissionClock.format(sim.signals.discovered_at(id), true)]

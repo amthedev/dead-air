@@ -19,3 +19,29 @@ locks.lab_breaker.locked,"The lab's breaker is padlocked and tagged: DO NOT OPER
 locks.lab_breaker.done,"The lab's breaker is already down.","O disjuntor do laboratório já está desligado."
 robot.target.k_duct_grate,try the duct grate,testar a grade do duto
 robot.target.k_ramp_gate,try the ramp gate,testar o portão da rampa
+locks.archive_cabinet.locked,Locked. The key isn't on the ring.,Trancado. A chave não está no molho.
+locks.cabinet_drawer.locked,"Bottom drawer: jammed shut. It wants a bar, not a hand.","Gaveta de baixo: emperrada. Pede uma alavanca, não a mão."
+locks.cabinet_drawer.done,"The bottom drawer stands out as it was forced, the notes on top.","A gaveta de baixo continua como foi forçada, com as anotações por cima."
+locks.timeline_wall.locked,Bare cork. Old pin holes; nothing pinned up.,Cortiça vazia. Furos de alfinete antigos; nada pregado.
+locks.timeline_wall.done,"The Aurora night's wall, as it was left. Nobody has moved a clip since.","O mural da noite da Aurora, como ficou. Ninguém mexeu num clipe desde então."
+locks.timeline_wall.stamp,FILED,ARQUIVADO
+locks.plan_1971.locked,"A steel drawing tube, sealed with the company's lead. Its tag: 1971 — ELECTRICAL.","Um tubo de aço para plantas, lacrado com o chumbo da companhia. A etiqueta: 1971 — ELÉTRICA."
+locks.plan_1971.tag,1971 · ELECTRICAL,1971 · ELÉTRICA
+locks.prompt.plan_tube,Look at the drawing tube,Olhar o tubo de plantas
+locks.recorder.locked,"The load recorder sleeps under a tarp, its plug on the floor. The socket beside it is dead: its circuit is not on the power board.","O registrador de carga dorme sob uma lona, o plugue no chão. A tomada ao lado está morta: o circuito dela não está no quadro de energia."
+locks.prompt.recorder,Look under the tarp,Olhar sob a lona
+locks.amplifier_case.locked,"A sealed crate: AP-49 ANTENNA AMPLIFIER. The lead seal is the tower's; nobody opens it without an order.","Um caixote lacrado: AMPLIFICADOR DE ANTENA AP-49. O lacre de chumbo é da torre; ninguém abre sem ordem."
+locks.amplifier_case.label,AP-49 · ANTENNA AMP · DO NOT OPEN WITHOUT ORDER,AP-49 · AMPLIF. DE ANTENA · NÃO ABRIR SEM ORDEM
+locks.prompt.amplifier_case,Look at the crate,Olhar o caixote
+locks.k49_gap.locked,Behind the shelf the wall breathes cold. The shelf is too heavy to shift alone.,"Atrás da estante, a parede sopra frio. A estante é pesada demais para afastar sozinho."
+locks.k49_door.locked,"Door K-49: welded shut, beads all round the leaf. It would take a torch.","Porta K-49: soldada, cordões em volta da folha inteira. Só com maçarico."
+locks.prompt.k49_door,Try door K-49,Testar a porta K-49
+locks.k_riser.locked,"The K cable is live all the way down to line K. Without an order, the cutters stay on their hook.","O cabo K está vivo até a linha K. Sem ordem, o alicate fica no gancho."
+locks.k_riser.done,The K cable is already cut under its box.,O cabo K já está cortado embaixo da caixa.
+locks.field_link.locked,NO LINK: the remote substations don't answer from here yet.,SEM ENLACE: as subestações remotas ainda não respondem daqui.
+locks.field_link.done,LINK LOST since the Aurora night. The relays stayed as they were left.,ENLACE PERDIDO desde a noite da Aurora. Os relés ficaram como estavam.
+locks.field.remote,REMOTE SUBSTATIONS · SE-07 · SE-03 · HOSPITAL GATE,SUBESTAÇÕES REMOTAS · SE-07 · SE-03 · PORTÃO DO HOSPITAL
+locks.field.no_link,[ NO LINK ],[ SEM ENLACE ]
+locks.field.link_lost,[ LINK LOST ]  last reading:,[ ENLACE PERDIDO ]  última leitura:
+locks.tapes.archived,· ARCHIVE,· ARQUIVO
+locks.tapes.shelf_hint,Tapes from earlier nights stay on the shelf. They add nothing new tonight.,As fitas das noites anteriores ficam na prateleira. Não trazem nada novo esta noite.

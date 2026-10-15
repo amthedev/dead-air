@@ -86,6 +86,24 @@ var _sway: float = 0.0          # pendant lamps swinging after a jolt (trip, Eco
 var _sway_t: float = 0.0
 var _robot_t: float = 0.0
 var _k_revealed: bool = false
+## What Hellem moves by hand (the forced drawer, the last archive shelf) waits for her hand on it:
+## MaraActor.touched(target) once her actor has it; without it, her standing still within
+## TOUCH_NEAR of it; after TOUCH_WAIT seconds, whatever (the night never waits on a pose).
+const TOUCH_NEAR := 0.6
+const TOUCH_WAIT := 8.0
+var _touches: Dictionary = {}    # target -> true: her hand reached it (MaraActor.touched)
+var _mara_last := Vector3.INF
+var _mara_still: float = 0.0     # seconds she has stood still
+## The last archive shelf on its way out (door K-49 found): "" against the wall | "waiting" for her
+## hand | "forcing" (its feet stuck to the floor) | "sliding" | "out".
+var _shelf_move: String = ""
+var _shelf_wait: float = 0.0
+var _shelf_force: Motion.Breakaway
+var _shelf_drive: Motion.Drive   # metres along its path
+var _shelf_tilt: Motion.Spring   # degrees it rocks forward on its front feet as it stops
+var _shelf_e: float = 0.0
+var _shelf_scrape: float = 0.0   # seconds to the next scrape of its feet
+var _shelf_len: float = 1.0      # its path's length, metres (SHELF_LEN_SAMPLES along _shelf_pose)
 var _vent: AudioStreamPlayer3D
 var _drip_timer: float = 2.0
 var _k_sparks: GPUParticles3D
@@ -115,6 +133,8 @@ var _glare_next: float = 0.0
 var _bead_point: Vector3
 var _riser_run: Node3D          # and the rest of the cable under it
 var _cutters: Node3D            # the insulated cable cutters on their hook beside it
+var _shaft_lights: Array[OmniLight3D] = []   # line K's red lamps down the K-49 shaft (lit once it is open)
+var _settled: bool = false      # past the first frame: what changes now is seen changing (before: a loaded save's state)
 const DRIP_SPOTS := [Vector3(-2.8, 0.05, 0.25), Vector3(5.8, 0.05, -0.35), Vector3(-10.2, 0.05, 0.3), Vector3(-7.4, 0.05, 5.0)]
 var _perf: Dictionary = {}   # dev: --perf collects frame times after warm-up
 ## Tests that inspect individual objects (WorldQa) turn the static-geometry merge off.
@@ -128,6 +148,11 @@ func _ready() -> void:
 			Sim.new_game(arg.trim_prefix("--mission="))
 	if Sim.sim == null:
 		Sim.new_game()
+	for arg in OS.get_cmdline_user_args():   # dev: --world=<JSON> as earlier nights left the world
+		if arg.begins_with("--world="):
+			var snap: Variant = JSON.parse_string(arg.trim_prefix("--world="))
+			if snap is Dictionary:
+				Sim.sim.apply_world(snap)
 	# A save about to be loaded decides which night this station is: it is built from the
 	# Simulation's mission (consoles, Hellem, the objective's rules), and "Continue" used to build
 	# night 1's station and then load a later night into it (playthrough 14/10: no load recorder
@@ -268,9 +293,9 @@ func _build_rooms() -> void:
 	b.wall(self, "z", 4.0, -8.5, -1.25, [], 0, "wall_plaster")
 	b.wall(self, "x", -8.5, -4.0, 4.0, [], 0, "wall_plaster")
 	# Archive: stained concrete.
-	# Chapter 4 on: door K-49 opens onto the shaft behind this wall (a doorway behind its frame).
-	var k49: Array = [{"at": -3.3, "width": 1.0, "height": 2.05}] if Sim.sim and Sim.sim.mission_data().has("k_network") else []
-	b.wall(self, "z", -11.0, -6.5, -1.25, k49, 0, "wall_stained")
+	# Door K-49's doorway onto the shaft behind this wall, every night (its welded leaf shuts it
+	# until night four; data/locks.json "k49_door").
+	b.wall(self, "z", -11.0, -6.5, -1.25, [{"at": -3.3, "width": 1.0, "height": 2.05}], 0, "wall_stained")
 	b.wall(self, "z", -5.5, -6.5, -1.25, [], 0, "wall_stained")
 	b.wall(self, "x", -6.5, -11.0, -5.5, [], 0, "wall_stained")
 	# Energy: concrete block, red peeling band (machinery room).
@@ -399,23 +424,20 @@ func _build_consoles() -> void:
 			_note_trip(Sim.sim))
 	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
 	var sim := Sim.sim
-	if sim.signals.is_defined("S11"):
-		_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
-	if sim.signals.is_defined("K0"):   # chapter 2: the 1971 electrical plan lies on the archive desk
-		_add_console("plan", DocumentProp.new("K0", "doc.plan.title", "doc.plan.body"), Vector3(-6.1, 0.79, -3.45), -100.0)
-	if sim.power.ids().has("recorder"):
-		_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.04), 0.0)
+	# The persistent world (data/locks.json): every night has the same furniture; what is not yet
+	# that night's stands locked, covered or sealed, and says why when tried. The works log and the
+	# 1971 plan share the archive desk (the plan in its sealed tube until night two).
+	_add_console("works_log", DocumentProp.new("S11", "doc.works_log.title", "doc.works_log.body"), Vector3(-6.12, 0.79, -3.3), -100.0)
+	_add_console("plan", DocumentProp.new("K0", "doc.plan.title", "doc.plan.body", "plan_1971"), Vector3(-6.14, 0.79, -3.72), -96.0)
+	_add_console("recorder", RecorderConsole.new(), Vector3(-1.6, 0, -8.04), 0.0)
 	_add_console("shift_notes", DocumentProp.new("", "doc.shift_notes.title", str(sim.mission_data().get("shift_notes_key", "doc.shift_notes.body"))), Vector3(-0.38, 0.735, -7.70), 8.0)   # on the radio's worktop, clear of its panel
-	if sim.timeline.has_thread("aurora"):   # chapter 3: the timeline wall and the archive's filing cabinet
-		_add_console("timeline", TimelineWall.new(), Vector3(1.95, 0, -1.802), 180.0)
-	if sim.timeline.has_thread("aurora") or sim.mission_data().has("cabinet_signal"):
-		_add_console("cabinet", ArchiveCabinet.new(), Vector3(-5.93, 0, -2.0), -90.0)
+	_add_console("timeline", TimelineWall.new(), Vector3(1.95, 0, -1.802), 180.0)
+	_add_console("cabinet", ArchiveCabinet.new(), Vector3(-5.93, 0, -2.0), -90.0)
 	_add_console("robot", RobotConsole.new(), Vector3(10.55, 0, 3.8), -90.0)
-	if sim.power.ids().has("amplifier"):   # chapter 5: the antenna amplifier, right of the radio
-		var amp := AntennaAmplifier.new()
-		amp.name = "Amplifier"
-		amp.position = Vector3(1.3, 0, -8.02)
-		add_child(amp)
+	var amp := AntennaAmplifier.new()   # right of the radio: in its sealed crate until night five
+	amp.name = "Amplifier"
+	amp.position = Vector3(1.3, 0, -8.02)
+	add_child(amp)
 
 
 func _add_console(id: String, console: Console, pos: Vector3, yaw_deg: float) -> void:
@@ -638,7 +660,7 @@ func _dress_cc0() -> void:
 	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-1.75, 0, 1.0), 180.0)
 	_place_on_wall("wall_clock", Vector3(-6.1, 2.05, -1.12), 0.0)
 	Kit.place(self, "old_military_crate", Vector3(5.6, 0, 0.82), 0.0)   # against the wall, out of Mara's way to the door
-	Kit.place(self, "cardboard_box_01", Vector3(10.9, 0, -0.85), 20.0)
+	Kit.place(self, "cardboard_box_01", Vector3(9.9, 0, -0.85), 20.0)   # clear of the blast door leaf, which swings open over x 10.6–12 against this wall
 	Kit.place(self, "metal_trash_can", Vector3(-11.6, 0, -0.3), 90.0)   # can + lid, 1.8 m long: along the end wall
 	# --- Archive
 	for i in 3:
@@ -700,23 +722,27 @@ func _dress_cc0() -> void:
 		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
 
 
-## Chapter 2 (CHAPTER_02): Mara in the station, feeder K's cable from the power room across the
-## corridor into the archive, its tag (K4), and the welded door behind the last archive shelf (K5).
-func _build_chapter2() -> void:
+## The station as every night has it (the persistent world, data/locks.json): the spare chair by the
+## map table and the drum beside it, feeder K's cable from the power room across the corridor into
+## the archive with its tag (K4 is a clue of night 2 only), and door K-49 behind the last archive
+## shelf (K5), welded until night four, with its shaft behind it. Hellem joins from night 2.
+func _build_k_world() -> void:
 	var b := StationBuilder
-	# Her chair, behind her spot by the map table (she sits there when there is nothing to do).
+	# The chair, behind Hellem's spot by the map table (she sits there when there is nothing to do).
 	var face := (MaraActor.SPOTS["home"]["face"] as Vector3).normalized()
 	var seat := (MaraActor.SPOTS["home"]["pos"] as Vector3) - face * MaraActor.SEAT_BACK
 	Kit.place(self, "SchoolChair_01", seat, rad_to_deg(atan2(face.x, face.z)))
 	StationBuilder.box(self, Vector3(0.44, 0.5, 0.44), seat + face * 0.07 + Vector3(0, 0.25, 0), StationBuilder.surface("furniture"), true).visible = false
+	# An old drum at the chair's left (a small one: its lid at 0.76 m, under her hand where the
+	# drink clip takes her mug and puts it back).
+	var drum := Kit.place(self, "Barrel_01", MUG_DRUM, 20.0, 0.86, "prop", true)
+	drum.name = "MugDrum"
 	if Sim.sim.world.is_flag("mara.in_station"):   # chapter 5: she may have walked out on night six
 		_mara = MaraActor.new()
 		_mara.name = "Hellem"
 		add_child(_mara)
-		# Her mug's place, on an old drum at her left (a small one: its lid at 0.76 m, under her hand
-		# where the drink clip takes the mug and puts it back).
-		var drum := Kit.place(self, "Barrel_01", MUG_DRUM, 20.0, 0.86, "prop", true)
-		drum.name = "MugDrum"
+		if _mara.has_signal("touched"):   # her hand on what she moves (the drawer, the shelf)
+			_mara.connect("touched", func(target: Variant) -> void: _touches[str(target)] = true)
 		_mara.set_mug_rest(Transform3D(Basis(), MUG_REST))
 	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
 	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),
@@ -751,7 +777,7 @@ func _build_chapter2() -> void:
 	tag_use.position = Vector3(-9.3, 2.3, -0.3)
 	add_child(tag_use)
 	tag_use.used.connect(func(_p: Node) -> void:
-		if Sim.sim.is_available("K4") and not Sim.sim.signals.is_discovered("K4"):   # a clue of night 2 only
+		if Sim.sim.is_available("K4") and not Sim.sim.signals.is_discovered("K4"):   # a clue of night 2 only (read on any night)
 			Sim.intent({"type": "signal.observe", "id": "K4"})
 		note(tr("station.k_tag.text"), 5.0))
 	# The welded door in the archive's west wall, hidden by the last shelf.
@@ -788,8 +814,9 @@ func _build_chapter2() -> void:
 	leaf.add_child(_k_handle)
 	var stencil := b.stencil(leaf, "station.k_door", Vector3(0.255, 1.55, 0.0) - K_HINGE, Vector3(1, 0, 0), 44)
 	stencil.modulate = Color(0.55, 0.16, 0.12, 0.8)
-	# The leaf is solid: it turns with the leaf and pushes the player aside rather than passing
-	# through him (its steel spans 37 cm, from 0.39 m behind its hinge line to it).
+	# The leaf is solid (it had no collision: the player walked through the welded door into the
+	# pit). It turns with the leaf, and pushes the player aside rather than passing through him
+	# (its steel spans 37 cm, from 0.39 m behind its hinge line to it).
 	var leaf_body := AnimatableBody3D.new()
 	leaf_body.name = "LeafBody"
 	leaf_body.sync_to_physics = false
@@ -800,21 +827,44 @@ func _build_chapter2() -> void:
 	leaf_shape.position = Vector3(-0.196, 1.125, -0.508)
 	leaf_body.add_child(leaf_shape)
 	leaf.add_child(leaf_body)
-	if Sim.sim.world.is_flag("k49.open"):   # cut open on night four: it stands open
+	# The pit's edge in the doorway, knee high: the player stops at it with the door open (Hellem
+	# climbs down; he does not), and the crosshair still reaches the cable box over it.
+	var sill := StaticBody3D.new()
+	sill.name = "PitEdge"
+	var sill_shape := CollisionShape3D.new()
+	var sill_box := BoxShape3D.new()
+	sill_box.size = Vector3(0.1, 0.9, 1.0)
+	sill_shape.shape = sill_box
+	sill_shape.position = Vector3(-0.12, 0.45, 0.0)
+	sill.add_child(sill_shape)
+	door.add_child(sill)
+	# Trying the leaf while it is welded: a line and the knock of a shoulder against steel.
+	var try_door := Interactable.new("locks.prompt.k49_door", Vector3(0.2, 1.8, 0.95))
+	try_door.name = "TryDoor"
+	try_door.position = Vector3(0.33, 1.0, 0.0)
+	door.add_child(try_door)
+	try_door.used.connect(func(_p: Node) -> void: try_lock("k49_door", door.to_global(Vector3(0.26, 1.1, 0.0))))
+	_build_k_shaft(door)
+	if Sim.sim.locks.state("k49_door") == Locks.DONE:   # cut open on night four: it stands open
 		_pose_k49_open(door)
-	if Sim.sim.mission_data().has("k_network"):
-		_build_k_shaft(door)
-	if not Sim.sim.signals.is_defined("K5"):
-		# Later chapters: the door was found on night four; its shelf already stands pulled out.
+	if Sim.sim.locks.state("k49_shelf") == Locks.DONE:
+		# Found on an earlier night (its flag carried): the shelf already stands pulled out.
 		_k_revealed = true
 		_shelf_pose(get_node("Shelf2") as Node3D, 1.0)
 		return
+	# Still against the wall: through the gap behind it the door can be found (K5, night two); on
+	# night one the shelf is too heavy to shift alone.
 	var gap := Interactable.new("station.shelf_gap", Vector3(0.7, 1.6, 0.5))
 	gap.name = "ShelfGap"
 	gap.position = Vector3(-10.3, 1.0, -2.55)
 	add_child(gap)
 	gap.used.connect(func(_p: Node) -> void:
-		Sim.intent({"type": "signal.observe", "id": "K5"}))
+		if not try_lock("k49_gap", gap.global_position):
+			return
+		if Sim.sim.signals.is_defined("K5"):
+			Sim.intent({"type": "signal.observe", "id": "K5"})
+		else:   # night three, the door never found on night two: seen through the gap, welded
+			note(tr("station.k49_welded"), 4.0))
 
 
 ## Chapter 4: behind door K-49, the shaft the K cable goes down in, with a ladder; while Hellem cuts
@@ -890,6 +940,10 @@ func _build_k_shaft(door: Node3D) -> void:
 	deep.omni_range = 2.2
 	deep.position = Vector3(-1.8, -K_PIT + 1.5, PASSAGE_Z)
 	shaft.add_child(deep)
+	# Unshadowed, they would tint the archive through the wall: lit only once the leaf is open.
+	for lamp in [glow, deep]:
+		lamp.visible = false
+		_shaft_lights.append(lamp)
 	# Cutting sparks: thin streaks along their flight, white-hot to orange, gone in half a second.
 	_k_sparks = GPUParticles3D.new()
 	_k_sparks.amount = 90
@@ -930,16 +984,17 @@ func _build_k_shaft(door: Node3D) -> void:
 	_k_flash.light_specular = 0.2   # a broad glow: full specular drew white streaks on her hair and jacket
 	_k_flash.position = Vector3(0.3, 1.2, 0.45)
 	door.add_child(_k_flash)
-	if (Sim.sim.mission_data().get("acts", {}) as Dictionary).has("cut_riser"):
-		# Chapter 5: the operator cuts the K cable here himself, insulated cutters off their hook.
-		var riser_use := Interactable.new("station.k_riser", Vector3(0.9, 1.4, 0.9))
-		riser_use.position = Vector3(-0.7, 1.3, 0)
-		door.add_child(riser_use)
-		riser_use.used.connect(func(_p: Node) -> void:
-			if Sim.sim.act_available("cut_riser"):
-				Sim.intent({"type": "act", "id": "cut_riser"})
-			elif not Sim.sim.world.is_flag("k49.open"):
-				note(tr("station.k49_welded"), 3.0))
+	# Chapter 5: the operator cuts the K cable here himself, insulated cutters off their hook. Before
+	# that night the cable is live and the cutters stay where they hang (data/locks.json "k_riser").
+	var riser_use := Interactable.new("station.k_riser", Vector3(0.9, 1.4, 0.9))
+	riser_use.name = "RiserUse"
+	riser_use.position = Vector3(-0.7, 1.3, 0)
+	door.add_child(riser_use)
+	riser_use.used.connect(func(_p: Node) -> void:
+		if not Sim.sim.world.is_flag("k49.open"):
+			note(tr("station.k49_welded"), 3.0)
+		elif try_lock("k_riser", door.to_global(Vector3(-1.12, RISER_Y + 0.3, -0.3))) and Sim.sim.act_available("cut_riser"):
+			Sim.intent({"type": "act", "id": "cut_riser"}))
 
 
 func _update_k_door(sim: Simulation) -> void:
@@ -991,7 +1046,9 @@ func _update_k_door(sim: Simulation) -> void:
 		# onto the metal and off it the roar swells and eases in a tenth of a second, as the glare does
 		_torch_roar.volume_db = roar if flame == Vector3.INF else lerpf(_torch_roar.volume_db, roar, 1.0 - exp(-14.0 * dt))
 	if sim.world.is_flag("k.cut.riser") and not _riser_cut:
-		_cut_riser(door)
+		_cut_riser(door, not _settled)
+	if sim.world.is_flag("k49.open") and not _k49_open and not _settled:   # a loaded save: already open
+		_pose_k49_open(door)
 	# The flame cuts the bar's kerf where it plays on it, at the pace of the night's clock.
 	var game_dt := clampf(sim.clock.time_s - _k_clock, 0.0, 1.0) if _k_clock >= 0.0 else 0.0
 	_k_clock = sim.clock.time_s
@@ -1003,6 +1060,7 @@ func _update_k_door(sim: Simulation) -> void:
 		# its slag). The leaf is free but does not move until Hellem pulls it by its handle.
 		if _weld and _weld.snap_rest():
 			AudioDirector.play_at("clank", door.to_global(Vector3(WeldBar.FACE_X, WeldBar.Y0, WeldBar.KERF_Z)), self, -4.0, 0.8)
+		(door.get_node("TryDoor") as Interactable).enabled = false
 		_leaf_state = "free"
 		if _mara and _mara.visible:
 			_mara.door_handle = _k_handle
@@ -1014,7 +1072,8 @@ func _update_k_door(sim: Simulation) -> void:
 
 ## Door K-49's freed leaf, moved by what moves it: while Hellem's hand pulls its handle it gathers
 ## way (LEAF_PULL); once she lets go it swings on by itself and its hinges' friction stops it at
-## K_OPEN_DEG, short of the hinge knuckles (it groans all the way: HingeCreak).
+## K_OPEN_DEG, short of the hinge knuckles (it groans all the way: HingeCreak). Line K's red light
+## comes through the gap with the leaf, not before it.
 func _swing_k_leaf(door: Node3D, dt: float) -> void:
 	var leaf := door.get_node("Leaf") as Node3D
 	var angle := -leaf.rotation_degrees.y
@@ -1022,6 +1081,11 @@ func _swing_k_leaf(door: Node3D, dt: float) -> void:
 		"free":
 			if _mara and _mara.door_pull == "pull":
 				_leaf_state = "pulled"
+				for lamp in _shaft_lights:
+					var full := lamp.light_energy
+					lamp.light_energy = 0.0
+					lamp.visible = true
+					create_tween().tween_property(lamp, "light_energy", full, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		"pulled":
 			_leaf_speed += LEAF_PULL * dt
 			angle += _leaf_speed * dt
@@ -1043,13 +1107,17 @@ func _swing_k_leaf(door: Node3D, dt: float) -> void:
 	leaf.rotation_degrees.y = -angle
 
 
-## Door K-49 as an earlier night left it: cut open, the leaf swung back, the bar cut through.
+## Door K-49 as an earlier night left it: cut open, the leaf swung back, the bar cut through,
+## line K's lamps lit in the shaft (it used to swing open again at the start of night five).
 func _pose_k49_open(door: Node3D) -> void:
 	_k49_open = true
 	_leaf_state = "rest"
 	(door.get_node("Leaf") as Node3D).rotation_degrees.y = -K_OPEN_DEG
 	if _weld:
 		_weld.pose_cut()
+	(door.get_node("TryDoor") as Interactable).enabled = false
+	for lamp in _shaft_lights:
+		lamp.visible = true
 
 
 ## How far the torch's flame is from the bar welded across door K-49 (INF when unlit); the
@@ -1064,8 +1132,17 @@ func _bead_gap(_door: Node3D, flame: Vector3) -> float:
 
 ## Chapter 5: the K cable is cut under its junction box. A flash and sparks at the cut, and the
 ## cable below drops away down the shaft, swinging out from the wall.
-func _cut_riser(door: Node3D) -> void:
+func _cut_riser(door: Node3D, instant: bool = false) -> void:
 	_riser_cut = true
+	if instant:   # a loaded save: the cable already hangs cut, the cutters on the floor
+		if _riser_lower:
+			_riser_lower.position += Vector3(0, -0.05, 0.012)
+			_riser_lower.rotation_degrees.x = 8.0
+		_riser_run.position += Vector3(0.05, -0.12, 0)
+		if _cutters:
+			_cutters.position = Vector3(0.6, 0.02, -0.2)
+			_cutters.rotation_degrees = Vector3(-90, 114, 0)
+		return
 	_k_sparks.position = Vector3(-1.12, RISER_Y + 0.28, -0.3)   # under the box's bottom gland
 	_spark_hold = 0.6
 	_flicker = maxf(_flicker, 0.5)
@@ -1194,16 +1271,318 @@ func _make_cutters() -> Node3D:
 	return tool
 
 
-## The last archive shelf slides out from the wall once the door behind it is known (K5).
-func _reveal_k_door() -> void:
+## The last archive shelf comes away from the wall once door K-49 is known (K5), by Hellem's hands
+## (hellem_touches "shelf2"): its feet stick to the floor and it strains, gives with a jolt, and is
+## dragged out along its path with its feet scraping; as it stops it rocks forward on its leading
+## feet and drops back with a thud. It never goes through anyone: while Hellem or the player stands
+## where it is going, it holds there (the pull stops).
+func _reveal_k_door(instant: bool = false) -> void:
 	_k_revealed = true
 	var gap := get_node_or_null("ShelfGap") as Interactable
 	if gap:   # the gap is where the shelf goes
 		gap.enabled = false
 	var shelf := get_node("Shelf2") as Node3D
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_method(func(e: float) -> void: _shelf_pose(shelf, e), 0.0, 1.0, 3.2)
-	AudioDirector.play_at("chair", shelf.global_position + Vector3(0, 0.5, 0), self, -4.0, 0.55)
+	_shelf_len = _shelf_path_length()
+	if instant:   # an earlier night, or a loaded save: it already stands out
+		_shelf_e = 1.0
+		_shelf_pose(shelf, 1.0)
+		_shelf_move = "out"
+		return
+	_shelf_move = "waiting"
+	_shelf_wait = 0.0
+
+
+func _step_shelf(delta: float) -> void:
+	var shelf := get_node_or_null("Shelf2") as Node3D
+	if shelf == null or _shelf_move in ["", "out"] and _shelf_tilt == null:
+		return
+	var tremble := 0.0
+	match _shelf_move:
+		"waiting":
+			_shelf_wait += delta
+			if _shelf_wait >= TOUCH_WAIT and _shelf_clear(1.0) and unseen(_shelf_marks(shelf), shelf):
+				# Nobody came to it while it was watched: it is found pulled out the next time the
+				# operator looks (it never moves on its own where he can see it).
+				_shelf_e = 1.0
+				_shelf_move = "out"
+				_shelf_pose(shelf, 1.0)
+				return
+			if hellem_touches("shelf2", _shelf_gap_to(shelf, _mara.global_position if _mara else Vector3.INF)):
+				_shelf_move = "forcing"
+				_shelf_from = _e_to_s(_shelf_e)
+				_shelf_hold = 0.0
+				_shelf_force = Motion.Breakaway.new(0.6, SHELF_JOLT, 0.15, 0.35)
+				_shelf_force.gave.connect(func() -> void:
+					AudioDirector.play_at("thunk", shelf.global_position + Vector3(0, 0.1, 0), self, -8.0, 0.6))
+				_shelf_force.start()
+				AudioDirector.play_at("creak", shelf.global_position + Vector3(0, 1.2, 0), self, -12.0, 0.75)   # its frame racking
+		"forcing":
+			var r := _shelf_force.step(delta)
+			var s0 := _shelf_from + float(r["offset"])
+			if not _shelf_clear(_s_to_e(s0)):
+				return   # (someone in the way: it holds, the strain with it)
+			_shelf_e = _s_to_e(s0)
+			tremble = float(r["tremble"])
+			if _shelf_force.done():
+				_shelf_drive = Motion.Drive.new(0.4, 0.8, 1.2, 0.0, _shelf_len)
+				_shelf_drive.x = minf(_shelf_from + SHELF_JOLT, _shelf_len)
+				_shelf_drive.set_target(_shelf_len)
+				_shelf_move = "sliding"
+				_shelf_scrape = 0.0
+		"sliding":
+			# It goes only while she has hold of it: let go (she walked off), it drags to a stop on
+			# its feet and waits, like at first, for her or for the operator's back.
+			var pulled := _shelf_pulled(shelf)
+			if pulled:
+				_shelf_drive.set_target(_shelf_len)
+			else:
+				_shelf_drive.release()   # (it coasts to a stop on its feet' friction)
+			var was_x := _shelf_drive.x
+			var x := _shelf_drive.step(delta)
+			if not _shelf_clear(_s_to_e(x)):   # someone where it is going: the pull stops
+				_shelf_drive.x = was_x
+				_shelf_drive.v = 0.0
+				_shelf_drive.set_target(_shelf_len)
+			_shelf_e = _s_to_e(_shelf_drive.x)
+			var v := _shelf_drive.v
+			_shelf_scrape -= delta
+			if v > 0.05 and _shelf_scrape <= 0.0:   # its feet dragging on the concrete
+				_shelf_scrape = 0.85
+				AudioDirector.play_at("scrape", shelf.global_position + Vector3(0, 0.05, 0), self, Motion.thud_db(v, 0.4, -20.0) - 3.0, 0.7)
+			if _shelf_drive.x < _shelf_len - 0.0001 and v <= 0.0 and not pulled:
+				_shelf_move = "waiting"   # stopped short (nobody pulling)
+				_shelf_wait = TOUCH_WAIT
+				_shelf_e = _s_to_e(_shelf_drive.x)
+			elif _shelf_drive.x >= _shelf_len - 0.0001 and v <= 0.0:
+				_shelf_move = "out"
+				_shelf_tilt = Motion.Spring.new(3.5, 0.3, 0.0, 4.0, 0.25)
+				_shelf_tilt.hit_stop.connect(func(speed: float, side: int) -> void:
+					if side < 0:   # back down on its trailing feet
+						AudioDirector.play_at("thunk", shelf.global_position + Vector3(0, 0.05, 0), self, Motion.thud_db(speed, 8.0, -22.0), 0.55))
+				_shelf_tilt.kick(SHELF_ROCK)
+	_shelf_pose(shelf, _shelf_e)
+	if _shelf_tilt:
+		_tilt_shelf(shelf, _shelf_tilt.step(delta))
+		if _shelf_tilt.x <= 0.0 and absf(_shelf_tilt.v) < 0.01:
+			_shelf_tilt = null
+			_shelf_pose(shelf, _shelf_e)
+	elif tremble != 0.0:
+		shelf.rotation_degrees.y += tremble
+
+
+## She still has hold of the shelf: her own touch (MaraActor.touched) holds for TOUCH_HOLD; without
+## it, she is within TOUCH_NEAR of its footprint (she walks with it, so not standing still).
+func _shelf_pulled(shelf: Node3D) -> bool:
+	if _touches.has("shelf2"):   # touched again while it goes: she keeps hold
+		_touches.erase("shelf2")
+		_shelf_hold = 0.0
+	_shelf_hold += get_process_delta_time()
+	if _mara == null or not _mara.visible:
+		return false
+	if _mara.has_signal("touched"):
+		return _shelf_hold < TOUCH_HOLD
+	return _shelf_gap_to(shelf, _mara.global_position) < TOUCH_NEAR
+
+
+## Points of the shelf the operator would see it by (its foot, middle and top, both ends).
+func _shelf_marks(shelf: Node3D) -> Array:
+	var out := []
+	for z in [-SHELF_HALF.y, 0.0, SHELF_HALF.y]:
+		for y in [0.1, 1.1, 2.1]:
+			out.append(shelf.global_transform * Vector3(0, y, z))
+	return out
+
+
+## Not in the view of the camera the screen shows (out of its frustum, or behind a wall; `own`'s
+## colliders do not hide it from itself): what the world changes there it changes unseen.
+func unseen(points: Array, own: Node = null) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var space := get_world_3d().direct_space_state
+	for p in points:
+		var at: Vector3 = p
+		if not cam.is_position_in_frustum(at):
+			continue
+		var from := cam.global_position
+		var ray := PhysicsRayQueryParameters3D.create(from, at)
+		var skip: Array[RID] = []
+		if player:
+			skip.append(player.get_rid())
+		if own:
+			for body in own.find_children("*", "CollisionObject3D", true, false):
+				skip.append((body as CollisionObject3D).get_rid())
+		ray.exclude = skip
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or from.distance_to(hit["position"]) > from.distance_to(at) - 0.35:
+			return false   # (in sight: nothing, or only the thing itself, in between)
+	return true
+
+
+## The shelf rocked `deg` forward onto its leading feet (the edge it was going towards).
+func _tilt_shelf(shelf: Node3D, deg: float) -> void:
+	var ahead := _shelf_heading()
+	var edge := shelf.global_position + ahead * _shelf_half_along(shelf, ahead)
+	var axis := Vector3.UP.cross(ahead).normalized()
+	var turn := Transform3D(Basis(axis, deg_to_rad(-deg)), Vector3.ZERO)
+	var about := Transform3D(Basis(), edge) * turn * Transform3D(Basis(), -edge)
+	shelf.global_transform = about * shelf.global_transform
+
+
+## Which way the shelf was going as it arrived (horizontal, unit).
+func _shelf_heading() -> Vector3:
+	var a := Node3D.new()
+	var b := Node3D.new()
+	_shelf_pose(a, 0.97)
+	_shelf_pose(b, 1.0)
+	var d := b.position - a.position
+	a.free()
+	b.free()
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.001 else Vector3(1, 0, 0)
+
+
+## How far its footprint reaches from its middle towards `dir` (horizontal).
+func _shelf_half_along(shelf: Node3D, dir: Vector3) -> float:
+	var bx := shelf.global_basis.x.normalized()
+	var bz := shelf.global_basis.z.normalized()
+	return SHELF_HALF.x * absf(bx.dot(dir)) + SHELF_HALF.y * absf(bz.dot(dir))
+
+
+## The shelf's footprint at `e` (its four corners, x/z), for its path's length and the clear test.
+func _shelf_corners(e: float) -> PackedVector2Array:
+	var n := Node3D.new()
+	_shelf_pose(n, e)
+	var out := PackedVector2Array()
+	for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p := n.transform * Vector3(c.x * SHELF_HALF.x, 0.0, c.y * SHELF_HALF.y)
+		out.append(Vector2(p.x, p.z))
+	n.free()
+	return out
+
+
+## Its path's length: how far its furthest-travelling corner goes (the speed the eye reads).
+func _shelf_path_length() -> float:
+	var total := 0.0
+	var last := _shelf_corners(0.0)
+	_shelf_s = PackedFloat32Array([0.0])
+	for i in range(1, SHELF_SAMPLES + 1):
+		var now := _shelf_corners(float(i) / SHELF_SAMPLES)
+		var step := 0.0
+		for k in 4:
+			step = maxf(step, now[k].distance_to(last[k]))
+		total += step
+		_shelf_s.append(total)
+		last = now
+	return maxf(total, 0.01)
+
+
+var _shelf_s := PackedFloat32Array()   # the path length at each of its samples
+const SHELF_SAMPLES := 64
+const SHELF_HALF := Vector2(0.25, 0.55)   # its footprint's half depth and half length (local x, z)
+const SHELF_JOLT := 0.05                  # metres it jumps as its feet come unstuck
+const SHELF_ROCK := 9.0                   # degrees/s it rocks forward with as it stops
+
+
+var _shelf_from: float = 0.0   # metres along its path where the pull (re)started
+var _shelf_hold: float = 0.0   # seconds since her hand last took hold (MaraActor.touched)
+const TOUCH_HOLD := 4.0
+
+
+## Its e (0..1) to metres along the path.
+func _e_to_s(e: float) -> float:
+	if _shelf_s.size() < 2:
+		return e * _shelf_len
+	var f := clampf(e, 0.0, 1.0) * SHELF_SAMPLES
+	var i := mini(int(f), SHELF_SAMPLES - 1)
+	return lerpf(_shelf_s[i], _shelf_s[i + 1], f - i)
+
+
+## Metres along the path to its e (0..1).
+func _s_to_e(s: float) -> float:
+	if _shelf_s.size() < 2:
+		return clampf(s / _shelf_len, 0.0, 1.0)
+	for i in range(1, _shelf_s.size()):
+		if _shelf_s[i] >= s:
+			var a := _shelf_s[i - 1]
+			var f := (s - a) / maxf(_shelf_s[i] - a, 1e-6)
+			return (float(i - 1) + clampf(f, 0.0, 1.0)) / SHELF_SAMPLES
+	return 1.0
+
+
+## Horizontal gap from `p` to the shelf's footprint where it stands.
+func _shelf_gap_to(shelf: Node3D, p: Vector3) -> float:
+	if p == Vector3.INF:
+		return INF
+	var q := shelf.global_transform.affine_inverse() * p
+	return Vector2(maxf(absf(q.x) - SHELF_HALF.x, 0.0), maxf(absf(q.z) - SHELF_HALF.y, 0.0)).length()
+
+
+## Nobody where the shelf would stand at `e`: the player (his capsule) and Hellem (her skeleton's
+## bones, each with the body round it), a couple of centimetres clear.
+func _shelf_clear(e: float) -> bool:
+	var n := Node3D.new()
+	_shelf_pose(n, e)
+	var inv := n.transform.affine_inverse()
+	n.free()
+	var hits := func(p: Vector3, r: float) -> bool:
+		var q := inv * p
+		return absf(q.x) < SHELF_HALF.x + r + 0.02 and absf(q.z) < SHELF_HALF.y + r + 0.02 and q.y < 2.16 + r
+	if player and hits.call(player.global_position, 0.3):
+		return false
+	if _mara and _mara.visible:
+		var sk := _mara.find_children("*", "Skeleton3D", true, false)
+		if not sk.is_empty():
+			var skel := sk[0] as Skeleton3D
+			for b in skel.get_bone_count():
+				var p := skel.global_transform * skel.get_bone_global_pose(b).origin
+				if hits.call(p, body_radius(skel.get_bone_name(b))):
+					return false
+	return true
+
+
+## How far a person's body reaches round one of their skeleton's bones, metres (a generous fit of
+## Hellem's skin: her jacket round her spine, her hands round the flashlight).
+static func body_radius(bone: String) -> float:
+	var b := bone.to_lower()
+	if b.contains("hand") or b.contains("finger") or b.contains("thumb"):
+		return 0.09
+	if b.contains("forearm") or b.contains("arm"):
+		return 0.07
+	if b.contains("head"):
+		return 0.13
+	if b.contains("toe"):
+		return 0.08
+	if b.contains("foot"):
+		return 0.11
+	if b.contains("leg"):
+		return 0.09
+	return 0.18   # hips, spine, chest, neck, shoulders
+
+
+## Hellem in the station (null when she is not: night one, or gone).
+func hellem() -> MaraActor:
+	return _mara
+
+
+## Her hand has reached `target` (whose nearest surface is `gap` metres from where she stands):
+## her own touch when her actor tells of it; else her standing still within TOUCH_NEAR of it.
+func hellem_touches(target: String, gap: float) -> bool:
+	if _touches.has(target):
+		_touches.erase(target)
+		return true
+	if _mara == null or not _mara.visible or _mara.has_signal("touched"):
+		return false
+	return gap < TOUCH_NEAR and _mara_still >= 0.3
+
+
+func _watch_hellem(delta: float) -> void:
+	if _mara == null:
+		return
+	var p := _mara.global_position
+	var still := _mara_last != Vector3.INF and p.distance_to(_mara_last) <= 0.05 * maxf(delta, 0.001)
+	_mara_still = _mara_still + delta if still else 0.0
+	_mara_last = p
 
 
 ## The last archive shelf on its way from the wall (e = 0, in front of door K-49) to the corner
@@ -1468,6 +1847,49 @@ func note(text: String, seconds: float = 3.0) -> void:
 	_subtitles.show_note(text, seconds)
 
 
+## Tries a lock of the persistent world (data/locks.json): true when it can be worked tonight; else
+## its sound where it was tried (a rattle, a knock; `sound` false: the thing tried makes its own, in
+## the frame of contact) and its line as a note. Nothing changes.
+func try_lock(id: String, at: Vector3, sound: bool = true) -> bool:
+	var r := Sim.sim.locks.try(id)
+	if r["ok"]:
+		return true
+	if sound:
+		lock_sound(str(r["sfx"]), at, str(r["reason"]) == "locked")
+	if str(r["line"]) != "":
+		note(tr(str(r["line"])), 4.0)
+	return false
+
+
+## A lock's sound at `at` (data/locks.json "sfx"): an AudioDirector sound, or one of these, for what
+## the hand meets: "cloth", a dust sheet slapped over a cabinet (a dull, low knock, no creak);
+## "cork", bare cork board on its battens (a short, soft, low knock).
+const LOCK_SOUNDS := {"cloth": ["thunk", -16.0, 0.55], "cork": ["thunk", -13.0, 0.75]}
+
+
+func lock_sound(sfx: String, at: Vector3, locked: bool = true) -> void:
+	if LOCK_SOUNDS.has(sfx):
+		var spec: Array = LOCK_SOUNDS[sfx]
+		AudioDirector.play_at(str(spec[0]), at, self, float(spec[1]), float(spec[2]))
+		return
+	AudioDirector.play_at(sfx, at, self, -6.0, 1.25 if locked else 1.0)
+
+
+## What this night leaves the persistent world in (SaveSystem.record_world): the Simulation's own
+## keys, and the station's records of things the Simulation does not keep between nights: the clips
+## pinned on the timeline wall and the tapes on the archive shelf.
+static func world_record(sim: Simulation) -> Dictionary:
+	var snap := sim.world_snapshot()
+	var flags: Dictionary = snap["flags"]
+	var pinned := TimelineWall.record(sim)
+	if not pinned.is_empty():
+		flags["timeline.pinned"] = pinned
+	var shelf := TapeDeckConsole.shelf_record(sim)
+	if not shelf.is_empty():
+		flags["tapes.shelf"] = shelf
+	return snap
+
+
 func _build_props() -> void:
 	var b := StationBuilder
 	# Generator in the energy room, with its hum.
@@ -1513,8 +1935,7 @@ func _build_props() -> void:
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
 	_dress_cc0()
-	if Sim.sim.signals.is_defined("K5") or int(Sim.sim.mission_data().get("day", 3)) >= 4:
-		_build_chapter2()
+	_build_k_world()
 
 
 func _process(delta: float) -> void:
@@ -1539,9 +1960,12 @@ func _process(delta: float) -> void:
 	_update_lights(sim, delta)
 	_animate_machines(sim, delta)
 	_update_clocks(sim)
-	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
-		_reveal_k_door()
+	_watch_hellem(delta)
+	if not _k_revealed and sim.locks.state("k49_shelf") == Locks.DONE:   # K5 found tonight (or in a loaded save)
+		_reveal_k_door(not _settled)
+	_step_shelf(delta)
 	_update_k_door(sim)
+	_settled = true
 	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
 	var vent_on := sim.power.is_powered("ventilation")
 	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
@@ -1712,7 +2136,7 @@ func _on_mission_ended(outcome: String) -> void:
 	SaveSystem.save(SaveSystem.AUTO)
 	var results := Sim.sim.campaign_results()
 	SaveSystem.record_campaign(Sim.sim.mission_id, results)
-	SaveSystem.record_world(Sim.sim.mission_id, Sim.sim.world_snapshot())
+	SaveSystem.record_world(Sim.sim.mission_id, world_record(Sim.sim))
 	if not play_epilogue(outcome, results):
 		_ending.show_outcome(outcome, results)
 
@@ -1944,6 +2368,16 @@ func _apply_dev_args() -> void:
 			"analyze":   # dev: press ANALYZE on the board's note for this fact 1 s in (once --intents found its cards)
 				var fact := parts[1]
 				get_tree().create_timer(1.0).timeout.connect(func() -> void: (consoles["board"] as SignalBoard)._analyze(fact))
+			"use":   # dev: use a console (by id) or an interactable (node path under the station) 1.5 s in
+				var what := parts[1]
+				get_tree().create_timer(1.5).timeout.connect(func() -> void:
+					var target: Node = consoles[what].interactable if consoles.has(what) else get_node_or_null(what)
+					if target is Interactable:
+						(target as Interactable).use(player)
+					elif target is Node:   # (the amplifier's crate keeps its own)
+						var inside := target.find_children("*", "Interactable", true, false)
+						if not inside.is_empty():
+							(inside[0] as Interactable).use(player))
 			"freq":   # dev: the receiver tuned to this frequency (MHz)
 				(consoles["radio"] as RadioConsole).frequency = float(parts[1])
 			"intents":
