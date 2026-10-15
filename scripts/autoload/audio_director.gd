@@ -36,6 +36,9 @@ func _ready() -> void:
 	_streams["chair"] = _wav(_chair_creak())             # a steel chair taking weight / a page
 	_streams["drip"] = _wav(_drip())                     # a water drop into a puddle
 	_streams["scrape"] = _wav(_scrape(1.2))              # a heavy steel lid dragged over concrete
+	_streams["clank"] = _wav(_clank())                   # heavy metal giving way / a latch slamming
+	_streams["creak"] = _wav(_creak())                   # a heavy hinge or door under slow strain
+	_streams["rattle"] = _wav(_rattle(0.5))              # a loose steel part shaking / a shutter chattering
 	# --- console tones ------------------------------------------------------------------------
 	_streams["beep"] = _wav(_beep(880.0, 0.12))          # a call / confirm beep
 	_streams["blip"] = _wav(_beep(1480.0, 0.05))         # a short notification blip
@@ -382,6 +385,63 @@ func _scrape(length: float) -> PackedFloat32Array:
 		var env := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(length - 0.25, length, t))
 		body.set_freq(160.0 + 40.0 * sin(TAU * 1.3 * t))
 		out[i] = (body.process(grit * 3.0) * 0.8 + grit * 0.35) * catch_amp * env
+	return out
+
+
+## Heavy metal giving way, or a latch slamming home: a hard noise strike over a dense cluster of
+## low inharmonic modes that ring a touch longer and rougher than a thunk — the clank when a
+## seized valve breaks free or the VS-N1 cover's latches drop.
+func _clank() -> PackedFloat32Array:
+	var out := _buf(0.3)
+	_noise_click(out, 0, 0.012, 3200.0, 0.85)
+	_metal_hit(out, 0, [[130.0, 1.0, 1.1], [205.0, 0.8, 0.9], [340.0, 0.6, 0.6], [720.0, 0.35, 0.4], [1320.0, 0.2, 0.25]], 0.05, 0.95)
+	# a short rattle of the part settling after the hit
+	var g := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		if t < 0.03:
+			continue
+		g += (randf_range(-1.0, 1.0) - g) * _lp_coef(1800.0)
+		out[i] += g * 0.18 * exp(-(t - 0.03) / 0.04) * (0.5 + 0.5 * sin(TAU * 90.0 * t))
+	return out
+
+
+## A heavy hinge or door under slow strain: a low resonant mode whose pitch rises and falls as
+## the metal flexes, with a dry rubbing noise riding it — longer and darker than the chair creak.
+func _creak() -> PackedFloat32Array:
+	var out := _buf(0.6)
+	var f := _Resonator.new(140.0, 0.992)
+	var lp := 0.0
+	var slip := 0.0
+	var slip_t := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var env := smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.45, 0.6, t))
+		# stick-slip of the hinge: the pitch jumps a little each time it catches
+		slip_t -= 1.0 / RATE
+		if slip_t <= 0.0:
+			slip_t = randf_range(0.04, 0.11)
+			slip = randf_range(-20.0, 30.0)
+		f.set_freq(120.0 + slip + 25.0 * sin(TAU * 2.2 * t))
+		lp += (randf_range(-1.0, 1.0) - lp) * _lp_coef(2000.0)
+		out[i] = f.process(lp * 0.7) * env * 0.85
+	return out
+
+
+## A loose steel part shaking, or a shutter chattering against its rails: a burst of small
+## irregular ticks, dense at first and thinning out.
+func _rattle(length: float) -> PackedFloat32Array:
+	var out := _buf(length)
+	var next_tick := 0.0
+	var i := 0
+	var n := out.size()
+	while i < n:
+		var t := float(i) / RATE
+		if t >= next_tick:
+			# density thins toward the end; each tick a tiny metal tap
+			next_tick = t + randf_range(0.012, 0.05) * (1.0 + 2.0 * t / length)
+			_metal_hit(out, i, [[randf_range(700.0, 1400.0), 1.0, 1.0], [randf_range(1800.0, 2800.0), 0.4, 0.6]], 0.006, randf_range(0.3, 0.7) * (1.0 - t / length))
+		i += 1
 	return out
 
 
