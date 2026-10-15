@@ -112,3 +112,48 @@ func test_hellem_opens_door_k49() -> void:
 	var mara := station.get_node("Hellem") as MaraActor
 	mara._process(0.1)
 	assert_not_null(mara._scar, "the cut on her left cheek")
+
+
+## PLAYTEST 03 n4 #5: the map in the feed's corner covered part of the lab's slide.
+func test_the_map_steps_aside_while_the_slides_show() -> void:
+	var rc := station.consoles["robot"] as RobotConsole
+	var n1: Vector2 = Sim.sim.knet.nodes["N1"]
+	_put_robot(n1.x, n1.y)
+	rc._refresh(0.1)
+	assert_true(rc._map.visible, "in the gallery, the map")
+	Sim.sim.world.set_flag("lab.playing", true)
+	rc._refresh(0.1)
+	assert_false(rc._map.visible, "a slide on the wall: the picture is what matters")
+	Sim.sim.world.set_flag("lab.playing", false)
+	rc._refresh(0.1)
+	assert_true(rc._map.visible, "and back after the video")
+
+
+## The name on the last slide gets its own large line (it was the slide's small type, a blur on the
+## robot's feed).
+func test_the_operator_s_name_is_large_on_the_last_slide() -> void:
+	var lk := station.tunnel.line_k
+	Sim.sim.world.set_flag("lab.playing", true)
+	Sim.sim.world.set_flag("lab.play_left", 100.0)
+	lk.sync(Sim.sim)
+	assert_false(lk._slide_name.visible, "the first slides carry no name")
+	var body_size: int = lk._slides.font_size
+	Sim.sim.world.set_flag("lab.play_left", 20.0)
+	lk.sync(Sim.sim)
+	assert_true(lk._slide_name.visible)
+	assert_eq(lk._slide_name.text, StoryText.operator_name())
+	assert_false(lk._slides.text.contains(StoryText.operator_name()), "only once, large")
+	assert_gte(lk._slide_name.font_size, body_size * 2, "twice the slides' type")
+
+
+## The reveal's note goes up at once and holds long enough to read; what it covered comes after.
+func test_the_reveal_note_goes_first_and_holds() -> void:
+	var subs := station._subtitles
+	subs._notes.clear()
+	subs._note_left = 0.0
+	subs.show_note("Salvo", 3.0)
+	Sim.sim.signals.discover("L2", Sim.sim.clock.time_s)
+	assert_true(subs._note.text.contains("L2"), subs._note.text)
+	assert_true(subs._note.text.contains(StoryText.operator_name()), "the name, filled in")
+	assert_gte(subs._note_left, 9.0)
+	assert_eq(str(subs._notes[0]["text"]), "Salvo", "the note it covered waits its turn")

@@ -13,6 +13,8 @@ extends RefCounted
 ##   {"group_state": state}  {"group_route": route}  {"group_at_start": true}  (Teo's group, chapter 3)
 ##   {"mission_gte": "m02"}  (this night is that chapter or later: the persistent world's locks)
 ##   {"robot_in_k": true}  {"robot_docked": true}  {"robot_battery_lte": n}  (the robot, chapter 4)
+##   {"discovered_for": signal, "gte": s}  (game seconds since it was discovered; false before: a
+##   reveal read before anyone answers it)
 
 const OPERATORS := ["eq", "neq", "gte", "lte"]
 
@@ -52,6 +54,9 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 		return sim.power.is_ready(str(c["power_ready"]))
 	if c.has("discovered"):
 		return sim.signals.is_discovered(str(c["discovered"]))
+	if c.has("discovered_for"):
+		var id := str(c["discovered_for"])
+		return sim.signals.is_discovered(id) and _compare(sim.clock.time_s - sim.signals.discovered_at(id), c)
 	if c.has("inspected"):
 		return sim.signals.is_inspected(str(c["inspected"]))
 	if c.has("trust_gte"):
@@ -101,7 +106,7 @@ static func evaluate(cond: Variant, sim: Simulation) -> bool:
 ## Keys a condition may use; the data validation test rejects anything else.
 static func known_keys() -> Array[String]:
 	return ["all", "any", "not", "fact", "flag", "eq", "neq", "gte", "lte", "clock_after",
-		"clock_before", "power_on", "power_ready", "discovered", "trust_gte", "trust_lt",
+		"clock_before", "power_on", "power_ready", "discovered", "discovered_for", "trust_gte", "trust_lt",
 		"mara_state", "mara_route", "mara_at_start", "inspected", "meter", "phantom_gte", "feeder_on",
 		"k_on_bus", "generator_on", "mara_condition", "group_state", "group_route", "group_at_start",
 		"robot_in_k", "robot_docked", "robot_battery_lte", "eco_active", "mara_task", "mission_gte"]

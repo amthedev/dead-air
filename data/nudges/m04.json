@@ -94,7 +94,10 @@
 		},
 		{
 			"id": "home",
-			"objective": "obj.m04.home",
+			"objective": [
+				"obj.m04.home",
+				"obj.m04.home_cells"
+			],
 			"nudges": [
 				{
 					"after_min": 3.0,

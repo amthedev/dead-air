@@ -31,6 +31,12 @@ var _water: Dictionary = {}     # {a: Vector2, b: Vector2} the flooded stretch
 var _repeaters: Array[Node3D] = []
 var _repeater_sig: String = ""
 var _slides: Label3D
+var _slide_name: Label3D   # the line of a slide that carries the operator's name, large (PLAYTEST 03 n4 #5)
+var _slide_y: float = 0.0
+## The screen's centre above the lab floor: low enough to sit in the middle of the robot's picture
+## from the room (its camera is ~0.5 m up; at 1.75 m the slide was at the top of the feed, under the
+## telemetry).
+const SCREEN_Y := 1.45
 var _screen: MeshInstance3D
 var _projector_light: SpotLight3D
 var _tape: Node3D
@@ -406,7 +412,7 @@ func _lab(door: Vector2) -> void:
 	projector.rotation_degrees.y = 180.0   # its lens towards the screen
 	add_child(projector)
 	_carousel = Console.joint(projector, "carousel")
-	_screen = b.box(self, Vector3(2.2, 1.3, 0.03), Vector3(proj_at.x, level + 1.75, c.y - hz + 0.04), b.emissive(Color(0.9, 0.9, 0.86), 0.0))
+	_screen = b.box(self, Vector3(2.2, 1.3, 0.03), Vector3(proj_at.x, level + SCREEN_Y, c.y - hz + 0.04), b.emissive(Color(0.9, 0.9, 0.86), 0.0))
 	_screen.set_meta("qa_attach", self)
 	_slides = Label3D.new()
 	_slides.font = UiTheme.stencil()
@@ -416,9 +422,17 @@ func _lab(door: Vector2) -> void:
 	_slides.outline_size = 0
 	_slides.width = 700.0
 	_slides.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_slides.position = Vector3(proj_at.x, level + 1.75, c.y - hz + 0.07)
+	_slides.position = Vector3(proj_at.x, level + SCREEN_Y, c.y - hz + 0.07)
 	_slides.visible = false
 	add_child(_slides)
+	_slide_y = _slides.position.y
+	# The name gets its own line, about three times the text's height: read on the robot's feed at
+	# 720p from the doorway (the slide's small type was a blur, and the name is the night's reveal).
+	_slide_name = _slides.duplicate() as Label3D
+	_slide_name.font_size = 130
+	_slide_name.width = 760.0
+	_slide_name.position.y = _slide_y - 0.14
+	add_child(_slide_name)
 	_projector_light = SpotLight3D.new()
 	_projector_light.light_color = Color(0.95, 0.95, 1.0)
 	_projector_light.light_energy = 0.0
@@ -426,7 +440,7 @@ func _lab(door: Vector2) -> void:
 	_projector_light.spot_angle = 22.0
 	add_child(_projector_light)
 	_projector_light.position = Vector3(proj_at.x, level + 1.15, c.y + 0.4)
-	_projector_light.look_at(Vector3(proj_at.x, level + 1.75, c.y - hz), Vector3.UP)
+	_projector_light.look_at(Vector3(proj_at.x, level + SCREEN_Y, c.y - hz), Vector3.UP)
 	_lab_breaker(_target(targets, "lab_breaker", Vector3(c.x + hx - 0.4, level + 1.2, c.y + 2.4)), c.x + hx)   # north of the projector cart
 
 
@@ -528,14 +542,32 @@ func sync(sim: Simulation) -> void:
 	if _slides:
 		var playing := sim.world.is_flag("lab.playing")
 		_slides.visible = playing
+		_slide_name.visible = false
 		_projector_light.light_energy = 2.5 if playing else 0.0
 		(_screen.material_override as StandardMaterial3D).emission_energy_multiplier = 1.4 if playing else 0.0
 		if playing:
 			var left := float(sim.world.flag("lab.play_left")) if sim.world.flag("lab.play_left") != null else 0.0
 			var slide := clampi(int((120.0 - left) / 30.0), 0, 3)
-			_slides.text = StoryText.fill(tr("lab.slide_%d" % slide))
+			_show_slide(tr("lab.slide_%d" % slide))
 			if _carousel:   # the tray clicks round one slot per slide
 				Console.drive_joint(_carousel, -9.0 * slide, get_process_delta_time(), 6.0)
+
+
+## A slide's text on the screen; its lines with the operator's name go on the large label below.
+func _show_slide(raw: String) -> void:
+	var small: Array[String] = []
+	var big: Array[String] = []
+	for line in raw.split("\n"):
+		if line.contains("{operator}"):
+			big.append(StoryText.fill(line))
+		else:
+			small.append(line)
+	_slides.text = "\n".join(small)
+	_slide_name.text = "\n".join(big)
+	_slide_name.visible = not big.is_empty()
+	_slide_name.font_size = clampi(int(130.0 * 9.0 / maxf(9.0, _slide_name.text.length())), 72, 130)   # a long name still fits the screen
+	_slides.font_size = 80 if _slide_name.visible else 54   # the name slide's own line, readable too
+	_slides.position.y = _slide_y + (0.24 if _slide_name.visible else 0.0)
 
 
 func _sync_repeaters(sim: Simulation) -> void:

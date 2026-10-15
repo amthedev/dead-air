@@ -1,6 +1,6 @@
 # DEAD AIR: roteiro de dublagem
 
-**Total: 273 falas, 4 vozes.**
+**Total: 276 falas, 4 vozes.**
 Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; a coluna EN fica de referência para uma versão em inglês.
 
 ## Regras para quem grava
@@ -12,7 +12,7 @@ Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; 
 - **[ruído]** / **[static]** e "..." = pausa ou falha do sinal: deixe o silêncio, não leia a palavra.
 - Grave 2 ou 3 versões das falas mais importantes (marcadas pela emoção da cena); a gente escolhe.
 
-## HELLEM: 169 falas (~2901 palavras)
+## HELLEM: 172 falas (~3039 palavras)
 
 Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo rádio com o operador. Cansada, com medo, mas teimosa e com vontade própria: discute, desconfia, às vezes ironiza. Nada de grito de filme de terror; o medo é contido, voz baixa, respiração. Carrega culpa por algo que aconteceu às 23:47.
 
@@ -187,6 +187,9 @@ Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo r�
 | 167 | Noite 5 | `m05.mara.nudge_e5_2` | Abre a S-49 no painel de energia primeiro. Aí a fita desta noite chega limpa, e ele não consegue queimar. | Open S-49 on the power panel first. Then tonight's tape comes in clean, and it can't burn it. | Dica para quem travou (e5, 2ª): mais clara, ainda no tom dela, sem virar instrução |
 | 168 | Noite 5 | `m05.mara.nudge_choose_1` | Já passou das três e vinte. Ou a gente arranca ele das paredes, ou abafa ele. Ficar sentado é a terceira escolha. É a preferida dele. | It's past three-twenty. Either we cut it out of the walls or we drown it out. Sitting here is the third choice. It's its favourite. | Dica para quem travou (choose, 1ª): aponta o caminho, sem entregar |
 | 169 | Noite 5 | `m05.mara.nudge_choose_2` | Cortar são três lugares: a S-49, o cabo no poço da K-49, o disjuntor do laboratório. Abafar é o amplificador de antena e todas as frequências. Escolhe um. | Cutting it is three places: S-49, the cable down the K-49 shaft, the lab's breaker. Drowning it is the antenna amplifier and every frequency. Pick one. | Dica para quem travou (choose, 2ª): mais clara, ainda no tom dela, sem virar instrução |
+| 170 | Noite 4 | `m04.mara.k49_hint` | Mais uma coisa. A porta K-49, no arquivo, continua soldada. Atrás dela tem um poço que desce direto até o cabo K. Com o maçarico da oficina e uns minutos, eu abro. E alguma coisa pendurada lá dentro ouviria o robô bem mais fundo do que o rack. | One more thing. Door K-49, in the archive, is still welded shut. Behind it there's a shaft that drops straight to the K cable. With the workshop torch and a few minutes I can open it. And something hung down there would hear the robot a lot deeper than the rack does. | Lembrete no começo da noite: aponta a porta K-49 e o poço, sem dizer o que fazer com eles |
+| 171 | Noite 4 | `m04.mara.cells_hint` | Ele desceu. Estou com a planta aberta aqui. No primeiro cruzamento, um ramal vai para oeste até um banco de baterias: 'células K'. Se ele ficar sem carga lá embaixo, é a única recarga para a volta. ...Só que é energia da Linha K. Tudo que puxa do K, alguma coisa do outro lado sente. | It's down. I've got the plan open here. At the first junction, a spur runs west to a battery bank: 'K cells'. If it runs dry down there, that's the only charge for the way back. ...It's Line K power, though. Whatever draws on K, something on the other end feels it. | Quando o robô chega à galeria: as células K na planta, e o preço, sem número |
+| 172 | Noite 4 | `m04.mara.battery_cells` | A bateria do robô está abaixo de um terço. Ou você dá meia-volta logo, ou ele passa nas células K, no ramal oeste do primeiro cruzamento. E essa carga a gente paga de outro jeito. | The robot's battery is under a third. Either you turn it around soon, or it stops at the K cells, the west spur at the first junction. And we pay for that charge some other way. | Bateria abaixo de um terço sem ter usado as células: as duas saídas |
 
 ## TEO: 47 falas (~742 palavras)
 

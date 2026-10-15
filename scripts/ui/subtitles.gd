@@ -154,9 +154,14 @@ func busy() -> bool:
 	return _time_left > 0.0 or not _queue.is_empty()
 
 
-## Short system notes queue up so a burst (new signal + conflict) is read in order.
-func show_note(text: String, seconds: float = 3.0) -> void:
+## Short system notes queue up so a burst (new signal + conflict) is read in order. `first`: a
+## reveal (the player's name on the lab's slide) goes up at once; the note it covers waits its turn
+## again with the time it had left.
+func show_note(text: String, seconds: float = 3.0, first: bool = false) -> void:
 	seconds = maxf(seconds, note_time(text))   # never shorter than it takes to read (audit 15/10)
+	if first and _note_left > 0.0 and _note.text != text:
+		_notes.push_front({"text": _note.text, "seconds": maxf(_note_left, 1.5)})
+		_note_left = 0.0
 	# The same note again (a lever pulled five times) renews its time instead of queueing copies.
 	if _note_left > 0.0 and _note.text == text:
 		_note_left = maxf(_note_left, seconds)

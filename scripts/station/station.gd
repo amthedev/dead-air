@@ -542,7 +542,9 @@ func set_state(state: Dictionary) -> void:
 ## Power events become on-screen notes; reconnected whenever a new Simulation starts (load).
 func _connect_sim(sim: Simulation) -> void:
 	sim.signals.signal_discovered.connect(func(id: String) -> void:
-		note(tr("note.new_signal") % ("%s — %s" % [id, tr("sig.%s.short" % id)]))
+		# A reveal holds longer and goes up first (signals.json "note_seconds"; PLAYTEST 03 n4 #5).
+		var hold := float(sim.signals.definition(id).get("note_seconds", 0.0))
+		_subtitles.show_note(tr("note.new_signal") % ("%s — %s" % [id, StoryText.fill(tr("sig.%s.short" % id))]), maxf(hold, 3.0), hold > 0.0)
 		AudioDirector.play_sfx("blip", -8.0, 1.2))
 	sim.signals.conflict_found.connect(func(fact: String) -> void:
 		note(tr("note.conflict") % tr("fact.%s" % fact)))

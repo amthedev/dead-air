@@ -22,7 +22,7 @@
 			"claims": [{"fact": "lab.console", "value": "usado"}],
 			"meta": ["console_turn_214"],
 			"available_when": {}},
-		{"id": "L2", "source": "lab_video", "observed_at": "2048-03-02",
+		{"id": "L2", "source": "lab_video", "observed_at": "2048-03-02", "note_seconds": 9.0,
 			"claims": [{"fact": "lab.responsavel", "value": "operador"}],
 			"meta": ["voice_match_open"],
 			"available_when": {}},

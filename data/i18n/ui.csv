@@ -765,6 +765,7 @@ val.usado,used half an hour ago,usado há meia hora
 val.operador,{operator},{operator}
 meta.console_turn_214,Its screen reads: SHIFT 214 · OPERATOR {operator} · LAST ACCESS D6 02:31.,Na tela: TURNO 214 · OPERADOR {operator} · ÚLTIMO ACESSO D6 02:31.
 sig.P1.short,Gallery plan: the lab is down the south tunnel,Planta da galeria: o laboratório fica pelo túnel sul
+sig.P1.note,"Plan of the K cable gallery, 2048. The way to 'LAB' goes down the south tunnel after the second junction. At the first junction, a spur to the west ends in a battery bank: 'K CELLS · SERVICE CHARGE'.","Planta da galeria do cabo K, 2048. O caminho para o 'LAB' desce pelo túnel sul depois do segundo cruzamento. No primeiro cruzamento, um ramal a oeste termina num banco de baterias: 'CÉLULAS K · RECARGA DE SERVIÇO'."
 sig.X1.short,Robot: the south tunnel ends in rubble,Robô: o túnel sul termina em entulho
 sig.X2.short,Robot: a west gallery that is not on the plan,Robô: uma galeria oeste que não está na planta
 sig.X3.short,Robot: the gallery reaches the Aurora metro grate,Robô: a galeria chega à grade do metrô Aurora
@@ -811,6 +812,7 @@ obj.m04.chain,In the gallery the link dies fast. Drop repeaters ({robot_repeater
 obj.m04.lab,The plan's south tunnel is blocked. Find the way the plan does not show.,O túnel sul da planta está bloqueado. Ache o caminho que a planta não mostra.
 obj.m04.inside,"You are in lab 49/K. Look at the console, the projector, the tape — and mind the battery home.","Você está no laboratório 49/K. Olhe o console, o projetor, a fita — e cuide da bateria para voltar."
 obj.m04.home,Bring the robot home before the Eco: what is still in Line K at 04:12 stays there.,Traga o robô de volta antes do Eco: o que estiver na Linha K às 04:12 fica lá.
+obj.m04.home_cells,"Bring the robot home before the Eco. Low on battery? The K cells (west spur, first junction) recharge it, but drawing on K brings the Eco forward.","Traga o robô de volta antes do Eco. Pouca bateria? As células K (ramal oeste, 1º cruzamento) recarregam, mas puxar de K adianta o Eco."
 station.k49_open,Door K-49 stands open: a shaft goes down with the K cable.,A porta K-49 está aberta: um poço desce junto com o cabo K.
 note.hellem_leaves,Hellem walks to the blast door. She does not look back.,A Hellem vai até a porta blindada. Não olha para trás.
 tunnel.k_ramp,LINE K ↓,LINHA K ↓

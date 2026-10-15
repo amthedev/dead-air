@@ -129,7 +129,7 @@ func _collect_line_keys(node: Variant, out: Array[String]) -> void:
 
 ## Conditions live under these keys; effects under these.
 const CONDITION_KEYS := ["when", "requires", "available_when", "gain_when", "accept_when",
-	"progress_when", "extra_unless", "if", "steady_when", "refuse_when", "settled_when", "live_when", "idle_when"]
+	"progress_when", "extra_unless", "if", "steady_when", "refuse_when", "settled_when", "live_when", "idle_when", "map_hidden_when"]
 const EFFECT_KEYS := ["do", "then", "else", "on_complete", "on_pulse_done", "teo_answer", "on_accept",
 	"on_start", "on_arrive", "on_received", "after_carry", "on_won"]
 
