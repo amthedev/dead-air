@@ -87,6 +87,31 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 15/10/2026 — Pontos cegos, 2ª rodada (sessão Pontos cegos + agentes)
+
+- **Testes apagavam o save do Allan** (crítico; 7b46394): toda rodada de testes usava o `user://` real, apagava os saves e reescrevia `campaign.json` com resultados de teste. Agora testes, ferramentas headless, capturas com argumentos e Movie Maker usam `user://_dev/<pid>/`, apagado no fim (`scripts/autoload/user_dir.gd`). Os saves antigos do Allan não voltam.
+- **Dublagem:** roteiro por personagem em `docs/DUBLAGEM.md` + `docs/dublagem/*.csv` (4 vozes, ~220 falas). O jogo já toca `assets/audio/voice/<locale>/<chave>.ogg|wav|mp3` (e117b2d): a fala começa com a legenda, a legenda espera a gravação, rádio sem energia corta, fitas digitam no ritmo da voz; fala sem arquivo mantém o chiado. Volume das vozes nos ajustes.
+- **Música do menu entrando na noite:** o zumbido saiu do menu (d025ac3).
+- **Noites jogadas pela tela como pessoa** (`docs/PLAYTEST_03.md`): noite 2 (Linha K isolada, 9/9) e noite 3 (viaduto e incêndio), com as correções de objetivo, rádio, deck, teclas do robô e falas do Teo. A noite 4 está em andamento.
+- **Noite 1 mais clara** (9d9a743): "1 fonte independente" explicado, a Hellem diz o plano, o mapa convence, "confie em mim" pede confiança 60, aviso do portão só depois de ler o cartão, a sintonia importa (fora de 147,30 a fala chega em pedaços e é repetida na volta; a legenda diz onde sintonizar).
+- **Som × causa** (11dec8a, 13b1b14): elevador do robô sem loops empilhados, passos no contato do pé, relés e disjuntor no batente da alavanca, luzes mudando quando a alavanca pousa, rangido seguindo a folha das portas, porta blindada nas dobradiças certas, volante voltando ao fechar.
+- **Acabamento:** cadeira do rádio com colisão, faixas da sala de energia, área do registrador, objetivo compacto no canto direito dentro dos consoles, notas sem linha vazia e fora das telas, halo da névoa some com a lâmpada, tubo da oficina sem piscar à toa, telemetria do robô legível, ajustes alinhados, vidro das lâmpadas apaga com a luz.
+- **Sala K na noite 2:** HUD "BASE 12 m", fala da Hellem dizendo onde é o duto. O cabo K na parede do túnel fica com a sessão do robô.
+- **Windows:** `~/Downloads/DEAD_AIR_teste_windows_14-10.zip` gerado do `main` (9921fc0), testes verdes numa cópia limpa. `main` = `audio-realista` até 9921fc0.
+- **Em andamento (agentes):** porta K-49 (soldas que caem, sem atravessar a estante), corrente visível na CAM-02, achados menores da noite 3 e escala do HUD em 1080p, noite 4 pela tela.
+- **Decisões pendentes do Allan:** noite 3 — atrasar o arco da SE-07 (`hazard.at` 0,5 → 0,8) e relatório do fim dizendo a hora do desarme; a tela do rádio no Eco ganhar "SEM SINAL"/chuvisco; apagar o zip de 13/10 em Downloads.
+- **Aberto:** prancheta pega pela mão (tentativa reprovada pelo inspetor); ferrolhos da porta blindada não se mexem (precisa articular); HUD não escala em 1080p (agente trabalhando); mão do operador chega à alavanca depois de ela virar (sessão das mãos).
+
+### 14/10/2026 — Som realista: síntese física no AudioDirector + créditos do Allan (pedido do Allan) — branch `audio-realista`, sem push
+
+Pedido: "som em tudo que faz som, realista"; e nos créditos da tela inicial, o nome do Allan em tudo, sem citar IA.
+- **Síntese física** (`scripts/autoload/audio_director.gd`, commit 66903c6): reescrevi os 19 sons sintéticos para soar como equipamento analógico de verdade (registro Iron Lung / Alien: Isolation). Decisão com o Allan: sem baixar da web (Freesound pedia login que não completou; fontes CC0 sem-login eram "som de jogo" ou de licença arriscada). **relé** (o mais usado): armadura + repique + mola, com corpo metálico (`_metal_hit`); **disjuntor**: clack + estalo + thud do gabinete; **zumbido**: 50/100/200 Hz de transformador, sem hiss; **ventilação**: blade-pass; **motor**: rotação + comutação; **maçarico**: turbulência + sibilo; passo/cadeira/pingo/batida com física de impacto. Taxa 22050→44100. `_seamless` novo (fold-and-trim) → loops sem clique.
+- **Integração** (commit b0f7ef1): juntei as melhorias de disparo de outra sessão (anti-retrigger `_may_start` 30 ms + `MAX_VOICES` 6; recusa loop como one-shot) e o som **scrape** (escotilha de aço, usado em `mara_arrival.gd`). As funções de loop (`loop_3d`/`set_loop`/`stop_all_loops`) foram restauradas depois que um agente de outra sessão as removeu (quebrava o jogo). **Dono do `audio_director.gd` agora é a sessão de áudio**, por acordo entre sessões, para não haver edição concorrente. Preservados dela: voz gravada (VoiceLines, bus Voice) e drone silenciado no menu / -20 dB na estação.
+- **Créditos** (commit 60e29e0): a tela de Créditos mostra "Um jogo de Allan Matheus." e a seção **Autoria** com o nome dele e os papéis (design, programação, modelagem 3D, arte 2D, som e música). Saíram Meshy e Claude (modelos do Meshy são do Allan pelo plano Pro). Ficam, porque a licença obriga: Godot (MIT), fontes (OFL), GodotSteam/Dialogue Manager (MIT), aviso da Valve. `tools/build_credits.py` não regenera as linhas de IA.
+- **Verificado:** a estação sobe limpa; análise espectral dos 19 sons (zumbido domina 100 Hz, nada clipa ≤0,98, loops sem clique na junção, relé com 2 eventos, eco com sweep descendente) — retrato onda+espectrograma olhado um a um; ataque dos impactos <2 ms (batem no quadro visual); créditos renderizados headless em PT e EN sem nenhuma IA citada. **Inspetor de acabamento** aprovou maçarico (click→chama+pop+rugido, faísca só em contato) e disjuntor (som no batente da peça, lâmpadas/agulhas no mesmo quadro) sem defeito de timing.
+- **Testes:** 390/395. As 5 falhas são de `test_motion.gd`/`test_station_m04.gd` (sistema de movimento do robô de outra sessão, arquivos ainda não rastreados) — não são do áudio.
+- **Aberto:** veneziana/tampa/volante do robô (`tunnel_set.gd`) ainda mudos — delegado à sessão dona do arquivo (o director já tem motor/scrape/relay prontos). `git push` da branch quando o Allan pedir.
+
 ### 14/10/2026 — Primeiro playtest humano e partida "como pessoa" (sessão Pontos cegos)
 
 - **Relatório completo:** `docs/PLAYTEST_02.md`. Junta os registros reais do Allan (noites 1 e 2) e a noite 1 jogada pelo `dev/human_play.gd`, com teclado e mouse simulados e cada quadro gravado.
