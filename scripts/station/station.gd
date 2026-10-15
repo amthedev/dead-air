@@ -1992,6 +1992,12 @@ func _build_props() -> void:
 	add_child(door)
 	door.position = Vector3(11.95, 0.1, 0)
 	door.rotation_degrees.y = -90.0
+	door.set_meta("qa_embed_ok", true)   # hung in its wall opening on purpose: hinge barrels and bolts reach into the jambs
+	# the wall's opening is 1.4 wide (room for the hinge barrels) and the frame 1.23: close the free side
+	# and the top so no light shows beside the frame from the vestibule
+	var opening_fill := StationBuilder.surface("concrete_old")
+	StationBuilder.box(self, Vector3(0.2, 2.25, 0.075), Vector3(12.0, 1.125, 0.6625), opening_fill).name = "OpeningFillSide"
+	StationBuilder.box(self, Vector3(0.2, 0.15, 1.4), Vector3(12.0, 2.175, 0.0), opening_fill).name = "OpeningFillTop"
 	var door_blocker := StaticBody3D.new()
 	var door_shape := CollisionShape3D.new()
 	var door_box := BoxShape3D.new()
