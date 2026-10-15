@@ -345,6 +345,6 @@ func test_mara_walks_in_through_the_blast_door() -> void:
 	var arrival := station._arrival
 	arrival.arrive("walkway", false)
 	await wait_seconds(4.5)
-	assert_gt(arrival.door_pivot.rotation_degrees.y, 80.0, "door swung open")
+	assert_lt(arrival.door_pivot.rotation_degrees.y, -80.0, "door swung open (out into the corridor, on its hinges)")
 	await wait_seconds(2.0)
 	assert_lt(arrival._mara.position.x, MaraArrival.VESTIBULE_FROM.x - 0.5, "she is walking in")

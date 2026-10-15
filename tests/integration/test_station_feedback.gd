@@ -95,7 +95,7 @@ func test_a_trip_with_nothing_to_switch_off_says_to_wait() -> void:
 	# The generator trap trips the breaker for five minutes with the load within capacity: "switch
 	# something off" was the wrong advice.
 	Sim.sim.run_effects([{"blackout": 300}])
-	await wait_frames(1)
+	await _handle_landed()   # (the note comes as the breaker handle lands)
 	assert_true(_all_notes().has(tr("note.breaker_locked") % PowerConsole.mmss(Sim.sim.power.lockout_left)))
 	assert_false(_all_notes().has(tr("note.breaker") % [Sim.sim.power.demand(), Sim.sim.power.capacity]))
 
@@ -109,3 +109,43 @@ func test_a_refused_reset_says_why() -> void:
 		Sim.sim.advance(1.0)
 	Sim.intent({"type": "power.reset_breaker"})
 	assert_true(_all_notes().has(tr("note.reset_refused") % [p.demand(), p.capacity]))
+
+
+## Frames until the breaker handle has landed where the Simulation put it (at most 1.5 s).
+func _handle_landed() -> void:
+	var frames := 0
+	while PowerConsole.breaker_shown() != Sim.sim.power.breaker_ok and frames < 90:
+		await wait_process_frames(1)
+		frames += 1
+
+
+func test_the_lights_go_out_as_the_breaker_handle_lands_and_come_back_as_it_goes_home() -> void:
+	# docs/ACABAMENTO.md, the effect after its cause: the Simulation trips at once, but the rooms went
+	# dark (with a relay) before the handle had moved. They follow the handle now, both ways.
+	var power := station.consoles["power"] as PowerConsole
+	var lever: Node3D = power.get("_main_lever")
+	var at_landing := {}   # the handle's angle and the lights, as the panel says it has landed
+	power.breaker_landed.connect(func(ok: bool) -> void:
+		at_landing[ok] = [float(lever.get_meta("angle")), station.get("_lights_on")])
+	await wait_frames(2)
+	Sim.sim.run_effects([{"blackout": 1}])
+	assert_false(Sim.sim.power.breaker_ok, "the Simulation trips at once")
+	assert_true(PowerConsole.fed("lights"), "lit while the handle is still up")
+	await _handle_landed()
+	assert_almost_eq(float(at_landing[false][0]), PowerConsole.LEVER_TRIPPED, 0.01, "dark only with the handle on its stop")
+	assert_false(at_landing[false][1], "and dark on that very frame")
+	assert_false(PowerConsole.fed("lights"))
+	await wait_process_frames(1)
+	assert_false(station.get("_lights_on"), "the rooms are dark")
+	while Sim.sim.power.lockout_left > 0.0:
+		Sim.sim.advance(1.0)
+	power._reset_breaker()
+	assert_true(Sim.sim.power.breaker_ok)
+	await wait_process_frames(1)
+	assert_false(PowerConsole.fed("lights"), "still dark while the handle rises")
+	assert_eq(power._breaker.text, tr("power.breaker_tripped"), "and the screen does not call it OK yet")
+	await _handle_landed()
+	assert_almost_eq(float(at_landing[true][0]), 0.0, 0.01, "lit only with the handle home")
+	assert_true(at_landing[true][1], "and lit on that very frame")
+	await wait_process_frames(1)
+	assert_true(station.get("_lights_on"), "the rooms are lit again")

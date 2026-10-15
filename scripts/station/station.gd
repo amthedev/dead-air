@@ -48,6 +48,7 @@ var player: Player
 var consoles: Dictionary = {}       # name -> Console
 var _room_lights: Array[Light3D] = []
 var _lights_on: bool = true
+var _lights_known: bool = false   # the first frame takes the lights as they are
 var _env: Environment
 var _flicker: float = 0.0
 var _subtitles: Subtitles
@@ -375,6 +376,11 @@ func _build_consoles() -> void:
 	# Consoles with a CRT on a cabinet stand clear of their wall: the tube's back bulges 35 cm (QA).
 	_add_console("field", FieldControl.new(), Vector3(-3.54, 0, -2.6), 90.0)
 	_add_console("power", PowerConsole.new(), Vector3(-10.54, 0, 3.6), 90.0)
+	(consoles["power"] as PowerConsole).breaker_landed.connect(func(ok: bool) -> void:
+		_update_lights(Sim.sim, 0.0)   # the rooms go dark / light up on the frame the handle lands
+		if not ok:   # the handle slams down: the station shakes with it, then the note says why
+			jolt(0.6)
+			_note_trip(Sim.sim))
 	_add_console("tapes", TapeDeckConsole.new(), Vector3(-8.25, 0, -6.0), 0.0)
 	var sim := Sim.sim
 	if sim.signals.is_defined("S11"):
@@ -524,9 +530,7 @@ func _connect_sim(sim: Simulation) -> void:
 		AudioDirector.play_sfx("blip", -8.0, 1.2))
 	sim.signals.conflict_found.connect(func(fact: String) -> void:
 		note(tr("note.conflict") % tr("fact.%s" % fact)))
-	sim.power.breaker_tripped.connect(func() -> void:
-		_note_trip(sim)
-		jolt(0.6))
+	# (a trip's note and jolt come as the breaker handle lands: PowerConsole.breaker_landed)
 	sim.power.reset_refused.connect(func(demand: int) -> void:
 		note(tr("note.reset_refused") % [demand, sim.power.capacity]))
 	sim.power.reset_locked.connect(func(left: float) -> void:
@@ -753,6 +757,7 @@ func _build_chapter2() -> void:
 	leaf.name = "Leaf"
 	leaf.position = Vector3(0.005, 0, 0.496)
 	door.add_child(leaf)
+	HingeCreak.attach(door, leaf, door.to_global(Vector3(0.005, 1.0, 0.496)), -4.0, 0.7)   # groans as long as it swings
 	var pivot := Console.joint(block, "leaf")
 	var held := pivot.global_transform
 	pivot.get_parent().remove_child(pivot)
@@ -974,11 +979,11 @@ func _update_k_door(sim: Simulation) -> void:
 		t.tween_callback(func() -> void:
 			(door.get_node("Welds") as Node3D).visible = false
 			# the last bead lets go: the leaf drops onto its hinges and its bolts knock free, and only
-			# then does it swing, the hinges groaning as it moves (the groan played 0.8 s early)
+			# then does it swing, the hinges groaning for as long as it moves (HingeCreak)
 			AudioDirector.play_at("clank", door.global_position + Vector3(0, 1, 0), self, -2.0, 0.8)
-			AudioDirector.play_at("creak", door.to_global(Vector3(0.005, 1.0, 0.496)), self, -2.0, 0.7))
-		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4)
-		note(tr("station.k49_open"), 4.0)
+			note(tr("station.k49_open"), 4.0))   # as it gives (it said so 0.8 s before the leaf moved)
+		# freed, the heavy leaf gathers way and settles back against the wall (it left at full speed)
+		t.tween_property(door.get_node("Leaf"), "rotation_degrees:y", -105.0, 2.4).set_ease(Tween.EASE_IN_OUT)
 
 
 ## The heavy leaf swings out into the archive once Hellem has laid the torch back and stepped out
@@ -1401,7 +1406,7 @@ func jolt(strength: float) -> void:
 func _animate_machines(sim: Simulation, delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	if _generator:
-		var load := float(sim.power.demand()) / float(sim.power.capacity) if sim.power.breaker_ok else 0.15
+		var load := float(sim.power.demand()) / float(sim.power.capacity) if PowerConsole.breaker_shown() else 0.15
 		var amp := (0.0012 + 0.0016 * load) * _hum_spin   # it shakes as fast as it hums: winding down, both fade
 		_generator.position = Vector3(-8.3 + sin(t * 61.0) * amp, sin(t * 47.0) * amp * 0.6, 6.3 + sin(t * 53.0) * amp * 0.7)
 	if _sway > 0.001:
@@ -1461,6 +1466,8 @@ func _build_props() -> void:
 	_arrival.set_meta("qa", "wall")   # the vestibule behind the blast door is structure
 	add_child(_arrival)
 	_arrival.setup(door, hatch)
+	_arrival.bolts_moved.connect(func() -> void: jolt(0.35))   # the blast door's bolts, as they give or go home
+	_arrival.leaf_slammed.connect(func() -> void: jolt(0.25))   # and its leaf, slamming into the frame
 	# Sector map in the energy room: the clue that sector N2 has no power.
 	add_child(SectorMap.new())
 	_dress_cc0()
@@ -1487,10 +1494,47 @@ func _process(delta: float) -> void:
 	if not Sim.sim:
 		return
 	var sim := Sim.sim
-	var lit := sim.power.is_powered("lights")
+	_update_lights(sim, delta)
+	_animate_machines(sim, delta)
+	_update_clocks(sim)
+	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
+		_reveal_k_door()
+	_update_k_door(sim)
+	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
+	var vent_on := sim.power.is_powered("ventilation")
+	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
+	_drip_timer -= delta
+	if _drip_timer <= 0.0:
+		_drip_timer = randf_range(1.5, 5.0)
+		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
+	var load := float(sim.power.demand()) / float(sim.power.capacity)
+	# The generator's hum: switched off it winds down over ~3 s (it hummed on at full), switched on it
+	# spins up in ~1.5 s; a trip sheds the load with a quick sag of pitch, not a step.
+	var running := sim.power.generator_on
+	_hum_spin = move_toward(_hum_spin, 1.0 if running else 0.0, delta / (1.5 if running else 3.0))
+	_hum_load = lerpf(_hum_load, load if PowerConsole.breaker_shown() else -1.0, 1.0 - exp(-6.0 * delta))
+	var shed := clampf(-_hum_load, 0.0, 1.0)   # 0 on the bus … 1 tripped
+	var on_bus := maxf(_hum_load, 0.0)
+	_hum.pitch_scale = maxf(0.05, lerpf(0.9 + 0.2 * on_bus, 0.6, shed) * lerpf(0.35, 1.0, _hum_spin))
+	_hum.volume_db = lerpf(-8.0 + 6.0 * on_bus, -30.0, shed) + linear_to_db(maxf(_hum_spin, 0.001))
+	_autosave_timer += delta * sim.clock.scale
+	if _autosave_timer >= 300.0 and not sim.ended:
+		_autosave_timer = 0.0
+		SaveSystem.save(SaveSystem.AUTO)
+
+
+## The station's lights, as the power panel shows them, with the Eco's stutter and the old tube.
+## Also called on the frame the breaker handle lands (delta 0), so the rooms change on that frame.
+func _update_lights(sim: Simulation, delta: float) -> void:
+	# The rooms go dark (and come back) as the panel shows it: when the breaker handle or the lights'
+	# toggle lands, not on the Simulation's instant (PowerConsole.fed). The contactor that drops them
+	# is in the panel, and is heard there.
+	var lit := PowerConsole.fed("lights")
 	if lit != _lights_on:
 		_lights_on = lit
-		AudioDirector.play_sfx("relay", -6.0)
+		if _lights_known:   # (a night that loads dark starts dark, without a click)
+			AudioDirector.play_at("relay", (consoles["power"] as Node3D).to_global(Vector3(-0.3, 1.45, 0.25)), self, -6.0, 0.9)
+	_lights_known = true
 	_flicker = maxf(0.0, _flicker - delta)
 	# The lights stutter in the Eco and when the ENSAIO speaks: at most three changes a second (a
 	# strobe at frame rate is a photosensitivity hazard), and with "reduce effects" not at all: the
@@ -1524,32 +1568,6 @@ func _process(delta: float) -> void:
 		if light.has_meta("tube"):
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2
-	_animate_machines(sim, delta)
-	_update_clocks(sim)
-	if not _k_revealed and sim.signals.is_defined("K5") and sim.signals.is_discovered("K5"):
-		_reveal_k_door()
-	_update_k_door(sim)
-	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
-	var vent_on := sim.power.is_powered("ventilation")
-	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
-	_drip_timer -= delta
-	if _drip_timer <= 0.0:
-		_drip_timer = randf_range(1.5, 5.0)
-		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
-	var load := float(sim.power.demand()) / float(sim.power.capacity)
-	# The generator's hum: switched off it winds down over ~3 s (it hummed on at full), switched on it
-	# spins up in ~1.5 s; a trip sheds the load with a quick sag of pitch, not a step.
-	var running := sim.power.generator_on
-	_hum_spin = move_toward(_hum_spin, 1.0 if running else 0.0, delta / (1.5 if running else 3.0))
-	_hum_load = lerpf(_hum_load, load if sim.power.breaker_ok else -1.0, 1.0 - exp(-6.0 * delta))
-	var shed := clampf(-_hum_load, 0.0, 1.0)   # 0 on the bus … 1 tripped
-	var on_bus := maxf(_hum_load, 0.0)
-	_hum.pitch_scale = maxf(0.05, lerpf(0.9 + 0.2 * on_bus, 0.6, shed) * lerpf(0.35, 1.0, _hum_spin))
-	_hum.volume_db = lerpf(-8.0 + 6.0 * on_bus, -30.0, shed) + linear_to_db(maxf(_hum_spin, 0.001))
-	_autosave_timer += delta * sim.clock.scale
-	if _autosave_timer >= 300.0 and not sim.ended:
-		_autosave_timer = 0.0
-		SaveSystem.save(SaveSystem.AUTO)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1592,7 +1610,8 @@ func _on_sim_event(event_name: String) -> void:
 		"mara_arrived":
 			var sim := Sim.sim
 			_arrival.arrive(sim.mara.route_id, sim.mara.injured)
-			jolt(0.35)   # the blast door's bolts / the hatch
+			if sim.mara.route_id == "tunnel":
+				jolt(0.35)   # the hatch knocked loose (the blast door jolts as its bolts give: bolts_moved)
 			if sim.mara.route_id != "tunnel":
 				get_node("DoorBlocker").queue_free.call_deferred()
 			note(tr("note.mara_here_tunnel" if sim.mara.route_id == "tunnel" else "note.mara_here_door"), 6.0)
@@ -1656,8 +1675,7 @@ func open_blast_door() -> void:
 		var node := get_node_or_null(name)
 		if node:
 			node.queue_free()
-	_arrival.open_door()
-	jolt(0.35)
+	_arrival.open_door()   # (the station jolts as the bolts give: bolts_moved)
 
 
 func close_blast_door() -> void:

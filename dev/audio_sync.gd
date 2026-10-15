@@ -4,7 +4,10 @@ extends Node
 ## handle, the lift, the blast door, the tape reels...) and every one-shot AudioDirector started
 ## on that frame, plus how many players of each looping sound exist (nothing may pile up).
 ##   $GODOT --headless --path . --fixed-fps 60 res://dev/audio_sync.tscn -- --case=walk --out=dev/out/audio_sync
-## Cases: walk, power, lift, door, mara, tape. tools/audio_sync_report.py reads the CSVs.
+## Cases: walk, power, lift, door, k49, mara, tape. tools/audio_sync_report.py reads the CSVs.
+## --nofocus: the power case watches the panel from the room (--view=...) instead of from the screen.
+## Recorded with sound: tools/godot_slot.sh $GODOT --path . --write-movie dev/out/x.avi --fixed-fps 30
+##   --resolution 960x540 res://dev/audio_sync.tscn -- --case=door
 
 var _case := "walk"
 var _out := "dev/out/audio_sync"
@@ -17,6 +20,7 @@ var _cols: PackedStringArray = []
 var _steps: Array = []   # [time, Callable]
 var _length: float = 8.0
 var _skel: Skeleton3D
+var _focus := true
 
 
 func _ready() -> void:
@@ -28,7 +32,9 @@ func _ready() -> void:
 			_out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--mission="):
 			mission = arg.trim_prefix("--mission=")
-	if _case == "mara":
+		elif arg == "--nofocus":
+			_focus = false
+	if _case in ["mara", "k49"]:
 		mission = "m04"
 	Sim.new_game(mission)
 	_station = load("res://scenes/station/station.tscn").instantiate()
@@ -60,8 +66,9 @@ func _setup() -> void:
 		"power":
 			_length = 9.0
 			var pc := _station.consoles["power"] as PowerConsole
-			_cols = ["sw0", "sw1", "sw2", "sw3", "lever", "breaker_ok"]
-			_at(0.5, func() -> void: player.enter_focus(pc))
+			_cols = ["sw0", "sw1", "sw2", "sw3", "lever", "breaker_ok", "shown_ok", "lights"]
+			if _focus:
+				_at(0.5, func() -> void: player.enter_focus(pc))
 			_at(2.0, func() -> void: _press_row(pc, 0))
 			_at(3.0, func() -> void: _press_row(pc, 0))
 			# overload: everything on at once trips it
@@ -82,12 +89,18 @@ func _setup() -> void:
 			_at(0.5, func() -> void: player.enter_focus(rc))
 			_at(8.5, func() -> void: player.exit_focus())
 		"door":
-			_length = 12.0
-			_cols = ["wheel", "door"]
+			_length = 13.0   # (the wheel throws the bolts home 2.2 s after the leaf lands)
+			_cols = ["wheel", "door", "creak_speed"]
 			player.global_position = Vector3(9.6, 0.05, 0.3)   # in the corridor, a couple of metres from it
 			player.rotation.y = -PI / 2.0
 			_at(0.5, func() -> void: _station.open_blast_door())
 			_at(7.5, func() -> void: _station.close_blast_door())
+		"k49":
+			_length = 5.0
+			_cols = ["leaf", "creak_speed", "open"]
+			player.global_position = Vector3(-8.0, 0.05, -3.6)   # in the archive, facing the door (-x)
+			player.rotation.y = PI / 2.0
+			_at(0.5, func() -> void: Sim.sim.world.set_flag("k49.open", true))
 		"tape":
 			_length = 6.0
 			var tc := _station.consoles.get("tapes") as Console
@@ -133,6 +146,8 @@ func _process(delta: float) -> void:
 			var lever: Node3D = pc.get("_main_lever")
 			vals.append(float(lever.get_meta("angle", 0.0)) if lever else 0.0)
 			vals.append(1 if Sim.sim.power.breaker_ok else 0)
+			vals.append(1 if PowerConsole.breaker_shown() else 0)
+			vals.append(1 if _station.get("_lights_on") else 0)
 		"lift":
 			var rc := _station.consoles["robot"] as RobotConsole
 			var motor: AudioStreamPlayer3D = rc.get("_lift_motor")
@@ -144,8 +159,14 @@ func _process(delta: float) -> void:
 			var rest: Basis = wheel.get_meta("rest_basis", wheel.basis) if wheel else Basis()
 			if wheel and not wheel.has_meta("rest_basis"):
 				wheel.set_meta("rest_basis", wheel.basis)
+			var hinge := arrival.door_pivot.get_node_or_null("HingeCreak") as HingeCreak
 			vals = [rad_to_deg((rest.inverse() * wheel.basis).get_rotation_quaternion().get_angle()) if wheel else 0.0,
-				arrival.door_pivot.rotation_degrees.y]
+				arrival.door_pivot.rotation_degrees.y, hinge.speed if hinge else 0.0]
+		"k49":
+			var kdoor := _station.get_node_or_null("KDoor") as Node3D
+			var leaf := kdoor.get_node("Leaf") as Node3D if kdoor else null
+			var kh := kdoor.get_node_or_null("HingeCreak") as HingeCreak if kdoor else null
+			vals = [leaf.rotation_degrees.y if leaf else 0.0, kh.speed if kh else 0.0, 1 if _station.get("_k49_open") else 0]
 		"tape":
 			var tc := _station.consoles.get("tapes") as Console
 			var audio: AudioStreamPlayer3D = tc.get("_tape_audio")

@@ -6,7 +6,11 @@ extends Node3D
 ##   • Through the service tunnel: the workshop manhole slides aside and she stands up beside it.
 ## Uses the rigged model and its clips (Injured_Walk when she fell from the bridge).
 
-const DOOR_HINGE := Vector3(11.95, 0, 0.72)
+## The blast door's hinge pin: the corridor face of its north edge, where its hinge knuckles are (it
+## used to turn about its latch edge, so the knuckles flew out into the corridor with the leaf).
+const DOOR_HINGE := Vector3(11.889, 0, -0.739)
+const DOOR_OPEN := -105.0   # degrees: swung out into the corridor, its edge 5 cm off the north wall
+const DOOR_LATCH := Vector3(11.95, 1.0, 0.7)   # its free edge, where it meets the frame
 const VESTIBULE_FROM := Vector3(14.6, 0, 0.0)
 const CORRIDOR_STOP := Vector3(9.6, 0, 0.0)
 const HATCH := Vector3(9.9, 0, 6.75)
@@ -33,6 +37,17 @@ func setup(door: Node3D, hatch: Node3D) -> void:
 	door.get_parent().remove_child(door)
 	door_pivot.add_child(door)
 	door.global_transform = xf
+	# the leaf is solid as it swings and where it stands open (only a blocker held the closed door)
+	var leaf := AnimatableBody3D.new()
+	leaf.name = "LeafBody"
+	leaf.sync_to_physics = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.25, 2.0, 1.47)
+	shape.shape = box
+	shape.position = Vector3(0.125, 1.1, 0.739)
+	leaf.add_child(shape)
+	door_pivot.add_child(leaf)
 	hatch_cover = hatch
 	_build_vestibule()
 
@@ -88,40 +103,102 @@ func arrive(route: String, injured: bool) -> void:
 			_anim.speed_scale = _speed / float(MaraActor.WALK_PACE["Injured_Walk" if _injured else "Walking_Woman"]))
 
 
-## The blast door opens: its locking wheel turns two full turns before the bolts let go (seen from
-## the corridor), then it swings into the vestibule. Chapter 1's arrival and the last night's dawn;
-## chain on the tween it returns.
+## The blast door's bolts let go (opening) or go home (closing), on the wheel's last notch: the
+## station jolts with them (the station shook when the door was told to open, 1.8 s early).
+signal bolts_moved
+## The closing leaf hits its frame (the station jolts a little with it).
+signal leaf_slammed
+
+const WHEEL_TURN := 1.8   # seconds for the wheel's two turns, either way
+
+
+## The blast door opens: its locking wheel jerks free, turns two full turns and the bolts let go
+## (seen from the corridor), then the leaf swings out into the corridor on its hinges. Chapter 1's
+## arrival and the last night's dawn; chain on the tween it returns. The hinges groan as it moves.
 func open_door() -> Tween:
-	AudioDirector.play_at("clank", DOOR_HINGE, self, -8.0, 1.1)   # the wheel breaking free as it starts to turn
+	_hinge()
 	var t := create_tween()
-	var wheel := Console.joint(door_pivot.get_child(0) as Node3D, "wheel")
-	if wheel:
-		var rest := wheel.basis
-		var axis: Vector3 = (wheel.get_meta("axis") as Vector3).normalized()
-		var notch := {"n": 0}
-		t.tween_method(func(a: float) -> void:
-			wheel.basis = Basis(axis, a) * rest
-			# its ratchet clicks every eighth of a turn as the bolts draw back (it turned in silence)
-			var n := int(a / (TAU / 8.0))
-			if n > int(notch["n"]) and n < 16:   # (the last notch is the bolts' clank)
-				notch["n"] = n
-				AudioDirector.play_at("relay", DOOR_HINGE, self, -6.0, 0.45),
-			0.0, TAU * 2.0, 1.8).set_trans(Tween.TRANS_SINE)
-		t.tween_callback(func() -> void: AudioDirector.play_at("clank", DOOR_HINGE, self, -2.0, 0.8))   # the bolts let go
+	_turn_wheel(t, 0.0, TAU * 2.0)   # the bolts draw back, and let go on the last notch
 	t.tween_interval(0.3)
-	# the hinges groan as the leaf starts to move (they groaned 2.1 s early, with the wheel)
-	t.tween_callback(func() -> void: AudioDirector.play_at("creak", DOOR_HINGE, self, -2.0, 0.6))
-	t.tween_property(door_pivot, "rotation_degrees:y", 100.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(door_pivot, "rotation_degrees:y", DOOR_OPEN, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return t
 
 
-## The blast door swings shut and its bolts go home.
+## The blast door swings shut, slams into its frame, and its wheel turns back the two turns that
+## throw the bolts home (it used to stay where opening left it).
 func close_door() -> void:
+	_hinge()
 	var t := create_tween()
-	t.tween_callback(func() -> void: AudioDirector.play_at("creak", DOOR_HINGE, self, -4.0, 0.55))   # the hinges, as it moves
-	# it gathers speed and lands in its frame (the thunk at a dead-slow stop read as nothing hitting)
-	t.tween_property(door_pivot, "rotation_degrees:y", 0.0, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	t.tween_callback(func() -> void: AudioDirector.play_at("thunk", DOOR_HINGE, self, 0.0, 0.5))
+	var from := door_pivot.rotation_degrees.y
+	var slammed := {"done": false}
+	# it gathers speed and lands in its frame (the thunk at a dead-slow stop read as nothing hitting);
+	# the slam goes on the step the leaf reaches the frame (a callback after it came a frame late)
+	t.tween_method(func(k: float) -> void:
+		door_pivot.rotation_degrees.y = lerpf(from, 0.0, 1.0 - cos(k * PI * 0.5))
+		if k >= 1.0 and not slammed["done"]:
+			slammed["done"] = true
+			_slam(),
+		0.0, 1.0, 2.8)
+	t.tween_interval(0.35)
+	_turn_wheel(t, TAU * 2.0, 0.0)
+
+
+## Steel on steel: the leaf hits its frame at full swing. Its groan stops dead with it, and the
+## slam is the loudest thing the door does.
+func _slam() -> void:
+	var hinge := door_pivot.get_node_or_null("HingeCreak") as HingeCreak
+	if hinge:
+		hinge.stop_now()
+	AudioDirector.play_at("thunk", DOOR_LATCH, self, 6.0, 0.45)
+	AudioDirector.play_at("thunk", DOOR_HINGE + Vector3(0, 1.0, 0), self, 2.0, 0.35)   # the frame's own boom
+	AudioDirector.play_at("clank", DOOR_LATCH, self, 0.0, 0.6)
+	leaf_slammed.emit()
+
+
+## The hinges' groan, following the leaf (made once, on the first swing).
+func _hinge() -> void:
+	if door_pivot and not door_pivot.has_node("HingeCreak"):
+		HingeCreak.attach(door_pivot, door_pivot, DOOR_HINGE + Vector3(0, 1.0, 0), -6.0, 0.6)
+
+
+## The locking wheel turns from `from` to `to` (radians) on `t`; its ratchet clicks every eighth of a
+## turn, and the last notch is the bolts' clank, on the step the wheel gets there. Opening, it is
+## stuck: it jerks free a few degrees with a clank, then turns, slow at first.
+func _turn_wheel(t: Tween, from: float, to: float) -> void:
+	var wheel := Console.joint(door_pivot.get_child(0) as Node3D, "wheel")
+	if wheel == null:
+		t.tween_callback(func() -> void: _bolts())
+		return
+	if not wheel.has_meta("closed_basis"):
+		wheel.set_meta("closed_basis", wheel.basis)
+	var rest: Basis = wheel.get_meta("closed_basis")
+	var axis: Vector3 = (wheel.get_meta("axis") as Vector3).normalized()
+	var eighth := TAU / 8.0
+	var notches := int(round(absf(to - from) / eighth))
+	var notch := {"n": 0, "bolts": false}
+	var start := from
+	if from == 0.0:   # it breaks free: a jerk of 6 degrees in two frames, with its clank
+		var jerk := deg_to_rad(6.0)
+		t.tween_callback(func() -> void: AudioDirector.play_at("clank", wheel.global_position, self, -6.0, 1.1))
+		t.tween_method(func(a: float) -> void: wheel.basis = Basis(axis, a) * rest, 0.0, jerk, 0.07)
+		t.tween_interval(0.15)
+		start = jerk
+	t.tween_method(func(a: float) -> void:
+		wheel.basis = Basis(axis, a) * rest
+		# a click each eighth of a turn travelled, either way (it turned in silence)
+		var n := int(absf(a - from) / eighth + 0.001)
+		if n > int(notch["n"]) and n < notches:   # (the last notch is the bolts' clank)
+			notch["n"] = n
+			AudioDirector.play_at("relay", wheel.global_position, self, -6.0, 0.45)
+		if n >= notches and not notch["bolts"]:
+			notch["bolts"] = true
+			_bolts(),
+		start, to, WHEEL_TURN).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _bolts() -> void:
+	AudioDirector.play_at("clank", DOOR_LATCH, self, -2.0, 0.8)
+	bolts_moved.emit()
 
 
 func _process(delta: float) -> void:

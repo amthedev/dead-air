@@ -25,7 +25,23 @@ var _was_switched: Array[bool] = []
 var _clicked: Array[bool] = []     # each toggle's click already heard for where it is going
 var _lever_clicked: bool = true    # and the main handle's clack
 var _switches_known: bool = false  # (the first frame takes the panel as it is, silently)
-const AT_STOP := 0.15              # within this share of its travel, a toggle has hit its stop
+const TOGGLE_SNAP := 0.07          # seconds: a toggle's over-centre spring throws it to its stop
+const LEVER_SNAP := 0.09           # the breaker's spring throws its handle down when it trips
+const LEVER_PUSH := 0.35           # the hand pushes it back up, easing in and out
+const OVER_CENTRE := 0.7          # pushed by hand, the share of its travel before its spring takes over
+const REBOUND := 0.04              # share of its travel a snapped part bounces back off its stop…
+const REBOUND_TIME := 0.08         # …and settles in this long
+## What the station shows of the power follows this panel's parts, not the Simulation's instant:
+## the lights go out (and the cabinet jolts) when the breaker handle lands, come back when it is home,
+## and a load's lamp and screen follow its toggle as it lands (Allan's finishing standard: the effect
+## after the cause; the rooms went dark before the handle had moved). The Simulation stays the truth
+## and changes at once; only what is seen and heard waits, never longer than LAG_MAX.
+signal breaker_landed(ok: bool)
+const LAG_MAX := 1.5               # seconds: a part that has not landed by then (nobody drew it) gives way
+static var _station_panel: PowerConsole   # the panel the station's lights follow (fed())
+var _shown_ok: bool = true                # the breaker as the handle shows it
+var _shown_switched: Array[bool] = []     # each toggle as it shows
+var _lag: float = 0.0
 ## Chapter 2: the generator's own ammeter, the feeder breakers, the generator switch, the K tie
 ## (S-49, only once its label is known) and the air quality line.
 var _feeders: HBoxContainer
@@ -35,6 +51,8 @@ var _focus_time: float = 0.0
 
 
 func _build() -> void:
+	_station_panel = self
+	process_priority = -1   # its parts land before the station reads them (the lights, in the same frame)
 	# Meshy T2 panel (loose textured pieces), moved forward so its back stays on the wall.
 	var panel := instance_model(MODEL, Vector3(0, 0, 0.035))   # back on the wall
 	add_blocker(Vector3(1.28, 1.8, 0.61), Vector3(0, 0.9, 0.035))
@@ -117,6 +135,37 @@ func _build_ui() -> void:
 	scroll.add_child(_rows)
 
 
+func _exit_tree() -> void:
+	if _station_panel == self:
+		_station_panel = null
+
+
+## Whether load `id` is fed as far as the eye can tell: the Simulation's feed, with the breaker and
+## the load's toggle as the panel shows them.
+func shown_powered(id: String) -> bool:
+	var p := Sim.sim.power
+	var i := p.ids().find(id)
+	var switched := _shown_switched[i] if i >= 0 and i < _shown_switched.size() else p.is_switched(id)
+	return _shown_ok and p.generator_on and switched and bool(p.feeder_on.get(p.feeder(id), true))
+
+
+## Load `id` as the station shows it (lights, screens): what the panel shows once it has a panel,
+## the Simulation's own answer otherwise.
+static func fed(id: String) -> bool:
+	if Sim.sim == null:
+		return false
+	if _station_panel and is_instance_valid(_station_panel) and _station_panel._switches_known:
+		return _station_panel.shown_powered(id)
+	return Sim.sim.power.is_powered(id)
+
+
+## The breaker as the station shows it (see fed()).
+static func breaker_shown() -> bool:
+	if _station_panel and is_instance_valid(_station_panel) and _station_panel._switches_known:
+		return _station_panel._shown_ok
+	return Sim.sim != null and Sim.sim.power.breaker_ok
+
+
 func _at(c: Control, pos: Vector2) -> Control:
 	c.position = pos
 	return c
@@ -160,8 +209,11 @@ static func mmss(seconds: float) -> String:
 ## trip on. Only a reset that can work lights the button.
 func _show_reset(p: PowerGrid) -> void:
 	var why := p.reset_refusal()
-	if p.breaker_ok:
+	if _shown_ok:   # the screen reads the breaker as its handle stands (it said OK before the handle moved)
 		_breaker.text = tr("power.breaker_ok")
+	elif p.breaker_ok:   # reset, the handle still on its way home
+		_breaker.text = tr("power.breaker_tripped")
+		_reset.text = tr("power.reset")
 	elif why == "locked_out":   # over capacity too: what to do while the relays cool
 		_breaker.text = tr("power.breaker_over") if p.demand() > p.capacity else tr("power.breaker_cooling")
 		_reset.text = tr("power.reset_locked") % mmss(p.lockout_left)
@@ -197,15 +249,15 @@ func _style_reset(ready: bool) -> void:
 
 func _refresh(_delta: float) -> void:
 	var p := Sim.sim.power
+	_animate_switches(p, _delta)   # (first: the lamps follow what has landed this frame)
 	_animate_panel(p)
-	_animate_switches(p, _delta)
 	_demand.text = "%s %d/%d U" % [tr("power.load"), p.demand(), p.capacity]
 	if _feeders:
 		_refresh_chapter2(p, _delta)
 	_bar.max_value = p.capacity
 	_bar.value = p.demand()
-	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if p.breaker_ok else UiTheme.ALERT)
-	_reset.visible = not p.breaker_ok
+	_breaker.add_theme_color_override("font_color", UiTheme.PHOSPHOR if _shown_ok else UiTheme.ALERT)
+	_reset.visible = not _shown_ok
 	_show_reset(p)
 	if _load_rows == null:
 		_load_rows = LoadRows.new(_rows, p.ids())
@@ -243,7 +295,7 @@ func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
 ## lamp per load over its switch. A trip drops every needle but the generator's own.
 func _animate_panel(p: PowerGrid) -> void:
 	var running := p.generator_on
-	var bus := p.breaker_ok and running
+	var bus := _shown_ok and running   # (as the handle shows it)
 	var amps := float(p.demand()) / float(p.capacity) if bus else (float(p.phantom_units) / p.capacity if running and p.k_on_bus else 0.0)
 	var values := [0.62 if running else 0.0, amps, float(p.panel_load()) / p.capacity, 0.5 if running else 0.0,
 		float(p.feeder_load("A")) / p.capacity, float(p.feeder_load("B")) / p.capacity]
@@ -253,7 +305,7 @@ func _animate_panel(p: PowerGrid) -> void:
 		_dials[i].jitter = 0.015 if running else 0.0
 	var ids := p.ids()
 	for i in _lamps.size():
-		var lit := i < ids.size() and p.is_powered(ids[i])
+		var lit := i < ids.size() and shown_powered(ids[i])
 		_lamps[i].emission_energy_multiplier = 2.6 if lit else 0.0
 
 
@@ -266,30 +318,91 @@ func _animate_switches(p: PowerGrid, delta: float) -> void:
 	if _clicked.size() != _switches.size():
 		_clicked.resize(_switches.size())
 		_clicked.fill(true)
+		_shown_switched.resize(_switches.size())
 	for i in _switches.size():
 		var on := i < ids.size() and p.is_switched(ids[i])
 		var to := SWITCH_ON if on else 0.0
-		drive_joint(_switches[i], to, delta, 18.0)
+		var landed := _throw(_switches[i], to, delta, TOGGLE_SNAP, true, not _switches_known)
+		if not _switches_known or _switches[i] == null:
+			_shown_switched[i] = on
 		if on != _was_switched[i]:
 			_clicked[i] = not _switches_known
 			if focused:
 				reach("left", _switches[i], 0.6)
 		_was_switched[i] = on
-		if not _clicked[i] and _switches[i] and absf(float(_switches[i].get_meta("angle", to)) - to) <= absf(SWITCH_ON) * AT_STOP:
+		if not _clicked[i] and landed:
 			_clicked[i] = true
+			_shown_switched[i] = on   # its lamp, and what it feeds, follow it now
 			# (a slightly different pitch each: toggles landing together do not phase into one loud click)
 			AudioDirector.play_at("relay", grip_point(_switches[i]), self, -6.0, (1.0 if on else 0.85) * randf_range(0.96, 1.04))
 	if focused and p.breaker_ok and not _was_ok:
 		reach("left", _main_lever, 0.8)
 	var lever_to := 0.0 if p.breaker_ok else LEVER_TRIPPED
-	drive_joint(_main_lever, lever_to, delta, 9.0 if p.breaker_ok else 22.0)
+	# tripped, its spring throws it down; reset, the hand pushes it home
+	var lever_landed := _throw(_main_lever, lever_to, delta, LEVER_PUSH if p.breaker_ok else LEVER_SNAP, not p.breaker_ok, not _switches_known)
+	if not _switches_known:
+		_shown_ok = p.breaker_ok
 	if p.breaker_ok != _was_ok:
 		_lever_clicked = not _switches_known
-	if not _lever_clicked and _main_lever and absf(float(_main_lever.get_meta("angle", lever_to)) - lever_to) <= LEVER_TRIPPED * AT_STOP:
+	# a handle that never gets there (its console not drawn) still lets the station follow
+	_lag = _lag + delta if _shown_ok != p.breaker_ok else 0.0
+	if _lag > LAG_MAX or _main_lever == null:
+		_lever_clicked = true
+		_land_breaker(p.breaker_ok)
+	if not _lever_clicked and lever_landed:
 		_lever_clicked = true   # tripped: it slams down (the cabinet thuds with it); reset: it clacks home
 		var at := grip_point(_main_lever)
 		AudioDirector.play_at("breaker", at, self, 0.0 if not p.breaker_ok else -2.0, 0.8 if not p.breaker_ok else 1.0)
 		if not p.breaker_ok:
 			AudioDirector.play_at("thunk", at, self, -4.0, 0.8)
+		_land_breaker(p.breaker_ok)
 	_was_ok = p.breaker_ok
 	_switches_known = true
+
+
+## The breaker handle has landed (tripped or home): from now on the station shows it.
+func _land_breaker(ok: bool) -> void:
+	_lag = 0.0
+	if ok != _shown_ok:
+		_shown_ok = ok
+		breaker_landed.emit(ok)
+
+
+## Moves an articulated part to `to` the way a real one goes, and says on which frame it gets there
+## (its sound and what it switches go on that frame, not before). `snap`: thrown by a spring, it
+## gathers speed all the way, stops dead on its stop and rebounds a little; otherwise pushed by hand,
+## it eases in and out. (It used to approach exponentially: off at full speed, and never quite there,
+## so the click sounded with the handle still moving.) `instant`: put it there (a loaded panel).
+static func _throw(pivot: Node3D, to: float, delta: float, seconds: float, snap: bool, instant: bool = false) -> bool:
+	if pivot == null:
+		return false
+	if instant or not pivot.has_meta("throw_to"):
+		pivot.set_meta("throw_to", to)
+		pivot.set_meta("throw_from", to)
+		pivot.set_meta("throw_t", 99.0)
+		drive_joint(pivot, to, 1.0, 1.0e6)
+		return false
+	if float(pivot.get_meta("throw_to")) != to:   # sent somewhere new: from where it is now
+		pivot.set_meta("throw_to", to)
+		pivot.set_meta("throw_from", float(pivot.get_meta("angle", 0.0)))
+		pivot.set_meta("throw_t", 0.0)
+		pivot.set_meta("throw_snap", snap)
+	var from := float(pivot.get_meta("throw_from"))
+	var t := float(pivot.get_meta("throw_t"))
+	snap = bool(pivot.get_meta("throw_snap", snap))
+	var landed := t < seconds and t + delta >= seconds
+	t += delta
+	pivot.set_meta("throw_t", t)
+	var u := clampf(t / seconds, 0.0, 1.0)
+	# pushed: the hand takes it to its spring's centre against the spring, then it snaps over onto
+	# its stop (it eased onto its stop and clacked on nothing)
+	var k := u * u if snap else (OVER_CENTRE * smoothstep(0.0, 1.0, u / OVER_CENTRE) if u < OVER_CENTRE \
+		else OVER_CENTRE + (1.0 - OVER_CENTRE) * pow((u - OVER_CENTRE) / (1.0 - OVER_CENTRE), 2.0))
+	var value := lerpf(from, to, k)
+	var back := (t - seconds) / REBOUND_TIME
+	if landed:
+		value = to   # the frame it lands, it is on its stop
+	elif back > 0.0 and back < 1.0:   # then off it a little and back onto it
+		value = to - (to - from) * REBOUND * sin(PI * back)
+	drive_joint(pivot, value, 1.0, 1.0e6)
+	return landed

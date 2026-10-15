@@ -28,7 +28,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not Sim.sim:
 		return
-	var on := power_load == "" or Sim.sim.power.is_powered(power_load)
+	var on := power_load == "" or PowerConsole.fed(power_load)   # (as the power panel shows it)
 	for s in screens:
 		s.set_powered(on)
 	_refresh(delta)
