@@ -180,7 +180,7 @@ Substitui o que estiver em conflito acima. Motivo em `PLAYTEST_02.md` (itens 3, 
   - S07 (CAM-02), S15 (fita) **e o mapa S05** ("portão oeste aberto") convencem. Com o mapa ela vai confiando no portão; se ninguém a avisar da corrente, perde os 10 min.
   - "Confie em mim" só com confiança ≥ 60 (−10).
   - Sem argumento ou com confiança baixa, ela diz o que quer ver: a câmera do pátio ou o mapa.
-- **"Avisar: portão acorrentado"** só aparece depois que o jogador **leu** no Quadro um cartão que diz isso (S07 ou S15 em foco por 1,5 s, ou com os metadados abertos). A CAM-02 não mostra a corrente: o portão fica atrás do vagão tombado.
+- **"Avisar: portão acorrentado"** só aparece depois que o jogador **leu** no Quadro um cartão que diz isso (S07 ou S15 em foco por 1,5 s, ou com os metadados abertos). A CAM-02 mostra o portão oeste aceso por um poste, ao sul do vagão tombado, com a corrente galvanizada enrolada nas duas folhas e o cadeado (com o zoom do banco de câmeras dá para ver que é corrente); o botão continua dependendo do cartão lido.
 - **Sintonia:** Hellem só é ouvida em 147,30, e só ouve o operador nessa frequência.
   - Fora dela, a fala chega em pedaços (perto da frequência) ou nem chega. O registro diz onde ela está chamando, e um aviso na tela manda sintonizar.
   - De volta a 147,30, ela repete as duas últimas falas perdidas. Nada se perde de vez.

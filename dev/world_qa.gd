@@ -51,12 +51,19 @@ func _collect(root: Node3D) -> void:
 			box = b if k == 0 else box.merge(b)
 		_objects.append({"name": _label(n), "node": n, "meshes": meshes, "aabb": box, "bodies": [],
 			"tag": str(n.get_meta("qa", meshes[0].get_meta("qa", "")))})
-	for n in attached:
+	for n in attached:   # a mesh, or a group of them (the chain on the rail yard's gate)
 		var owner: Node = n.get_meta("qa_attach")
+		var parts: Array[Node] = [n]
+		if not n is MeshInstance3D:
+			parts = n.find_children("*", "MeshInstance3D", true, false)
 		for o in _objects:
-			if o["node"] == owner and n is MeshInstance3D and n.get_world_3d() == _world:
-				(o["meshes"] as Array).append(n)
-				o["aabb"] = (o["aabb"] as AABB).merge(((n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()).abs())
+			if o["node"] != owner:
+				continue
+			for part in parts:
+				var mi := part as MeshInstance3D
+				if mi.mesh != null and mi.get_world_3d() == _world:
+					(o["meshes"] as Array).append(mi)
+					o["aabb"] = (o["aabb"] as AABB).merge((mi.global_transform * mi.get_aabb()).abs())
 
 
 func _label(n: Node) -> String:
