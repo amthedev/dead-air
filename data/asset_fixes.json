@@ -224,7 +224,11 @@
 		]
 	},
 	"res://assets/models/characters/mara.glb": {
-		"metallic": 0.0
+		"metallic": 0.0,
+		"smooth": [
+			4,
+			35
+		]
 	},
 	"res://assets/models/props/headset.glb": {
 		"metallic": 0.3,

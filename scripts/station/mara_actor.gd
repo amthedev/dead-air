@@ -49,7 +49,12 @@ const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.res"], ["lowe
 	["point", "res://assets/animations/hellem_point.res"], ["ladder", "res://assets/animations/hellem_ladder.res"],
 	["mug_stand", "res://assets/animations/hellem_mug_stand.res"], ["lamp_take", "res://assets/animations/hellem_lamp_take.res"],
 	["ladder_top", "res://assets/animations/hellem_ladder_top.res"], ["lamp_search", "res://assets/animations/hellem_lamp_search.res"],
-	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"]]
+	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"],
+	["walk", "res://assets/animations/pose_he_walk.res"], ["idle", "res://assets/animations/pose_he_idle.res"]]
+## Her own walk and idle (Meshy text-to-motion on her rig, 15/10): the arms close to her sides (the
+## library's Walking_Woman and Idle held them out from the body). Played for those two, in place.
+const OWN_CLIPS := {"Walking_Woman": "z/walk", "Idle": "z/idle"}
+const OWN_WALK_PACE := 0.70   # the ground her walk covers at its own speed (m/s, from the hips)
 ## Her poses holding the flashlight up (Meshy text-to-motion on her rig, 15/10; Allan: "toda pose você
 ## gera no Meshy e só faz a transição"): searching, standing, and walking with it. Played in place.
 const TORCH_IDLE := "z/torch_idle"
@@ -98,7 +103,7 @@ const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle
 ## the door and getting up from it (13/10 finishing audit: she dropped to her knees in 0.2 s).
 const SLOW_BLEND := {"z/weld": 0.9, "x/Female_Crouch_Pick_Up_Place_Side": 0.6}
 const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight_angle.glb")   # (an angle head: held up with the thumb up, its lens ahead)
-const LOOPS := ["Idle", "z/torch_walk", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
+const LOOPS := ["Idle", "z/torch_walk", "z/walk", "z/idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
 	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
 	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help",
 	"z/weld", "z/lower", "z/point", "z/Ladder_Climb"]
@@ -331,7 +336,7 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 			for clip in source.get_animation_list():
 				var name: String = str(spec[0]) if str(clip) == "retarget_clip" else str(CLIP_NAMES.get(str(clip), str(clip)))
 				var take := source.get_animation(clip)
-				if name.begins_with("torch_"):   # (Meshy's walk carries her forward in the hips: the actor walks her)
+				if name.begins_with("torch_") or name in ["walk", "idle"]:   # (Meshy's walk carries her forward in the hips: the actor walks her)
 					take = take.duplicate(true) as Animation
 					PlayerBody._in_place(take)
 				lib.add_animation(name, take)
@@ -1407,7 +1412,7 @@ func _collapsed(delta: float, condition: String) -> void:
 func on_line(key: String, _audible: bool) -> void:
 	if key.contains(".teo.") or not _path.is_empty() or _once != "" or _down != "":
 		return
-	if _tool != "kit" or _shaft != "" or _clip.begins_with("z/"):
+	if _tool != "kit" or _shaft != "" or (_clip.begins_with("z/") and not _clip in OWN_CLIPS.values()):
 		return   # her hands are busy (the torch, the ladder, the antenna cable): she talks and works on
 	if _sitting == "sat":
 		_play_once("y/Sitting_Answering_Questions")   # she answers from her chair
@@ -1608,6 +1613,10 @@ func _play(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
 	if WALK_PACE.has(clip) and clip != "Injured_Walk" and _lamp and _lamp.visible and _lamp_state == "held":
 		speed *= float(WALK_PACE[clip]) / TORCH_WALK_PACE   # (the same ground, at her walk with it up)
 		clip = TORCH_WALK
+	elif OWN_CLIPS.has(clip) and _anim.has_animation(OWN_CLIPS[clip]):
+		if clip == "Walking_Woman":
+			speed *= float(WALK_PACE[clip]) / OWN_WALK_PACE
+		clip = OWN_CLIPS[clip]
 	_anim.speed_scale = speed
 	var key := clip + ("<" if backwards else "")
 	if key != _clip:
