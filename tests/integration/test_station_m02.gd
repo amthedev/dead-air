@@ -164,6 +164,8 @@ func test_tag_and_shelf_reveal_the_welded_door() -> void:
 	station._process(0.1)
 	await wait_seconds(2.5)
 	assert_gt(shelf.position.distance_to(before), 0.5, "the shelf slid away from the door")
+	var gap := station.get_node("ShelfGap") as Interactable
+	assert_false(gap.enabled, "the gap offers nothing more once the shelf is out (playtest 03)")
 
 
 func test_robot_finds_sala_k_and_the_loop_tape() -> void:
@@ -224,3 +226,104 @@ func test_bad_air_knocks_hellem_down_away_from_her_chair() -> void:
 	for i in 60:
 		hellem._process(0.1)
 	assert_eq(hellem._down, "", "and gets up once the air clears")
+
+
+## Playtest 03: nothing told the player where the Sala K duct was. Once the welded door is found
+## (K5), Hellem says it on the intercom (west wall, ~12 m from the base, on the left), once; the
+## objective's tunnel step says it too, and the robot's distance reads "BASE n m", not a bare "n m".
+func test_the_k_duct_is_pointed_out_once_the_door_is_found() -> void:
+	var lines: Array[String] = []
+	Sim.sim.line_requested.connect(func(key: String, _h: bool) -> void: lines.append(key))
+	Sim.sim.signals.discover("K5", Sim.sim.clock.time_s)
+	Sim.sim.advance(2.0)
+	Sim.sim.advance(2.0)
+	assert_eq(lines.count("m02.mara.k_duct"), 1, "Hellem points at the duct, once")
+	for locale in ["en", "pt_BR"]:
+		TranslationServer.set_locale(locale)
+		assert_ne(tr("m02.mara.k_duct"), "m02.mara.k_duct", locale)
+		assert_true(tr("obj.m02.step.k_tunnel").contains("12"), "the objective says how far (%s)" % locale)
+		assert_ne(tr("robot.from_base"), "robot.from_base", locale)
+	Settings.apply_all()
+	var robot_console := station.consoles["robot"] as RobotConsole
+	robot_console._refresh(0.1)
+	assert_true(robot_console._telemetry.text.contains(tr("robot.from_base").get_slice("%", 0)), robot_console._telemetry.text)
+
+
+## With the duct already found by the robot (K6), Hellem has nothing to point at.
+func test_no_duct_line_once_sala_k_is_found() -> void:
+	var lines: Array[String] = []
+	Sim.sim.line_requested.connect(func(key: String, _h: bool) -> void: lines.append(key))
+	Sim.sim.signals.discover("K6", Sim.sim.clock.time_s)
+	Sim.sim.signals.discover("K5", Sim.sim.clock.time_s)
+	Sim.sim.advance(2.0)
+	assert_false(lines.has("m02.mara.k_duct"))
+
+
+## Playtest 03: with a controller the robot's footer still said "W A S D". It follows the device,
+## and is written again when the player switches device at the console.
+func test_robot_footer_follows_the_controller() -> void:
+	var was := InputHints.gamepad
+	station.player.enter_focus(station.consoles["robot"])
+	assert_true(station.player._leave_hint.text.contains(InputHints.move()), station.player._leave_hint.text)
+	InputHints.gamepad = true
+	InputHints.device_changed.emit(true)
+	var text := station.player._leave_hint.text
+	assert_true(text.contains(tr("input.left_stick")), text)
+	assert_false(text.contains("W A S D"), text)
+	assert_true(text.contains(InputHints.verb("robot_light")) and InputHints.verb("robot_light").begins_with("("), text)
+	InputHints.gamepad = was
+	InputHints.device_changed.emit(was)
+	station.player.exit_focus()
+
+
+## Finishing (the Eco's stutter, a blackout): a bulb's glass goes dark with its light.
+func test_bulbs_go_dark_with_their_light() -> void:
+	var bulbs: Array = station._room_lights.filter(func(l: Light3D) -> bool: return l.has_meta("glass"))
+	assert_gt(bulbs.size(), 3, "the pendants and the wall lamps have their glass")
+	station._process(0.1)
+	var glass := (bulbs[0] as Light3D).get_meta("glass") as MeshInstance3D
+	var mat := glass.material_override as StandardMaterial3D
+	assert_gt(mat.emission_energy_multiplier, 1.0, "lit")
+	Sim.intent({"type": "power.switch", "load": "lights", "on": false})
+	station._process(0.1)
+	assert_eq(mat.emission_energy_multiplier, 0.0, "dark with the light off")
+	Sim.intent({"type": "power.switch", "load": "lights", "on": true})
+	station._process(0.1)
+	assert_gt(mat.emission_energy_multiplier, 1.0, "lit again")
+
+
+## PLAYTEST_02 item 18 / playtest 03: at a console the objective covered the Board's title and the
+## radio's frequency card. At a console it is one short line (headline, steps done, the next one)
+## in the top-right corner, smaller, and it comes back whole in the corner when the player stands up.
+func test_the_objective_steps_aside_at_a_console() -> void:
+	var objective_was: Variant = Settings.get_value("game/objective")
+	var root_size := get_tree().root.size
+	Settings._cfg.set_value("game", "objective", true)   # in memory only: nothing saved
+	Sim.sim.advance(Sim.sim.time_until("01:31"))
+	Sim.intent({"type": "signal.observe", "id": "K1"})
+	for size in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		for i in 10:   # (headless, a first resize can be undone by the display server: retry)
+			get_tree().root.size = size
+			await wait_process_frames(1)
+			if get_tree().root.size == size:
+				break
+		await wait_process_frames(2)
+		var line := station.hint._line
+		var full := line.text
+		assert_true(full.contains("\n"), "the steps, one per line, while walking")
+		var screen := get_tree().root.get_visible_rect().size
+		assert_lt(line.get_global_rect().position.x, screen.x * 0.5, "top-left while walking")
+		station.player.enter_focus(station.consoles["board"])
+		await wait_process_frames(2)
+		var r := line.get_global_rect()
+		assert_false(line.text.contains("\n"), "one line at a console: " + line.text)
+		assert_true(line.text.contains("(0/3)") or line.text.contains("(1/3)"), line.text)
+		assert_gt(r.position.x, screen.x * 0.5, "%s: in the right half" % size)
+		assert_lt(r.end.y, 80.0, "%s: in the top band" % size)
+		assert_true(Rect2(Vector2.ZERO, screen).encloses(r), "%s: on screen" % size)
+		station.player.exit_focus()
+		await wait_process_frames(2)
+		assert_eq(line.text, full, "whole again when the player stands up")
+		assert_lt(line.get_global_rect().position.x, screen.x * 0.5)
+	Settings._cfg.set_value("game", "objective", objective_was)
+	get_tree().root.size = root_size

@@ -1,6 +1,6 @@
 # DEAD AIR: roteiro de dublagem
 
-**Total: 215 falas, 4 vozes.**
+**Total: 216 falas, 4 vozes.**
 Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; a coluna EN fica de referência para uma versão em inglês.
 
 ## Regras para quem grava
@@ -12,7 +12,7 @@ Gerado de `data/i18n/` (as falas que o jogo realmente usa). **Grave em PT-BR**; 
 - **[ruído]** / **[static]** e "..." = pausa ou falha do sinal: deixe o silêncio, não leia a palavra.
 - Grave 2 ou 3 versões das falas mais importantes (marcadas pela emoção da cena); a gente escolhe.
 
-## HELLEM: 111 falas (~1610 palavras)
+## HELLEM: 112 falas (~1640 palavras)
 
 Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo rádio com o operador. Cansada, com medo, mas teimosa e com vontade própria: discute, desconfia, às vezes ironiza. Nada de grito de filme de terror; o medo é contido, voz baixa, respiração. Carrega culpa por algo que aconteceu às 23:47.
 
@@ -129,6 +129,7 @@ Mulher, ~25–35 anos. Sobrevivente sozinha numa cidade apagada, falando pelo r�
 | 109 | Noite 1 | `m01.mara.accept_long_map` | O mapa diz que o portão oeste do pátio está aberto... Tá, volto pelo pátio. É longe. Fica comigo no rádio. | The map has the yard's west gate open... Fine, back through the yard. It's a long way. Stay with me on the radio. |  |
 | 110 | Noite 1 | `m01.mara.long_how` | Voltar pelo pátio? É meia hora a mais na chuva. Me mostra que dá pra passar: a câmera do pátio, o mapa, alguma coisa. | Back through the yard? That's half an hour more in the rain. Show me the way is clear: the yard camera, the map, something. |  |
 | 111 | Noite 1 | `m01.mara.long_trust_no` | Meia hora na chuva por um palpite? Não. Me mostra o pátio: a câmera, o mapa, qualquer coisa. | Half an hour in the rain on a hunch? No. Show me the yard: the camera, the map, anything. |  |
+| 112 | Noite 2 | `m02.mara.k_duct` | Se esse cabo desce pro túnel de serviço, ele sai pelo duto velho da parede oeste... uns doze metros da base do robô. Manda o robô e olha pra esquerda. | If that cable gets down to the service tunnel, it comes out through the old duct in the west wall... about twelve metres from the robot's base. Send the robot and look left. |  |
 
 ## TEO: 47 falas (~742 palavras)
 

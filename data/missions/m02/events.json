@@ -13,6 +13,7 @@
 		{"id": "mara_drowsy", "when": {"mara_condition": "drowsy"}, "do": [{"mara_say": "m02.mara.air"}]},
 		{"id": "generator_trap", "when": {"generator_on": false}, "do": [{"trust": -15}, {"mara_say": "m02.mara.generator"}, {"set_flag": {"trap.generator": true}}, {"blackout": 300}]},
 		{"id": "k_isolated", "when": {"k_on_bus": false}, "do": [{"set_flag": {"k.isolated": true}}, {"mara_say": "m02.mara.isolated"}]},
+		{"id": "k_duct_hint", "when": {"all": [{"discovered": "K5"}, {"not": {"discovered": "K6"}}]}, "do": [{"mara_say": "m02.mara.k_duct"}]},
 		{"id": "k_cut_line", "when": {"flag": "k.cut"}, "do": [{"mara_say": "m02.mara.cut"}]},
 		{"id": "eco", "at": "04:12", "do": [{"eco": true}]}
 	]

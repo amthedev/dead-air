@@ -178,6 +178,7 @@ robot.battery,BAT,BAT
 robot.lost,SIGNAL LOST — press R to return,SINAL PERDIDO — aperte R para retornar
 robot.battery_dead,BATTERY DEPLETED,BATERIA ESGOTADA
 robot.charging,CHARGING,CARREGANDO
+robot.from_base,BASE %d m,BASE %d m
 robot.target.valve_v3,Turn valve V-3,Girar a válvula V-3
 robot.target.junction_vs_n1,Copy VS-N1 local log,Copiar registro local do VS-N1
 robot.target.inspection_port,Record the piers,Registrar os pilares
@@ -488,12 +489,13 @@ obj.m02.step.hold_b,Intercom: ask her to hold feeder B open,Interfone: peça que
 obj.m02.step.cam03,Cameras: is CAM-03 still on the air?,Câmeras: a CAM-03 continua no ar?
 obj.m02.step.k_tag,"The cable tag, in the corridor","A etiqueta do cabo, no corredor"
 obj.m02.step.k_shelves,The archive shelves,As estantes do Arquivo
-obj.m02.step.k_tunnel,"The tunnel, with the robot","O túnel, com o robô"
+obj.m02.step.k_tunnel,"The tunnel, by robot: duct on the left, ~12 m from base","O túnel, com o robô: duto à esquerda, uns 12 m da base"
 settings.objective,Show current objective (help),Mostrar objetivo atual (ajuda)
 pause.manual,Station manual,Manual da estação
 menu.manual,Station manual,Manual da estação
 ui.leave_console,{focus_exit} leave,{focus_exit} sair
-ui.robot_controls,W A S D drive · {robot_light} lamp · {interact} arm · {robot_return} home,W A S D dirigir · {robot_light} lâmpada · {interact} braço · {robot_return} voltar
+ui.robot_controls,{move} drive · {robot_light} lamp · {interact} arm · {robot_return} home,{move} dirigir · {robot_light} lâmpada · {interact} braço · {robot_return} voltar
+input.left_stick,(Left stick),(Analógico E)
 radio.tune_label,TUNING,SINTONIA
 station.freq_card,"FREQUENCIES
 CIVIL DEF. .... 152.40

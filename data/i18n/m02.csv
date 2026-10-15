@@ -11,6 +11,7 @@ m02.mara.breaker,Breaker reset. Lights are back.,Disjuntor rearmado. Voltou a lu
 m02.mara.meter,Ammeter says nine. The switches on the panel add up to eight. Something's drinking one unit.,O amperímetro marca nove. As chaves do painel somam oito. Tem alguma coisa bebendo uma unidade.
 m02.mara.do_it_yourself,You want a reading? Come read it yourself.,Quer leitura? Vem ler você.
 m02.mara.found_door,There's a cable marked 'K' in the tray. It goes into the archive wall... behind the shelf there's a door. Welded shut. It's not on any plan.,Tem um cabo marcado 'K' na calha. Ele entra na parede do arquivo... atrás da estante tem uma porta. Soldada. Não tá em planta nenhuma.
+m02.mara.k_duct,"If that cable gets down to the service tunnel, it comes out through the old duct in the west wall... about twelve metres from the robot's base. Send the robot and look left.","Se esse cabo desce pro túnel de serviço, ele sai pelo duto velho da parede oeste... uns doze metros da base do robô. Manda o robô e olha pra esquerda."
 m02.mara.air,The air in here is thick. Is the ventilation off?,O ar aqui tá grosso. A ventilação tá desligada?
 m02.mara.generator,You shut the generator down? ...And that thing is still drawing. It doesn't even need us.,Você desligou o gerador? ...E aquilo continua puxando. Nem precisa da gente.
 m02.mara.isolated,S-49 is open. Our meter dropped. But the recorder still shows K pulsing... it's running on something else.,S-49 aberta. Nosso medidor caiu. Mas o registrador ainda mostra K pulsando... tá rodando com outra coisa.

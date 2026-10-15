@@ -26,6 +26,10 @@ var _queue: Array[Dictionary] = []   # {text, key, heard}
 var _time_left: float = 0.0
 var _note_left: float = 0.0
 var _note_top: float = 0.0   # where the note on screen stands: it may drop, never climb, until the next
+var _note_y: float = -1.0    # where it is drawn: drops at once (never across the objective), climbs gliding
+var _held_x: String = ""     # the columns the TOP_GROUP controls stood in (a control moved: the hold ends)
+## How fast a note climbs back up when what held it down has moved away (px/s).
+const NOTE_CLIMB := 900.0
 
 
 func _ready() -> void:
@@ -134,6 +138,7 @@ func show_note(text: String, seconds: float = 3.0) -> void:
 func _set_note(text: String) -> void:
 	_note.text = text
 	_note_top = 0.0
+	_note_y = -1.0
 	_place_note()
 
 
@@ -148,15 +153,24 @@ func _place_note() -> void:
 	var w := minf(room, ceilf(text_w) + 2.0 * (_note.get_theme_constant("outline_size") + NOTE_PAD.x) + 4.0)
 	var left := (screen.x - w) * 0.5
 	var top := NOTE_TOP
+	var held_x := ""
 	for node in get_tree().get_nodes_in_group(TOP_GROUP):
 		var held := node as Control
 		if held == null or not held.is_visible_in_tree():
 			continue
 		var r := held.get_global_rect()
+		held_x += "%d:%d," % [roundi(r.position.x), roundi(r.end.x)]
 		if r.position.x < left + w and r.end.x > left:   # the same columns: keep to the band below
 			top = maxf(top, r.end.y + NOTE_GAP)
+	if held_x != _held_x:
+		if held_x != "" and _held_x != "":   # the objective moved to another corner (a console in focus): the hold ends
+			_note_top = 0.0
+		_held_x = held_x
 	top = maxf(top, _note_top)   # a shorter objective does not pull a note up while it is read
 	_note_top = top
+	# Down at once (it never crosses the objective), back up gliding (no jump while it is read).
+	_note_y = top if _note_y < 0.0 or top > _note_y else move_toward(_note_y, top, NOTE_CLIMB * get_process_delta_time())
+	top = _note_y
 	# Offsets from its anchor (the top centre); `position` would be from the screen's corner.
 	_note.offset_left = -w * 0.5
 	_note.offset_right = w * 0.5

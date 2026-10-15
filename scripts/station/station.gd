@@ -777,6 +777,7 @@ func _build_chapter2() -> void:
 		shelf.rotation_degrees.y = 10.0
 		return
 	var gap := Interactable.new("station.shelf_gap", Vector3(0.7, 1.6, 0.5))
+	gap.name = "ShelfGap"
 	gap.position = Vector3(-10.3, 1.0, -2.55)
 	add_child(gap)
 	gap.used.connect(func(_p: Node) -> void:
@@ -1157,6 +1158,9 @@ func _make_cutters() -> Node3D:
 ## The last archive shelf slides out from the wall once the door behind it is known (K5).
 func _reveal_k_door() -> void:
 	_k_revealed = true
+	var gap := get_node_or_null("ShelfGap") as Interactable
+	if gap:   # the gap is where the shelf goes
+		gap.enabled = false
 	var shelf := get_node("Shelf2") as Node3D
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	t.tween_property(shelf, "position", shelf.position + Vector3(0.3, 0, 1.05), 2.2)
@@ -1510,6 +1514,13 @@ func _process(delta: float) -> void:
 		light.light_energy = float(light.get_meta("base_energy")) * _dim * epilogue_light
 		if light.has_meta("follower"):
 			(light.get_meta("follower") as Light3D).visible = on
+		if light.has_meta("glass"):   # the bulb's glass goes dark with its light (the Eco's stutter, a blackout)
+			var glass := light.get_meta("glass") as MeshInstance3D
+			if not glass.has_meta("lit_energy"):
+				glass.set_meta("lit_energy", (glass.material_override as StandardMaterial3D).emission_energy_multiplier)
+			var glass_mat := glass.material_override as StandardMaterial3D
+			glass_mat.emission_energy_multiplier = float(glass.get_meta("lit_energy")) * (_dim * epilogue_light if on else 0.0)
+			glass_mat.albedo_color = StationBuilder.WARM_BULB if on else Color(0.12, 0.115, 0.1)   # unlit: grey glass
 		if light.has_meta("tube"):
 			var tube_mat := (light.get_meta("tube") as MeshInstance3D).material_override as StandardMaterial3D
 			tube_mat.emission_energy_multiplier = 5.0 if on else 0.2

@@ -241,18 +241,22 @@ func _link(text: String, action: Callable) -> Button:
 	return b
 
 
+## Continuing asks the objective question too, if it was never asked (playtest 03: whoever came in
+## through "Continue" never saw it, and the line stayed off).
 func _continue(resume: Dictionary) -> void:
 	if resume.has("slot"):
-		_leave(func() -> void:
-			Engine.get_main_loop().set_meta("load_slot", str(resume["slot"]))
-			Sim.new_game(SaveSystem.mission_of(str(resume["slot"])))   # the saved night, not night 1
-			get_tree().change_scene_to_file("res://scenes/station/station.tscn"))
+		_ask_hints(func() -> void:
+			_leave(func() -> void:
+				Engine.get_main_loop().set_meta("load_slot", str(resume["slot"]))
+				Sim.new_game(SaveSystem.mission_of(str(resume["slot"])))   # the saved night, not night 1
+				get_tree().change_scene_to_file("res://scenes/station/station.tscn")))
 	else:
 		var mission := str(resume["mission"])
 		_ask_name(func() -> void:
-			_leave(func() -> void:
-				Sim.new_game(mission)
-				get_tree().change_scene_to_file("res://scenes/station/station.tscn")))
+			_ask_hints(func() -> void:
+				_leave(func() -> void:
+					Sim.new_game(mission)
+					get_tree().change_scene_to_file("res://scenes/station/station.tscn"))))
 
 
 ## The first night. A week under way is erased only after asking.
@@ -359,7 +363,7 @@ func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Call
 	(ok if focus_ok else back).grab_focus.call_deferred()
 
 
-## Asked once, the first time a week begins (13/10 UX audit: the objective line was off by default,
+## Asked once, the first time a night begins, by a new week or by "Continue" (13/10 UX audit: the objective line was off by default,
 ## at the bottom of the settings): show what the night asks of you now, at the top of the screen?
 ## It can be changed in the settings any time.
 func _ask_hints(then: Callable) -> void:

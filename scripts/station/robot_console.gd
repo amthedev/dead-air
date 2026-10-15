@@ -55,7 +55,7 @@ func _build() -> void:
 	root.theme = UiTheme.screen_theme()
 	_feed.viewport.add_child(root)
 	_telemetry = UiTheme.label("", 24, Color(0.95, 0.97, 0.95))
-	_telemetry.position = Vector2(14, 8)
+	_telemetry.position = Vector2(40, 14)   # inside the CRT's curve (finishing 15/10: "ROBÔ" lost its R under the bezel)
 	root.add_child(_telemetry)
 	_hint = UiTheme.label("", 26, Color(0.95, 0.97, 0.95))
 	_hint.position = Vector2(14, 390)
@@ -456,8 +456,10 @@ func _refresh(delta: float) -> void:
 	if sim.robot_in_k:   # along the gallery from its base relay, as the radio travels
 		var base := sim.k_base()
 		metres = float(sim.knet.path(base["pos"], sim.robot_pos)["dist"])
-	_telemetry.text = "%s  %s %d%%  %s %d%%  %.0f m" % [tr("robot.title"), tr("robot.battery"),
-		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), metres]
+	# how far it is from its base, along the way it went ("BASE 12 m"; playtest 03: a bare "12 m" was
+	# taken for an odometer)
+	_telemetry.text = "%s  %s %d%%  %s %d%%  %s" % [tr("robot.title"), tr("robot.battery"),
+		int(sim.robot.battery), tr("cam.signal"), int(_strength * 100.0), tr("robot.from_base") % roundi(metres)]
 	if docked and sim.power.is_powered("robot_charger"):
 		_telemetry.text += "  " + tr("robot.charging")
 	if not sim.knet.is_empty():

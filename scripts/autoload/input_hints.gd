@@ -30,8 +30,24 @@ func verb(action: String) -> String:
 	return ""
 
 
-## Replaces {action} tokens in a text with the active device's binding ("[E]", "(A)").
+## The four walking/driving keys ("W A S D"), or the left stick on a controller.
+func move() -> String:
+	if gamepad:
+		return tr("input.left_stick")
+	var keys: PackedStringArray = []
+	for action in ["move_forward", "move_left", "move_back", "move_right"]:
+		for e in InputMap.action_get_events(action):
+			if e is InputEventKey:
+				keys.append(OS.get_keycode_string(e.physical_keycode))
+				break
+	return " ".join(keys)
+
+
+## Replaces {action} tokens in a text with the active device's binding ("[E]", "(A)"), and {move}
+## with the movement keys or the stick.
 func format(text: String) -> String:
+	if text.contains("{move}"):
+		text = text.replace("{move}", move())
 	for action in ["interact", "focus_exit", "wait_time", "sprint", "flashlight", "pause", "robot_repeater", "robot_light", "robot_return"]:
 		text = text.replace("{%s}" % action, verb(action))
 	return text

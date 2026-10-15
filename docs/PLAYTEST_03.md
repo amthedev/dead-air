@@ -38,7 +38,7 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
 
 ## Problemas, por ordem de peso
 
-### 1. Achar o duto da Sala K com o robô é difícil demais (não corrigido)
+### 1. Achar o duto da Sala K com o robô é difícil demais (em parte corrigido, 15/10)
 - **O que aconteceu:**
   - O túnel é escuro e a imagem do robô é um círculo de farol.
   - O giro do robô tem inércia: um toque curto em A/D girou de 35° a 120°, e às vezes continuou girando depois de soltar.
@@ -51,6 +51,12 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
   1. a Hellem (ou a etiqueta K4) dizer "o cabo desce para o túnel, parede oeste, uns 12 metros";
   2. o próprio cabo K correndo na parede do túnel até o duto, para o jogador seguir com a luz;
   3. uma bússola ou rumo no HUD do robô ("N 12 m"), e "da base" junto do número.
+- **Corrigido em 15/10 (sem mexer no túnel):**
+  - o número do HUD do robô agora diz o que é: "BASE 12 m" (`robot.from_base`, PT e EN). No duto ele marca 12 m, a mesma conta que a Hellem e o objetivo usam (captura `rob_kb.png`);
+  - assim que a porta soldada é achada (K5), a Hellem diz pelo interfone: "Se esse cabo desce pro túnel de serviço, ele sai pelo duto velho da parede oeste... uns doze metros da base do robô. Manda o robô e olha pra esquerda." (`m02.mara.k_duct`, evento `k_duct_hint` em `data/missions/m02/events.json`, uma vez só e nunca depois do K6). A fala entrou no roteiro de dublagem (nº 112);
+  - o passo do objetivo diz o mesmo: "O túnel, com o robô: duto à esquerda, uns 12 m da base" (cabe numa linha);
+  - conferido: saindo da base, o duto (com a grade chutada no chão) fica mesmo à esquerda.
+- **Falta (sessão do robô):** o próprio cabo K correndo na parede do túnel até o duto.
 
 ### 2. Depois de decidir, o objetivo continuava "Decida até as 04:12" (corrigido)
 - Abri a S-49 às 01:46, e até as 03:44 o canto continuou mandando decidir (`step_92.png`, `step_97.png`). No fim aparece "ESPERAR O ECO (nada mais a decidir)" ao lado do "Decida".
@@ -70,14 +76,17 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
 ### 5. As teclas do robô não aparecem em lugar nenhum da tela (corrigido)
 - No console do robô, o rodapé dizia só "[Q] sair" (`step_41.png`). L (lâmpada), R (voltar) e E (braço) estão só no Manual.
 - **Correção:** o rodapé do robô diz "W A S D dirigir · [L] lâmpada · [E] braço · [R] voltar · [Q] sair" (`Console.controls_hint()`, chave `ui.robot_controls`). Os outros consoles continuam só com "[Q] sair".
-- **Falta:** no controle, "W A S D" não vira "analógico esquerdo".
+- **Corrigido em 15/10:** com o controle, o rodapé diz "Analógico esquerdo dirigir · (RB) lâmpada · (A) braço · (LB) voltar · (B) sair" (`{move}` em `InputHints.format`), e se reescreve na hora em que o jogador troca de teclado para controle no console (captura `rob_pad.png`).
 
 ### 6. Menores (não corrigidos)
-- **A fresta da estante** continua oferecendo "[E] Olhar atrás da estante" depois do K5, e apertar de novo não dá resposta nenhuma (`shot_again40.png`).
+- **A fresta da estante** continua oferecendo "[E] Olhar atrás da estante" depois do K5, e apertar de novo não dá resposta nenhuma (`shot_again40.png`). **Corrigido em 15/10:** quando a estante desliza, a fresta deixa de oferecer (teste `test_tag_and_shelf_reveal_the_welded_door`).
 - **"Tô indo."** quando peço para religar o B e ela já está no painel.
-- **O objetivo do canto se desenha por cima** do título do Quadro e dos cartões K0/K1, e por cima do topo da tela de energia quando tem 3 a 4 linhas (`step_84.png`). É o item 18 do PLAYTEST 02, ainda aberto.
+- **O objetivo do canto se desenha por cima** do título do Quadro e dos cartões K0/K1, e por cima do topo da tela de energia quando tem 3 a 4 linhas (`step_84.png`). É o item 18 do PLAYTEST 02. **Corrigido em 15/10:** num console, o objetivo vira uma linha só no canto de cima à direita, menor, com o título, quantos passos já foram e o próximo ("Siga a linha K (2/3): O túnel, com o robô..."). Andando, ele volta inteiro ao canto esquerdo. Conferido em 1280×720 e 1920×1080 no rádio (o cartão "147,30" fica livre), no Quadro, na energia e no robô (capturas `r1280.png`, `r1920.png`, `b1920.png`, `f_power.png`, `rob_kb.png`).
 - **No Eco (04:12)**, com o rádio em 151,10, nada na tela muda além do objetivo (`shot_e99a.png`, `step_99.png`). Se o Eco da noite 2 é só som, um jogador surdo ou sem som não percebe nada.
-- **Nas configurações**, o interruptor "Mostrar objetivo atual (ajuda)" fica fora da coluna dos outros, porque o rótulo é comprido. Além disso, quem começa pelo "Continuar" (e não pelo "Novo turno") nunca vê a pergunta sobre o objetivo, e ele fica desligado.
+  - **Verificado em 15/10:** o Eco da estação existe e dispara na noite 2 (MISSION_01: "3 min sem sinal, luzes piscando"): as luzes das salas piscam (no máximo 3 trocas por segundo; com "reduzir efeitos" elas só escurecem), a barra SINAL do rádio cai a zero, o cabeçalho diz "ECO", as câmeras viram chuvisco e a estática sobe 6 dB. Gravado a 5 e 10 quadros por segundo, no rádio e andando (`dev/out/n2f/eco_radio_seq.png`). Numa captura parada, o quadro pode cair num momento aceso, e foi o que aconteceu no playtest.
+  - **Corrigido junto:** o vidro das lâmpadas pendentes e das arandelas continuava aceso com a luz apagada (no piscar do Eco e no apagão). Agora ele apaga e acende com a luz (`bulb_pair.png`).
+  - **Falta (decisão do Allan):** a tela do rádio não diz nada próprio do Eco além de "ECO" no cabeçalho e da barra vazia. Uma linha "SEM SINAL — ECO" no log, ou chuvisco na tela do receptor, seria uma feature nova, e não a inventei.
+- **Nas configurações**, o interruptor "Mostrar objetivo atual (ajuda)" fica fora da coluna dos outros, porque o rótulo é comprido. Além disso, quem começa pelo "Continuar" (e não pelo "Novo turno") nunca vê a pergunta sobre o objetivo, e ele fica desligado. **Corrigido em 15/10:** o "Continuar" também faz a pergunta, uma vez só, antes de carregar a noite (teste `test_continue_asks_the_objective_question_once`). O interruptor fora da coluna continua aberto.
 - **Na planta elétrica**, ao rolar o texto sobra um pontinho da primeira linha no topo.
 - **A Hellem da abertura:** ela fica de fato perto da mesa do mapa (posição "home" em (1,9; −4,0)), mas quase fora da vista: só a mão dela aparece no canto, ao lado do tambor vermelho. Outra sessão está mexendo nesse texto.
 
@@ -110,6 +119,17 @@ As capturas estão em `dev/out/playtest03/` (pasta ignorada pelo git, só na má
   - no deck, o último quadro de uma fita com imagem ficava congelado atrás da transcrição da fita seguinte (aparecia a ponte atrás do texto da linha K). Agora a imagem some no modo transcrição.
 - **Aberto:** com o objetivo de 3 linhas, o texto encosta no "147,30" do cartão de frequências preso no canto do foco do rádio. Ainda se lê. A saída mais simples é baixar um pouco o enquadramento do foco do rádio.
 - **Capturas:** `dev/out/acabamento/ui_m02/`.
+
+### Inspeção das correções de 15/10
+- **Aprovado:** a fala da Hellem sobre o duto (legenda e log do rádio; o duto aparece mesmo à esquerda, a uns 12 m da base); o objetivo compacto não cobre nada em 7 consoles a 1280×720 e 1920×1080; o vidro das lâmpadas apaga e acende no mesmo quadro da luz (5 pendentes e 7 arandelas, no Eco e no apagão).
+- **Achados e corrigidos antes do commit:**
+  - a nota "NOVO SINAL" ficava presa embaixo, por cima das telas do rádio, depois de sair e voltar ao foco: agora, quando o objetivo troca de canto, ela volta a subir, deslizando, e nunca desce por cima dele;
+  - o objetivo trocava de canto num estalo, e ao sair do console a linha inteira voltava por cima do cartão de frequências enquanto a câmera ainda voltava: agora ele aparece no canto novo com um fade de 0,25 s (ao sair, depois de 0,3 s);
+  - "ROBÔ" perdia o R sob a moldura do CRT: a telemetria entrou para dentro da curva;
+  - no controle, o rodapé dizia "Analógico esquerdo dirigir": agora "(Analógico E) dirigir", no mesmo estilo de "(RB) lâmpada";
+  - a linha compacta tinha dois dois-pontos: agora "Siga a linha K (2/3) — O túnel, com o robô: ...";
+  - o vidro apagado ficava creme claro no escuro: agora ele fica cinza.
+- **Aberto (fora do escopo):** a caixa das notas K8 e K3 tem altura de duas linhas com uma vazia (`Subtitles._place_note`); o halo da névoa volumétrica demora uns 0,4 s a sumir depois que a lâmpada apaga; o tubo da oficina pisca um quadro isolado mesmo fora do Eco; a telemetria do robô é pequena a 1280×720.
 
 ## Commits
 - `3320691`: `human_play` não pausa quando outra janela toma o foco, segura ações como eventos e informa onde está o robô.

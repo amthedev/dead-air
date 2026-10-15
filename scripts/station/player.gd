@@ -58,6 +58,7 @@ var _look_grace: float = 0.3   # ignore the mouse jump when the window grabs the
 
 func _ready() -> void:
 	add_to_group("player")
+	InputHints.device_changed.connect(_on_device_changed)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.3
@@ -461,8 +462,7 @@ func enter_focus(target: Console) -> void:
 	_hover = null
 	_prompt.text = ""
 	_dot.visible = false
-	var controls := target.controls_hint()
-	_leave_hint.text = (controls + "   ·   " if controls != "" else "") + InputHints.format(tr("ui.leave_console"))
+	_write_leave_hint()
 	_leave_hint.visible = true
 	velocity = Vector3.ZERO
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -478,6 +478,19 @@ func enter_focus(target: Console) -> void:
 	focus_changed.emit(target)
 	Sim.intent({"type": "operator.focus", "console": str(target.name)})   # chapter 5: it says so first
 	AudioDirector.play_sfx("step", -18.0, 0.85)   # a foot shifting as he steps up to it (there is no chair to creak)
+
+
+## The footer at a console: its controls and the way out, in the keys or buttons of the device the
+## player is using now (InputHints.device_changed writes it again).
+func _on_device_changed(_gamepad: bool) -> void:
+	_write_leave_hint()
+
+
+func _write_leave_hint() -> void:
+	if console == null:
+		return
+	var controls := console.controls_hint()
+	_leave_hint.text = (controls + "   ·   " if controls != "" else "") + InputHints.format(tr("ui.leave_console"))
 
 
 func exit_focus() -> void:

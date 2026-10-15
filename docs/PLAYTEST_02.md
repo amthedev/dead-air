@@ -57,7 +57,7 @@ Outros achados da noite 2:
 
 ### Interface em 1280×720 (perto do Steam Deck)
 17. **Os avisos do centro** ("NOVO SINAL", "CONFLITO") se desenham **por cima do objetivo**: as letras se cruzam e nenhum dos dois se lê.
-18. **O objetivo do canto se desenha por cima da folha** de documento.
+18. **O objetivo do canto se desenha por cima da folha** de documento. **Corrigido em 15/10:** debaixo de uma folha ele já se escondia; num console, ele agora vira uma linha só, menor, no canto de cima à direita, longe do título do Quadro e do cartão "147,30" do rádio, em 1280×720 e 1920×1080 (PLAYTEST 03, problema 6).
 19. **Os carimbos de hora nas imagens das câmeras** só se leem com zoom (o clique na tela amplia; isso funciona).
 20. **Na mesa do mapa, os rótulos se sobrepõem** perto da cabeceira leste.
 21. **Na diálogo de objetivo do primeiro início**, o botão já selecionado é "Não, obrigado".

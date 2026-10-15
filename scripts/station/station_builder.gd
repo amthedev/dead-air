@@ -284,7 +284,7 @@ static func bulb(parent: Node, pos: Vector3, energy: float = 1.4, light_range: f
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # cage wires around the bulb
 	var chain := cylinder(holder, 0.006, HEIGHT - (pos.y + PENDANT_TOP), Vector3(0, PENDANT_TOP + (HEIGHT - pos.y - PENDANT_TOP) * 0.5, 0), Vector3.ZERO, paint(Color(0.12, 0.12, 0.11), 0.6, 0.7))
 	chain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glow(holder, _sphere(0.035), Vector3.ZERO, WARM_BULB, 9.0, Vector3(1, 1.3, 1))
+	var glass := _glow(holder, _sphere(0.035), Vector3.ZERO, WARM_BULB, 9.0, Vector3(1, 1.3, 1))
 	var cone := SpotLight3D.new()
 	cone.light_color = WARM_BULB
 	cone.light_energy = energy * 2.8
@@ -308,6 +308,7 @@ static func bulb(parent: Node, pos: Vector3, energy: float = 1.4, light_range: f
 	light.light_volumetric_fog_energy = 0.3
 	light.position = Vector3(0, -0.02, 0)
 	light.set_meta("follower", cone)
+	light.set_meta("glass", glass)   # the bulb glows only while its light is on (Station switches both)
 	holder.add_child(light)
 	tag = ""
 	return light
@@ -322,8 +323,9 @@ static func wall_lamp(parent: Node, pos: Vector3, normal: Vector3, energy: float
 	model.position = Vector3(0, -0.15, -0.065)
 	holder.add_child(model)
 	_tag_meshes(model)
-	_glow(holder, _sphere(0.07), Vector3(0, 0.0, -0.075), WARM_BULB, 5.0, Vector3(0.95, 1.35, 0.55))
+	var glass := _glow(holder, _sphere(0.07), Vector3(0, 0.0, -0.075), WARM_BULB, 5.0, Vector3(0.95, 1.35, 0.55))
 	var light := OmniLight3D.new()
+	light.set_meta("glass", glass)
 	light.light_color = WARM_BULB
 	light.light_energy = energy
 	light.omni_range = 5.5
