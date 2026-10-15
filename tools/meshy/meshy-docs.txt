@@ -163,10 +163,10 @@ Exceeding limits returns `429 Too Many Requests`.
 
 ### 9. Choosing the Right AI Model and Pipeline
 
-- Use `"latest"` or `"meshy-7.1"` for the best quality (default).
+- Omit `ai_model` (or send `"latest"`) to get the newest model for that endpoint.
+- On Text to 3D, Image to 3D and Multi-Image to 3D the newest model is `"meshy-7.1"`; on Retexture it is `"meshy-7"` (Retexture rejects `"meshy-7.1"`).
 - Use `"meshy-6"` for the previous generation.
 - Use `"meshy-6-lite"` for the cheapest mesh (5 credits, `2k` texture only).
-- `"latest"` always resolves to the newest model (currently Meshy 7.1).
 - For clean triangle topology at a face count you choose (game-ready low-poly), use `model_type: "smart-topology"` with `ai_model: "meshy-t2"` and `target_polycount` (100–15,000). Preview costs 5 credits; output is triangles only, so do not combine it with `topology: "quad"`.
 - For the finest geometry detail, add `geometry_resolution: "2k"` or `"4k"` to a Text to 3D or Image to 3D preview on `meshy-7.1` / `latest` (+5 credits; `4k` is not available on Multi-Image to 3D).
 - `model_type: "lowpoly"` is deprecated and retires on October 30, 2026; use `smart-topology` + `meshy-t2` instead.
@@ -188,7 +188,7 @@ The Creative Lab and Text to Motion endpoints are **not** in the OpenAPI spec; t
 
 ### 11. Common Mistakes to Avoid
 
-- **Don't call CORS-restricted endpoints from browser JavaScript.** The API blocks CORS requests. Use a server-side proxy.
+- **Don't call the API from browser JavaScript.** It exposes your API key. Call it from your server.
 - **Don't forget `enable_pbr: true`** if you need metallic/roughness/normal maps.
 - **Don't set both `texture_prompt` and `texture_image_url`** — if both are provided, `texture_prompt` takes precedence.
 - **Don't assume model format availability.** Check that the URL key exists in `model_urls` before downloading.
@@ -289,11 +289,9 @@ Source: https://docs.meshy.ai/api/quick-start
 
 # Quickstart
 
-<Callout title="Start by creating your API key">
-  Every request in this guide needs one. Creating a key takes seconds.
-
-  <Button href="https://www.meshy.ai/developers/keys" arrow="right" target="_blank" rel="noopener noreferrer">Create your API key</Button>
-</Callout>
+> **Start by creating your API key:** Every request in this guide needs one. Creating a key takes seconds.
+>
+> [Create your API key](https://www.meshy.ai/developers/keys)
 
 Four steps to your first 3D model, using the Meshy REST API.
 
@@ -301,8 +299,8 @@ Four steps to your first 3D model, using the Meshy REST API.
 
 ---
 
-## <StepNumber>1</StepNumber>Get your API key
-<a href="https://www.meshy.ai/developers/keys" target="_blank" rel="noopener noreferrer">Create an API key</a> from the **API Keys** page in the [Developer Platform](https://www.meshy.ai/developers) — you won't be able to view it again after this screen, so store it somewhere safe. Every request authenticates with a `Bearer` token in the `Authorization` header — see [Authentication](/api/authentication).
+## 1. Get your API key
+[Create an API key](https://www.meshy.ai/developers/keys) from the **API Keys** page in the [Developer Platform](https://www.meshy.ai/developers) — you won't be able to view it again after this screen, so store it somewhere safe. Every request authenticates with a `Bearer` token in the `Authorization` header — see [Authentication](/api/authentication).
 
 > **Note:** Creating and managing API keys requires a **paid** plan. **Free** accounts get a dedicated, built-in key for testing in the Playground, but can't create or manage keys of their own.
 
@@ -312,7 +310,7 @@ Four steps to your first 3D model, using the Meshy REST API.
 
 ---
 
-## <StepNumber>2</StepNumber>Make your first Image-to-3D request
+## 2. Make your first Image-to-3D request
 Export your key, then create your first task with [Image to 3D](/api/image-to-3d). Working from a text prompt or multiple photos instead? See [Text to 3D](/api/text-to-3d) or [Multi-Image to 3D](/api/multi-image-to-3d).
 
 **Export your key**
@@ -325,12 +323,7 @@ export MESHY_API_KEY="<your-api-key>"
 
 Every example below uses this photo — swap in your own `image_url` to try something else.
 
-<PhotoCard
-  src="/images/api/quick-start/source-photo.webp"
-  alt="Sample fantasy character illustration used as the Image to 3D input in this guide"
-  label="Sample input"
-  copyUrl="https://docs.meshy.ai/images/api/quick-start/source-photo.webp"
-/>
+![Sample fantasy character illustration used as the Image to 3D input in this guide](https://docs.meshy.ai/images/api/quick-start/source-photo.webp)
 
 **cURL**
 
@@ -376,7 +369,7 @@ print("Task created:", task_id)
 
 ---
 
-## <StepNumber>3</StepNumber>Check task status
+## 3. Check task status
 The task runs in the background and usually takes a few minutes. Poll the same endpoint until `status` is `SUCCEEDED`, `FAILED` or `CANCELED`, replacing `<task_id>` below with the ID returned in step 2. For typical times and how long to wait, see [Task Lifecycle](/api/task-lifecycle).
 
 **cURL**
@@ -446,7 +439,7 @@ while True:
 
 ---
 
-## <StepNumber>4</StepNumber>Download your model
+## 4. Download your model
 Grab the model from `model_urls` in the response above. Each format (GLB, FBX, OBJ, USDZ, STL) is a signed, time-limited URL — or skip the command line and paste the URL directly into your browser's address bar to download it.
 
 **cURL**
@@ -471,12 +464,7 @@ with open("model.glb", "wb") as f:
     f.write(response.content)
 ```
 
-<PhotoCard
-  src="/images/api/quick-start/image-to-3d-output.webp"
-  alt="The resulting 3D model generated from the sample fantasy character photo"
-  label="Your result"
-  aspectRatio="800 / 621"
-/>
+![The resulting 3D model generated from the sample fantasy character photo](/images/api/quick-start/image-to-3d-output.webp)
 
 > **Note:** Files are retained for 3 days on non-Enterprise plans — see [Asset Retention](/api/asset-retention).
 
@@ -572,17 +560,10 @@ print("Saved model.glb")
 ---
 
 ## Explore common workflows
-<Cards>
-  <Card href="/api/rigging" title="Game-ready character">
-Rig a humanoid mesh with a skeleton so it's ready to animate in Unity or Unreal.
-  </Card>
-  <Card href="/api/image-to-3d#create-an-image-to-3d-task" title="Lowpoly asset">
-Set `model_type` to `smart-topology` on Image to 3D for a clean, game-ready mesh.
-  </Card>
-  <Card href="/api/multi-color-print" title="3D print model">
-Convert a finished model into a multi-color 3MF file, ready to slice and print.
-  </Card>
-</Cards>
+
+  - [Game-ready character](/api/rigging): Rig a humanoid mesh with a skeleton so it's ready to animate in Unity or Unreal.
+  - [Lowpoly asset](/api/image-to-3d#create-an-image-to-3d-task): Set `model_type` to `smart-topology` on Image to 3D for a clean, game-ready mesh.
+  - [3D print model](/api/multi-color-print): Convert a finished model into a multi-color 3MF file, ready to slice and print.
 
 ---
 
@@ -736,23 +717,30 @@ in some cases, if you have to talk to HTTP, you need to explicity tell your HTTP
 
 ```bash
 # use `-L` to follow HTTP to HTTPS redirections
-curl -L -X 'POST' \
-  https://api.meshy.ai/openapi/v1/text-to-texture
+curl -L https://api.meshy.ai/openapi/v1/balance \
+  -H "Authorization: Bearer ${YOUR_API_KEY}"
 ```
 
 ```python
 import requests
 
-# use `allow_redirects=True` to follow HTTP to HTTPS redirections
-response = requests.post("https://api.meshy.ai/openapi/v1/text-to-texture", allow_redirects=True)
+# requests follows HTTP to HTTPS redirections for GET by default
+response = requests.get(
+    "https://api.meshy.ai/openapi/v1/balance",
+    headers={"Authorization": f"Bearer {YOUR_API_KEY}"},
+    allow_redirects=True,
+)
 ```
 
 ```javascript
-// use `followRedirects: true` to follow HTTP to HTTPS redirections
-const response = await fetch("https://api.meshy.ai/openapi/v1/text-to-texture", {
+// use `redirect: "follow"` to follow HTTP to HTTPS redirections
+const response = await fetch("https://api.meshy.ai/openapi/v1/balance", {
+  headers: { Authorization: `Bearer ${YOUR_API_KEY}` },
   redirect: "follow",
 });
 ```
+
+Redirects only work for `GET` requests: HTTP clients resend a redirected `POST` as a `GET` without its body, so always call `https://` directly when creating tasks.
 
 ### API Key Safety
 
@@ -826,7 +814,7 @@ parameters was malformed.
 
 - `403 - Forbidden`
 
-  Access to the requested resource is forbidden. This might happen if you try to access the Meshy API directly from client-side JavaScript code, as Cross-Origin Resource Sharing (CORS) requests from browsers are not permitted. Consider using a server-side proxy for such requests. For more details, see the [MDN CORS guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors).
+  You aren't allowed to make this request. For example, the request came from an address outside the API key's IP allowlist, an Enterprise plan's content check blocked a task's files when you read it, or the endpoint isn't available on your plan.
 
 - `404 - Not Found`
 
@@ -949,12 +937,10 @@ Common examples include:
 
 **Examples of inputs that are likely too complex:**
 
-<div style={{display: 'flex', gap: '6px', marginBottom: '16px'}}>
-  <img src="/images/errors/bad_01_berry_crate.png" alt="A crate of mixed berries" style={{width: '25%', borderRadius: '6px'}} />
-  <img src="/images/errors/bad_02_fractal_cathedral.png" alt="An intricate cathedral ceiling" style={{width: '25%', borderRadius: '6px'}} />
-  <img src="/images/errors/bad_03_construction_building.png" alt="A building under construction with scaffolding" style={{width: '25%', borderRadius: '6px'}} />
-  <img src="/images/errors/bad_04_honeycomb_sphere.png" alt="A honeycomb lattice sphere" style={{width: '25%', borderRadius: '6px'}} />
-</div>
+  ![A crate of mixed berries](/images/errors/bad_01_berry_crate.png)
+  ![An intricate cathedral ceiling](/images/errors/bad_02_fractal_cathedral.png)
+  ![A building under construction with scaffolding](/images/errors/bad_03_construction_building.png)
+  ![A honeycomb lattice sphere](/images/errors/bad_04_honeycomb_sphere.png)
 
 **Resolution:**
 
@@ -1023,6 +1009,11 @@ This error occurs when your prompt or reference images are rejected by AI safety
 - Rephrase your text prompt to remove suggestive or sensitive descriptions.
 - Adjust reference images if they depict content that may trigger safety filters.
 
+### `moderation_unavailable`
+This error occurs when content moderation was temporarily unavailable, so the task was failed instead of running without the check. Nothing is wrong with your content. Its `type` is `server_error`.
+
+**Resolution:** Create the task again.
+
 ### `timeout`
 This error means the task exceeded a server-side time limit, for processing or for waiting in the queue, so the task failed and its credits were refunded. This can happen due to high system load or because the input is too complex to process within the time limit.
 
@@ -1032,6 +1023,11 @@ This is different from a timeout in your own code. If your client stopped waitin
 
 1. **Create the task again.** Timeouts are often transient and a new task may succeed.
 2. **Simplify your input.** If retries keep failing, your input may be too complex. Try reducing the level of detail in your image or prompt. See [`image_too_complex`](#image-too-complex) for guidance on what types of inputs are harder to process.
+
+### `queue_timeout`
+This error means the task waited in the queue too long without starting, so it failed and any credits charged for it were returned. Your input did not cause it. Its `type` is `timeout`.
+
+**Resolution:** Create the task again.
 
 ### `format_conversion_failed`
 This error occurs when the generated 3D model could not be converted to your requested output format. The model was generated successfully, but the conversion step failed.
@@ -1047,6 +1043,7 @@ This error occurs when the generated 3D model could not be converted to your req
 1. **Implement retry logic.** When a task fails with a `timeout`, `service_unavailable` or `server_error` error, create it again with exponential backoff. If your own request timed out instead, don't create a new task: check the existing one first (see [Task Lifecycle](/api/task-lifecycle#how-long-to-wait)).
 2. **Log task IDs.** Always log the task ID for debugging purposes. Include it when contacting support.
 3. **Validate inputs.** Ensure your input images and models meet the format requirements before submission.
+4. **Call the API from your server.** Code that runs in a browser would expose your API key to anyone who opens the page.
 
 ---
 
@@ -1177,9 +1174,9 @@ Rate limits are measured in 2 ways:
 - **Requests per Second**: This is the number of network requests your can make per second.
 - **Queue Tasks**: This is the number of concurrent generation tasks your can run in queue at any given time.
 
-Queue tasks include Text to 3D, Image to 3D, Text to Texture, and Remesh endpoints. Other endpoints like Upload and Balance are not included in this limit.
+Queue tasks are the tasks on your account that are `PENDING` or `IN_PROGRESS`. Every endpoint that creates a task (for example Text to 3D, Image to 3D, Multi-Image to 3D, Retexture, Remesh, Rigging, Animation, Text to Image, the 3D printing endpoints and Creative Lab) checks this limit before accepting a new task. Requests that do not create a task, such as Balance, Usage, and retrieving, listing or streaming tasks, do not count toward this limit, though they still count toward requests per second.
 
-The limits are applied on a per-account basis. This means that the limits are shared across all of your API keys.
+The limits are applied per account, so they are shared across all of your API keys and the Playground. Tasks you start in the Meshy web app also count toward your queue tasks.
 
 Besides rate limits, task processing priority will also affect the speed of your tasks.
 
@@ -1340,6 +1337,7 @@ The task keeps running even if your code stops waiting. If your request times ou
 | Setting | Recommended value |
 | --- | --- |
 | Create request (`POST`) timeout | 60 seconds |
+| Create request (`POST`) timeout with a `model_url` file over 100 MB | 120 seconds. The file is downloaded before the response. |
 | Status request (`GET`) timeout | 30 seconds |
 | Poll interval | The `Retry-After` header, or 5 seconds if it's missing. Polls count toward your [rate limit](/api/rate-limits). |
 | Failed status request (timeout, `429` or `5xx`) | Try again at the next poll. It doesn't mean the task failed. |
@@ -1599,37 +1597,44 @@ codex mcp add meshy --env MESHY_API_KEY=msy_YOUR_API_KEY -- npx -y @meshy-ai/mes
 The MCP server exposes the Meshy REST API as tools, grouped by capability.
 
 ### 3D Generation
-- `meshy_text_to_3d` — create a 3D model from a text prompt
-- `meshy_image_to_3d` — create a 3D model from one image
-- `meshy_multi_image_to_3d` — create a 3D model from multiple images of the same object
-- `meshy_text_to_3d_refine` — add texture to a preview mesh
+- `meshy_text_to_3d`: create an untextured preview mesh from a text prompt
+- `meshy_image_to_3d`: create a 3D model from one image
+- `meshy_multi_image_to_3d`: create a 3D model from multiple images of the same object
+- `meshy_text_to_3d_refine`: add texture to a preview mesh
 
 ### Post-Processing
-- `meshy_remesh` — change topology and/or polycount of an existing model
-- `meshy_retexture` — apply a new texture to an existing model
-- `meshy_rig` — add a skeleton to a 3D humanoid character
-- `meshy_animate` — apply an animation to a rigged character
+- `meshy_remesh`: change topology and/or polycount of an existing model
+- `meshy_retexture`: apply a new texture to an existing model
+- `meshy_rig`: add a skeleton to a 3D humanoid character
+- `meshy_animate`: apply an animation to a rigged character
+- `meshy_convert`: convert a model to another file format
+- `meshy_resize`: resize a model to real-world dimensions
+- `meshy_uv_unwrap`: generate a new UV layout for a model
+
+### Creative Lab
+- `meshy_creative_lab`: turn a photo into a finished Creative Lab product (runs the prototype and build tasks)
 
 ### Image Generation
-- `meshy_text_to_image` — 2D image from text
-- `meshy_image_to_image` — 2D image from a reference image
+- `meshy_text_to_image`: 2D image from text
+- `meshy_image_to_image`: 2D image from a reference image
 
 ### Task Management
-- `meshy_get_task_status` — check task status and download URLs
-- `meshy_list_tasks` — list recent tasks, optionally filtered by type/status
-- `meshy_cancel_task` — cancel a pending or in-progress task
-- `meshy_download_model` — fetch a completed model file and save locally
+- `meshy_get_task_status`: check task status and download URLs
+- `meshy_list_tasks`: list recent tasks, optionally filtered by type/status
+- `meshy_cancel_task`: delete a task. A `PENDING` task is removed and refunded; an `IN_PROGRESS` task cannot be canceled (the API returns `409`); a finished task is deleted.
+- `meshy_download_model`: fetch a completed model file and save locally
 
 ### Workspace
-- `meshy_list_models` — list all models in the authenticated user's workspace
+- `meshy_list_models`: list your recent Text to 3D models (use `meshy_list_tasks` for other task types)
 
 ### 3D Printing
-- `meshy_send_to_slicer` — detect installed slicers and launch the model in one (runs locally on your machine; no Meshy API call)
-- `meshy_analyze_printability` — **currently returns a manual print-readiness checklist** (wall thickness, overhangs, manifold mesh, etc.). Will be upgraded to automated analysis once the Meshy printability API is available.
-- `meshy_process_multicolor` — convert a textured model into a multi-color 3MF file for printing
+- `meshy_send_to_slicer`: detect installed slicers and return a command to open the model in one (runs locally; no Meshy API call)
+- `meshy_analyze_printability`: free automated FDM printability check (watertightness, volume, holes, non-manifold edges, degenerate faces)
+- `meshy_process_multicolor`: convert a textured model into a multi-color 3MF file for printing
+- `meshy_repair_printability`: repair a model for FDM printing
 
 ### Account
-- `meshy_check_balance` — query remaining credits
+- `meshy_check_balance`: query remaining credits
 
 > **Note:** Tool names and behaviors may evolve. The authoritative list lives in the [MCP server source](https://github.com/meshy-dev/meshy-mcp-server/tree/main/src/tools).
 
@@ -1705,6 +1710,15 @@ Prefer a live feed? The latest entries also show up on the [Developer Platform](
 ---
 
 ## October 2026
+### `Oct 14`
+
+- `model_url` now accepts files up to 400 MB, up from 100 MB, when it is an `http` or `https` URL, on [Retexture](/api/retexture#create-a-retexture-task), [Remesh](/api/remesh#create-a-remesh-task), [Rigging](/api/rigging#create-a-rigging-task), [Convert](/api/convert#create-a-convert-task), [Resize](/api/resize#create-a-resize-task), [UV Unwrap](/api/uv-unwrap#create-an-uv-unwrap-task), [Multi-Color Print](/api/multi-color-print#create-a-multi-color-3d-print-task), [Analyze Printability](/api/analyze-printability#create-an-analyze-printability-task) and [Repair Printability](/api/repair-printability#create-a-repair-printability-task). A `data:` URI stays at 100 MB. A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces (8,000,000 for Multi-Color Print), counted as triangles; a file with more returns `400`. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression. The file is downloaded before the create request returns, so allow up to 120 seconds for a large one (see [Task Lifecycle](/api/task-lifecycle#how-long-to-wait)). Files of 100 MB or less behave as before, and pricing is unchanged.
+- [Analyze Printability](/api/analyze-printability#create-an-analyze-printability-task) now answers an `input_task_id` that belongs to another account with `404` and the same body as an id that doesn't exist, instead of `403`. A task of yours, or of a teammate in a workspace you belong to, works as before.
+
+### `Oct 12`
+
+- USDZ files now use metres, so models open at their real size in AR Quick Look, Reality Composer, Blender and other USD viewers. The `usdz` file in `model_urls` of [Text to 3D](/api/text-to-3d), [Image to 3D](/api/image-to-3d), [Multi-Image to 3D](/api/multi-image-to-3d), [Retexture](/api/retexture), [Remesh](/api/remesh), [Convert](/api/convert), [Resize](/api/resize) and [Auto Split](/api/auto-split) tasks now declares `metersPerUnit = 1`. Until now it declared feet (`metersPerUnit = 0.3048`) while its coordinates were in metres, so the model showed at 30.48% of its size. If you scale USDZ files by 3.28 to compensate, remove that scaling for tasks created from this date on. Files of earlier tasks keep their current unit, and [Rigging](/api/rigging) and [Animation](/api/animation) USDZ files are not affected.
+
 ### `Oct 10`
 
 - `meshy-5` has been retired. Requests that send `ai_model: "meshy-5"` to [Text to 3D](/api/text-to-3d#create-a-text-to-3d-preview-task), [Image to 3D](/api/image-to-3d#create-an-image-to-3d-task), [Multi-Image to 3D](/api/multi-image-to-3d#create-a-multi-image-to-3d-task) or [Retexture](/api/retexture#create-a-retexture-task) now return `400` with the message `ai_model meshy-5 has been retired; use meshy-6-lite`. Switch to `meshy-6-lite`, which takes the same parameters at the same credit cost. Models you already generated with `meshy-5` stay available, and refining a `meshy-5` preview without setting `ai_model` still works.
@@ -2550,7 +2564,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   - `enable_pbr` · *boolean* · default: `false`
 
-  Generate PBR Maps (metallic, roughness, normal) in addition to the base color. An emission map is also included when `ai_model` is `meshy-6`, except at `texture_resolution: 8k` (no emission map is produced). `meshy-6-lite`, `meshy-7.1` and `latest` do not produce an emission map.
+  Generate PBR Maps (metallic, roughness, normal) in addition to the base color. An emission map is also included when `ai_model` is `meshy-6`, except at `texture_resolution: 8k` (no emission map is produced). `meshy-6-lite`, `meshy-7.1` and `latest` do not produce an emission map, and neither does a refine of a `meshy-t2` preview that does not set `ai_model`.
 
   - `texture_resolution` · *string* · default: `2k`
 
@@ -2601,7 +2615,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Removes highlights and shadows from the base color texture, producing a cleaner result that works better under custom lighting setups.
 
-  > **Note:** Only takes effect when `ai_model` is `meshy-6`; other models ignore it.
+  > **Note:** Only takes effect when `ai_model` is `meshy-6`. `meshy-7.1` and `latest` accept it and ignore it, as does a refine of a `meshy-t2` preview that does not set `ai_model`. Setting it with `meshy-6-lite` returns an error.
 
   - `target_formats` · *string[]*
 
@@ -2638,6 +2652,7 @@ The `result` property of the response contains the task `id` of the newly create
   * **Invalid task ID**: The `preview_task_id` is invalid or does not exist.
   * **Task not ready**: The preview task has not succeeded yet.
   * **Model mismatch**: The preview task's AI model is incompatible with the requested refine model.
+  * **Unsupported model for remove_lighting**: `remove_lighting` is set with `ai_model: "meshy-6-lite"`.
 
   - `401 - Unauthorized`
 
@@ -2804,13 +2819,13 @@ The response contains the Text to 3D task object. Check
 <tr>
   <td style={{ verticalAlign: 'middle' }}>Preview</td>
   <td style={{ verticalAlign: 'middle' }}>
-<img src="https://cdn.meshy.ai/docs-assets/api/quick-start/preview-model.webp" alt="Preview model" />
+![Preview model](https://cdn.meshy.ai/docs-assets/api/quick-start/preview-model.webp)
   </td>
 </tr>
 <tr>
   <td style={{ verticalAlign: 'middle' }}>Refine</td>
   <td style={{ verticalAlign: 'middle' }}>
-<img src="https://cdn.meshy.ai/docs-assets/api/quick-start/refined-model.webp" alt="Refined model" />
+![Refined model](https://cdn.meshy.ai/docs-assets/api/quick-start/refined-model.webp)
   </td>
 </tr>
   </tbody>
@@ -3369,7 +3384,7 @@ The object has the following properties:
 
   Downloadable URL to the emission map image.
 
-> **Note:** If the task is created with `enable_pbr: false`, or `ai_model` is `meshy-6-lite`, this property will be omitted.
+> **Note:** If the task is created with `enable_pbr: false`, if `ai_model` is `meshy-6-lite`, `meshy-7.1`, or `latest`, or if the task refines a `meshy-t2` preview without setting `ai_model`, this property will be omitted.
 
 - `preceding_tasks` · *integer*
 
@@ -3478,7 +3493,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
   * `smart-topology`: Choose a Smart Topology model with `ai_model` (`meshy-t2`).
   * `lowpoly` (deprecated, retiring on **October 30, 2026**): Generates low-poly mesh optimized for cleaner polygons. We recommend Meshy T2 instead: `smart-topology` with `meshy-t2`.
 
-  > **Note:** When `smart-topology` is selected, `topology`, `should_remesh`, and `save_pre_remeshed_model` are ignored.
+  > **Note:** When `smart-topology` is selected, `should_remesh`, `save_pre_remeshed_model`, and `decimation_mode` are ignored, and only `topology: triangle` is accepted.
 
   > **Deprecated:** `lowpoly` will be retired on **October 30, 2026**. After that date, requests with `model_type: "lowpoly"` will return an error. We recommend switching to Meshy T2 (`model_type: "smart-topology"` with `ai_model: "meshy-t2"`). When `lowpoly` is selected, `ai_model`, `topology`, `target_polycount`, `should_remesh`, and `save_pre_remeshed_model` are ignored.
 
@@ -3513,7 +3528,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 **Only when `should_texture` is set:**
   - `enable_pbr` · *boolean* · default: `false`
 
-  Generate PBR Maps (metallic, roughness, normal) in addition to the base color. An emission map is also included when `ai_model` is `meshy-6`, except at `texture_resolution: 8k`. `meshy-6-lite`, `meshy-7.1` and `latest` do not produce an emission map.
+  Generate PBR Maps (metallic, roughness, normal) in addition to the base color. An emission map is also included when `ai_model` is `meshy-6`, except at `texture_resolution: 8k`. `meshy-6-lite`, `meshy-7.1`, `meshy-t2` and `latest` do not produce an emission map.
 
   - `texture_resolution` · *string* · default: `2k`
 
@@ -3554,6 +3569,8 @@ The task runs in the background. For how long it usually takes, see [Processing 
   Available values:
   * `quad`: Generate a quad-dominant mesh.
   * `triangle`: Generate a decimated triangle mesh.
+
+  > **Note:** Smart Topology output is triangle-only. Requesting `quad` together with `ai_model: meshy-t2` returns an error.
 
   - `decimation_mode` · *integer*
 
@@ -3611,13 +3628,13 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Optimizes the input image for better results. Set to `false` to preserve the exact appearance of the input image without any style processing.
 
-  > **Note:** Only supported when `ai_model` is `meshy-6`, `meshy-7.1`, or `latest`.
+  > **Note:** Only supported when `ai_model` is `meshy-6`, `meshy-7.1`, or `latest`. Setting it with `meshy-6-lite` or with `model_type: smart-topology` returns an error.
 
   - `remove_lighting` · *boolean* · default: `true`
 
   Removes highlights and shadows from the base color texture, producing a cleaner result that works better under custom lighting setups.
 
-  > **Note:** Only supported when `ai_model` is `meshy-6`.
+  > **Note:** Only takes effect when `ai_model` is `meshy-6`. `meshy-7.1` and `latest` accept it and ignore it. Setting it with `meshy-6-lite` or with `model_type: smart-topology` returns an error.
 
   - `moderation` · *boolean* · default: `false`
 
@@ -3672,6 +3689,7 @@ The `result` property of the response contains the task `id` of the newly create
   * **Invalid parameter combination**: `enable_pbr` is only supported when `should_texture` is true.
   * **Unsupported model for low poly**: `ai_model: "meshy-6-lite"` does not support `model_type: "lowpoly"`.
   * **Unsupported model for Ultra**: `geometry_resolution` requires `meshy-7.1` or `latest`.
+  * **Unsupported model for image options**: `image_enhancement` or `remove_lighting` is set with `ai_model: "meshy-6-lite"` or `model_type: "smart-topology"`.
 
   - `401 - Unauthorized`
 
@@ -4416,7 +4434,7 @@ The object has the following properties:
 
   Downloadable URL to the emission map image.
 
-> **Note:** If the task is created with `enable_pbr: false`, or `ai_model` is `meshy-6-lite`, `meshy-7.1`, or `latest`, this property will be omitted.
+> **Note:** If the task is created with `enable_pbr: false`, or `ai_model` is `meshy-6-lite`, `meshy-7.1`, `meshy-t2`, or `latest`, this property will be omitted.
 
 - `preceding_tasks` · *integer*
 
@@ -4604,8 +4622,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Specify the target number of polygons in the generated model. The actual number of polygons may deviate from the target depending on the complexity of the geometry.
 
-  The valid value range varies depending on the user tier:
-  * 100 to 300,000 (inclusive)
+  The valid range is 100 to 300,000 (inclusive).
 
   - `decimation_mode` · *integer*
 
@@ -4649,13 +4666,13 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Optimizes the input images for better results. Set to `false` to preserve the exact appearance of the input images without any style processing.
 
-  > **Note:** Only supported when `ai_model` is `meshy-6`, `meshy-7.1` or `latest`.
+  > **Note:** Only supported when `ai_model` is `meshy-6`, `meshy-7.1` or `latest`. Setting it with `meshy-6-lite` returns an error.
 
   - `remove_lighting` · *boolean* · default: `true`
 
   Removes highlights and shadows from the base color texture, producing a cleaner result that works better under custom lighting setups.
 
-  > **Note:** Only supported when `ai_model` is `meshy-6`, `meshy-7.1` or `latest`.
+  > **Note:** Only supported when `ai_model` is `meshy-6`, `meshy-7.1` or `latest`. Setting it with `meshy-6-lite` returns an error.
 
   - `moderation` · *boolean* · default: `false`
 
@@ -4708,6 +4725,7 @@ The `result` property of the response contains the task `id` of the newly create
   * **Unreachable URL**: One or more `image_urls` or `texture_image_urls` elements could not be downloaded.
   * **Image too large**: One or more `image_urls`, `texture_image_url` or `texture_image_urls` images exceed 20 MB.
   * **Unsupported resolution for multi-image input**: `geometry_resolution: "4k"` is not available on this endpoint; use `2k` or `standard`.
+  * **Unsupported model for image options**: `image_enhancement` or `remove_lighting` is set with `ai_model: "meshy-6-lite"`.
 
   - `401 - Unauthorized`
 
@@ -5469,7 +5487,7 @@ The object has the following properties:
 
   Downloadable URL to the emission map image.
 
-> **Note:** If the task is created with `enable_pbr: false`, or `ai_model` is `meshy-6-lite`, this property will be omitted.
+> **Note:** If the task is created with `enable_pbr: false`, or `ai_model` is `meshy-6-lite`, `meshy-7.1`, or `latest`, this property will be omitted.
 
 - `preceding_tasks` · *integer*
 
@@ -5570,7 +5588,9 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   For Data URIs, use the MIME type: `application/octet-stream`.
 
-  Maximum file size: 100 MB.
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces. Faces are counted as triangles: a quad counts as 2, and a mesh drawn more than once counts once per copy. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression.
 
   - `target_formats` · *string[]* · default: `["glb"]`
 
@@ -5590,8 +5610,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Specify the target number of polygons in the generated model. The actual number of polygons may deviate from the target depending on the complexity of the geometry.
 
-  The valid value range varies depending on the user tier:
-  * 100 to 300,000 (inclusive)
+  The valid range is 100 to 300,000 (inclusive).
 
   - `decimation_mode` · *integer*
 
@@ -5651,7 +5670,11 @@ The `result` property of the response contains the `id` of the newly created rem
   * **Invalid input task**: The `input_task_id` must refer to a successful task from a supported model.
   * **Invalid model format**: The `model_url` points to a file with an unsupported extension.
   * **Unreachable URL**: The `model_url` could not be downloaded.
-  * **Model file too large**: The `model_url` file exceeds 100 MB.
+  * **Model file too large**: The `model_url` file exceeds 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+  * **Too many faces**: The `model_url` file is over 100 MB and has more than 10,000,000 faces. Reduce the face count, then send the file again.
+  * **ASCII FBX over 100 MB**: The `model_url` file is an ASCII FBX over 100 MB. Send it as binary FBX or GLB.
+  * **Unreadable model file**: The `model_url` file is over 100 MB and its header can't be read, for example a Draco-compressed GLB or glTF, or a binary FBX older than 7.1.
+  * **Model header too complex**: The `model_url` file is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
   * **Invalid topology**: The `topology` parameter is invalid.
   * **Mutually exclusive parameters**: `auto_size` and `resize_height` cannot both be set.
 
@@ -6325,7 +6348,9 @@ The task runs in the background. For how long it usually takes, see [Processing 
   Supported formats: `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl`.
   For Data URIs, use the MIME type: `application/octet-stream`.
 
-  Maximum file size: 100 MB.
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces. Faces are counted as triangles: a quad counts as 2, and a mesh drawn more than once counts once per copy. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression.
 
   - `target_formats` · *string[]* · **required**
 
@@ -6346,7 +6371,11 @@ The request was unacceptable. Common causes:
 * **Invalid input task**: The `input_task_id` must refer to a successful task.
 * **Invalid model format**: The `model_url` points to a file with an unsupported extension.
 * **Unreachable URL**: The `model_url` could not be downloaded.
-* **Model file too large**: The `model_url` file exceeds 100 MB.
+* **Model file too large**: The `model_url` file exceeds 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+* **Too many faces**: The `model_url` file is over 100 MB and has more than 10,000,000 faces. Reduce the face count, then send the file again.
+* **ASCII FBX over 100 MB**: The `model_url` file is an ASCII FBX over 100 MB. Send it as binary FBX or GLB.
+* **Unreadable model file**: The `model_url` file is over 100 MB and its header can't be read, for example a Draco-compressed GLB or glTF, or a binary FBX older than 7.1.
+* **Model header too complex**: The `model_url` file is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
 
 - `401 - Unauthorized`
 
@@ -6856,9 +6885,11 @@ The task runs in the background. For how long it usually takes, see [Processing 
   A publicly accessible URL or data URI pointing to a 3D model file.
   Supported formats: `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl`.
   For Data URIs, use the MIME type: `application/octet-stream`.
-  The output format will preserve the original format of the input model.
+  A `.glb`, `.obj`, `.fbx` or `.stl` URL keeps its format in the output; a `.gltf` URL or a data URI produces GLB.
 
-  Maximum file size: 100 MB.
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces. Faces are counted as triangles: a quad counts as 2, and a mesh drawn more than once counts once per copy. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression.
 
 > **Note:** Exactly one resize mode is **required**: `resize_height`, `resize_longest_side`, or `auto_size`. These three parameters are mutually exclusive.
 
@@ -6895,7 +6926,11 @@ The request was unacceptable. Common causes:
 * **Invalid input task**: The `input_task_id` must refer to a successful task.
 * **Invalid model format**: The `model_url` points to a file with an unsupported extension.
 * **Unreachable URL**: The `model_url` could not be downloaded.
-* **Model file too large**: The `model_url` file exceeds 100 MB.
+* **Model file too large**: The `model_url` file exceeds 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+* **Too many faces**: The `model_url` file is over 100 MB and has more than 10,000,000 faces. Reduce the face count, then send the file again.
+* **ASCII FBX over 100 MB**: The `model_url` file is an ASCII FBX over 100 MB. Send it as binary FBX or GLB.
+* **Unreadable model file**: The `model_url` file is over 100 MB and its header can't be read, for example a Draco-compressed GLB or glTF, or a binary FBX older than 7.1.
+* **Model header too complex**: The `model_url` file is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
 
 - `401 - Unauthorized`
 
@@ -7382,7 +7417,7 @@ The Resize Task object represents a resize job.
 
   - `model_urls` · *object*
 
-  Downloadable URL for the resized model file. When using `input_task_id`, the output is always GLB. When using `model_url`, the output preserves the original format.
+  Downloadable URL for the resized model file. When using `input_task_id`, the output is always GLB. When using `model_url`, a `.glb`, `.obj`, `.fbx` or `.stl` input keeps its format, and a `.gltf` input or a data URI produces GLB.
 
   - `progress` · *integer*
 
@@ -7453,7 +7488,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   For Data URIs, use the MIME type `application/octet-stream`.
 
-  Maximum file size: 100 MB.
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI. A GLB over 100 MB must not use Draco compression.
 
   The same 40,000-face ceiling applies as for `input_task_id`: oversized meshes are rejected with a `400` — run Remesh first.
 
@@ -7471,7 +7506,10 @@ The `result` property of the response contains the `id` of the newly created UV 
   * **Face count exceeded**: The source mesh has more faces than the UV Unwrap ceiling. Run Remesh first.
   * **Invalid model format**: The `model_url` points to a file with an unsupported extension.
   * **Unreachable URL**: The `model_url` could not be downloaded.
-  * **Model file too large**: The `model_url` file exceeds 100 MB.
+  * **Model file too large**: The `model_url` file exceeds 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+  * **Too many faces**: The `model_url` file is over 100 MB and has more than 10,000,000 faces. Reduce the face count, then send the file again.
+  * **Unreadable model file**: The `model_url` file is over 100 MB and its header can't be read, for example a Draco-compressed GLB.
+  * **Model header too complex**: The `model_url` file is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
 
   - `401 - Unauthorized`
 
@@ -7759,7 +7797,9 @@ Currently, auto-rigging is not suitable for the following models:
 
   Please provide a 3D model for Meshy to rig via a publicly accessible URL or Data URI. We currently support textured humanoid GLB files (`.glb` format).
 
-  Maximum file size: 100 MB.
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A file over 100 MB with more than 10,000,000 faces returns `400`. Faces are counted as triangles, and a mesh drawn more than once counts once per copy. A GLB over 100 MB must not use Draco compression.
 
   - `height_meters` · *number* · default: `1.7`
 
@@ -7782,7 +7822,10 @@ The `result` property of the response contains the task `id` of the newly create
   * **Missing parameter**: Either `model_url` or `input_task_id` must be provided.
   * **Invalid model format**: The `model_url` points to a file with an unsupported extension (only .glb supported).
   * **Unreachable URL**: The `model_url` could not be downloaded.
-  * **Model file too large**: The `model_url` file exceeds 100 MB.
+  * **Model file too large**: The `model_url` file exceeds 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+  * **Too many faces**: The `model_url` file is over 100 MB and has more than 10,000,000 faces. Reduce the face count, then send the file again.
+  * **Unreadable model file**: The `model_url` file is over 100 MB and its header can't be read, for example a Draco-compressed GLB.
+  * **Model header too complex**: The `model_url` file is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
   * **Image too large**: The `texture_image_url` image exceeds 20 MB.
   * **Invalid input task**: The `input_task_id` does not refer to a valid API task.
   * **Face count exceeded**: The input model has more than 300,000 faces. Please use the [Remesh API](/api/remesh) to reduce the face count before rigging.
@@ -7886,7 +7929,7 @@ The response contains the Rigging Task object. Check [The Rigging Task Object](#
 **cURL**
 
 ```bash
-curl https://api.meshy.ai/openapi/v1/rigging/018b314a-a1b5-716d-c222-2f1776f7f579
+curl https://api.meshy.ai/openapi/v1/rigging/018b314a-a1b5-716d-c222-2f1776f7f579 \
   -H "Authorization: Bearer ${YOUR_API_KEY}"
 ```
 
@@ -8073,7 +8116,7 @@ For `PENDING` or `IN_PROGRESS` tasks, the response stream will only include nece
   **cURL**
 
   ```bash
-  curl -N https://api.meshy.ai/openapi/v1/rigging/018b314a-a1b5-716d-c222-2f1776f7f579/stream
+  curl -N https://api.meshy.ai/openapi/v1/rigging/018b314a-a1b5-716d-c222-2f1776f7f579/stream \
   -H "Authorization: Bearer ${YOUR_API_KEY}"
   ```
 
@@ -8614,7 +8657,7 @@ The response contains the Animation Task object. Check [The Animation Task Objec
 **cURL**
 
 ```bash
-curl https://api.meshy.ai/openapi/v1/animations/018c425b-b2c6-727e-d333-3c1887i9h791
+curl https://api.meshy.ai/openapi/v1/animations/018c425b-b2c6-727e-d333-3c1887i9h791 \
   -H "Authorization: Bearer ${YOUR_API_KEY}"
 ```
 
@@ -8796,7 +8839,7 @@ For `PENDING` or `IN_PROGRESS` tasks, the response stream will only include nece
   **cURL**
 
   ```bash
-  curl -N https://api.meshy.ai/openapi/v1/animations/018c425b-b2c6-727e-d333-3c1887i9h791/stream
+  curl -N https://api.meshy.ai/openapi/v1/animations/018c425b-b2c6-727e-d333-3c1887i9h791/stream \
   -H "Authorization: Bearer ${YOUR_API_KEY}"
   ```
 
@@ -9830,7 +9873,9 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Provide a 3D model for Meshy to texture. Supported formats: `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl`.
 
-  Maximum file size: 100 MB.
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces. Faces are counted as triangles: a quad counts as 2, and a mesh drawn more than once counts once per copy. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression.
 
   There are two ways to provide the model:
 
@@ -9895,7 +9940,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Removes highlights and shadows from the base color texture, producing a cleaner result that works better under custom lighting setups.
 
-  > **Note:** Only supported when `ai_model` is `meshy-6`.
+  > **Note:** Only applied when `ai_model` is `meshy-6` and `texture_resolution` is `2k` or `4k`. With `meshy-7` or `latest`, and at `8k`, it is accepted and ignored. With `meshy-6-lite`, sending it with any value returns `400`.
 
   - `target_formats` · *string[]*
 
@@ -9926,7 +9971,11 @@ The `result` property of the response contains the task `id` of the newly create
   * **Invalid input task**: The `input_task_id` must refer to a successful task from a supported model.
   * **Invalid model format**: The `model_url` points to a file with an unsupported extension.
   * **Unreachable URL**: The `model_url`, `image_style_url` or a `multiview_image_urls` element could not be downloaded.
-  * **Model file too large**: The `model_url` file exceeds 100 MB.
+  * **Model file too large**: The `model_url` file exceeds 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+  * **Too many faces**: The `model_url` file is over 100 MB and has more than 10,000,000 faces. Reduce the face count, then send the file again.
+  * **ASCII FBX over 100 MB**: The `model_url` file is an ASCII FBX over 100 MB. Send it as binary FBX or GLB.
+  * **Unreadable model file**: The `model_url` file is over 100 MB and its header can't be read, for example a Draco-compressed GLB or glTF, or a binary FBX older than 7.1.
+  * **Model header too complex**: The `model_url` file is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
   * **Image too large**: The `image_style_url` image or a `multiview_image_urls` element exceeds 20 MB.
 
   - `401 - Unauthorized`
@@ -9961,7 +10010,7 @@ curl https://api.meshy.ai/openapi/v1/retexture \
   -H 'Content-Type: application/json' \
   -d '{
     "model_url": "https://cdn.meshy.ai/model/example_model_2.glb",
-    "image_style_url": "https://cdn.meshy.ai/image/example_image.jpg",
+    "image_style_url": "<your publicly accessible image url or base64-encoded data URI>",
     "ai_model": "latest",
     "enable_pbr": true,
     "enable_original_uv": true
@@ -9996,7 +10045,7 @@ try {
 // Retexture with image style and PBR
 const imageStylePayload = {
   model_url: 'https://cdn.meshy.ai/model/example_model_2.glb',
-  image_style_url: 'https://cdn.meshy.ai/image/example_image.jpg',
+  image_style_url: '<your publicly accessible image url or base64-encoded data URI>',
   ai_model: 'latest',
   enable_pbr: true,
   enable_original_uv: true,
@@ -10040,7 +10089,7 @@ print(response.json())
 # Retexture with image style and PBR
 image_style_payload = {
     "model_url": "https://cdn.meshy.ai/model/example_model_2.glb",
-    "image_style_url": "https://cdn.meshy.ai/image/example_image.jpg",
+    "image_style_url": "<your publicly accessible image url or base64-encoded data URI>",
     "ai_model": "latest",
     "enable_pbr": True,
     "enable_original_uv": True
@@ -10150,8 +10199,7 @@ print(response.json())
       "base_color": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0.png?Expires=***",
       "metallic": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_metallic.png?Expires=XXX",
       "normal": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_normal.png?Expires=XXX",
-      "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX",
-      "emission": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_emission.png?Expires=XXX"
+      "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX"
     }
   ],
   "task_error": {
@@ -10335,8 +10383,7 @@ Returns a paginated list of [The Retexture Task Objects](#the-retexture-task-obj
         "base_color": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0.png?Expires=***",
         "metallic": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_metallic.png?Expires=XXX",
         "normal": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_normal.png?Expires=XXX",
-        "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX",
-        "emission": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_emission.png?Expires=XXX"
+        "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX"
       }
     ],
     "preceding_tasks": 0,
@@ -10484,8 +10531,7 @@ data: {
       "base_color": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0.png?Expires=***",
       "metallic": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_metallic.png?Expires=XXX",
       "normal": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_normal.png?Expires=XXX",
-      "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX",
-      "emission": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_emission.png?Expires=XXX"
+      "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX"
     }
   ],
   "preceding_tasks": 0,
@@ -10627,7 +10673,7 @@ The model has the following properties:
 
   Downloadable URL to the emission map image.
 
-> **Note:** If the task is created with `enable_pbr: false`, or `ai_model` is `meshy-6-lite`, this property will be omitted.
+> **Note:** If the task is created with `enable_pbr: false`, with `ai_model` `meshy-6-lite`, `meshy-7` or `latest`, or with `texture_resolution: 8k`, this property will be omitted.
 
 - `preceding_tasks` · *integer*
 
@@ -10670,8 +10716,7 @@ The model has the following properties:
       "base_color": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0.png?Expires=***",
       "metallic": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_metallic.png?Expires=XXX",
       "normal": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_normal.png?Expires=XXX",
-      "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX",
-      "emission": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_emission.png?Expires=XXX"
+      "roughness": "https://assets.meshy.ai/***/tasks/018a210d-8ba4-705c-b111-1f1776f7f578/output/texture_0_roughness.png?Expires=XXX"
     }
   ],
   "preceding_tasks": 0,
@@ -10737,6 +10782,8 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Available values: `a-pose`, `t-pose`
 
+  > **Note:** With `nano-banana`, `nano-banana-2`, `nano-banana-2-lite` and `nano-banana-pro`, setting `pose_mode` fixes the output aspect ratio to `3:4` and any `aspect_ratio` you send is ignored. `nano-banana-2` and `nano-banana-2-lite` keep the requested model. With `nano-banana` or `nano-banana-pro`, a posed image is generated by `nano-banana-pro` (the task's `ai_model` reads back as `nano-banana-pro`), which requires a Pro plan or above. The GPT Image models (`gpt-image-2`, `gpt-image-2-5-flare`, `gpt-image-2-5-sunburst`) keep the requested model and `aspect_ratio`.
+
   - `aspect_ratio` · *string* · default: `1:1`
 
   Specify the aspect ratio of the generated image. Allowed values depend on the selected `ai_model`:
@@ -10776,7 +10823,9 @@ The `result` property of the response contains the task `id` of the newly create
 
   - `402 - Payment Required`
 
-  Insufficient credits to perform this task.
+  Common causes:
+  * **Insufficient credits**: Your account does not have enough credits to perform this task (`Insufficient funds`).
+  * **Plan required**: `nano-banana-pro`, or `pose_mode` with `nano-banana`, requires a Pro plan or above (`Only Pro and above users can use nano-banana-pro`, or `Only Pro and above users can use A/T pose feature (requires nano-banana-pro)`).
 
   - `429 - Too Many Requests`
 
@@ -12037,9 +12086,11 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   - `model_url` · *string* · **required**
 
-  Publicly accessible URL or Data URI of a 3D model. We currently support `.glb` and `.fbx` formats.
+  Publicly accessible URL of a `.glb` or `.fbx` model, or a base64 `data:` URL of a GLB (`data:model/gltf-binary;base64,...`). An `.fbx` must be sent as an `http` or `https` URL.
 
-  Maximum file size: 100 MB.
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A file over 100 MB can have at most 8,000,000 faces. Faces are counted as triangles: a quad counts as 2, and a mesh drawn more than once counts once per copy. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB file must not use Draco compression.
 
   - `max_colors` · *integer* · default: `4`
 
@@ -12081,7 +12132,11 @@ The `result` property of the response contains the `id` of the newly created 3D 
   * **Missing parameter**: Either `model_url` or `input_task_id` must be provided.
   * **Invalid model format**: The `model_url` points to a file with an unsupported extension (only `.glb` and `.fbx` are supported).
   * **Unreachable URL**: The `model_url` could not be downloaded.
-  * **Model file too large**: The `model_url` file exceeds 100 MB.
+  * **Model file too large**: The `model_url` file exceeds 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+  * **Too many faces**: The `model_url` file is over 100 MB and has more than 8,000,000 faces. Reduce the face count, then send the file again.
+  * **ASCII FBX over 100 MB**: The `model_url` file is an ASCII FBX over 100 MB. Send it as binary FBX or GLB.
+  * **Unreadable model file**: The `model_url` file is over 100 MB and its header can't be read, for example a Draco-compressed GLB, or a binary FBX older than 7.1.
+  * **Model header too complex**: The `model_url` file is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
   * **Invalid input task**: The `input_task_id` must refer to a successful task.
   * **Invalid max_colors**: Value must be between 1 and 16.
   * **Invalid style**: Value must be `realistic` or `cartoon`.
@@ -12642,7 +12697,11 @@ To also check wall thickness at the size you plan to print, send `printer_type`,
 
   - `model_url` · *string* · **required**
 
-  URL of a 3D model to analyze. Supported formats: `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl`. Maximum file size: 100 MB. Must use `http`, `https`, or a `data:` URL (data URLs bypass extension checks).
+  URL of a 3D model to analyze. Supported formats: `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl`. Use an `http` or `https` URL, or a base64 `data:` URL for a GLB (`data:model/gltf-binary;base64,...`) or glTF (`data:model/gltf+json;base64,...`). `.obj`, `.fbx` and `.stl` files must be sent as an `http` or `https` URL.
+
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces. Faces are counted as triangles: a quad counts as 2, and a mesh drawn more than once counts once per copy. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression.
 
   Meshy download URLs (`assets.meshy.ai/…?Expires=…&Signature=…`) are signed and stop working at the task's `expires_at`; fetching the task again does not renew them. For a model generated with Meshy, pass `input_task_id` instead. It works while the source task is retained (see [Asset Retention](/api/asset-retention)). To reuse a model after that, download it before `expires_at` and send your own copy.
 
@@ -12680,7 +12739,11 @@ The `result` property of the response contains the `id` of the newly created ana
   * **Missing parameter**: neither `input_task_id` nor `model_url` was provided.
   * **Invalid UUID**: `input_task_id` is not a valid UUID.
   * **Invalid model URL**: `model_url` is malformed, uses an unsupported scheme, or has an unsupported file extension.
-  * **Model file too large**: `model_url` body exceeded 100 MB.
+  * **Model file too large**: `model_url` body exceeded 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+  * **Too many faces**: `model_url` is a GLB, glTF, FBX or OBJ file over 100 MB with more than 10,000,000 faces. Reduce the face count, then send the file again.
+  * **ASCII FBX over 100 MB**: `model_url` is an ASCII FBX over 100 MB. Send it as binary FBX or GLB.
+  * **Unreadable model file**: `model_url` is over 100 MB and its header can't be read, for example a Draco-compressed GLB or glTF, or a binary FBX older than 7.1.
+  * **Model header too complex**: `model_url` is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
   * **Model file could not be downloaded**: `model_url` returned an error, most often because a signed Meshy download URL has expired. Fetching the task again returns the same URL with the same expiry, so send your own copy of the file, or use `input_task_id` while the source task is still retained.
   * **Task not succeeded**: the referenced task is still pending, in progress, or failed.
   * **Invalid print size**: `intended_print_height_mm` or `intended_print_longest_side_mm` is outside `[1, 1000]`, or both were sent.
@@ -12693,14 +12756,10 @@ The `result` property of the response contains the `id` of the newly created ana
 
   Authentication failed. Please check your API key.
 
-  - `403 - Forbidden`
-
-  The task exists but is owned by a different user.
-
   - `404 - Not Found`
 
   Common causes:
-  * The task does not exist or has been deleted.
+  * The task does not exist, has been deleted, or is owned by a different user.
   * The task uses a model older than Meshy 6, or its mode does not produce a 3D asset.
   * The underlying model file is no longer available in storage.
 
@@ -13517,7 +13576,11 @@ To also thicken walls that are too thin at the size you plan to print, send `pri
 
   - `model_url` · *string* · **required**
 
-  URL of a 3D model to repair. Supported formats: `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl`. Maximum file size: 100 MB. Must use `http`, `https`, or a `data:` URL (data URLs bypass extension checks).
+  URL of a 3D model to repair. Supported formats: `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl`. Use an `http` or `https` URL, or a base64 `data:` URL for a GLB (`data:model/gltf-binary;base64,...`) or glTF (`data:model/gltf+json;base64,...`). `.obj`, `.fbx` and `.stl` files must be sent as an `http` or `https` URL.
+
+  Maximum file size: 400 MB for an `http` or `https` URL, 100 MB for a `data:` URI.
+
+  A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces. Faces are counted as triangles: a quad counts as 2, and a mesh drawn more than once counts once per copy. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression.
 
   Meshy download URLs (`assets.meshy.ai/…?Expires=…&Signature=…`) are signed and stop working at the task's `expires_at`; fetching the task again does not renew them. For a model generated with Meshy, pass `input_task_id` instead. It works while the source task is retained (see [Asset Retention](/api/asset-retention)). To reuse a model after that, download it before `expires_at` and send your own copy.
 
@@ -13559,7 +13622,11 @@ The `result` property of the response contains the `id` of the newly created rep
   * **Missing parameter**: neither `input_task_id` nor `model_url` was provided.
   * **Invalid UUID**: `input_task_id` is not a valid UUID.
   * **Invalid model URL**: `model_url` is malformed, uses an unsupported scheme, or has an unsupported file extension.
-  * **Model file too large**: `model_url` body exceeded 100 MB.
+  * **Model file too large**: `model_url` body exceeded 400 MB (`http` or `https` URL) or 100 MB (`data:` URI).
+  * **Too many faces**: `model_url` is a GLB, glTF, FBX or OBJ file over 100 MB with more than 10,000,000 faces. Reduce the face count, then send the file again.
+  * **ASCII FBX over 100 MB**: `model_url` is an ASCII FBX over 100 MB. Send it as binary FBX or GLB.
+  * **Unreadable model file**: `model_url` is over 100 MB and its header can't be read, for example a Draco-compressed GLB or glTF, or a binary FBX older than 7.1.
+  * **Model header too complex**: `model_url` is over 100 MB and its header has too many meshes, nodes or records to check. Reduce the number of objects in the file, then send it again.
   * **Model file could not be downloaded**: `model_url` returned an error, most often because a signed Meshy download URL has expired. Fetching the task again returns the same URL with the same expiry, so send your own copy of the file, or use `input_task_id` while the source task is still retained.
   * **Task not succeeded**: the referenced task is still pending, in progress, or failed.
   * **Missing GLB**: the referenced task has no GLB asset to repair.
@@ -14388,7 +14455,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 **Only when `mode` is set:**
   - `prompt` · *string* · **required**
 
-  Describes the parts to split into, in any language. Meshy reads 1 to 10 part names from it, so name the pieces rather than describing the model — for example `split into the figure and the base`, or `head, torso, left arm, right arm, legs`. Naming a single part is fine: everything you did not name becomes one remaining part, so `the head` splits the model into the head and the rest, as in the web app. Up to 600 characters. Two failure modes: a description that asks for no split at all, or names more than 10 parts, is rejected with `400` and nothing is charged; a description Meshy cannot read at all falls back to `auto`, the task still runs and is charged, and its response carries `prompt_ignored: true`.
+  Describes the parts to split into, in any language. Meshy reads 1 to 10 part names from it, so name the pieces rather than describing the model, for example `split into the figure and the base`, or `head, torso, left arm, right arm, legs`. Naming a single part is fine: everything you did not name becomes one remaining part, so `the head` splits the model into the head and the rest, as in the web app. Up to 600 characters. A description that asks for no split at all, or names more than 10 parts, is rejected with `400` and nothing is charged. If Meshy cannot read any part names from the description, it splits along the parts it identifies in the model's reference image instead, in the mode you chose: the task still runs and is charged, and it carries `prompt_ignored: true`. If the model has no reference image, or Meshy finds fewer than two parts in it, that request is rejected with `400` instead and nothing is charged.
 
   - `target_formats` · *array* · default: `["glb"]`
 
@@ -25759,7 +25826,7 @@ Select a model or upload your own mesh, open AI Texturing, enter a material prom
 
 ### Can I texture a model I made elsewhere?
 
-Yes. You can upload external meshes (OBJ, FBX, GLB, up to 50MB) for AI texturing — not just Meshy-generated models.
+Yes. You can upload external meshes (OBJ, FBX, GLB, up to 100 MB) for AI texturing — not just Meshy-generated models.
 
 ### What does "Remove Lighting" (delight) do?
 
@@ -25858,7 +25925,6 @@ Turn an oversized or multi-color 3D model into printable, watertight parts in se
 ---
 
 ## Example
-<div className="aspect-video">
   <iframe
 className="w-full h-full rounded-2xl"
 src="https://www.youtube.com/embed/fy322el7aDo"
@@ -25867,7 +25933,6 @@ frameBorder="0"
 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 allowFullScreen
   />
-</div>
 
 ---
 
@@ -27884,7 +27949,7 @@ Learn how to quickly send assets from the Meshy web application directly to 3ds 
 ## Run Bridge in Meshy-3dsMax Plugin
 
 Click Run Bridge to initialize and start the bridge connection.
-   <img src="https://cdn.meshy.ai/docs-assets/3dsMax-plugin/4.PNG" alt="3dsMax-plugin-4" width="300px" style={{width: "500px", height: "auto"}} />
+   ![3dsMax-plugin-4](https://cdn.meshy.ai/docs-assets/3dsMax-plugin/4.PNG)
 
 ## Sending Models to 3ds Max
 
@@ -27935,7 +28000,7 @@ Open 3ds Max, find <span className="font-bold text-inherit">Scripting</span> in 
    ![3dsMax-plugin-1](https://cdn.meshy.ai/docs-assets/3dsMax-plugin/2.PNG)
 
 Then, the plugin window will pop up.
-   <img src="https://cdn.meshy.ai/docs-assets/3dsMax-plugin/3.PNG" alt="3dsMax-plugin-3" width="300px" style={{width: "500px", height: "auto"}} />
+   ![3dsMax-plugin-3](https://cdn.meshy.ai/docs-assets/3dsMax-plugin/3.PNG)
 
 ---
 
@@ -27956,7 +28021,7 @@ Learn how to import and work with animated models in Blender using the Meshy plu
 
 Animated models are also supported. You can download and import them into Blender just like static models, and all animation data will be preserved during the import process.
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v052/30.webp" alt="bridge-to-blender-10" width="800px" style={{width: "800px", height: "auto"}} />
+   ![bridge-to-blender-10](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v052/30.webp)
 
 With the Bridge to Blender feature, you can streamline your workflow by eliminating the need to manually download and import models from Meshy into Blender. Happy creating! 🚀
 
@@ -27981,7 +28046,7 @@ Open the Meshy Blender Plugin within Blender. The first feature listed is Meshy 
 
 When the bridge is running, the button will change to <span className="font-bold text-inherit">Bridge ON</span> and remain highlighted, indicating that the local server is active and ready to receive model transfers from MeshyAI.
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/2.png" alt="bridge-to-blender-1" width="300px" style={{width: "500px", height: "auto"}} />
+   ![bridge-to-blender-1](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/2.png)
 
 > **Note:** <span className="font-bold text-inherit">Bridge Status</span>
 >
@@ -28003,13 +28068,13 @@ The model will be automatically downloaded and imported directly into your Blend
 - Applies automatic optimizations (merging duplicate vertices, setting up materials)
 - Preserves model names and structure
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v052/29.webp" alt="bridge-to-blender-9" width="800px" style={{width: "800px", height: "auto"}} />
+   ![bridge-to-blender-9](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v052/29.webp)
 
 > **Note:** <span className="font-bold text-inherit">Can't see the materials/textures?</span>
 >
 > If an imported model appears plain gray in the viewport, it's usually because Blender's viewport is in <span className="font-bold text-inherit">Solid</span> shading mode — this mode doesn't render textures, and it does not mean the import failed. Hover your mouse over the 3D viewport and press <span className="font-bold text-inherit">`Z`</span> (or use the shading mode buttons in the top-right corner of the viewport), then switch to <span className="font-bold text-inherit">Material Preview</span> to see the full materials.
 >
-> <img src="/images/blender-plugin/material-preview-z.png" alt="switch-to-material-preview" width="800px" style={{width: "800px", height: "auto"}} />
+> ![switch-to-material-preview](/images/blender-plugin/material-preview-z.png)
 
 Any 3D model you generate in your workspace—regardless of the method used—can be effortlessly imported into <span className="font-bold text-inherit">Blender</span> via the <span className="font-bold text-inherit">DCC Bridge</span>.
 
@@ -28113,9 +28178,9 @@ Or you can simply drag and drop the zip file into the Blender viewport to instal
 
 🚀 Then we can find and open this plugin on the right side of the viewport.
 
-  <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/panel-entrance.webp" alt="blender-plugin-panel-entrance" style={{width: "350px", height: "auto"}} />
+  ![blender-plugin-panel-entrance](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/panel-entrance.webp)
 
-  <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/1.png" alt="blender-plugin-v055-panel" style={{width: "350px", height: "auto"}} />
+  ![blender-plugin-v055-panel](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/1.png)
 
 ## Plugin Features
 The Meshy Blender plugin provides a comprehensive suite of tools for working with 3D models, especially for preparing models for 3D printing. Here's an overview of the main features:
@@ -28218,7 +28283,7 @@ The Analyze panel provides comprehensive tools to check your 3D models for issue
 
 The Analyze panel is located in the Meshy category of Blender's sidebar. Here's what it looks like:
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/analyze-panel.png" alt="Analyze panel interface showing statistics and geometry check buttons" width="800px" style={{width: "800px", height: "auto"}} />
+   ![Analyze panel interface showing statistics and geometry check buttons](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/analyze-panel.png)
 
 ## Statistics
 
@@ -28331,14 +28396,14 @@ After running any check, results appear in the Results section at the bottom of 
 2. **Select Problem Areas**: Click on any result item to automatically select the problematic geometry in Edit Mode
 3. **Clear Results**: Click the X button to clear all results
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/analyze-results.png" alt="Analysis results panel showing check results with issue counts" width="800px" style={{width: "800px", height: "auto"}} />
+   ![Analysis results panel showing check results with issue counts](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/analyze-results.png)
 
 When you click a result item:
 - Blender switches to Edit Mode (if not already)
 - The problematic vertices, edges, or faces are selected
 - You can then manually fix or delete the selected geometry
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/analyze-selected-geometry.png" alt="3D viewport showing selected problematic geometry highlighted in Edit Mode" width="800px" style={{width: "800px", height: "auto"}} />
+   ![3D viewport showing selected problematic geometry highlighted in Edit Mode](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/analyze-selected-geometry.png)
 
 > **Note:** <span className="font-bold text-inherit">Edit Mode Required</span>
 >
@@ -28387,7 +28452,7 @@ The Clean Up panel provides automated tools to fix common 3D model issues. These
 
 The <span className="font-bold text-inherit">Make Manifold</span> tool automatically repairs your model to make it watertight and print-ready. This is one of the most important steps in preparing a model for 3D printing.
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/cleanup-panel.png" alt="Clean Up panel interface showing Make Manifold button and Delete Small Pieces section" width="800px" style={{width: "800px", height: "auto"}} />
+   ![Clean Up panel interface showing Make Manifold button and Delete Small Pieces section](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/cleanup-panel.png)
 
 ### What It Does
 
@@ -28416,7 +28481,7 @@ After running Make Manifold, you'll see a report showing:
 
 This helps you understand what changes were made to your model.
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/cleanup-results.png" alt="Make Manifold operation report showing modified vertex, edge, and face counts" width="600px" style={{width: "600px", height: "auto"}} />
+   ![Make Manifold operation report showing modified vertex, edge, and face counts](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/cleanup-results.png)
 
 > **Note:** <span className="font-bold text-inherit">Important</span>
 >
@@ -28534,7 +28599,7 @@ The <span className="font-bold text-inherit">Hollow</span> tool creates an offse
 - Making models lighter
 - Creating containers or vases
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/edit-panel.png" alt="Edit panel interface showing Hollow, Align XY, and Scale To buttons" width="800px" style={{width: "800px", height: "auto"}} />
+   ![Edit panel interface showing Hollow, Align XY, and Scale To buttons](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/edit-panel.png)
 
 ### Parameters
 
@@ -28558,7 +28623,7 @@ When you click Hollow, a dialog appears with these options:
   - If enabled, both original and hollow versions are kept
   - If disabled, only the hollow version remains
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/hollow-dialog.png" alt="Hollow tool dialog showing Offset Direction, Offset, Voxel Size, and Hollow Duplicate options" width="500px" style={{width: "500px", height: "auto"}} />
+   ![Hollow tool dialog showing Offset Direction, Offset, Voxel Size, and Hollow Duplicate options](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/hollow-dialog.png)
 
 ### How to Use
 
@@ -28594,7 +28659,7 @@ The <span className="font-bold text-inherit">Align XY</span> tool rotates your m
 
 The model will automatically rotate so the selected faces are parallel to the XY plane.
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/align-xy-before-after.png" alt="Before and after comparison showing model rotation to align with XY plane" width="800px" style={{width: "800px", height: "auto"}} />
+   ![Before and after comparison showing model rotation to align with XY plane](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/align-xy-before-after.png)
 
 ### Options
 
@@ -28737,7 +28802,7 @@ The Export panel supports three common 3D file formats:
 
 The Export panel provides all the settings you need to export your models:
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/export-panel.png" alt="Export panel interface showing export path, format selection, and Export button" width="800px" style={{width: "800px", height: "auto"}} />
+   ![Export panel interface showing export path, format selection, and Export button](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/export-panel.png)
 
 ### Export Path
 
@@ -28760,7 +28825,7 @@ The format determines which options are available.
 
 Expand the Options panel to access advanced settings:
 
-   <img src="https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/export-options.png" alt="Expanded Export Options panel showing General, Geometry, and Material options" width="800px" style={{width: "800px", height: "auto"}} />
+   ![Expanded Export Options panel showing General, Geometry, and Material options](https://cdn.meshy.ai/docs-assets/blender-plugin/blender-plugin-v055/export-options.png)
 
 ### General Options
 
@@ -28848,6 +28913,198 @@ Follow these steps for successful exports:
 > Example: `MyProject-MyModel.stl`
 >
 > You can change the filename in the file browser when exporting.
+
+---
+
+# Bridge to Cascadeur
+Source: https://docs.meshy.ai/webapp/plugins/cascadeur/bridge-to-cascadeur
+
+# Bridge to Cascadeur
+
+Learn how to quickly send assets from the Meshy web application directly to Cascadeur using our bridge feature.
+
+---
+
+> **Note:** Meshy supports Cascadeur bridging directly from the workspace. Pro members and above can send models to Cascadeur following the steps below. Requires **Cascadeur 2026.2.3 or later** — see [Introduction](/webapp/plugins/cascadeur/introduction).
+
+## Run the Bridge
+
+Open Cascadeur, create or open a scene, and select **Scripts → Meshy → Start Cascadeur bridge**.
+
+![The Scripts menu in Cascadeur with Meshy and Start Cascadeur bridge selected](https://cdn.meshy.ai/docs-assets/cascadeur-plugin/screenshot-start-bridge.webp)
+
+Check the **Event Log** to confirm that the bridge is running. Keep Cascadeur open while sending models from Meshy.
+
+![Cascadeur's Event Log confirming that the Meshy bridge is running](https://cdn.meshy.ai/docs-assets/cascadeur-plugin/screenshot-event-log.webp)
+
+## Sending Models to Cascadeur
+
+Open the model you want to send in your **MeshyAI workspace**. In the viewport toolbar, open **DCC Bridge** and select **Send to Cascadeur**.
+
+A rigged character is sent with its skeleton and skin, ready to animate in Cascadeur. Meshy animations are not included.
+
+![The DCC Bridge button in the toolbar of a rigged character in the Meshy workspace](https://cdn.meshy.ai/docs-assets/cascadeur-plugin/screenshot-send-rigged-model.webp)
+
+Models without a rig, such as props, can be sent the same way.
+
+![The DCC Bridge menu in the Meshy workspace with Send to Cascadeur selected](https://cdn.meshy.ai/docs-assets/cascadeur-plugin/screenshot-send-to-cascadeur.webp)
+
+The model is imported into the current Cascadeur scene.
+
+![A rigged character sent from Meshy imported into the current Cascadeur scene with its skeleton](https://cdn.meshy.ai/docs-assets/cascadeur-plugin/screenshot-imported-rigged-model.webp)
+
+## More Ways to Send
+
+You can also open a model's action menu in your **MeshyAI workspace** and select **DCC Bridge → Send to Cascadeur**.
+
+---
+
+# Meshy for Cascadeur
+Source: https://docs.meshy.ai/webapp/plugins/cascadeur/introduction
+
+# Meshy for Cascadeur
+
+This is the official documentation of the Meshy Cascadeur bridge. You'll find detailed instructions on how to send models from Meshy directly to Cascadeur for animation.
+
+---
+
+> **Note:** <span className="font-bold text-inherit">Welcome to the Meshy Cascadeur Bridge Documentation!</span>
+>
+> In this guide, we will walk you through how to use the bridge. The documentation covers:
+>
+> - **[Plugin Introduction](/webapp/plugins/cascadeur/introduction)** – Learn about prerequisites
+> - **[Bridge to Cascadeur](/webapp/plugins/cascadeur/bridge-to-cascadeur)** – Learn how to quickly send assets to Cascadeur from the webapp
+>
+> Let's get started! 🚀
+
+## Prerequisite
+
+- **A Meshy Pro account or above**.
+- **The [Cascadeur application](https://cascadeur.com/download), version 2026.2.3 or later**.
+
+The bridge uses **GLB** model files.
+
+---
+
+# Meshy Plugin for Codex
+Source: https://docs.meshy.ai/webapp/plugins/codex/introduction
+
+# Meshy Plugin for Codex
+
+The official Meshy plugin for Codex turns a chat into 3D assets. Describe a model or attach a photo, and Codex generates it, textures it and saves the file into your project.
+
+---
+
+## Overview
+Meshy is now available in the ChatGPT (Codex) Plugin Directory, with two skills:
+
+- **Meshy 3D Generation**: text to 3D, image to 3D and multi-view to 3D, AI texturing and retexturing, remeshing to a polygon budget, UV unwrapping, auto-rigging and animation for humanoid characters, and export to GLB, FBX, OBJ, STL or USDZ.
+- **Meshy 3D Printing**: printability analysis and repair, single-color and multicolor 3MF, sizing to real-world dimensions, Creative Lab products (figurines, lamps, keychains, fridge magnets) and handoff to an installed slicer.
+
+Both skills drive the [Meshy CLI](https://www.npmjs.com/package/meshy-cli) on your computer. You sign in once in your browser and never paste an API key into the chat. Files land in the folder you name, with a rendered preview and the task IDs Codex needs for follow-up edits.
+
+---
+
+## Requirements
+- **Codex**, in the ChatGPT desktop app or the Codex CLI. Plugins don't load in the ChatGPT chat in a browser. Work and school workspaces may need an admin to allow plugins.
+- **Node.js 22.12 or newer**, with npm. Check with `node --version`; if it's missing or older, install the current LTS from [nodejs.org](https://nodejs.org).
+- **A paid Meshy plan** for generation. Every generation task spends Meshy credits. Local print steps, such as rescaling a model or opening it in a slicer, need no sign-in.
+
+---
+
+## Installation
+**In the ChatGPT desktop app:**
+
+1. Switch to **Codex** and open **Plugins**.
+2. Search for **Meshy** and click **Install plugin**.
+3. Start a new chat. Plugins only load in chats opened after installation.
+
+![Meshy in the Codex Plugin Directory](https://cdn.meshy.ai/tutorials/how-to-use-meshy-plugin-in-codex/meshy-plugin-chatgpt-plugins-directory.webp)
+
+**In the Codex CLI:** run `/plugins`, install **Meshy**, then start a new session.
+
+To confirm the install, type `@` in a new chat and look for Meshy, or ask Codex which Meshy skills are available.
+
+---
+
+## Sign In
+The first time you ask for a model, the plugin checks for the Meshy CLI and an existing session. If there is none, Codex shows a Meshy sign-in link and a one-time code:
+
+1. Open the link and log in to Meshy.
+2. Enter the code exactly as shown, then click **Connect**.
+3. Return to Codex. It continues the request you made.
+
+![Connect Meshy CLI page](/images/ai-agent-plugins/meshy-cli-connect.webp)
+
+The code expires after 10 minutes; ask Codex for a new one if it does. The Meshy CLI stores the session on your computer and reuses it in later chats. If `MESHY_API_KEY` is set in your environment, it takes priority over the browser session.
+
+> **Note:** In the Codex CLI, the first run may ask for network access. Approve it so the Meshy CLI can reach the Meshy API.
+
+---
+
+## Example Prompts
+Mention `@Meshy`, or just describe the job:
+
+- *Create a low-poly treasure chest for my game, target 2,000 triangles, add PBR textures, and save it as GLB in ./assets.*
+- *Turn this photo into a textured 3D model and keep its proportions.* (attach the image)
+- *Rig this textured humanoid character, add a walking animation, and export it as FBX.*
+- *Retexture ./assets/chest.glb as weathered bronze and save it beside the original.*
+- *Turn this photo into a 75 mm figurine, check its printability, and prepare a multicolor 3MF for a compatible slicer.*
+
+Follow-ups reuse the previous result: *make a 1,500-face LOD*, *now as FBX*, *scale it to 150 mm*. When you don't name a folder, files go to `./meshy_output`.
+
+---
+
+## Credits
+Generation, texturing, remeshing, rigging, animation and repair spend credits from your Meshy account at [API rates](/api/pricing). Printability analysis is free. Codex estimates the cost before paid steps and asks before spending beyond what you approved. Add *ask me before spending credits* to a request to approve each paid step, or ask *how many Meshy credits do I have?* at any time.
+
+---
+
+## Troubleshooting
+| Symptom | Fix |
+| --- | --- |
+| Meshy doesn't appear after typing `@` | Use the ChatGPT desktop app or the Codex CLI, not the browser chat. Restart Codex and open a new chat. |
+| Codex asks for an API key | Decline and ask it to sign in through the browser instead. Never paste an API key into a chat. |
+| `node` or `npm` not found | Install Node.js 22.12 or newer from [nodejs.org](https://nodejs.org), then restart Codex. |
+| The sign-in code expired | Ask Codex to start the sign-in again. Codes are valid for 10 minutes. |
+| Generation is refused for plan or credits | Generation needs a paid plan and enough credits. Check your plan and balance on [meshy.ai](https://www.meshy.ai/settings/subscription). |
+| Signed in to the wrong Meshy account | Ask Codex to run `meshy auth logout`, then sign in again. |
+
+---
+
+## FAQ
+### Is the Meshy plugin for Codex free?
+
+The plugin is free to install. Generating 3D models requires a paid Meshy plan and spends Meshy credits at API rates. Printability analysis is free, and local steps such as rescaling a model or opening it in a slicer need no sign-in.
+
+### Do I need a Meshy API key?
+
+No. The plugin signs in through your browser with a one-time code, and the Meshy CLI stores the session on your computer. Never paste an API key into a chat. If MESHY_API_KEY is already set in your environment, it is used instead of the browser session.
+
+### Where are my models saved?
+
+In the folder you name in your request, or ./meshy_output when you don't name one, together with a preview image and the task IDs. Files are saved on your computer, not in your Meshy web workspace.
+
+### Which file formats can the plugin export?
+
+GLB, FBX, OBJ, STL and USDZ for 3D assets, and single-color or multicolor 3MF for 3D printing.
+
+### Does the plugin work in the ChatGPT chat in a browser?
+
+No. Plugins run in Codex, in the ChatGPT desktop app or the Codex CLI.
+
+### Can I use the same Meshy skills in Claude Code or Cursor?
+
+Yes. The skills are open source in the meshy-3d-agent repository on GitHub and install into Claude Code, Cursor, Gemini CLI and other agents. Ask your agent to follow https://raw.githubusercontent.com/meshy-dev/meshy-3d-agent/main/INSTALL.md.
+
+---
+
+## Related Links
+- [Meshy Skill for OpenClaw](/webapp/plugins/openclaw/introduction)
+- [Meshy Skills for Hermes Agent](/webapp/plugins/hermes-agent/introduction)
+- [AI Tools: MCP server and llms.txt](/api/ai): call the Meshy API from an AI agent with your own API key
+- [How to Use the Meshy Plugin in Codex](https://www.meshy.ai/tutorials/how-to-use-meshy-plugin-in-codex): step-by-step tutorial
+- [meshy-3d-agent on GitHub](https://github.com/meshy-dev/meshy-3d-agent): the skills' source
 
 ---
 
@@ -28940,7 +29197,7 @@ If there is no addons folder in Godot's FileSystem, create a new one.
 
    ![godot-plugin-2](https://cdn.meshy.ai/docs-assets/godot-plugin/2.webp)
    ![godot-plugin-3](https://cdn.meshy.ai/docs-assets/godot-plugin/3.webp)
-   <img src="https://cdn.meshy.ai/docs-assets/godot-plugin/4.webp" alt="godot-plugin-4" width="300px" style={{width: "300px", height: "auto"}} />
+   ![godot-plugin-4](https://cdn.meshy.ai/docs-assets/godot-plugin/4.webp)
 
 Then unzip the downloaded plug-in folder and drag it directly into the addons folder.
 
@@ -28955,6 +29212,130 @@ This way, the plugin is installed successfully.
    ![godot-plugin-7](https://cdn.meshy.ai/docs-assets/godot-plugin/7.webp)
 
 What's more, remember to set the main scene before importing the model.
+
+---
+
+# Meshy Skills for Hermes Agent
+Source: https://docs.meshy.ai/webapp/plugins/hermes-agent/introduction
+
+# Meshy Skills for Hermes Agent
+
+The official Meshy skills for Hermes Agent let your agent generate 3D models, textures and animations and prepare 3D prints, all from a chat.
+
+---
+
+## Overview
+Meshy is now available for [Hermes Agent](https://github.com/NousResearch/hermes-agent), with two skills:
+
+- **meshy-3d-generation**: text to 3D, image to 3D and multi-view to 3D, AI texturing and retexturing, remeshing to a polygon budget, UV unwrapping, auto-rigging and animation for humanoid characters, and export to GLB, FBX, OBJ, STL or USDZ.
+- **meshy-3d-printing**: printability analysis and repair, single-color and multicolor 3MF, sizing to real-world dimensions, Creative Lab products (figurines, lamps, keychains, fridge magnets) and handoff to an installed slicer.
+
+Each skill installs on its own, so you can add only printing if that's all you need. Both drive the [Meshy CLI](https://www.npmjs.com/package/meshy-cli). You sign in once in your browser; no API key is needed.
+
+---
+
+## Requirements
+- **Hermes Agent**.
+- **Node.js 22.12 or newer**, with npm, on the machine Hermes runs on.
+- **A paid Meshy plan** for generation. Every generation task spends Meshy credits at [API rates](/api/pricing). Printability analysis is free, and local print steps, such as rescaling a model or opening it in a slicer, need no sign-in.
+
+---
+
+## Installation
+The quickest way is to let Hermes do the setup. Paste this into a chat:
+
+```text
+Help me install Meshy CLI and the meshy-3d-agent skills:
+https://raw.githubusercontent.com/meshy-dev/meshy-3d-agent/main/INSTALL.md
+```
+
+The agent checks Node.js, installs the Meshy CLI and both skills, and walks you through sign-in.
+
+To install by hand, add the skills from GitHub with Hermes:
+
+```bash
+hermes skills install meshy-dev/meshy-3d-agent/skills/meshy-3d-generation
+hermes skills install meshy-dev/meshy-3d-agent/skills/meshy-3d-printing
+```
+
+Or install both with the [skills](https://skills.sh) installer:
+
+```bash
+npx -y skills add meshy-dev/meshy-3d-agent --skill meshy-3d-generation --skill meshy-3d-printing -g -y -a hermes-agent
+```
+
+A global `npm install -g meshy-cli` is optional; without it, the skills run the CLI through `npm exec`. Start a new Hermes session after installing so the skills load.
+
+---
+
+## Sign In
+The first time you ask for a model, the agent runs the Meshy CLI's device sign-in and sends you a link and a one-time code:
+
+1. Open the link on any device and log in to Meshy.
+2. Enter the code exactly as shown, then click **Connect**.
+3. The agent continues the request you made.
+
+![Connect Meshy CLI page](/images/ai-agent-plugins/meshy-cli-connect.webp)
+
+The code expires after 10 minutes; ask the agent for a new one if it does. The device flow works from any browser, so this also works when Hermes runs on a server or over SSH. The Meshy CLI stores the session in `~/.config/meshy/credentials.json` and shares it with every agent under the same user account. If `MESHY_API_KEY` is set, it takes priority over the browser session.
+
+---
+
+## Example Prompts
+- *Make a 3D model of a baby husky and save it as GLB in ./assets.*
+- *Turn this photo into a textured 3D model and keep its proportions.* (attach the image)
+- *Create three low-poly potion bottles for my game, each under 1,500 triangles.*
+- *Rig this humanoid character, add a walking animation, and export it as FBX.*
+- *Help me 3D print a small dragon figurine, 80 mm tall, as a multicolor 3MF.*
+
+Follow-ups reuse the previous result: *make a 1,500-face LOD*, *now as FBX*, *scale it to 150 mm*. Add *ask me before spending credits* to approve each paid step.
+
+---
+
+## Troubleshooting
+| Symptom | Fix |
+| --- | --- |
+| Hermes doesn't use the Meshy skills | Start a new session after installing, or mention Meshy in your request. |
+| `node` or `npm` not found | Install Node.js 22.12 or newer from [nodejs.org](https://nodejs.org), then restart Hermes. |
+| The agent asks for an API key | Decline and ask it to sign in through the browser instead. Never paste an API key into a chat. |
+| The sign-in code expired | Ask the agent to start the sign-in again. Codes are valid for 10 minutes. |
+| Generation is refused for plan or credits | Generation needs a paid plan and enough credits. Check your plan and balance on [meshy.ai](https://www.meshy.ai/settings/subscription). |
+| Signed in to the wrong Meshy account | Ask the agent to run `meshy auth logout`, then sign in again. |
+
+---
+
+## FAQ
+### How do I add Meshy to Hermes Agent?
+
+Ask Hermes to follow https://raw.githubusercontent.com/meshy-dev/meshy-3d-agent/main/INSTALL.md, or run hermes skills install meshy-dev/meshy-3d-agent/skills/meshy-3d-generation and the same for meshy-3d-printing. You also need Node.js 22.12 or newer with npm.
+
+### Do I need a Meshy API key?
+
+No. The skills sign in through your browser with a one-time code, and the Meshy CLI stores the session. If MESHY_API_KEY is already set in your environment, it takes priority.
+
+### Can I install only the 3D printing skill?
+
+Yes. meshy-3d-printing installs and works on its own, including the generation steps a print needs.
+
+### Does it work when Hermes runs on a remote server?
+
+Yes. The device sign-in shows a link and a code that you can approve from any browser.
+
+### Are these the same skills as the Codex plugin?
+
+Yes. The Codex plugin, Claude Code, Cursor and Hermes Agent all use meshy-3d-generation and meshy-3d-printing from the open-source meshy-3d-agent repository.
+
+### Is it free?
+
+The skills are free and open source. Generating 3D models requires a paid Meshy plan and spends Meshy credits at API rates. Printability analysis is free.
+
+---
+
+## Related Links
+- [Meshy Plugin for Codex](/webapp/plugins/codex/introduction)
+- [Meshy Skill for OpenClaw](/webapp/plugins/openclaw/introduction)
+- [AI Tools: MCP server and llms.txt](/api/ai): call the Meshy API from an AI agent with your own API key
+- [meshy-3d-agent on GitHub](https://github.com/meshy-dev/meshy-3d-agent): the skills' source
 
 ---
 
@@ -28991,7 +29372,7 @@ Learn how to quickly send assets from the Meshy web application directly to Maya
 ## Run Bridge in Meshy-Maya Plugin
 
 Open the Meshy Maya Plugin within Maya. Click Run Bridge to initialize and start the bridge connection.
-   <img src="https://cdn.meshy.ai/docs-assets/maya-plugin/5.png" alt="maya-plugin-5" width="300px" style={{width: "500px", height: "auto"}} />
+   ![maya-plugin-5](https://cdn.meshy.ai/docs-assets/maya-plugin/5.png)
 
 ## Sending Models to Maya
 
@@ -29045,7 +29426,7 @@ Click the "Browse" button to select the plug-in file that you unzipped earlier.
    ![maya-plugin-1](https://cdn.meshy.ai/docs-assets/maya-plugin/3.png)
 
 This way, the plugin is installed successfully.
-   <img src="https://cdn.meshy.ai/docs-assets/maya-plugin/4.png" alt="maya-plugin-4" width="300px" style={{width: "500px", height: "auto"}} />
+   ![maya-plugin-4](https://cdn.meshy.ai/docs-assets/maya-plugin/4.png)
 What's more, remember to set the main scene before importing the model.
 
 ---
@@ -29184,6 +29565,133 @@ After installation, continue to [Bridge to Omniverse](/webapp/plugins/omniverse/
 
 ---
 
+# Meshy Skill for OpenClaw
+Source: https://docs.meshy.ai/webapp/plugins/openclaw/introduction
+
+# Meshy Skill for OpenClaw
+
+The official Meshy skill for OpenClaw lets your agent generate 3D models, textures and animations and prepare 3D prints, all from a chat.
+
+---
+
+## Overview
+Meshy is now available on ClawHub as [Meshy 3D Agent](https://clawhub.ai/arlieeee/skills/meshy-3d-agent), one skill covering:
+
+- **3D generation**: text to 3D, image to 3D and multi-view to 3D, AI texturing and retexturing, remeshing to a polygon budget, UV unwrapping, auto-rigging and animation for humanoid characters, and export to GLB, FBX, OBJ, STL or USDZ.
+- **3D printing**: printability analysis and repair, single-color and multicolor 3MF, sizing to real-world dimensions, Creative Lab products (figurines, lamps, keychains, fridge magnets) and handoff to an installed slicer such as Bambu Studio, OrcaSlicer or Creality Print.
+
+The skill drives the [Meshy CLI](https://www.npmjs.com/package/meshy-cli). You sign in once in your browser; no API key is needed.
+
+---
+
+## Requirements
+- **[OpenClaw](https://openclaw.ai)**.
+- **Node.js 22.12 or newer**, with npm, on the machine OpenClaw runs on. The skill becomes eligible when `meshy` or `npm` is on `PATH`.
+- **A paid Meshy plan** for generation. Every generation task spends Meshy credits at [API rates](/api/pricing). Printability analysis is free, and local print steps, such as rescaling a model or opening it in a slicer, need no sign-in.
+
+---
+
+## Installation
+Install the skill from ClawHub:
+
+```bash
+openclaw skills install @arlieeee/meshy-3d-agent
+```
+
+OpenClaw offers to install the Meshy CLI from npm if it isn't installed yet. A global install only makes startup faster; without one, the skill runs the CLI through `npm exec`.
+
+You can also let the agent do the whole setup. Paste this into OpenClaw:
+
+```text
+Help me install Meshy CLI and the meshy-3d-agent skills:
+https://raw.githubusercontent.com/meshy-dev/meshy-3d-agent/main/INSTALL.md
+```
+
+If your agent loads skills only at startup, start a new session after installing.
+
+---
+
+## Sign In
+The first time you ask for a model, the agent runs the Meshy CLI's device sign-in and sends you a link and a one-time code:
+
+1. Open the link on any device and log in to Meshy.
+2. Enter the code exactly as shown, then click **Connect**.
+3. The agent continues the request you made.
+
+![Connect Meshy CLI page](/images/ai-agent-plugins/meshy-cli-connect.webp)
+
+The code expires after 10 minutes; ask the agent for a new one if it does. Because the device flow works from any browser, this also works when OpenClaw runs on a server or in a container. `MESHY_API_KEY` is optional: if it's set, it takes priority over the browser session.
+
+---
+
+## Example Prompts
+- *Make a 3D model of a baby husky and save it as GLB in ./assets.*
+- *Turn this photo into a textured 3D model and keep its proportions.* (attach the image)
+- *Rig this humanoid character, add a running animation, and export it as FBX.*
+- *Help me 3D print a small dragon figurine, 80 mm tall, and open it in Bambu Studio.*
+- *Turn this logo into a keychain I can 3D print.*
+
+Follow-ups reuse the previous result: *make a 1,500-face LOD*, *now as FBX*, *scale it to 150 mm*. Add *ask me before spending credits* to approve each paid step.
+
+---
+
+## Security and Data
+- **What it runs:** only the Meshy CLI, as `meshy` or the pinned package through `npm exec`. The skill is Markdown only, with no Python, `curl` or bundled scripts.
+- **Credentials:** the CLI stores and refreshes the session in `~/.config/meshy/credentials.json` with mode 0600. The skill never reads, prints or copies a token, device code or key, and never asks for one in chat.
+- **Network:** prompts, images and task requests go to the Meshy API (normally `api.meshy.ai`). npm is contacted when the CLI is installed or run temporarily.
+- **Files:** each job writes inside one folder: the one you named, or `./meshy_output`. Paths outside it are refused, and existing files are not overwritten unless you ask.
+
+The full security manifest is in the [skill's source](https://github.com/meshy-dev/meshy-3d-agent/tree/main/skills/meshy-openclaw).
+
+---
+
+## Troubleshooting
+| Symptom | Fix |
+| --- | --- |
+| The skill isn't eligible | Install Node.js 22.12 or newer with npm, or install the CLI with `npm install -g meshy-cli`, then start a new session. |
+| The agent asks for an API key | Decline and ask it to sign in through the browser instead. Never paste an API key into a chat. |
+| The sign-in code expired | Ask the agent to start the sign-in again. Codes are valid for 10 minutes. |
+| Generation is refused for plan or credits | Generation needs a paid plan and enough credits. Check your plan and balance on [meshy.ai](https://www.meshy.ai/settings/subscription). |
+| Signed in to the wrong Meshy account | Ask the agent to run `meshy auth logout`, then sign in again. |
+
+---
+
+## FAQ
+### What is the Meshy skill for OpenClaw?
+
+Meshy 3D Agent is the official Meshy skill on ClawHub. It lets an OpenClaw agent generate 3D models, textures, rigging and animation, and prepare models for 3D printing, by driving the Meshy CLI.
+
+### How do I install the Meshy skill in OpenClaw?
+
+Run openclaw skills install @arlieeee/meshy-3d-agent. You also need Node.js 22.12 or newer with npm; OpenClaw offers to install the Meshy CLI from npm.
+
+### Do I need a Meshy API key?
+
+No. The skill signs in through your browser with a one-time code, and the Meshy CLI stores the session. MESHY_API_KEY is optional; if it is set, it takes priority.
+
+### Does the skill work when OpenClaw runs on a server?
+
+Yes. The device sign-in shows a link and a code that you can approve from any browser, so OpenClaw can run on a remote machine or in a container.
+
+### Is the Meshy skill free?
+
+The skill is free to install. Generating 3D models requires a paid Meshy plan and spends Meshy credits at API rates. Printability analysis is free.
+
+### I used the older Python-based Meshy OpenClaw skill. Do my tasks still work?
+
+Yes. The skill moved to the Meshy CLI in version 0.6.0, and task IDs from the old skill remain usable from the CLI.
+
+---
+
+## Related Links
+- [Meshy Plugin for Codex](/webapp/plugins/codex/introduction)
+- [Meshy Skills for Hermes Agent](/webapp/plugins/hermes-agent/introduction)
+- [AI Tools: MCP server and llms.txt](/api/ai): call the Meshy API from an AI agent with your own API key
+- [Meshy 3D Agent on ClawHub](https://clawhub.ai/arlieeee/skills/meshy-3d-agent)
+- [meshy-3d-agent on GitHub](https://github.com/meshy-dev/meshy-3d-agent): the skills' source
+
+---
+
 # Bridge to Roblox
 Source: https://docs.meshy.ai/webapp/plugins/roblox/bridge-to-roblox
 
@@ -29217,36 +29725,17 @@ to open an authorization popup.
 
 The popup opens the Roblox authorization page on roblox.com. Log in, review the requested permissions, select the account to grant access, and confirm:
 
-<div style={{display: "flex", gap: "8px", marginBottom: "8px"}}>
-  <div style={{flex: 1, minWidth: 0}}>
-<img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_login.webp"
-  alt="Roblox OAuth login prompt" style={{width: "100%", height: "240px", objectFit: "contain", display: "block"}} />
+![Roblox OAuth login prompt](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_login.webp)
 <p style={{textAlign: "center", fontSize: "13px", color: "#666", margin: "4px 0 0"}}>1. Log in to Roblox</p>
-  </div>
-  <div style={{flex: 1, minWidth: 0}}>
-<img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_permissions.webp"
-  alt="Roblox OAuth permissions scope" style={{width: "100%", height: "240px", objectFit: "contain", display: "block"}} />
+![Roblox OAuth permissions scope](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_permissions.webp)
 <p style={{textAlign: "center", fontSize: "13px", color: "#666", margin: "4px 0 0"}}>2. View required permissions</p>
-  </div>
-  <div style={{flex: 1, minWidth: 0}}>
-<img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_account.webp"
-  alt="Select Roblox account and continue" style={{width: "100%", height: "240px", objectFit: "contain", display: "block"}} />
+![Select Roblox account and continue](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_account.webp)
 <p style={{textAlign: "center", fontSize: "13px", color: "#666", margin: "4px 0 0"}}>3. Select account & continue</p>
-  </div>
-</div>
 
-<div style={{display: "flex", gap: "8px"}}>
-  <div style={{flex: 1, minWidth: 0}}>
-<img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_review.webp"
-  alt="Review permissions being granted" style={{width: "100%", height: "240px", objectFit: "contain", display: "block"}} />
+![Review permissions being granted](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_review.webp)
 <p style={{textAlign: "center", fontSize: "13px", color: "#666", margin: "4px 0 0"}}>4. Review permission list</p>
-  </div>
-  <div style={{flex: 1, minWidth: 0}}>
-<img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_confirm.webp"
-  alt="Confirm and give access" style={{width: "100%", height: "240px", objectFit: "contain", display: "block"}} />
+![Confirm and give access](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_oauth_confirm.webp)
 <p style={{textAlign: "center", fontSize: "13px", color: "#666", margin: "4px 0 0"}}>5. Confirm and give access</p>
-  </div>
-</div>
 
 After you confirm, the popup closes and Meshy continues the upload automatically. You don't need to click <span className="font-bold text-inherit">Send to Roblox</span> again.
 
@@ -29391,8 +29880,7 @@ This section only applies if you use the legacy desktop app. If you send models 
 
 Since the Meshy Roblox Bridge desktop app is distributed outside the Mac App Store and may not be notarized by Apple, macOS Gatekeeper can block it from opening. If you see a warning like **"MeshyRobloxBridge can't be opened because Apple cannot check it for malicious software"**, follow the steps below to allow it.
 
-   <img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_warning.webp"
- alt="macOS Gatekeeper warning dialog" style={{maxWidth: "420px", width: "100%", height: "auto"}} />
+   ![macOS Gatekeeper warning dialog](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_warning.webp)
 
 **Option A — Allow via System Settings (recommended)**
 
@@ -29400,23 +29888,19 @@ Since the Meshy Roblox Bridge desktop app is distributed outside the Mac App Sto
 2. Open <span className="font-bold text-inherit">System Settings → Privacy & Security</span>.
 3. Scroll down to the <span className="font-bold text-inherit">Security</span> section. You will see a message saying **"MeshyRobloxBridge" was blocked from use because it is not from an identified developer**.
 
-   <img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_settings.webp"
- alt="macOS Privacy and Security settings showing blocked app" style={{maxWidth: "580px", width: "100%", height: "auto"}} />
+   ![macOS Privacy and Security settings showing blocked app](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_settings.webp)
 
 4. Click <span className="font-bold text-inherit">Open Anyway</span>. A dialog will pop up asking you to select <span className="font-bold text-inherit">Open Anyway</span> again to confirm.
 
-   <img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_open.webp"
- alt="macOS Open Anyway confirmation dialog" style={{maxWidth: "420px", width: "100%", height: "auto"}} />
+   ![macOS Open Anyway confirmation dialog](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_open.webp)
 
 5. macOS will then ask you to enter your Mac login password to authorize the action.
 
-   <img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_password.webp"
- alt="macOS password prompt to allow the app" style={{maxWidth: "360px", width: "100%", height: "auto"}} />
+   ![macOS password prompt to allow the app](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_gatekeeper_password.webp)
 
 After entering your password, the Bridge will launch successfully. You should see the Bridge window showing <span className="font-bold text-inherit">Server: Running</span>.
 
-   <img src="https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_bridge_running.webp"
- alt="Meshy Roblox Bridge running" style={{maxWidth: "250px", width: "100%", height: "auto"}} />
+   ![Meshy Roblox Bridge running](https://cdn.meshy.ai/docs-assets/roblox-plugin/v0.1.0/doc_roblox_bridge_running.webp)
 
 **Option B — Allow via Terminal**
 
@@ -29473,7 +29957,7 @@ Learn how to use the DCC Bridge to seamlessly import Meshy 3D models directly in
 
 Click bridge on the Meshy drop-down menu to open the Meshy Bridge window. Click <span className="font-bold text-inherit">Run Bridge</span> to initialize and start the bridge connection.
 
-   <img src="https://cdn.meshy.ai/docs-assets/unity-plugin/v0.2.2/doc_unity_panel.webp" alt="Unity-plugin-19" width="300px" style={{width: "500px", height: "auto"}} />
+   ![Unity-plugin-19](https://cdn.meshy.ai/docs-assets/unity-plugin/v0.2.2/doc_unity_panel.webp)
 
 ## Sending Models to Unity
 
@@ -29538,11 +30022,11 @@ After downloading the Unity plugin from the official website, import the Custom 
 
 Click the Import button to import the plugin.
 
-   <img src="https://cdn.meshy.ai/docs-assets/unity-plugin/v0.2.2/doc_unity_importpanel.webp" alt="Unity-plugin-import" width="300px" style={{width: "300px", height: "auto"}} />
+   ![Unity-plugin-import](https://cdn.meshy.ai/docs-assets/unity-plugin/v0.2.2/doc_unity_importpanel.webp)
 
 After the plugin is imported, the Meshy menu will appear in the toolbar, which includes a <span className="font-bold text-inherit">Bridge</span> button.
 
-   <img src="https://cdn.meshy.ai/docs-assets/unity-plugin/v0.2.2/doc_unity_imported.webp" alt="Unity-plugin-imported" width="500px" style={{width: "500px", height: "auto"}} />
+   ![Unity-plugin-imported](https://cdn.meshy.ai/docs-assets/unity-plugin/v0.2.2/doc_unity_imported.webp)
 
 ---
 
@@ -29584,7 +30068,7 @@ Learn how to use the DCC Bridge to seamlessly import Meshy 3D models directly in
 
 Click the box in front of "Meshy Bridge" to check the plugin and enable the service. Clicking it again will uncheck the box, thereby stopping the service.
 
-   <img src="https://cdn.meshy.ai/docs-assets/unreal-plugin/3.png" alt="unreal-plugin-3" width="300px" style={{width: "500px", height: "auto"}} />
+   ![unreal-plugin-3](https://cdn.meshy.ai/docs-assets/unreal-plugin/3.png)
 
 ## Sending Models to Unreal
 
@@ -29642,7 +30126,7 @@ The plugin can also be placed in the Plugins directory of the project. If this d
 
 In this way, the plugin will be installed successfully.
 
-   <img src="https://cdn.meshy.ai/docs-assets/unreal-plugin/2.png" alt="unteal-plugin-2" width="300px" style={{width: "500px", height: "auto"}} />
+   ![unteal-plugin-2](https://cdn.meshy.ai/docs-assets/unreal-plugin/2.png)
 
 ---
 
@@ -29678,11 +30162,11 @@ Learn how to quickly send assets from the Meshy web application directly to ZBru
 
 In ZBrush, open **ZPlugin → Meshy Bridge** and click **Load Meshy Bridge**.
 
-   <img src="https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/load-meshy-bridge.webp" alt="zbrush-plugin-load-meshy-bridge" style={{width: "360px", height: "auto"}} />
+   ![zbrush-plugin-load-meshy-bridge](https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/load-meshy-bridge.webp)
 
 In the **Meshy** palette, confirm that **Run Bridge** is highlighted **orange** — that means the bridge is enabled and listening for models sent from Meshy.
 
-   <img src="https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/run-bridge-orange.webp" alt="zbrush-plugin-run-bridge-orange" style={{width: "500px", height: "auto"}} />
+   ![zbrush-plugin-run-bridge-orange](https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/run-bridge-orange.webp)
 
 ## Sending Models to ZBrush
 
@@ -29698,7 +30182,7 @@ The model is downloaded in the background and queued for import.
 
 Because of a ZBrush plugin limitation, the model is not imported the moment it arrives — you import it manually. In the **Meshy** palette, click **Import Pending**.
 
-   <img src="https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/import-pending.webp" alt="zbrush-plugin-import-pending" style={{width: "500px", height: "auto"}} />
+   ![zbrush-plugin-import-pending](https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/import-pending.webp)
 
 The model goes straight into the **Tool** panel as a white model with **BasicMaterial** applied by default.
 
@@ -29710,7 +30194,7 @@ For models that carry a **Base Color** texture, go to **Tool → Texture Map** a
 
 If you'd rather the bridge import for you, click **Wait for Model**. For the next 90 seconds ZBrush waits for a model-send task from Meshy and imports it automatically as soon as it arrives.
 
-   <img src="https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/wait-for-model.webp" alt="zbrush-plugin-wait-for-model" style={{width: "500px", height: "auto"}} />
+   ![zbrush-plugin-wait-for-model](https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/wait-for-model.webp)
 
 > **Note:** While **Wait for Model** is active, ZBrush is blocked from other operations until a model arrives or the 90-second window ends.
 
@@ -29775,7 +30259,7 @@ Open the downloaded build (on macOS, open the `.dmg`; on Windows, extract the `.
 
 > **Note:** **macOS only:** the build is not notarized, so macOS quarantines the bundled runtime on first download. If you skip this step, ZBrush fails to launch the bundled Python and shows an error like the one below.
 >
->    <img src="https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/macos-error.webp" alt="zbrush-plugin-macos-error" style={{width: "360px", height: "auto"}} />
+>    ![zbrush-plugin-macos-error](https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/macos-error.webp)
 >
 > After copying the files into `ZPlugs64`, clear the quarantine flag once so ZBrush can launch the bundled Python:
 >
@@ -29785,7 +30269,7 @@ Open the downloaded build (on macOS, open the `.dmg`; on Windows, extract the `.
 
 Restart ZBrush, then open **ZPlugin → Meshy Bridge → Load Meshy Bridge**. After a few seconds, a new **Meshy** menu appears in ZBrush's **top menu bar** (the same row as Zplugin, Render, Tool, etc.) — that **Meshy** menu is where all the bridge controls live. The plugin is installed successfully.
 
-   <img src="https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/zplugin-menu.webp" alt="zbrush-plugin-zplugin-menu" style={{width: "360px", height: "auto"}} />
+   ![zbrush-plugin-zplugin-menu](https://cdn.meshy.ai/docs-assets/zbrush-plugin/v0.1.0/zplugin-menu.webp)
 
 ---
 

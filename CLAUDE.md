@@ -87,6 +87,11 @@ $GODOT --headless --path . res://dev/qa_world.tscn -- --target=bridge|yard|metro
 - Não use curl nem o MCP para criar tarefas, porque isso pula o registro de gastos. O MCP do Meshy não foi instalado de propósito.
 - Documentação completa offline: `tools/meshy/meshy-docs.txt`. Use `grep` nela antes de inventar parâmetros. Online: https://docs.meshy.ai/llms.txt
 
+### Atualizações do Meshy (pedido do Allan, 15/10/2026)
+
+- Antes de qualquer lote de geração, confira as novidades: `python3 tools/meshy/meshy.py news` (compara a documentação online com `tools/meshy/meshy-docs.txt`). Se houver mudança, atualize a cópia offline e avalie se a função nova ajuda o projeto (ex.: edição/remoção de partes com IA) antes de gerar do jeito antigo.
+- Gere com o preset da classe do asset (`--preset character|hero|prop|background`; tabela em `docs/ASSET_LIST.md`, "Orçamento de polígonos e presets do Meshy").
+
 ### Comandos principais
 
 ```bash

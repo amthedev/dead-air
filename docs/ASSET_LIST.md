@@ -122,6 +122,43 @@ Tudo no modo realista (`ai_model: latest`), com conceito `nano-banana-pro`. As p
 
 O total gasto em 13/10, somando os assets da outra sessão (robô, túnel, sobreviventes), foi de ~800 créditos pelo ledger.
 
+## Orçamento de polígonos e presets do Meshy
+
+_Pedido do Allan (15/10/2026): gerar cada asset com a quantidade de polígonos, a topologia, o modo adaptativo e o Ultra de que ele precisa, e acompanhar toda novidade do Meshy._
+
+**O que cada opção faz**
+
+| Opção | O que muda no jogo |
+|---|---|
+| **Polígonos** (`target_polycount`) | Quanto mais polígonos, mais redonda e detalhada é a forma, e mais pesado o modelo fica para a placa de vídeo. |
+| **Quad ou triângulo** (`topology`) | Não muda nada na tela, porque o Godot desenha tudo em triângulos. Quad deforma melhor quando o modelo é animado (cotovelos, joelhos, ombros) e é mais fácil de editar no Blender. |
+| **Adaptativo** (`decimation_mode` 1–4: ultra, alto, médio, baixo) | Põe mais polígonos onde há detalhe (rosto, parafusos, bordas, letras) e menos nas superfícies lisas. Com o mesmo peso, a forma fica melhor. O número exato não é controlado: o `meshy.py` conta os triângulos ao baixar e avisa quando passam do orçamento. |
+| **Ultra** (`geometry_resolution` 2k/4k, +5 créditos) | Esculpe a forma numa grade mais fina antes de reduzir os polígonos: saem bordas, sulcos e relevos mais nítidos sem pesar mais no jogo. O 4k não existe no multi-image (lá o preset usa 2k). |
+| **Remesh** (`should_remesh`) | É ele que aplica a contagem e a topologia. Sem remesh, o `latest` entrega a malha bruta, com contagem livre. Os presets ligam o remesh sempre. |
+
+**Medição dos modelos atuais (15/10):** 56 modelos somam 1,21 milhão de triângulos, com mediana de 18,7 mil por modelo. Os consoles têm 50 a 61 mil, os personagens cerca de 31 mil e o operador 62 mil. Tudo isso está bem dentro do que o PC de teste (RTX 2050) e o Steam Deck aguentam. As texturas pesam mais do que a geometria.
+
+**Presets** (`python3 tools/meshy/meshy.py create <endpoint> --preset <classe> ...`; um `-p` explícito sempre vence o preset):
+
+| Preset | Para quê | Topologia | Polígonos | Ultra | Teto avisado |
+|---|---|---|---|---|---|
+| `character` | Hellem, operador, sobreviventes (rig + animação, vistos de perto) | quad | 50 mil fixo | 4k (2k no multi-image) | 60 mil |
+| `hero` | O que a câmera ou a mão encontra de perto: consoles, volante, braço, ferramentas na mão, peças que se mexem | triângulo | adaptativo alto | 4k (2k no multi-image) | 120 mil |
+| `prop` | Objetos comuns vistos a partir de 1 m: caixas, canecas, cadeiras, caixotes | triângulo | 25 mil fixo | 2k | 35 mil |
+| `background` | Fundo, cidade distante, cenários que só aparecem na CCTV (640×480) | triângulo | 8 mil fixo | não | 12 mil |
+
+- **Custo:** com o Ultra, um image-to-3d com textura custa 35 créditos em vez de 30. O `background` continua em 30.
+- **Modelo antigo fora do orçamento:** um remesh de 5 créditos com `--preset` refaz a contagem e a topologia. Isso só funciona enquanto a tarefa de origem existe, ou seja, por 3 dias; depois, passe o `.glb` como `model_url`.
+- **Regras que continuam valendo:** `ai_model: latest`, nunca `meshy-t2` em objeto visível, e peças móveis planejadas para o Auto Split.
+
+**Novidades do Meshy:** rode `python3 tools/meshy/meshy.py news` antes de cada lote. Ele compara a documentação online com `tools/meshy/meshy-docs.txt`, e `--update` atualiza a cópia. As novidades que interessam ao projeto (até 14/10/2026):
+- **Auto Split dirigido** (`by_parts`, setembro): basta descrever as partes ("rodas", "tampa", "alça") para separá-las. Serve para as peças móveis, e também para **remover** um pedaço gerado a mais: separa e apaga a parte no `dev/articulate`. Desde 16/09 aceita uma tarefa texturizada como entrada. O corte devolve as peças sem textura, e o `dev/articulate` reprojeta a textura nelas.
+- **Inpaint de imagem** (só no site, julho): repinta uma área da imagem de referência antes de gerar o 3D. Também serve para tirar um objeto da imagem antes de ele virar malha.
+- **Meshy 7.1 e Ultra 4k** (18/09): o `latest` já aponta para o 7.1.
+- **Animações em lote** (02/09): até 10 ações num arquivo só, 3 créditos cada (`action_ids`).
+- **`model_url` até 400 MB** (14/10) no remesh, rigging, retexture etc.
+- **Ainda não está na API em 15/10:** remover ou editar partes de um modelo 3D com IA direto pelo prompt. O 3D Agent do site diz que "não suporta edição 3D direta". Se aparecer no `news`, avaliar antes de gerar do jeito antigo.
+
 ## Orçamento de créditos
 
 | Mês (ciclo do dia 11) | Disponível | Uso planejado |

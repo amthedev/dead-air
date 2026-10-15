@@ -62,6 +62,29 @@ IMAGE_MODEL_COST = {
 
 FINAL = {"SUCCEEDED", "FAILED", "CANCELED"}
 
+# Per-class generation settings (Allan, 15/10/2026: "generate according to what we need"). The budget
+# table and the reasons are in docs/ASSET_LIST.md ("Orçamento de polígonos e presets do Meshy").
+# A preset only fills what -p/--json did not set. Polycount and topology need should_remesh (they
+# are ignored without it); geometry_resolution is Ultra (+5 credits, preview/image-to-3d only, and
+# 4k is not available on multi-image-to-3d).
+PRESETS = {
+    # Hellem, the operator, the survivors: rigged and animated, seen close in first person. Quads
+    # bend cleanly at elbows, knees and shoulders; 50k keeps faces and hands round.
+    "character": {"ai_model": "latest", "geometry_resolution": "4k", "should_remesh": True,
+                  "topology": "quad", "target_polycount": 50000, "budget": 60000},
+    # What the camera or a hand meets up close (consoles, the valve, the arm, held tools): adaptive
+    # high puts the faces on the detail (bolts, edges, lettering) and few on flat panels.
+    "hero": {"ai_model": "latest", "geometry_resolution": "4k", "should_remesh": True,
+             "topology": "triangle", "decimation_mode": 2, "budget": 120000},
+    # Ordinary props seen from a metre or more (boxes, mugs, chairs, crates).
+    "prop": {"ai_model": "latest", "geometry_resolution": "2k", "should_remesh": True,
+             "topology": "triangle", "target_polycount": 25000, "budget": 35000},
+    # Background dressing, distant city things, CCTV-only sets (640x480 feeds).
+    "background": {"ai_model": "latest", "should_remesh": True,
+                   "topology": "triangle", "target_polycount": 8000, "budget": 12000},
+}
+GEOMETRY_ENDPOINTS = {"text-to-3d", "image-to-3d", "multi-image-to-3d"}
+
 
 # ---------------------------------------------------------------- helpers
 
@@ -381,7 +404,7 @@ def download_task(endpoint, task, slug):
     return dest
 
 
-def finish(endpoint, task, slug):
+def finish(endpoint, task, slug, preset=None):
     status = task.get("status")
     use_account(account_of(task["id"]))
     entry = {"event": "final", "endpoint": endpoint, "task_id": task["id"], "slug": slug,
@@ -395,9 +418,18 @@ def finish(endpoint, task, slug):
     if status == "SUCCEEDED":
         dest = download_task(endpoint, task, slug)
         entry["dir"] = str(dest.relative_to(ROOT))
+        report = {"task_id": task["id"], "status": status, "dir": entry["dir"],
+                  "files": sorted(p.name for p in dest.iterdir())}
+        glb = dest / "model.glb"
+        if glb.exists():
+            tris = glb_triangles(glb)
+            entry["triangles"] = report["triangles"] = tris
+            if preset and tris and tris > PRESETS[preset]["budget"]:
+                report["warning"] = (f"{tris} triangles is over the {preset} budget of "
+                                     f"{PRESETS[preset]['budget']}: remesh it (5 credits) before promoting")
+                log(report["warning"])
         ledger_append(entry)
-        print(json.dumps({"task_id": task["id"], "status": status, "dir": entry["dir"],
-                          "files": sorted(p.name for p in dest.iterdir())}, indent=2))
+        print(json.dumps(report, indent=2))
         return
     entry["error"] = task.get("task_error")
     ledger_append(entry)
@@ -413,6 +445,60 @@ def slug_for(task_id):
 
 # ---------------------------------------------------------------- commands
 
+DOCS_URL = "https://docs.meshy.ai/llms-full.txt"
+DOCS_COPY = Path(__file__).resolve().parent / "meshy-docs.txt"
+
+
+def _changelog_lines(text):
+    """The dated entries of the API and web-app changelogs: {(section, date): [bullet, ...]}."""
+    out = {}
+    section, date, in_log = "", "", False
+    for line in text.splitlines():
+        if line.startswith("# "):
+            in_log = "changelog" in line.lower() or "release notes" in line.lower()
+            section, date = line[2:].strip(), ""
+            continue
+        if not in_log:
+            continue
+        if line.startswith("## "):
+            date = line[3:].strip()
+        elif line.startswith("### "):
+            date = (date.split(" · ")[0] + " · " + line[4:].strip().strip("`")) if date else line[4:].strip()
+        elif line.startswith("- ") and date:
+            out.setdefault((section, date), []).append(line[2:].strip())
+    return out
+
+
+def cmd_news(args):
+    """What Meshy released since the offline copy of the docs (tools/meshy/meshy-docs.txt)."""
+    try:
+        with urllib.request.urlopen(DOCS_URL, timeout=60) as resp:
+            fresh = resp.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, TimeoutError) as e:
+        die(f"could not fetch {DOCS_URL}: {e}")
+    old = DOCS_COPY.read_text() if DOCS_COPY.exists() else ""
+    before = {b for bullets in _changelog_lines(old).values() for b in bullets}
+    new = [(key, b) for key, bullets in _changelog_lines(fresh).items() for b in bullets if b not in before]
+    if not new and fresh == old:
+        print("No changes since the offline copy.")
+        return
+    if new:
+        print(f"{len(new)} new changelog entries:")
+        last = None
+        for (section, date), bullet in new:
+            if (section, date) != last:
+                print(f"\n[{section}] {date}")
+                last = (section, date)
+            print(f"  - {bullet[:600]}")
+    else:
+        print("The docs changed (no new changelog entries): grep the copy after --update.")
+    if args.update:
+        DOCS_COPY.write_text(fresh)
+        print(f"\nUpdated {DOCS_COPY.relative_to(ROOT)} ({len(fresh)} bytes).")
+    else:
+        print("\nRun with --update to refresh the offline copy.")
+
+
 def cmd_balance(args):
     out = {}
     total = 0
@@ -426,6 +512,42 @@ def cmd_balance(args):
     print(json.dumps(out, indent=2))
 
 
+def apply_preset(endpoint, params, name):
+    """Fills in the preset's settings that `params` does not set already (the budget is kept aside)."""
+    if not name:
+        return params
+    preset = dict(PRESETS[name])
+    preset.pop("budget")
+    if endpoint == "remesh":
+        preset = {k: v for k, v in preset.items() if k in ("topology", "target_polycount", "decimation_mode")}
+    elif endpoint not in GEOMETRY_ENDPOINTS or params.get("mode") == "refine":
+        die(f"--preset applies to text-to-3d (preview), image-to-3d, multi-image-to-3d and remesh, not {endpoint}")
+    if endpoint == "multi-image-to-3d" and preset.get("geometry_resolution") == "4k":
+        preset["geometry_resolution"] = "2k"
+    if "decimation_mode" in params or "target_polycount" in params:   # the caller chose the count
+        preset.pop("decimation_mode", None)
+        preset.pop("target_polycount", None)
+    for k, v in preset.items():
+        params.setdefault(k, v)
+    return params
+
+
+def glb_triangles(path):
+    """Triangle count of a .glb (all meshes, as drawn)."""
+    import struct
+    data = Path(path).read_bytes()
+    if data[:4] != b"glTF":
+        return None
+    length = struct.unpack("<I", data[12:16])[0]
+    gltf = json.loads(data[20:20 + length])
+    tris = 0
+    for mesh in gltf.get("meshes", []):
+        for prim in mesh["primitives"]:
+            acc = prim.get("indices", prim["attributes"]["POSITION"])
+            tris += gltf["accessors"][acc]["count"] // 3
+    return tris
+
+
 def build_params(args):
     params = {}
     if args.json:
@@ -436,6 +558,7 @@ def build_params(args):
             die(f"bad -p value {item!r}, expected key=value")
         k, v = item.split("=", 1)
         params[k] = parse_value(v)
+    params = apply_preset(args.endpoint, params, getattr(args, "preset", None))
     return inline_local_files(params)
 
 
@@ -450,7 +573,7 @@ def cmd_create(args):
     if args.no_wait:
         print(json.dumps({"task_id": task_id, "endpoint": args.endpoint, "slug": slug}))
         return
-    finish(args.endpoint, wait_task(args.endpoint, task_id), slug)
+    finish(args.endpoint, wait_task(args.endpoint, task_id), slug, args.preset)
 
 
 def cmd_wait(args):
@@ -563,6 +686,9 @@ def main():
             p.add_argument("--reserve", type=int, default=DEFAULT_RESERVE,
                            help=f"credits that must remain after this task (default {DEFAULT_RESERVE})")
             p.add_argument("--force", action="store_true", help="ignore the credit reserve")
+        p.add_argument("--preset", choices=sorted(PRESETS),
+                       help="per-class polycount/topology/Ultra settings (docs/ASSET_LIST.md); "
+                            "-p values win over it")
         p.set_defaults(fn=fn)
 
     p = sub.add_parser("wait", help="wait for an existing task and download it")
@@ -584,6 +710,10 @@ def main():
     sub.add_parser("pending", help="ledger tasks without a final status").set_defaults(fn=cmd_pending)
     sub.add_parser("resume", help="wait for and download every pending task").set_defaults(fn=cmd_resume)
     sub.add_parser("ledger", help="credit spending summary").set_defaults(fn=cmd_ledger)
+
+    p = sub.add_parser("news", help="Meshy releases since the offline docs copy (run before a batch)")
+    p.add_argument("--update", action="store_true", help="also refresh tools/meshy/meshy-docs.txt")
+    p.set_defaults(fn=cmd_news)
 
     p = sub.add_parser("library", help="search the preset animation library")
     p.add_argument("search", nargs="*", help="words that must all appear")
