@@ -7,6 +7,9 @@ signal line_received(key: String, audible: bool)
 ## Hellem spoke while the receiver was off her frequency (after first contact): a note for the HUD,
 ## which says where to tune.
 signal off_tune(text: String)
+## Why the last line was not heard, for its subtitle: where Hellem is when the set is tuned away
+## ("" when it was just lost: the set off, the Eco).
+var lost_reason: String = ""
 ## The main radio (MISSION_01 §9/§11). Left CRT: frequency, signal meter and the radio log.
 ## Right CRT: what the operator can say. Tuning is local presentation state; everything that
 ## changes the world goes through Sim intents.
@@ -454,6 +457,7 @@ func _on_line(key: String, heard: bool) -> void:
 		return
 	if not heard or not hears_mara():
 		_append("[color=#2f6b40]%s[/color]" % tr("radio.lost"))
+		lost_reason = ""
 		line_received.emit(key, false)
 		return
 	_append("[color=#73ff9e]%s:[/color] %s" % [tr("speaker.hellem"), StoryText.line(key)])
@@ -470,6 +474,7 @@ func _heard_off_tune(key: String) -> void:
 		_append("[color=#2f6b40]%s:[/color] [color=#2f6b40]%s[/color]" % [tr("radio.hellem_weak"),
 			garble(StoryText.line(key), clarity, hash(key))])
 	_append("[color=#ffb347]%s[/color]" % (tr("radio.off_tune") % where))
+	lost_reason = tr("radio.off_tune") % where
 	line_received.emit(key, false)
 	_missed.append(key)
 	while _missed.size() > MISSED_KEEP:

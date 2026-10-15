@@ -20,6 +20,8 @@ const NOTE_PAD := Vector2(12.0, 3.0)
 var _panel: PanelContainer
 var _label: RichTextLabel
 var _note: Label
+## The radio's word on a line it did not hear (RadioConsole.lost_reason), set by the station.
+var lost_reason: Callable
 var _queue: Array[Dictionary] = []   # {text, key, heard}
 var _time_left: float = 0.0
 var _note_left: float = 0.0
@@ -92,7 +94,10 @@ func _apply_style() -> void:
 
 ## Fed by the radio console, so subtitles only show what the receiver actually picked up.
 func on_radio_line(key: String, heard: bool) -> void:
-	var text := StoryText.line(key) if heard else tr("radio.lost")
+	var text := StoryText.line(key)
+	if not heard:   # tuned away from Hellem, the subtitle says where she is (PLAYTEST 02, item 8)
+		var why := str(lost_reason.call()) if lost_reason.is_valid() else ""
+		text = why if why != "" else tr("radio.lost")
 	var speaker := tr("speaker.hellem")
 	var via := tr("sub.radio")
 	if key.contains(".teo.") or key.contains(".hellem_radio."):

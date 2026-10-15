@@ -58,3 +58,15 @@ func test_lines_keep_their_pace_with_subtitles_off() -> void:
 	Settings.set_value("game/subtitles", was)
 	assert_eq(started, ["m01.mara.where"], "the voice still plays")
 	assert_false(subs._panel.visible, "but nothing is drawn")
+
+
+func test_a_line_missed_off_frequency_says_where_she_is() -> void:
+	Sim.new_game("m01")
+	var subs := Subtitles.new()
+	add_child_autofree(subs)
+	subs.lost_reason = func() -> String: return "[Hellem chamando em 147,30: fora de sintonia]"
+	subs.on_radio_line("m01.mara.where", false)
+	assert_string_contains(str(subs._queue[0]["text"]), "147,30", "where to tune, not just 'lost'")
+	subs.lost_reason = func() -> String: return ""
+	subs.on_radio_line("m01.mara.where", false)
+	assert_string_contains(str(subs._queue[1]["text"]), tr("radio.lost"), "a set that is off just loses it")
