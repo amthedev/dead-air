@@ -161,6 +161,7 @@ func _build_general(page: VBoxContainer) -> void:
 	page.add_child(_choice("settings.language", "game/language", ["pt_BR", "en"], ["Português (Brasil)", "English"]))
 	page.add_child(_slider("settings.master", "audio/Master", 0.0, 1.0, 0.05))
 	page.add_child(_slider("settings.radio", "audio/Radio", 0.0, 1.0, 0.05))
+	page.add_child(_slider("settings.voice", "audio/Voice", 0.0, 1.0, 0.05))   # the dub, over the radio's static
 	page.add_child(_slider("settings.ambience", "audio/Ambience", 0.0, 1.0, 0.05))
 	page.add_child(_slider("settings.sfx", "audio/SFX", 0.0, 1.0, 0.05))
 	page.add_child(_toggle("settings.subtitles", "game/subtitles"))
