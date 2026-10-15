@@ -333,3 +333,152 @@ _15/10/2026. Sem jogar as noites do começo ao fim: li o código e os dados das 
 - Quase toda recusa da Simulação já tem resposta na tela: botão apagado com o motivo, linha no log, nota ou fala (disjuntor travado, carga demais, tarefa ocupada, Hellem dormindo, fora de sintonia, prova já tentada, fita sem energia).
 - Entrar e sair de um console leva 0,45 s e pode ser interrompido; documentos abrem em 0,28 s e pausam o jogo; nada força tempo de leitura.
 - Andar é pouco do tempo da noite (35 a 125 s andando por noite; correndo, metade).
+
+
+---
+
+# Noite 4 — jogada inteira "como pessoa"
+
+_15/10/2026. O Claude jogou a **noite 4 (m04, "Fora de Alcance")** pela tela, com o `dev/human_play.gd`, decidindo só pelo que aparecia. Ninguém tinha jogado a noite 4 pela interface antes. O centro da noite é dirigir o robô pela Linha K até o laboratório 49/K._
+
+**Como comecei:** numa cópia limpa do `origin` (`0c77340`), só minha (`scratchpad/n4play_x7q`), com pasta de dados própria (`DEAD AIR humanplay n4`) e um `campaign.json` dizendo que as noites 1 a 3 tinham terminado: noite 3 pelo viaduto, confiança 60, gaveta 214 aberta, a Hellem viu a outra Hellem. O menu ofereceu **CONTINUAR · Noite 4**, e entrei por ali.
+
+**Joguei duas vezes** (o Allan mandou parar depois disso; não joguei outras variações, como as células K ou a fita-mestra trazida para casa):
+1. **Partida A** (sem pedir nada à Hellem antes, com um desvio pelo túnel sul da planta): a bateria do robô acabou a 9 m da porta do laboratório. Desfecho **FORA DE ALCANCE**, 3 de 7 sinais.
+2. **Partida B** ("Repetir esta noite"; primeiro a porta K-49 e a antena pela Hellem, sem desvio): o robô chegou ao laboratório, o vídeo passou pela corrente e caiu no deck, e a Hellem confessou. O robô ficou lá embaixo. Desfecho **GRAVADO**, 5 de 7 sinais.
+
+Capturas em `dev/out/playtest03/n4/` (pasta ignorada pelo git). As capturas da inspeção estão em `acabamento/`. Prefixo `a`/`b` = partida A (antes e depois de reabrir o jogo), `c` = partida B; `shot_*` são capturas no meio de um lote; `zoom_*` são recortes ampliados.
+
+## Linha do tempo
+
+**Partida A**
+
+| Relógio do jogo | O que fiz | O que vi |
+|---|---|---|
+| 02:50 | Menu → Continuar → "Mostrar objetivo" | Abertura. P1 (a planta). A Hellem: "reli a pasta K... termina numa sala marcada 'LAB'. O robô conseguiria chegar lá." Objetivo: "Mande o robô para baixo: elevador da oficina, túnel de serviço, o duto até a Sala K, a rampa na parede sul dela." (`shot_n4a.png`, `astep_4.png`) |
+| 02:58 | Oficina → console do robô → elevador → túnel | O duto à esquerda, a uns 12 m, achei sem dificuldade. Na Sala K, a rampa na parede sul (`astep_14.png`, `astep_23.png`). |
+| 03:00 | Desci a rampa | Objetivo: "Na galeria o sinal morre rápido. Deixe repetidores ([G]) onde os túneis viram; o mapa no canto mostra o alcance de cada um." (`astep_25.png`) |
+| 03:05 | Saí do robô para o rádio | O Teo chama da plataforma da Aurora. 14 cliques em ">>" até 151,10, respondi. Pelo interfone, pedi à Hellem para cortar a porta K-49 (`astep_47.png`, `astep_49.png`). |
+| 03:09 | Primeiro repetidor no 2º cruzamento | SINAL 39%. O texto da telemetria quase some no chuvisco (`zoom_telemetria_ruido_a53.png`). |
+| 03:10:41 | Segui pelo túnel sul (o caminho da planta) | A Hellem: "A bateria do robô está abaixo de um terço. Se você quer ele de volta, dá meia-volta logo." (`bstep_3.png`) |
+| 03:10:56 | Fim do túnel sul | Entulho. **NOVO SINAL X1** e "CONFLITO no quadro: Caminho até o laboratório". Objetivo: "O túnel sul da planta está bloqueado. Ache o caminho que a planta não mostra." (`bstep_4.png`, `bstep_5.png`) |
+| 03:11:23 | (dirigindo de volta) | A porta K-49 abre, e a Hellem: "Ai—! ...Uma lasca de escória. ...Face esquerda. Igual à mulher da câmera." Arrepia (`bstep_6.png`). |
+| 03:12:46 | 2º cruzamento → oeste | **X2**, a galeria que não está na planta (`bstep_11.png`). Repetidores 2 e 3 nos dois cantos. |
+| 03:14:59 | A 9 m do laboratório | **BATERIA ESGOTADA** (`bstep_18.png`). |
+| 04:12 | [T] até o Eco | A tela do robô vira chuvisco branco (`bstep_22.png`). |
+| 04:14 | Fim | **FORA DE ALCANCE**, 3 de 7. "Havia outro jeito: A planta da galeria está errada..." — isso eu já sabia (problema 4, `bstep_23.png`, `bstep_24.png`). |
+
+**Partida B**
+
+| Relógio do jogo | O que fiz | O que vi |
+|---|---|---|
+| 02:50 | Rádio → interfone: "Cortar as soldas da porta K-49 (Arquivo) com o maçarico (81 s)" | "O maçarico está na oficina. Me dá uns minutos com aquela porta." (`cstep_27.png`) |
+| 02:53 | Porta aberta, cicatriz → "Descer a antena comprida pelo poço da K-49" | (`cstep_29.png`) |
+| 02:55 | Robô a caminho | "A antena desceu pelo poço... O robô deve ouvir a gente bem forte no pé da rampa agora." No pé da rampa, SINAL 95% (`cstep_39.png`). |
+| 03:02–03:04 | Repetidores no 2º cruzamento, na virada para o sul e no canto do fim | SINAL 52% a partir do primeiro repetidor, **e fica em 52% até o laboratório** (problema 6). X2 às 03:03. |
+| 03:05 | — | O Teo chama no meio da galeria; o objetivo do canto vira "O Teo está chamando" até eu responder (`cstep_62.png`). |
+| 03:06:46 | Laboratório, com 28% de bateria | A Hellem: "É ali. É o laboratório. Tem um console lá dentro. Parece o nosso." (`cstep_69.png`) |
+| 03:07:22 | [E] olhar o console | **L1** (`cstep_73.png`). |
+| 03:08 | Rádio: respondi ao Teo; "Contar à Hellem o que você sabe (a fita, a gaveta)" | Confiança 60 → 70. "E você está me contando antes de qualquer coisa te obrigar. ...Obrigada." (`cstep_76.png`, `cstep_77.png`) |
+| 03:09 | Energia: desliguei a CAM-02 e liguei o deck | Quadro cheio (12 de 12 U), então troquei uma câmera pelo deck (`cstep_81.png`, `cstep_82.png`). |
+| 03:10–03:11 | Robô até o projetor, no carrinho | **Nenhum "[E]" perto do projetor.** O "[E] ligar o projetor" só aparece de frente para a parede da tela, com o projetor nas costas do robô (problema 1, `cstep_88.png`, `cstep_89.png`, `cstep_93.png`). |
+| 03:11–03:13 | Os slides na parede, pela câmera do robô | "VÍDEO DO LAB → RK-7" com a porcentagem; "Rodar a gravação algumas horas à frente..."; "Responsável técnico: Rafa". **L2**, e logo depois **H1**: a Hellem confessa o D1 23:47 (`shot_c95a.png`, `shot_c96b.png`, `cstep_96.png`). |
+| 03:13 | [R] voltar | O robô volta de ré pelo próprio rastro. A bateria zera às ~03:30, **e ele continua andando** (problema 2, `cstep_99.png`: "BATERIA ESGOTADA" com BASE 67 m; às 04:14 estava a 41 m). |
+| 04:14 | Fim | **GRAVADO**, 5 de 7. "A Hellem ficou e contou o que aconteceu às 23:47." (`cstep_101.png`, `cstep_102.png`) |
+
+**Tempo:** na partida B, da abertura ao vídeo gravado foram ~23 min de jogo (02:50 → 03:13), uns 25 min reais. Depois sobra 1 hora de jogo segurando [T].
+
+## Problemas, por ordem de peso
+
+### 1. O projetor não respondia perto do projetor (corrigido)
+- O "[E] ligar o projetor" ficava num ponto vazio em frente à parede da tela, a 3,8 m do projetor. Cheguei com o robô a ~1,5 m do carrinho do projetor e nada apareceu (`cstep_88.png`, `cstep_89.png`). Só achei o ponto andando a esmo, de frente para a parede branca e com o projetor atrás (`cstep_93.png`). O braço então "ligou o projetor" tocando a parede vazia (`cstep_94.png`).
+- **Por quê:** em `data/missions/m04/mission.json`, o alvo `lab_projector` ainda estava no lugar antigo (z −131,2). O carrinho e o projetor foram para z −127,4 em `line_k_set.gd` e o alvo não acompanhou (assim desde `d34fe57`).
+- **Correção (só em dados):** o alvo agora fica no carrinho do projetor, na beira norte, `[-12.4, -1.94, -127.14]`. O "[E] ligar o projetor" aparece quando o robô chega ao projetor que o jogador vê. O teste que já existia (`test_lab_targets_are_reachable_by_the_robot`: o robô de frente a 1,2 m, com espaço livre) passa no lugar novo.
+- **Ainda falso (sessão do robô):** as garras fecham na borda do tampo do carrinho, uns 17 cm antes do corpo do projetor. Nenhum ponto só de dados dá um toque real (veja "Inspeção de acabamento" e a lista para a sessão do robô).
+
+### 2. Com a bateria em 0%, o robô continua voltando sozinho (não corrigido: sessão do robô)
+- Apertei [R] (voltar) com 17% no laboratório. A bateria zerou no caminho e a tela mostrou "BATERIA ESGOTADA", mas o robô seguiu de ré pelo rastro: de 149 m da base para 67 m às 04:01 e 41 m às 04:14 (`cstep_99.png`).
+- Com mais alguns minutos ele chegaria à doca vazio. Isso quebra a regra da bateria e vira um atalho: "aperte R e espere".
+- Sem o [R] (partida A), o robô morto fica parado, como deve.
+- Detalhes para a sessão do robô na lista abaixo.
+
+### 3. Ida e volta com a bateria não fecha para quem dirige como pessoa (decisão do Allan)
+- Na partida B, sem desvio, com a antena e quase só com o infravermelho, a ida custou **71%** (100% → 28%). Na partida A, com o desvio pelo túnel sul (~40 m a mais), a bateria acabou antes do laboratório.
+- O teste `test_a_careful_round_trip_just_makes_it` mostra que a volta é possível, mas ele dirige a 1,4 m/s em linha reta, sem parar. Ele gasta ~0,25% por metro, com o farol. Eu, corrigindo o rumo a cada curva e quase só com o infravermelho (mais barato), gastei ~0,38% por metro.
+- Nada na tela diz que as **células K** são o plano para a volta. A primeira vez que o jogo fala delas é no relatório do fim ("As células K da galeria podem carregar o robô para a volta").
+- **Opções:**
+  1. a Hellem (ou o objetivo, ao descer a rampa) avisar que a planta marca um banco de baterias no ramal oeste do 1º cruzamento, com o preço (o Eco vem antes);
+  2. baixar o gasto na galeria (`drain_scale` 1,6 → 1,3);
+  3. deixar como está e aceitar que, sem as células, o robô fica lá embaixo (o desfecho "Gravado" já prevê isso).
+
+### 4. O relatório de "Fora de alcance" ensinava o que o jogador já tinha achado (corrigido)
+- Na partida A, achei o entulho (X1) e a galeria oeste (X2), e a bateria acabou no caminho. O relatório disse "Havia outro jeito: A planta da galeria está errada: depois do segundo cruzamento, o caminho vira para oeste" (`bstep_23.png`).
+- **Correção:** uma variante "battery" em `report_variants` de `m04/mission.json`, quando o X2 foi achado e a bateria está em zero:
+  - `end.fora_de_alcance.decided.battery`: "O robô achou a galeria oeste, mas a bateria acabou antes do laboratório.";
+  - `end.fora_de_alcance.other.battery`: "Na galeria a bateria cai rápido: as células K, no ramal oeste do primeiro cruzamento, recarregam o robô, e cada desvio custa caro."
+- Teste novo: `test_out_of_battery_in_the_west_gallery_says_so` (e o caso sem bateria vazia continua com a frase da planta).
+- **Junto:** "Havia outro jeito: As células..." tinha maiúscula depois dos dois-pontos (também na noite 3). Agora é "Havia outro jeito." seguido da frase, em todas as noites. O EN continua "Another way:".
+
+### 5. O nome do jogador no vídeo passa rápido demais (decisão do Allan)
+- O L2 ("Vídeo do laboratório: responsável técnico, Rafa") é a revelação da noite. O aviso dura 3 s e na mesma hora vêm o H1 e a confissão da Hellem em 4 linhas.
+- No slide, "Responsável técnico: Rafa" sai pequeno e tremido na câmera do robô, e o minimapa cobre o canto do slide (`shot_c95a.png`, `cstep_96.png`).
+- **Sugestão:** o aviso do L2 ficar 6–8 s, ou a confissão esperar o fim do aviso.
+
+### 6. O número do sinal não muda ao longo da galeria (para a sessão do robô e o Allan)
+- Depois do primeiro repetidor, o SINAL ficou parado: 39% em toda a partida A e 52% em toda a partida B, por 90 m, até o laboratório.
+- É a regra "um repetidor nunca transmite melhor do que recebe": o primeiro repetidor fixa o teto da corrente. Só que o jogador não sabe disso, e o medo do "sinal sumindo" não acontece. O lugar do primeiro repetidor decide o vídeo (precisa de 38%), e nada na tela ensina isso.
+- O objetivo diz "Deixe repetidores onde os túneis viram". Seguindo à risca (no 1º canto, logo depois da rampa), a corrente fica boa. Eu deixei o primeiro no 2º cruzamento (52%) e passou raspando.
+
+### 7. Menores (não corrigidos)
+- **A antena quase passa despercebida.** A abertura não fala da porta K-49 nem da antena. Só achei as duas porque abri o interfone para outra coisa. Com a antena, o pé da rampa foi de ~82% para 95%. Sugestão (decisão do Allan): a Hellem lembrar, ao começar, que pode abrir a K-49 e descer uma antena.
+- **O Teo chama às 03:05, no meio da galeria**, e o objetivo do canto vira "O Teo está chamando em 151,10" até a resposta. Dentro do laboratório, o objetivo próprio ("Olhe o console, o projetor, a fita") ficou escondido por isso (`cstep_62.png` a `cstep_75.png`).
+- **Para responder ao Teo**, saí do robô, andei até o rádio e cliquei 14 vezes em ">>" (de 144,10 para 151,10), como na noite 3.
+- **O "Disjuntor geral"** da sala de Energia oferece [E] com o disjuntor ligado e não acontece nada (`cstep_80.png`).
+- **O robô entre o projetor e a tela** faz sombra nos slides (`cstep_94.png`). É realista; só é preciso dar ré para ler.
+- **O X3 (a grade do metrô)** não apareceu em nenhuma das partidas: o ramal leste do 2º cruzamento não leva ao laboratório, e nada me chamou para lá além da fala do Teo.
+
+### Ferramenta (`dev/human_play.gd`, corrigido)
+- A telemetria do robô (BAT, SINAL) some no chuvisco quando o sinal está fraco (`zoom_telemetria_ruido_a53.png`). O estado de cada passo agora traz a bateria do robô, o sinal da Linha K e quantos repetidores estão no chão. Para isso, salvei com F5 e reabri o jogo pelo Continuar no meio da partida A.
+- **Não foi o jogo:** os primeiros `goto` falharam porque mandei andar através da mesa do rádio; o caminho é pela porta da sala.
+- **Erro meu:** abri uma segunda janela do jogo sem fechar a primeira; fechei assim que vi.
+
+## Para a sessão do robô (`tunnel_set.gd`, `robot_body.gd`, `robot_console.gd`)
+1. **Bateria 0% com [R]:** o `RobotBody` segue `_follow_trail` com `returning` ligado mesmo com a bateria zerada. O `RobotConsole._refresh` calcula `dead`, mas não cancela a volta (`robot.cancel_return()`). O recuo automático por falta de sinal (`_auto_backtrack`) provavelmente tem o mesmo furo. Não mexi porque o `robot_console.gd` está sendo editado na árvore principal.
+2. **"[E]" de coisas fora da câmera:** "[E] pegar a fita-mestra" apareceu com a câmera mostrando uma parede branca. A fita estava a 45° para o lado (`cstep_84.png`). `TunnelSet.target_near` aceita até ~53° fora do eixo (`facing.dot > 0.6`), mais que metade do campo da câmera.
+3. **Giro:** um toque curto em A/D gira de 10° a 90°, conforme a latência (0,8 s × (1 − sinal)). Com 52% de sinal, metade dos meus lotes foi para corrigir o rumo. Não trava, mas cansa. Ideias: girar mais devagar com o robô parado, ou mostrar o rumo (N/S/L/O) na telemetria.
+4. **Minimapa:** ocupa ~65×100 px numa tela de 1280×720. Com chuvisco, mal se lê (`zoom_minimapa_b2.png`, `zoom_minimapa_c51.png`). Os círculos de alcance dos repetidores (~75 m) são maiores que o mapa e aparecem como arcos soltos por cima do vídeo. Não há marca para o LAB nem para as células. O que funciona: os cruzamentos em T e o tracejado da planta contra a linha cheia do que foi percorrido.
+5. **Números da bateria:** na partida B, a ida custou 71% em ~185 m (~0,38%/m com as paradas e o infravermelho; o teste da volta cuidadosa gasta ~0,25%/m com o farol). Veja o problema 3.
+6. **Sinal parado em 52%:** veja o problema 6. Talvez mostrar no mapa a qualidade de cada repetidor em número, ou fazer o SINAL da telemetria cair com a distância até o repetidor mais próximo, para dar retorno ao jogador.
+
+7. **Projetor (inspeção de acabamento acima):** a intenção `robot.interact` deveria ir ao `Sim` quando as garras fecham, não no E; a distância de parada do `approach()` (`REACH*0.84`) com o `at.x += 0.12` do `reach()` deixa o braço sem alcançar o próprio alvo, e o `reach()` deveria recusar quando o `solve_error` é grande, em vez de fechar onde parar; a garra de baixo fica ~0,2 m abaixo das outras; a aproximação só termina pelo limite de 6 s quando encosta; um toque real pede um ponto no corpo (o interruptor, por volta de y −1,85, z −127,30), fora de alcance pelo norte: outro `_work("lab_projector")`, ou o projetor mais para a beira norte do carrinho em `line_k_set.gd`. Capturas da inspeção: `dev/out/playtest03/n4/acabamento/` (as de `c_m12.40_m1.94_m127.14_*` são do alvo que ficou).
+
+## O que precisa da decisão do Allan
+- Como o jogador fica sabendo das células K para a volta (problema 3): avisar, gastar menos ou deixar.
+- Quanto tempo o nome do jogador (L2) fica na tela antes da confissão (problema 5).
+- Se a Hellem lembra da porta K-49 e da antena no começo (problema 7).
+- Se o sinal deve dar retorno ao longo da corrente (problema 6), junto com a sessão do robô.
+
+## O que funcionou
+- **A cadeia de objetivos** leva do começo ao fim sem travar: "Mande o robô para baixo" → "Na galeria o sinal morre rápido" → "O túnel sul da planta está bloqueado. Ache o caminho que a planta não mostra" → "Você está no laboratório" → "Traga o robô de volta antes do Eco".
+- **A planta errada** funciona como o CHAPTER_04 pede: o entulho, o "CONFLITO no quadro" e, logo depois, a galeria oeste.
+- **A cicatriz** chega pelo interfone no meio da direção do robô, e "Igual à mulher da câmera" arrepia.
+- **A antena** faz diferença na hora (95% no pé da rampa), e a Hellem diz o que ela fez.
+- **O laboratório:** o console aceso, "Parece o nosso", os slides projetados na parede vistos pela câmera do robô, com a contagem do vídeo, e a confissão com confiança 70.
+- **"Contar à Hellem o que você sabe"** sobe a confiança, e a fala de agradecimento é forte.
+- **Os dois desfechos** têm texto próprio e dizem o que carrega para a noite 5 (cicatriz, robô perdido, a Hellem ficou).
+
+## Inspeção de acabamento
+- O agente `inspetor-acabamento` olhou o "[E] ligar o projetor" com o alvo novo, de vários ângulos e quadro a quadro. **Não aprovou.** O robô agora vai ao carrinho certo, e não à parede vazia, mas:
+  1. **o projetor liga antes do toque:** os slides acendem 0,1 s depois do E, e a garra só encosta ~9,6 s depois. A intenção vai ao `Sim` no E, não quando as garras fecham. Isso já acontecia antes da minha mudança;
+  2. **com o alvo no centro do projetor** (minha primeira tentativa, `-127.4`), as garras atravessavam o cabo enrolado e o tampo do carrinho. Uma segunda rodada mediu 7 pontos na face norte: nenhum dá toque real. O braço para 8 a 10 cm antes do alvo, a garra de baixo fica 20 cm abaixo das outras e entra no tampo, e chegar mais perto faz o casco empurrar o carrinho. Fiquei com o menos ruim (`-1.94, -127.14`): as garras apoiam na borda do tampo, sem atravessar o projetor nem o cabo;
+  3. **o robô empurra o carrinho por até 6 s** na chegada (aproximação que só termina pelo limite de tempo), no alvo do centro; no alvo novo ele assenta em ~2 s;
+  4. **chegando pelo oeste, o braço não alcança** o projetor (o carrinho tem 1,27 m de largura);
+  5. **na tela do robô, o braço cobre 60 a 70% da imagem** durante o toque;
+  6. menor: a lente não acende e a luz do projetor nasce dentro do corpo dele.
+- Tudo isso está no código do robô (`robot_console.gd`, `robot_body.gd`, `line_k_set.gd`), e foi para a lista da sessão do robô abaixo.
+- O texto novo do relatório ("Havia outro jeito." e a variante da bateria) não foi capturado na tela; o teste confere o texto.
+
+## Commits
+- `fa9342a`: o alvo do projetor no carrinho, a variante "bateria" do relatório de "Fora de alcance" (com teste novo), "Havia outro jeito." e o estado do robô no `human_play`.
+
+**Testes:** numa cópia limpa do `origin` (`de22d92`) com as minhas mudanças, `tools/run_tests.sh` deu 440 de 440. Depois de rebasear sobre o `2aa9f8f` (sessão do robô: "a simulação só fica sabendo do trabalho do braço no quadro em que ele acontece"), os testes da noite 4 e do relatório do fim passam. Esse commit pode já ter resolvido o "projetor liga antes do toque"; não conferi na tela.
