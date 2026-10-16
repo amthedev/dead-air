@@ -57,6 +57,8 @@ const KIT_TORCH_AXIS := Vector3(0.24, 0.0, -0.97)      # it lies along the way h
 const KIT_REGULATOR := Vector3(-0.1, 0.6, 0.16)        # the hose's start on the kit (its own space)
 
 var player: Player
+var _extinguisher: Extinguisher
+var _fire_view: PanelFireView
 var consoles: Dictionary = {}       # name -> Console
 var _room_lights: Array[Light3D] = []
 var _lights_on: bool = true
@@ -216,6 +218,7 @@ func _ready() -> void:
 	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty() \
 			and DisplayServer.get_name() != "headless":   # no card in dev captures and tests
 		_chapter_card()
+	_wire_fire.call_deferred()
 
 
 func _build_environment() -> void:
@@ -421,6 +424,10 @@ func _build_consoles() -> void:
 	# Consoles with a CRT on a cabinet stand clear of their wall: the tube's back bulges 35 cm (QA).
 	_add_console("field", FieldControl.new(), Vector3(-3.54, 0, -2.6), 90.0)
 	_add_console("power", PowerConsole.new(), Vector3(-10.54, 0, 3.6), 90.0)
+	_fire_view = PanelFireView.new()   # the panel's fire (PanelFire), out of its breaker box
+	_fire_view.name = "PanelFire"
+	consoles["power"].add_child(_fire_view)
+	_fire_view.position = Vector3(0.12, 1.05, 0.3)
 	(consoles["power"] as PowerConsole).breaker_landed.connect(func(ok: bool) -> void:
 		_update_lights(Sim.sim, 0.0)   # the rooms go dark / light up on the frame the handle lands
 		if not ok:   # the handle slams down: the station shakes with it, then the note says why
@@ -703,7 +710,11 @@ func _dress_cc0() -> void:
 	Kit.place(self, "Barrel_01", Vector3(-10.45, 0, 6.95), 0.0)
 	Kit.place(self, "Barrel_01", Vector3(-10.4, 0, 6.3), 40.0)
 	Kit.place(self, "metal_jerrycan_green", Vector3(-6.9, 0, 7.15), 12.0)
-	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-7.0, 0, 1.55), 0.0)
+	var extinguisher := Extinguisher.new()   # (the one that puts out the panel: PanelFire)
+	extinguisher.name = "Extinguisher"
+	extinguisher.position = Vector3(-7.0, 0, 1.55)
+	add_child(extinguisher)
+	_extinguisher = extinguisher
 	for spec in [[Vector3(-4.85, 0.7, 3.8), Vector3(0.95, 1.4, 2.0)], [Vector3(-5.35, 0.6, 6.3), Vector3(0.7, 1.2, 1.7)], [Vector3(-10.42, 0.45, 6.6), Vector3(0.6, 0.9, 1.3)]]:
 		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
 	# --- Workshop
@@ -2077,6 +2088,18 @@ func _build_props() -> void:
 
 
 ## Hellem asked in person when she is near, and her lines as plain speech there (HellemTalk).
+## The extinguisher in the player's hand knows where the fire is; the fire says so when it starts.
+func _wire_fire() -> void:
+	if _extinguisher:
+		_extinguisher.player = player
+		_extinguisher.fire_at = _fire_view
+	Sim.sim.fire.ignited.connect(func() -> void:
+		note(tr("fire.ignited"), 5.0)
+		jolt(0.3, _fire_view.global_position))
+	Sim.sim.fire.spread.connect(func() -> void: note(tr("fire.spread"), 5.0))
+	Sim.sim.fire.put_out.connect(func() -> void: note(tr("fire.out"), 4.0))
+
+
 func _wire_hellem_talk() -> void:
 	var radio := consoles["radio"] as RadioConsole
 	add_child(HellemTalk.new(_mara, player, radio))

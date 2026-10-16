@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2   # 2: the panel fire (PanelFire)
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -23,6 +23,7 @@ var mission_id: String = ""
 var clock := MissionClock.new()
 var world := WorldState.new()
 var power := PowerGrid.new()
+var fire := PanelFire.new()   # the power panel, overloaded: PanelFire
 var signals := SignalGraph.new()
 var mara := MaraAgent.new()
 var robot := RobotModel.new()
@@ -74,6 +75,8 @@ func setup(data: MissionData) -> void:
 	assert(data.errors.is_empty(), "mission data errors: %s" % [data.errors])
 	_mission = data.mission
 	mission_id = str(_mission["id"])
+	if not power.breaker_tripped.is_connected(fire.on_trip):
+		power.breaker_tripped.connect(fire.on_trip)
 	clock.time_s = MissionClock.parse(str(_mission["start"]))
 	clock.scale = float(_mission.get("time_scale", 2.0))
 	world.facts = (_mission["facts"] as Dictionary).duplicate(true)
@@ -175,6 +178,7 @@ func advance(game_dt: float) -> void:
 		var from_t := clock.time_s
 		clock.time_s += dt
 		power.update(dt)
+		fire.update(dt, power)
 		robot.drain_scale = float(_k.get("drain_scale", 1.0)) if robot_in_k else 1.0
 		robot.update(dt, power.is_powered("robot_charger"))
 		_update_k(dt)
@@ -251,10 +255,14 @@ func apply(intent: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "ended"}
 	intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
 	match str(intent.get("type", "")):
+		"fire.spray":   # the extinguisher on the panel's fire for `dt` seconds
+			return {"ok": true, "out": fire.spray(float(intent.get("dt", 0.0)))}
 		"power.switch":
 			var result := power.set_switch(str(intent["load"]), bool(intent["on"]))
 			return {"ok": result != "unknown", "result": result}
 		"power.reset_breaker":
+			if fire.burning():
+				return {"ok": false, "reason": "fire"}   # (the panel is on fire: nothing resets it)
 			var why := power.reset_refusal()
 			if power.reset_breaker():
 				return {"ok": true}
@@ -1200,6 +1208,7 @@ func to_dict() -> Dictionary:
 		"clock": clock.to_dict(),
 		"world": world.to_dict(),
 		"power": power.to_dict(),
+		"fire": fire.to_dict(),
 		"signals": signals.to_dict(),
 		"mara": mara.to_dict(),
 		"robot": robot.to_dict(),
@@ -1225,6 +1234,7 @@ func from_dict(d: Dictionary) -> void:
 	clock.from_dict(d["clock"])
 	world.from_dict(d["world"])
 	power.from_dict(d["power"])
+	fire.from_dict(d.get("fire", {}))
 	signals.from_dict(d["signals"])
 	mara.from_dict(d["mara"])
 	robot.from_dict(d["robot"])

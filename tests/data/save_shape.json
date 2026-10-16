@@ -1,5 +1,5 @@
 {
-	"save_version": 1,
+	"save_version": 2,
 	"shape": [
 		"accumulators",
 		"clock",
@@ -8,6 +8,12 @@
 		"eco_active",
 		"end_at",
 		"ended",
+		"fire",
+		"fire.burning_for",
+		"fire.heat",
+		"fire.spread",
+		"fire.state",
+		"fire.strength",
 		"group",
 		"group.hazard_done",
 		"group.injured",

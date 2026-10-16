@@ -215,7 +215,12 @@ static func mmss(seconds: float) -> String:
 ## trip on. Only a reset that can work lights the button.
 func _show_reset(p: PowerGrid) -> void:
 	var why := p.reset_refusal()
-	if _shown_ok:   # the screen reads the breaker as its handle stands (it said OK before the handle moved)
+	if Sim.sim and Sim.sim.fire.burning() and not p.breaker_ok:   # (on fire: nothing resets it)
+		why = "fire"
+	if why == "fire":
+		_breaker.text = tr("power.breaker_tripped")
+		_reset.text = tr("fire.reset_refused")
+	elif _shown_ok:   # the screen reads the breaker as its handle stands (it said OK before the handle moved)
 		_breaker.text = tr("power.breaker_ok")
 	elif p.breaker_ok:   # reset, the handle still on its way home
 		_breaker.text = tr("power.breaker_tripped")
