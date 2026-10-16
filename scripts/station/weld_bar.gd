@@ -14,8 +14,8 @@ extends Node3D
 
 const FACE_X := 0.178          # the bar's front face (the leaf's stile is at 0.160-0.164, the frame band 0.155)
 const BACK_X := 0.158
-const Y0 := 0.693              # the bar's bottom and top edges: the band her nozzle sways over
-const Y1 := 0.763
+const Y0 := 0.52               # the bar's bottom and top edges: the band her nozzle works down, from the top
+const Y1 := 0.59
 const ROWS := 7
 const KERF_Z := -0.510         # the gap between the leaf's edge and the frame: where it is cut
 const KERF_W := 0.012
@@ -24,14 +24,18 @@ const LEAF_END_Z := -0.420
 ## Heat a cell gains per game second with the flame on it (from a full rate within NEAR of the
 ## flame's working point, AHEAD of the nozzle, to nothing REACH away), the heat that runs along the
 ## kerf from its neighbours (COND; a cut cell's faces stay hot) and what it loses (COOL, by its heat).
-## Tuned on her clip's own nozzle path (dev measure 15/10; the flame is on the steel half the time):
-## the kerf opens ~20 game s before "cut_k49" ends and is through ~4 game s before it (m04/m05).
-const RATE := 0.066
+## The flame works the kerf one row at a time, from the top down (the torch crawls down as each gives way,
+## see next_row_y): the first whole row takes the heat, the next two a little ahead of it (SEL, preheat), by how
+## near the flame is to the row's height (Y_NEAR..Y_REACH) and to its column (NEAR..REACH). ~4 game s a row.
+const RATE := 0.18
 const NEAR := 0.012
 const REACH := 0.045
 const AHEAD := 0.03
 const FLAME := 0.035           # the flame's length: past this from the steel it plays on nothing
-const COND := 0.1
+const Y_NEAR := 0.015
+const Y_REACH := 0.04
+const SEL := [1.0, 0.05, 0.0]   # the share of the heat the first, second and third whole rows from the top take
+const COND := 0.03
 const COOL := 0.005
 const FADE := 0.05             # a cut face's glow fades in ~20 game s
 const SLAG_R := 0.0045
@@ -177,6 +181,15 @@ func find_floor() -> void:
 
 
 ## The flame (world; INF when unlit) plays on the bar for `game_dt` game seconds.
+## The row the flame works on next, as a world height: the first one still whole from the top down
+## (the torch crawls down the kerf as each row gives way). INF when it is through.
+func next_row_y() -> float:
+	for i in range(cells.size() - 1, -1, -1):
+		if not cut[i]:
+			return to_global(Vector3(0, cells[i].position.y, 0)).y
+	return INF
+
+
 func burn(flame: Vector3, game_dt: float) -> void:
 	var p := to_local(flame) if flame != Vector3.INF else Vector3.INF
 	if p != Vector3.INF and p.x - FACE_X > FLAME:
@@ -186,13 +199,19 @@ func burn(flame: Vector3, game_dt: float) -> void:
 		hot.x = maxf(p.x - AHEAD, FACE_X)
 	_hot = hot
 	var before := heat.duplicate()
+	var share := {}   # row -> its share of the heat: the whole rows from the top down
+	for i in range(cells.size() - 1, -1, -1):
+		if not cut[i] and share.size() < SEL.size():
+			share[i] = SEL[share.size()]
 	for i in cells.size():
 		if cut[i]:
 			_cut_heat[i] = maxf(_cut_heat[i] - COOL * game_dt, 0.0)
 			continue
 		var w := 0.0
 		if p != Vector3.INF:
-			w = 1.0 - clampf((hot.distance_to(Vector3(FACE_X, cells[i].position.y, KERF_Z)) - NEAR) / (REACH - NEAR), 0.0, 1.0)
+			var column := 1.0 - clampf((Vector2(hot.x - FACE_X, hot.z - KERF_Z).length() - NEAR) / (REACH - NEAR), 0.0, 1.0)
+			var level := 1.0 - clampf((absf(hot.y - cells[i].position.y) - Y_NEAR) / (Y_REACH - Y_NEAR), 0.0, 1.0)
+			w = column * level * float(share.get(i, 0.0))
 		var lap := 0.0
 		for n in [i - 1, i + 1]:
 			if n >= 0 and n < cells.size():

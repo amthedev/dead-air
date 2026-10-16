@@ -122,3 +122,26 @@ func test_hellem_pulls_it_open_after_the_cut() -> void:
 	await wait_seconds(11.0)
 	assert_almost_eq(leaf.rotation_degrees.y, -Station.K_OPEN_DEG, 1.5)
 	assert_null(hellem.door_handle, "once it has stopped she is free to go")
+
+
+func test_cut_crawls_down_the_kerf_row_by_row() -> void:
+	# Allan 16/10: she approached the seam and heated and cut little by little until it was through (the torch
+	# used to sway back and forth): the flame follows the first whole row from the top, a row at a time.
+	var bar := station._weld
+	var order: Array[int] = []
+	var t := 0.0
+	var seen := PackedInt32Array()
+	assert_almost_eq(bar.next_row_y(), bar.to_global(Vector3(0, bar.cells[WeldBar.ROWS - 1].position.y, 0)).y, 0.001, "the top row first")
+	while not bar.severed() and t < 200.0:
+		var y := bar.next_row_y()
+		var flame := Vector3(bar.to_global(Vector3(WeldBar.FACE_X + 0.015, 0.0, WeldBar.KERF_Z)).x, y, bar.to_global(Vector3(0, 0, WeldBar.KERF_Z)).z)
+		bar.burn(flame, 0.1)
+		t += 0.1
+		for i in WeldBar.ROWS:
+			if bar.cut[i] and not seen.has(i):
+				seen.append(i)
+				order.append(i)
+	assert_true(bar.severed(), "through")
+	assert_eq(order, [6, 5, 4, 3, 2, 1, 0], "from the top down, one row after another")
+	assert_gt(t, 25.0, "not in a few seconds: a game minute for the kerf, give or take")
+	assert_lt(t, 75.0, "and done well before the task's 180 game s run out")

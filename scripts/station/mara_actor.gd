@@ -51,7 +51,8 @@ const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.res"], ["lowe
 	["ladder_top", "res://assets/animations/hellem_ladder_top.res"], ["lamp_search", "res://assets/animations/hellem_lamp_search.res"],
 	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"],
 	["walk", "res://assets/animations/pose_he_walk2.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
-	["talk", "res://assets/animations/pose_he_talk.res"], ["radio", "res://assets/animations/pose_he_radio.res"]]
+	["talk", "res://assets/animations/pose_he_talk.res"], ["radio", "res://assets/animations/pose_he_radio.res"],
+	["weld_steady", "res://assets/animations/hellem_weld_steady.res"]]
 ## Her own walk and idle (Meshy text-to-motion on her rig, 15/10): the arms close to her sides (the
 ## library's Walking_Woman and Idle held them out from the body). Played for those two, in place.
 const OWN_CLIPS := {"Walking_Woman": "z/walk", "Idle": "z/idle", "x/Talk_with_Hands_Open": "z/talk",
@@ -104,17 +105,22 @@ const YAW_RATE := 4.0        # rad/s, how fast she turns to face where she goes,
 const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle_Turn_*), ~90°/s
 ## Clips that are blended into (or out of) more slowly than the usual 0.35 s: kneeling down to cut
 ## the door and getting up from it (13/10 finishing audit: she dropped to her knees in 0.2 s).
-const SLOW_BLEND := {"z/weld": 0.9, "x/Female_Crouch_Pick_Up_Place_Side": 0.6}
+## Cutting door K-49's bar (Meshy text-to-motion on her rig, 16/10; Allan: she swayed the torch from side to
+## side, "queria que ela aproximasse no lugar... esquentando e cortando aos poucos"): kneeling close with the
+## torch held steady at the seam; the flame's travel along the cut is the torch's slow tilt (torch_aim).
+const WELD := "z/weld_steady"
+const SLOW_BLEND := {"z/weld": 0.9, WELD: 0.9, "x/Female_Crouch_Pick_Up_Place_Side": 0.6}
 const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight_angle.glb")   # (an angle head: held up with the thumb up, its lens ahead)
 const LOOPS := ["Idle", "z/torch_walk", "z/walk", "z/idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
 	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
 	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help",
-	"z/weld", "z/lower", "z/point", "z/Ladder_Climb"]
+	"z/weld", WELD, "z/lower", "z/point", "z/Ladder_Climb"]
 ## Each Meshy clip keeps its own root offset; these move the model so the hips line up from clip
 ## to clip. Sitting puts the hips over the seat of her chair, 0.30 m behind her spot and 0.60 m up
 ## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
 ## leg IK (FeetOnFloor), whatever height each clip was made for.
 const CLIP_OFFSET := {
+	WELD: Vector3(0.426, 0.0, -0.117),   # kneeling close at the seam: her nozzle 1.5 cm off the bar (measured on the clip's mean, 16/10)
 	"z/weld": Vector3(0.0423, 0.0, 0.0453),   # 6.2 cm nearer the wall: the torch's nozzle 0.2-6.4 cm off the bar welded across door K-49's gap (never into it; its flame is 3.5 cm)
 	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.315),
 	"x/Sit_and_Doze_Off": Vector3(0.0, 0.06, -0.23),
@@ -201,6 +207,9 @@ var _flame: Node3D           # the small blue cone at its nozzle while it is lit
 var _flame_up: float = 0.0
 var torch_burning: bool = false   # lit by its striker at the weld (station.gd decides when)
 var _weld_since: int = 0
+var _torch_tilt: float = 0.0   # the torch's tilt about its grip (rad, + raises the nozzle): the flame's travel along the cut
+const TORCH_TILT_MAX := 0.26
+const TORCH_TILT_SPEED := 0.03   # rad/s at most (a nozzle crawling ~1 cm a second)
 var _lamp: Node3D            # the flashlight in her hand (its beam is _flashlight)
 var _lamp_strap: Node3D      # the same flashlight clipped to her backpack's left strap
 var _clip_drink := OS.get_cmdline_user_args().has("--clipdrink")   # dev A/B: the sip as the clip has it, no IK
@@ -886,7 +895,7 @@ func torch_ready() -> bool:
 		return false
 	if kit_torch and not (_tool == "held" and _turned_to(SPOTS["k49"]["face"])):
 		return false
-	return _clip == "z/weld" and Time.get_ticks_msec() - _weld_since > 1000
+	return _clip == WELD and Time.get_ticks_msec() - _weld_since > 1000
 
 
 ## Her flashlight lives clipped to her backpack's left strap (on the chest bone, where the take
@@ -937,6 +946,30 @@ func _make_lamp_strap() -> Node3D:
 
 
 ## Where the cutting torch's flame is, in the world (Vector3.INF while she is not holding it).
+## The cut moves along the seam at the pace of the steel: she kneels still and the torch tilts slowly
+## in her fist (a wrist's little turn) to bring the flame to `target_y` (world; INF: back to its rest).
+## The turn is about the horizontal line across the torch's reach (grip to nozzle), so the nozzle
+## rises and falls on the steel without coming off it.
+func torch_aim(target_y: float, delta: float) -> void:
+	if _torch == null or not _torch.is_visible_in_tree() or _tool == "taking" or _tool == "putting":
+		_torch_tilt = 0.0   # (taking it up or laying it down is the tool step's: the torch turns in her fist only while held)
+		return
+	if target_y == INF and _torch_tilt == 0.0:
+		return
+	var model := _torch.get_child(0) as Node3D
+	var reach := (_torch.global_basis * _torch_local.basis) * (_torch.get_meta("tip") as Vector3) + (_torch.global_basis * _torch_local.origin)   # grip to nozzle, untilted
+	var flat := Vector3(reach.x, 0.0, reach.z)
+	if flat.length() < 0.05:
+		return
+	if target_y != INF:
+		var dy := target_y - torch_flame().y
+		_torch_tilt = clampf(_torch_tilt + clampf(dy / flat.length() * 3.0, -1.0, 1.0) * TORCH_TILT_SPEED * delta, -TORCH_TILT_MAX, TORCH_TILT_MAX)
+	else:
+		_torch_tilt = move_toward(_torch_tilt, 0.0, TORCH_TILT_SPEED * 2.5 * delta)
+	var axis := flat.normalized().cross(Vector3.UP).normalized()   # + raises the nozzle
+	model.transform = Transform3D(Basis(_torch.global_basis.inverse() * axis, _torch_tilt), Vector3.ZERO) * _torch_local
+
+
 func torch_flame() -> Vector3:
 	if _torch == null or not _torch.is_visible_in_tree():
 		return Vector3.INF
@@ -1126,7 +1159,7 @@ func _process(delta: float) -> void:
 			_turn_to(SPOTS["k49"]["face"], delta)
 			_play("Idle")
 			return
-		_play("z/weld" if task_id == "cut_k49" else "z/lower")   # the torch at the seam; the antenna cable hand over hand
+		_play(WELD if task_id == "cut_k49" else "z/lower")   # the torch at the seam; the antenna cable hand over hand
 	elif _at == "cameras" and task_id == "look_cam04":
 		_play("z/point")
 	elif _at in ["archive", "cabinet"] and task_id in ["follow_cable", "find_plan"]:
@@ -1367,7 +1400,7 @@ func dev_pose(spec: String) -> void:
 	if parts[1] != LAMP_SEARCH:
 		_anim.get_animation(parts[1]).loop_mode = Animation.LOOP_LINEAR
 	if _torch:
-		_torch.visible = parts[1] == "z/weld"
+		_torch.visible = parts[1] in ["z/weld", WELD]
 	if _lamp:
 		_lamp.visible = parts[1].contains("Torch") or parts[1] == LAMP_SEARCH
 		_flashlight.visible = _lamp.visible
@@ -1637,7 +1670,7 @@ func _play(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
 		else:
 			_anim.play(clip, blend)
 		_clip = key
-		if clip == "z/weld":
+		if clip == WELD:
 			_weld_since = Time.get_ticks_msec()
 		# Slide the model to this clip's offset over the cross-fade, so the hips do not jump.
 		if _shift:

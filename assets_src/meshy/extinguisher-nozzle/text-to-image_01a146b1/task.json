@@ -1,0 +1,16 @@
+{
+  "id": "01a146b1-d012-766e-a514-8b2dc1435a1c",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset concept. 2049 analog retrofuturism: worn industrial equipment. The discharge end of a dry-powder fire extinguisher hose, the nozzle only: a short stub of black reinforced rubber hose about 8 cm long, a scuffed steel crimped ferrule, and a short flared black plastic horn nozzle about 14 cm long with a wide mouth, scratched and dusted with white extinguisher powder. Perfectly straight, horizontal, hose stub on the left and the wide mouth on the right. Single isolated object, centered, soft even neutral studio lighting, no dramatic shadows, plain light grey background. Side view.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792187420727,
+  "started_at": 1792187420752,
+  "finished_at": 1792187442888,
+  "expires_at": 1792446642888,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a146b1-d012-766e-a514-8b2dc1435a1c_0.png?Expires=1792446642&Signature=DQCExv7TPWn59eNEH0Xro1nwZ80EubptoXo5siUVzqolul6qepZJO8jAIvDqO1I7ljpGf4Y3~kq77aR-80PrWd0OOiARy5Op-~YoRwBZgHkTZn8MsWqhfnpNPKEZ3YU4dXBNirmtLyZKocAA~fJv-lgrhGs7BtcCzd7XPFA~fE3CQDZkzx1OsttpnXr9ADSvLkUrJ2GrStWgJbD5cuaK9ZCLdIv-CcKdn9GcBrRgYa-vT6Wx-M6RI87NSYF1Hn9dn7zwrB~qsYH6iWB8c5njJG2NUHKB0P4ZlR9Pf9D4Dd~ed08ERK19N1agnkS7QDrevJxY1TdmGge7rb97wvJ02Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
