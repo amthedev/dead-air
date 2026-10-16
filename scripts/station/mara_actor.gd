@@ -1480,6 +1480,8 @@ func _wanted_spot(sim: Simulation, task_id: String) -> String:
 		return TASK_SPOT.get(task_id, "panel")
 	if not sim.power.feeder_on.get("B", true) and not sim.power.reclose_left.has("B"):
 		return "panel"   # holding the city link open
+	if sim.world.is_flag("mara.at_lever"):
+		return "panel"   # at B's lever, waiting for the operator's "now"
 	return "home"
 
 

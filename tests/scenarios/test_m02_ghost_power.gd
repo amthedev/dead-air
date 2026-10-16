@@ -22,6 +22,21 @@ func _do(intent: Dictionary) -> Dictionary:
 	return r
 
 
+## The recorder showed the third feeder: her errands about it open up (Allan, 15/10: offered from the
+## start, they solved the night for the player).
+func _k2() -> void:
+	sim.signals.discover("K2", sim.clock.time_s)
+
+
+func test_errands_wait_for_what_the_player_found() -> void:
+	assert_false(sim.task_available("follow_cable"), "nothing about the cable before the recorder shows it")
+	assert_false(sim.task_available("feeder_b_off"))
+	assert_false(sim.task_available("read_meter"), "the player reads the ammeter himself")
+	_k2()
+	assert_true(sim.task_available("follow_cable"))
+	assert_true(sim.task_available("feeder_b_off"))
+
+
 func test_mara_starts_inside_the_station() -> void:
 	assert_eq(sim.mara.state, MaraAgent.ARRIVED)
 	assert_true(sim.world.is_flag("mara.in_station"))
@@ -53,15 +68,27 @@ func test_recorder_and_plan_deduce_a_third_feeder() -> void:
 
 func test_two_person_experiment_with_mara() -> void:
 	_until("01:31")
+	_k2()
 	assert_false(sim.is_available("K8"))
 	assert_true(_do({"type": "mara.task", "task": "feeder_b_off"})["accepted"])
 	sim.advance(41.0)
+	assert_true(sim.power.feeder_on["B"], "at the lever she waits for the word")
+	assert_true(lines.has("m02.mara.at_lever"))
+	# The word given just after a K pulse: her twenty seconds miss the next one, it proves nothing.
+	sim.advance(RecorderWatch.to_next_jump(sim.power.clock_time) + RecorderWatch.PULSE_WIDTH + 1.0)
+	_do({"type": "mara.task", "task": "b_now"})
+	sim.advance(2.0)
 	assert_false(sim.power.feeder_on["B"])
 	assert_false(sim.power.is_powered("cam03"), "the cameras are dark")
-	assert_true(lines.has("m02.mara.b_off"))
-	assert_true(sim.is_available("K8"), "CAM-03 still on the air with B off")
-	sim.advance(120.0)
-	assert_false(sim.power.feeder_on["B"], "Mara holds the lever: no reclosing")
+	sim.advance(19.0)
+	assert_true(sim.power.feeder_on["B"], "she could not hold it longer")
+	assert_true(lines.has("m02.mara.let_go"))
+	assert_false(sim.is_available("K8"), "no K pulse while B was open")
+	# Again, timed on the recorder: a pulse falls inside her hold.
+	sim.advance(RecorderWatch.to_next_jump(sim.power.clock_time) - 10.0)
+	_do({"type": "mara.task", "task": "b_now"})
+	sim.advance(12.0)
+	assert_true(sim.is_available("K8"), "CAM-03 jumped a frame with B open: it is not on B")
 
 
 func test_alone_the_city_link_recloses_itself() -> void:
@@ -73,7 +100,8 @@ func test_alone_the_city_link_recloses_itself() -> void:
 
 
 func test_mara_does_one_task_at_a_time() -> void:
-	_do({"type": "mara.task", "task": "read_meter"})
+	_k2()
+	_do({"type": "mara.task", "task": "feeder_b_off"})
 	assert_false(sim.apply({"type": "mara.task", "task": "follow_cable"})["ok"])
 	assert_true(lines.has("m02.mara.busy"))
 
@@ -83,11 +111,13 @@ func test_bad_air_slows_and_then_stops_mara() -> void:
 	sim.advance(905.0)
 	assert_eq(sim.mara_condition(), "drowsy")
 	assert_true(lines.has("m02.mara.air"))
-	_do({"type": "mara.task", "task": "read_meter"})
-	assert_almost_eq(float(sim.task["left"]), 60.0, 0.01, "twice as slow")
+	_k2()
+	_do({"type": "mara.task", "task": "feeder_b_off"})
+	assert_almost_eq(float(sim.task["left"]), 80.0, 0.01, "twice as slow")
 	sim.advance(700.0)
 	assert_eq(sim.mara_condition(), "asleep")
-	assert_false(sim.apply({"type": "mara.task", "task": "read_meter"})["ok"], "she does not answer")
+	sim.task = {}
+	assert_false(sim.apply({"type": "mara.task", "task": "follow_cable"})["ok"], "she does not answer")
 	_do({"type": "power.switch", "load": "ventilation", "on": true})
 	sim.advance(400.0)
 	assert_eq(sim.mara_condition(), "drowsy")
@@ -95,15 +125,19 @@ func test_bad_air_slows_and_then_stops_mara() -> void:
 
 func test_mara_refuses_errands_when_trust_is_low() -> void:
 	sim.world.trust = 20
-	assert_false(_do({"type": "mara.task", "task": "read_meter"})["accepted"])
+	_k2()
+	assert_false(_do({"type": "mara.task", "task": "follow_cable"})["accepted"])
 	assert_true(lines.has("m02.mara.do_it_yourself"))
 
 
 func test_mara_finds_the_welded_door() -> void:
+	_k2()
 	_do({"type": "mara.task", "task": "follow_cable"})
 	sim.advance(91.0)
-	assert_true(sim.signals.is_discovered("K4"))
-	assert_true(sim.signals.is_discovered("K5"))
+	assert_true(sim.world.is_flag("k.cable_traced"), "she traced it to the archive")
+	assert_true(lines.has("m02.mara.found_door"))
+	assert_false(sim.signals.is_discovered("K4"), "the tag and the door are for the player to see")
+	assert_false(sim.signals.is_discovered("K5"))
 
 
 func test_teo_is_heard_only_when_listening() -> void:
@@ -173,7 +207,8 @@ func test_k_loop_tape_after_the_robot_found_it() -> void:
 func test_save_load_round_trip() -> void:
 	_until("02:30")
 	_do({"type": "power.switch", "load": "ventilation", "on": false})
-	_do({"type": "mara.task", "task": "read_meter"})
+	_k2()
+	_do({"type": "mara.task", "task": "follow_cable"})
 	sim.advance(10.0)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.to_dict()))
 	var loaded := Simulation.create("m02")

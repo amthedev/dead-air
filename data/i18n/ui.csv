@@ -427,7 +427,7 @@ radio.mara_holding_b,"Hellem: in the power room, holding feeder B open.","Hellem
 radio.mara_drowsy,Hellem: drowsy. The air is bad.,Hellem: sonolenta. O ar está ruim.
 radio.mara_asleep,Hellem: asleep. Turn the ventilation back on.,Hellem: dormindo. Religue a ventilação.
 radio.mara_busy,Hellem: %s (%d s),Hellem: %s (%d s)
-task.feeder_b_off,Hold feeder B open (power room),Segurar o alimentador B desligado (sala de energia)
+task.feeder_b_off,Go to feeder B's lever and wait for my word,Ir até a alavanca do alimentador B e esperar meu sinal
 task.feeder_b_on,Close feeder B again,Religar o alimentador B
 task.reset_breaker,Reset the main breaker,Rearmar o disjuntor geral
 task.read_meter,Read the generator ammeter aloud,Ler o amperímetro do gerador em voz alta
@@ -1128,3 +1128,4 @@ fire.reset_refused,The panel is on fire: put it out first.,O painel está pegand
 anomaly.note,A note,Um bilhete
 anomaly.note.m04,Check the tape again.,Confira a fita de novo.
 anomaly.note.m05,Don't sit down.,Não se sente.
+task.b_now,Now! Pull B open,Agora! Abre o B

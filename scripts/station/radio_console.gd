@@ -1006,7 +1006,7 @@ func _available_tasks() -> Array[String]:
 			continue
 		match str(id):
 			"feeder_b_off":
-				if not sim.power.feeder_on["B"]:
+				if not sim.power.feeder_on["B"] or sim.world.is_flag("mara.at_lever"):
 					continue
 			"feeder_b_on":
 				if sim.power.feeder_on["B"]:

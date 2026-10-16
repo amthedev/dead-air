@@ -109,6 +109,7 @@ func test_a_deduction_shows_on_the_note_and_the_sheet() -> void:
 
 
 func test_intercom_errand_sends_mara_to_the_power_room() -> void:
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)   # (her errands about it open once the extra load is seen)
 	var radio := station.consoles["radio"] as RadioConsole
 	radio._menu_state = "tasks"
 	radio._refresh(0.1)
@@ -197,6 +198,7 @@ func test_hellem_sits_when_idle_and_gets_up_for_an_errand() -> void:
 		hellem._process(0.1)
 	assert_eq(hellem._sitting, "sat", "nothing to do: she sits in her chair")
 	var start := hellem.global_position
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
 	Sim.intent({"type": "mara.task", "task": "feeder_b_off"})
 	for i in 25:
 		hellem._process(0.1)
@@ -346,6 +348,7 @@ func test_the_objective_steps_aside_at_a_console() -> void:
 func test_hellem_is_asked_in_person_when_near() -> void:
 	var hellem := station.get_node("Hellem") as MaraActor
 	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
 	station.player.global_position = hellem.global_position + Vector3(-1.5, 0, 0)
 	await wait_physics_frames(2)
 	assert_true(HellemTalk.near(hellem, station.player), "a step and a half away, in sight")
@@ -365,6 +368,7 @@ func test_hellem_is_asked_in_person_when_near() -> void:
 func test_hellem_is_asked_on_the_portable_radio_from_anywhere() -> void:
 	var hellem := station.get_node("Hellem") as MaraActor
 	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
 	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
 	var press := InputEventAction.new()
 	press.action = "walkie"

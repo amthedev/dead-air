@@ -179,6 +179,7 @@ func advance(game_dt: float) -> void:
 		clock.time_s += dt
 		power.update(dt)
 		fire.update(dt, power)
+		_update_hold(dt)
 		robot.drain_scale = float(_k.get("drain_scale", 1.0)) if robot_in_k else 1.0
 		robot.update(dt, power.is_powered("robot_charger"))
 		_update_k(dt)
@@ -601,6 +602,10 @@ func run_effects(effects: Array) -> void:
 					_start_eco()
 				"phantom":
 					power.set_phantom(int(value))
+				"feeder_hold":   # she pulls a feeder open and holds it as long as she can (seconds), then lets go
+					for f in value:
+						power.set_feeder(str(f), false, true)
+						world.set_flag("hold.%s" % f, float(value[f]))
 				"feeder":   # by hand (Mara): she holds the lever, the recloser stays out
 					for f in value:
 						power.set_feeder(str(f), bool(value[f]), true)
@@ -640,7 +645,7 @@ func run_effects(effects: Array) -> void:
 ## Every effect key run_effects understands; used by the data validation test.
 static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
-		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
+		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "feeder_hold", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
 		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock"]
 
@@ -813,6 +818,23 @@ func task_available(id: String) -> bool:
 	if bool(def.get("once", false)) and world.is_flag("task.%s.done" % id):
 		return false
 	return Condition.evaluate(def.get("requires", {}), self)
+
+
+## Hellem holding a heavy lever open (effect "feeder_hold"): when her strength runs out she lets go
+## and it closes. A K pulse while feeder B stands open is what proves CAM-03 is not on B (K8 needs it:
+## the player has to call "now" so the hold catches one; Allan, 15/10: night 2 played itself).
+func _update_hold(dt: float) -> void:
+	for f in ["A", "B"]:
+		var key := "hold.%s" % f
+		if world.flag(key) == null or float(world.flag(key)) <= 0.0:
+			continue
+		var left := float(world.flag(key)) - dt
+		world.set_flag(key, left)
+		if left <= 0.0 and not bool(power.feeder_on.get(f, true)):
+			power.set_feeder(f, true, true)
+			_say("m02.mara.let_go")
+	if not bool(power.feeder_on.get("B", true)) and RecorderWatch.pulsing(power.clock_time):
+		world.set_flag("k.pulse_with_b_open", true)
 
 
 func _update_task(dt: float) -> void:

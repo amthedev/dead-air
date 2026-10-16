@@ -10,7 +10,7 @@ m02.mara.b_on,B is back on.,B religado.
 m02.mara.breaker,Breaker reset. Lights are back.,Disjuntor rearmado. Voltou a luz.
 m02.mara.meter,Ammeter says nine. The switches on the panel add up to eight. Something's drinking one unit.,O amperímetro marca nove. As chaves do painel somam oito. Tem alguma coisa bebendo uma unidade.
 m02.mara.do_it_yourself,You want a reading? Come read it yourself.,Quer leitura? Vem ler você.
-m02.mara.found_door,There's a cable marked 'K' in the tray. It goes into the archive wall... behind the shelf there's a door. Welded shut. It's not on any plan.,Tem um cabo marcado 'K' na calha. Ele entra na parede do arquivo... atrás da estante tem uma porta. Soldada. Não tá em planta nenhuma.
+m02.mara.found_door,"I followed it to the archive. It disappears behind the last shelf... there's something back there, I can't see it properly. Come and look.","Segui até o arquivo. Ele some atrás da última estante... tem alguma coisa ali atrás, não dá pra ver direito. Vem ver você."
 m02.mara.k_duct,"If that cable gets down to the service tunnel, it comes out through the old duct in the west wall... about twelve metres from the robot's base. Send the robot and look left.","Se esse cabo desce pro túnel de serviço, ele sai pelo duto velho da parede oeste... uns doze metros da base do robô. Manda o robô e olha pra esquerda."
 m02.mara.air,The air in here is thick. Is the ventilation off?,O ar aqui tá grosso. A ventilação tá desligada?
 m02.mara.generator,You shut the generator down? ...And that thing is still drawing. It doesn't even need us.,Você desligou o gerador? ...E aquilo continua puxando. Nem precisa da gente.
@@ -43,3 +43,6 @@ m02.mara.nudge_k_tunnel_2,"Service tunnel. About twelve metres from the robot's 
 m02.mara.nudge_decide_1,So now we know where it lives. We can't let it drink our power till four-twelve and pretend that's fine.,Agora a gente sabe onde ele mora. Não dá pra deixar ele bebendo a nossa energia até as quatro e doze e fingir que está tudo bem.
 m02.mara.nudge_decide_2,"Pull its fuse with the robot. Or open S-49 on the panel, if you're sure it isn't on our feeders. Or leave it. But choose.","Puxa o fusível dele com o robô. Ou abre a S-49 no painel, se tiver certeza de que ele não está nos nossos alimentadores. Ou deixa. Mas escolhe."
 m02.mara.on_it_here,I'm right here. On it.,Já estou aqui. Deixa comigo.
+m02.mara.at_lever,"I'm at B's lever. It's heavy: I can hold it open twenty seconds, no more. Tell me when.","Tô na alavanca do B. É pesada: seguro aberta uns vinte segundos, não mais. Me diz quando."
+m02.mara.holding,Now. B is open... holding.,Agora. B aberto... segurando.
+m02.mara.let_go,I can't — let go. B is back on. Tell me when to try again.,"Não aguento, soltei. B voltou. Me diz quando tentar de novo."
