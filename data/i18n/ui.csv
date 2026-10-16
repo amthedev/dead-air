@@ -65,19 +65,19 @@ board.depends,Copied from,Copiado de
 board.none,nobody (it is first-hand),ninguém (viu por conta própria)
 board.open_meta,WHERE IS IT FROM?,DE ONDE VEIO?
 board.live,live,ao vivo
-sig.S01.short,Civil Defense bulletin,Boletim da Defesa Civil
-sig.S02.short,"CAM-01 live, bridge","CAM-01 ao vivo, ponte"
-sig.S03.short,"VS-N1 vibration, pier P2","VS-N1 vibração, pilar P2"
-sig.S04.short,"SG-N2 strain, walkway","SG-N2 extensômetro, passarela"
-sig.S05.short,Official map (2048),Mapa oficial (2048)
-sig.S06.short,Hellem's reports,Relatos de Hellem
-sig.S07.short,"CAM-02 live, rail yard","CAM-02 ao vivo, pátio"
-sig.S08.short,"Tape CAM-01, D1 23:46","Fita CAM-01, D1 23:46"
-sig.S09.short,VS-N1 local log,Registro local VS-N1
-sig.S10.short,Robot: pier inspection,Robô: inspeção dos pilares
-sig.S11.short,Works log (paper),Livro de obras (papel)
-sig.S12.short,"TX reel ""RK-7 / D4""","Rolo TX ""RK-7 / D4"""
-sig.S13.short,CAM-03 anomaly,CAM-03 anomalia
+sig.S01.short,Civil Defence bulletin,Aviso da Defesa Civil
+sig.S02.short,"Camera 1, live: the bridge",Câmera 1 ao vivo: a ponte
+sig.S03.short,Vibration sensor on bridge pillar P2,Sensor de vibração no pilar P2 da ponte
+sig.S04.short,Strain sensor on the footbridge,Sensor de tensão na passarela
+sig.S05.short,Official city map (from 2048),Mapa oficial da cidade (de 2048)
+sig.S06.short,What Hellem told you,O que a Hellem contou
+sig.S07.short,"Camera 2, live: the yard",Câmera 2 ao vivo: o pátio
+sig.S08.short,"Camera 1 tape, day 1 at 23:46","Fita da câmera 1, dia 1 às 23:46"
+sig.S09.short,Memory of the pillar P2 sensor,Memória do sensor do pilar P2
+sig.S10.short,Robot: check of the bridge pillars,Robô: vistoria dos pilares da ponte
+sig.S11.short,"Works logbook, on paper","Livro de obras, em papel"
+sig.S12.short,Broadcast reel 'RK-7 / day 4',Rolo de transmissão 'RK-7 / dia 4'
+sig.S13.short,Camera 3: something odd in the picture,Câmera 3: algo estranho na imagem
 sig.S13.note,Hellem at the elevator. Source stamp 03:58:14 — received at 03:24.,Hellem no elevador. Carimbo da fonte 03:58:14 — recebido às 03:24.
 src.bulletin_dc,Civil Defense automatic bulletin (SAEC),Boletim automático da Defesa Civil (SAEC)
 src.cam01,"Camera CAM-01, North Bridge east","Câmera CAM-01, Ponte Norte leste"
@@ -91,12 +91,12 @@ src.archive,RK-7 archive (magnetic tape),Arquivo da RK-7 (fita magnética)
 src.robot,Maintenance robot camera,Câmera do robô de manutenção
 src.works_log,Bridge works log (paper),Livro de obras da ponte (papel)
 src.unknown,Unknown origin,Origem desconhecida
-fact.ponte.pista,Bridge road,Pista da ponte
-fact.ponte.passarela,Walkway,Passarela
+fact.ponte.pista,The bridge's road,A pista da ponte
+fact.ponte.passarela,The footbridge,A passarela
 fact.patio.portao_oeste,Yard west gate,Portão oeste do pátio
-fact.patio.vagao,Freight car,Vagão
-fact.tunel.servico,Service tunnel,Túnel de serviço
-fact.cam01.feed,CAM-01 feed,Feed da CAM-01
+fact.patio.vagao,The wagon,O vagão
+fact.tunel.servico,The service tunnel,O túnel de serviço
+fact.cam01.feed,Camera 1's picture,Imagem da câmera 1
 val.intacta,intact,intacta
 val.comprometida,compromised,comprometida
 val.aberto,open,aberto
@@ -106,7 +106,7 @@ val.interditada,closed,interditada
 val.seco,dry,seco
 val.alagado,flooded,alagado
 val.tombado,tipped over,tombado
-val.congelado,frozen,congelado
+val.congelado,frozen,parada
 meta.frame_counter_frozen,Frame counter has not advanced since the connection opened.,O contador de quadros não avançou desde que a conexão abriu.
 meta.stamp_from_relay,"Timestamp inserted by relay R3, not by the camera.","Carimbo de hora inserido pelo relé R3, não pela câmera."
 meta.noise_with_pump,Technical note: readings are unreliable while the tunnel pump runs.,Nota técnica: leituras não confiáveis com a bomba do túnel ligada.
@@ -283,15 +283,15 @@ power.breaker_cooling,TRIPPED · RELAYS COOLING,DESARMADO · RELÉS ESFRIANDO
 power.breaker_over,TRIPPED · SHED A LOAD,DESARMADO · DESLIGUE ALGO
 power.reset_locked,LOCKED — %s,BLOQUEADO — %s
 power.reset_over,LOAD %d/%d U,CARGA %d/%d U
-sig.S14.short,City grid board (power room),Quadro da rede (sala de energia)
-sig.I1.short,DEDUCTION: CAM-01 is a frozen frame,DEDUÇÃO: a CAM-01 é um quadro congelado
-sig.I2.short,DEDUCTION: CAM-01 is a frozen frame,DEDUÇÃO: a CAM-01 é um quadro congelado
+sig.S14.short,The station's power panel,Painel de energia da estação
+sig.I1.short,CONCLUSION: camera 1 is frozen,CONCLUSÃO: a câmera 1 está parada
+sig.I2.short,CONCLUSION: camera 1 is frozen,CONCLUSÃO: a câmera 1 está parada
 sig.I1.note,"CAM-01 shows the bridge lamps lit, but sector N2 has had no power since D1 23:48. The picture is older than the blackout.","A CAM-01 mostra os postes da ponte acesos, mas o setor N2 está sem energia desde D1 23:48. A imagem é mais velha que o apagão."
 sig.I2.note,CAM-01 shows dry asphalt while it has been raining for hours. The picture is not live.,"A CAM-01 mostra o asfalto seco, mas está chovendo há horas. A imagem não é ao vivo."
 src.grid_board,"City grid status board, power room","Quadro de estado da rede, sala de energia"
 src.analysis,Your analysis on the signal board,Sua análise no quadro de sinais
-fact.ponte.postes,Bridge lamps,Postes da ponte
-fact.clima,Weather at the bridge,Clima na ponte
+fact.ponte.postes,The bridge's street lights,Os postes da ponte
+fact.clima,Weather on the bridge,O tempo na ponte
 fact.setor_n2.energia,Sector N2 power,Energia do setor N2
 val.acesos,lit,acesos
 val.apagados,dark,apagados
@@ -312,17 +312,17 @@ board.verdict.open,NO ANSWER YET ›,SEM RESPOSTA AINDA ›
 radio.contest,THE ROAD IS NOT SAFE,A PISTA NÃO É SEGURA
 radio.contest_q,Why isn't the road safe? Your argument:,Por que a pista não é segura? Seu argumento:
 note.new_signal,NEW SIGNAL: %s,NOVO SINAL: %s
-note.conflict,CONFLICT on the board: %s,CONFLITO no quadro: %s
+note.conflict,On the board — doesn't add up: %s,No quadro — não bate: %s
 note.no_power,NO POWER — switch on '%s' in the POWER room.,SEM ENERGIA — ligue '%s' na sala de ENERGIA.
 note.travel,Hellem is on the move — time runs faster.,Hellem está a caminho — o tempo corre mais rápido.
 console.field,Field controls,Comandos de campo
 field.title,FIELD CONTROLS · REMOTE RELAYS,COMANDOS DE CAMPO · RELÉS REMOTOS
 field.free,FREE: %d U of %d,LIVRE: %d U de %d
 field.hint,To shed loads: POWER room.,Para cortar cargas: sala de ENERGIA.
-sig.S15.short,"Tape CAM-02, yard, D3 02:10","Fita CAM-02, pátio, D3 02:10"
+sig.S15.short,"Camera 2 tape, yard, day 3 at 02:10","Fita da câmera 2, pátio, dia 3 às 02:10"
 meta.same_gait,"40 s after Hellem, a second figure crosses the frame. Gait analysis: 94% match with Hellem.","40 s depois de Hellem, uma segunda figura cruza o quadro. Análise de passada: 94% igual à de Hellem."
-fact.patio.segunda_figura,Second figure in the yard,Segunda figura no pátio
-val.presente,present,presente
+fact.patio.segunda_figura,A second person in the yard,Uma segunda pessoa no pátio
+val.presente,there,aparece
 tapes.cam02_d3,CAM-02 · RAIL YARD · D3 02:05–02:15,CAM-02 · PÁTIO FERROVIÁRIO · D3 02:05–02:15
 settings.tab.general,General,Geral
 settings.tab.video,Video,Vídeo
@@ -360,34 +360,34 @@ src.recorder,Load chart recorder (feeder A),Registrador de carga (alimentador A)
 src.cable,Cable tray label,Etiqueta da calha de cabos
 src.archive_wall,"Archive wall, behind the shelf","Parede do arquivo, atrás da estante"
 src.experiment,Two-person test (Hellem + you),Teste a dois (Hellem + você)
-sig.K0.short,Electrical plan: feeders A and B,Planta elétrica: alimentadores A e B
+sig.K0.short,Wiring plan: the station only has feeders A and B,Planta elétrica: a estação só tem os alimentadores A e B
 sig.K1.short,The ammeter shows more power than the panel,O amperímetro marca mais energia que o painel
-sig.K2.short,"Recorder: a third feeder, K, pulsing","Registrador: existe um 3º alimentador, o K"
-sig.K3.short,DEDUCTION: a feeder outside the plan,DEDUÇÃO: um alimentador fora da planta
+sig.K2.short,"Recorder: there is a 3rd feeder, K","Registrador: existe um 3º alimentador, o K"
+sig.K3.short,CONCLUSION: there is a feeder missing from the plan,CONCLUSÃO: há um alimentador fora da planta
 sig.K3.note,The plan shows two feeders; the recorder measures three. Feeder K was never drawn.,A planta mostra dois alimentadores; o registrador mede três. O alimentador K nunca foi desenhado.
-sig.K4.short,Cable label 'LINE K — DO NOT CUT — ord. 49/K',Etiqueta 'LINHA K — NÃO DESLIGAR — ord. 49/K'
-sig.K5.short,Welded door behind the archive shelf,Porta soldada atrás da estante do arquivo
-sig.K6.short,"Robot: a 'RETRANSMITTER K' rack, tape looping",Robô: aparelho 'RETRANSMISSOR K' com fita repetindo
-sig.K7.short,"Loop tape: a man's voice, dated D5 04:12","Fita do loop: voz de homem, datada D5 04:12"
+sig.K4.short,Cable: 'LINE K — DO NOT SWITCH OFF — ord. 49/K',Cabo: 'LINHA K — NÃO DESLIGAR — ord. 49/K'
+sig.K5.short,A welded door behind the archive shelf,Porta soldada atrás da estante do arquivo
+sig.K6.short,Robot: a 'RETRANSMITTER K' set with a tape repeating,Robô: aparelho 'RETRANSMISSOR K' com fita repetindo
+sig.K7.short,"Repeating tape: a man's voice, day 5, 04:12","Fita repetindo: voz de homem, dia 5, 04:12"
 sig.K7.note,"A man's voice, reading tomorrow's log as if it had already happened. It ends: '...and tonight I let it keep running.'","Uma voz de homem lendo o registro de amanhã como se já tivesse acontecido. Termina: '...e esta noite eu deixei aquilo ligado.'"
-sig.K8.short,"Feeder B off, and CAM-03 is still on the air",Alimentador B desligado e a CAM-03 segue no ar
+sig.K8.short,B is off and camera 3 is still on the air,B desligado e a câmera 3 segue no ar
 fact.estacao.alimentadores,Station feeders,Alimentadores da estação
-fact.cam03.alimentacao,CAM-03 power,Alimentação da CAM-03
+fact.cam03.alimentacao,Where camera 3 gets its power,De onde vem a energia da câmera 3
 fact.sala_k,Room K,Sala K
-fact.estacao.carga,Station load,Carga da estação
-fact.k.pulso,Feeder K pulse,Pulso do alimentador K
-fact.k.rotulo,Feeder K label,Rótulo do alimentador K
-fact.k.fonte,Feeder K source,Fonte do alimentador K
+fact.estacao.carga,How much power the station uses,Quanto a estação consome
+fact.k.pulso,Feeder K pulses,O alimentador K pulsa
+fact.k.rotulo,Feeder K's tag,Etiqueta do alimentador K
+fact.k.fonte,Where feeder K gets its power,De onde o K tira energia
 val.a_b,A and B,A e B
 val.a_b_k,"A, B and K","A, B e K"
 val.b,feeder B,alimentador B
 val.k,feeder K,alimentador K
 val.existe,exists,existe
 val.nao_existe,does not exist,não existe
-val.excede,above the panel,acima do painel
+val.excede,more than the panel shows,mais do que o painel mostra
 val.40s,every 40 s,a cada 40 s
-val.ord_49k,ord. 49/K,ord. 49/K
-val.barramento_e_celulas,bus + own cells,barramento + células próprias
+val.ord_49k,order 49/K,ordem 49/K
+val.barramento_e_celulas,the station's line and its own batteries,da rede da estação e de baterias próprias
 meta.stamp_tomorrow,The tape is dated one day ahead of the station clock.,A fita está datada um dia à frente do relógio da estação.
 power.recorder,Chart recorder,Registrador de carga
 end.corte.title,FEEDER K CUT,LINHA K CORTADA
@@ -584,22 +584,22 @@ fact.aurora.bonde,Tram 12 (Rua Aurora),Bonde 12 (Rua Aurora)
 fact.aurora.grade,Aurora metro gate,Grade do metrô Aurora
 fact.aurora.grupo,Teo's group,Grupo do Teo
 fact.aurora.forcar_porta,Forcing the tram door,Forçar a porta do bonde
-fact.aurora.mulher,The woman on CAM-04,A mulher da CAM-04
-fact.tracao.aurora,Rua Aurora traction line,Linha de tração da Rua Aurora
-fact.se07.alimenta,Substation SE-07 feeds,A subestação SE-07 alimenta
-fact.cam04.feed,CAM-04 feed,Feed da CAM-04
+fact.aurora.mulher,The woman on camera 4,A mulher da câmera 4
+fact.tracao.aurora,Power to the Rua Aurora tracks,Energia dos trilhos da Rua Aurora
+fact.se07.alimenta,What substation SE-07 powers,O que a subestação SE-07 abastece
+fact.cam04.feed,Camera 4's picture,Imagem da câmera 4
 val.intacto,intact,intacto
-val.arco,arcing,em arco
+val.arco,throwing sparks,soltando faíscas
 val.em_chamas,on fire,em chamas
 val.queimado,burnt out,queimado
 val.aberta,open,aberta
 val.fechada,closed,fechada
 val.no_porao,in the basement,no subsolo
 val.no_bonde,at the tram,no bonde
-val.incendio,"arc, fire, gate shut","arco, incêndio, grade fechada"
+val.incendio,"sparks, fire, gate shut","faísca, fogo e grade fechada"
 val.hellem,Hellem,Hellem
-val.ligada,live (600 V),viva (600 V)
-val.desligada,dead,morta
+val.ligada,on,ligada
+val.desligada,off,desligada
 val.linha_12,"line 12, Rua Aurora","linha 12, Rua Aurora"
 val.duas_versoes,two versions of the same night,duas versões da mesma noite
 meta.stamps_scrambled,Stamp inserted by relay R6 when the frame arrived. Frames from this feed arrive out of order.,Carimbo inserido pelo relé R6 quando o quadro chegou. Os quadros deste feed chegam fora de ordem.
@@ -612,11 +612,11 @@ sig.A0.note,SE-07 feeds the overhead line of Rua Aurora (tram line 12). The Auro
 sig.A1.short,Substation SE-07 came back on by itself,A subestação SE-07 religou sozinha
 sig.A2.short,Teo: the tram's lights came on by themselves,Teo: as luzes do bonde acenderam sozinhas
 sig.A3.short,"Teo: 11 people in the basement, leaving by tram at 03:30","Teo: 11 pessoas no subsolo, saem de bonde às 03:30"
-sig.R1.short,"CAM-04 now: tram intact, gate open",CAM-04 agora: bonde inteiro e grade aberta
-sig.R2.short,CAM-04: the group forces the tram door,CAM-04: o grupo força a porta do bonde
-sig.R3.short,CAM-04: blue flash on the tram roof,CAM-04: clarão azul no teto do bonde
-sig.R4.short,"CAM-04: tram on fire, gate shut",CAM-04: bonde pegando fogo e grade fechada
-sig.R5.short,CAM-04: burnt-out tram; a woman walks past,CAM-04: bonde queimado e uma mulher passando
+sig.R1.short,"Camera 4 now: tram intact, gate open",Câmera 4 agora: bonde inteiro e grade aberta
+sig.R2.short,Camera 4: the group forces the tram door,Câmera 4: o grupo força a porta do bonde
+sig.R3.short,Camera 4: a blue flash on the tram roof,Câmera 4: clarão azul no teto do bonde
+sig.R4.short,"Camera 4: tram on fire, gate shut",Câmera 4: bonde pegando fogo e grade fechada
+sig.R5.short,"Camera 4: burnt-out tram, a woman walking past",Câmera 4: bonde queimado e uma mulher passando
 sig.R1.card,"Now: tram intact, metro gate open","Agora: bonde inteiro, grade do metrô aberta"
 sig.R2.card,The group forces the tram door,O grupo força a porta do bonde
 sig.R3.card,Blue flash on the tram roof,Clarão azul no teto do bonde
@@ -627,7 +627,7 @@ sig.T1.short,MONTAGE: forcing the tram with power on causes sparks and fire,MONT
 sig.T1.note,In the other version the group forces the door while the pantograph touches a live wire. The arc sets the tram alight; the smoke drops the Aurora metro gate. Tonight the wire is live too.,"Na outra versão, o grupo força a porta com o pantógrafo encostado num fio vivo. O arco põe fogo no bonde; a fumaça faz descer a grade do metrô Aurora. Hoje o fio também está vivo."
 sig.T2.short,"MONTAGE: the woman is Hellem, with a scar","MONTAGEM: a mulher é a Hellem, com uma cicatriz"
 sig.T2.note,"After the fire, the other version's Hellem walks back to the hospital. She has a scar Hellem does not have.","Depois do incêndio, a Hellem da outra versão volta para o hospital. Ela tem uma cicatriz que a Hellem não tem."
-sig.T3.short,MONTAGE: CAM-04 mixes two versions of tonight,MONTAGEM: a CAM-04 mistura duas versões desta noite
+sig.T3.short,MONTAGE: camera 4 mixes two versions of tonight,MONTAGEM: a câmera 4 mistura duas versões desta noite
 sig.T3.note,"Tonight's street and another version of the same night arrive on the same feed, frame by frame. The other one is not the past.","A rua desta noite e outra versão da mesma noite chegam no mesmo feed, quadro a quadro. A outra não é o passado."
 sig.G214.short,"Drawer: 213 shift notes, all the same","Gaveta: 213 anotações de turno, todas iguais"
 sig.G214.note,"Hundreds of identical shift notes, numbered 001 to 213, all in one hand, the signature smudged on every one. The newest on top is yesterday's.","Centenas de anotações de turno iguais, numeradas de 001 a 213, todas com a mesma letra, a assinatura borrada em cada uma. A de cima, a mais nova, é de ontem."
@@ -755,8 +755,8 @@ src.mara_intercom,"Hellem, on the intercom","Hellem, pelo interfone"
 fact.linha_k.rota_lab,Way to the lab,Caminho até o laboratório
 fact.linha_k.metro,The gallery and the metro,A galeria e o metrô
 fact.lab.console,The lab's RK-7 console,O console RK-7 do laboratório
-fact.lab.responsavel,Project ENSAIO technical lead,Responsável técnico do projeto ENSAIO
-fact.d1.alimentador,Who cut the lab's feeder on D1,Quem cortou o alimentador do laboratório em D1
+fact.lab.responsavel,Who led the ENSAIO project,Quem chefiava o projeto ENSAIO
+fact.d1.alimentador,Who cut the lab's power on day 1,Quem cortou a energia do laboratório no dia 1
 val.pelo_sul,down the south tunnel,pelo túnel sul
 val.sul_bloqueado,south tunnel blocked,túnel sul bloqueado
 val.pelo_oeste,by the west gallery,pela galeria oeste
@@ -769,10 +769,10 @@ sig.P1.note,"Plan of the K cable gallery, 2048. The way to 'LAB' goes down the s
 sig.X1.short,Robot: the south tunnel ends in rubble,Robô: o túnel sul termina em entulho
 sig.X2.short,Robot: a west gallery that is not on the plan,Robô: uma galeria oeste que não está na planta
 sig.X3.short,Robot: the gallery reaches the Aurora metro grate,Robô: a galeria chega à grade do metrô Aurora
-sig.L1.short,"Robot: an RK-7 console in the lab, used half an hour ago","Robô: console RK-7 no laboratório, usado há 30 min"
+sig.L1.short,"Robot: RK-7 console in the lab, used 30 min ago","Robô: console RK-7 no lab, usado há 30 min"
 sig.L2.short,Lab video: the engineer is {operator},Vídeo do lab: o técnico é {operator}
 sig.L2.note,"Project ENSAIO, order 49/K. 'We record everything the city transmits and run it a few hours ahead, to see disasters before they happen.' The last slide: 'Technical lead: {operator}'. The voice presenting it is yours: the voice of the Eco transmission, of the loop in Sala K. The handwriting on the slides is the shift notes'.","Projeto ENSAIO, ordem 49/K. 'Gravamos tudo o que a cidade transmite e rodamos algumas horas à frente, para ver os desastres antes que aconteçam.' O último slide: 'Responsável técnico: {operator}'. A voz que apresenta é a sua: a voz da transmissão do Eco, do loop da Sala K. A letra dos slides é a das anotações de turno."
-sig.H1.short,Hellem: she cut the lab's feeder on D1,Hellem: ela cortou o alimentador do laboratório em D1
+sig.H1.short,Hellem: she cut the lab's power on day 1,Hellem: ela cortou a luz do lab no dia 1
 sig.H1.note,"D1, 23:47: the grid engineer on duty, Hellem, cut the lab's feeder by hand to save the north sector. The Silence began a minute later.","D1, 23:47: a engenheira de plantão da rede, Hellem, cortou à mão o alimentador do laboratório para salvar o setor norte. O Silêncio começou um minuto depois."
 task.cut_k49,Cut the welds on door K-49 (archive) with the torch,Cortar as soldas da porta K-49 (Arquivo) com o maçarico
 task.lower_antenna,Lower the long antenna down the K-49 shaft,Descer a antena comprida pelo poço da K-49
@@ -843,7 +843,7 @@ fact.voz.eco,The voice in the Eco,A voz no Eco
 val.sim,yes,sim
 val.nao,no,não
 val.mente,she lies,ela mente
-val.salvou_o_setor,she cut the lab to save the north sector,cortou o laboratório para salvar o setor norte
+val.salvou_o_setor,cut the lab's power to save the north sector,cortou a energia do lab para salvar o setor norte
 val.na_estacao,"at this desk, forever","nesta mesa, para sempre"
 val.213_voltas,213 shifts that saved no one,213 turnos que não salvaram ninguém
 val.ensaio,the ENSAIO,o ENSAIO
@@ -856,19 +856,19 @@ sig.E2.short,ENSAIO: Hellem silenced the city and lies,ENSAIO: a Hellem calou a 
 sig.E3.short,"ENSAIO: your place is here, with me","ENSAIO: o seu lugar é aqui, comigo"
 sig.E4.short,ENSAIO: it saved Teo's group,ENSAIO: ele salvou o grupo do Teo
 sig.E5.short,ENSAIO: the voice in the Eco was its own,ENSAIO: a voz do Eco era dele
-sig.C1.short,Hellem's recorder: the city she walked through (night 3),Gravador da Hellem: a cidade que ela atravessou (noite 3)
+sig.C1.short,Hellem's recording of the city (night 3),Gravação da Hellem na cidade (noite 3)
 sig.C2.short,"Line K tape: your voice, dated a day ahead (night 4)","Fita K: a sua voz, datada de um dia à frente (noite 4)"
-sig.C3.short,Drawer: 213 shift notes signed by you (night 5),Gaveta: 213 anotações de turno assinadas por você (noite 5)
-sig.C4.short,Lab video: what project ENSAIO was for (night 6),Vídeo do laboratório: para que servia o projeto ENSAIO (noite 6)
+sig.C3.short,Drawer: 213 notes signed by you (night 5),Gaveta: 213 anotações assinadas por você
+sig.C4.short,Lab video: what ENSAIO was for (night 6),Vídeo do lab: para que era o ENSAIO
 sig.C5.short,Hellem told you about 23:47 herself (night 6),A Hellem te contou sobre as 23:47 (noite 6)
-sig.C6.short,Your Rua Aurora montage: two versions of one night (night 5),A sua montagem da R. Aurora: duas versões da mesma noite (noite 5)
-sig.F1.short,"Teo, live on 151.10: they are alive","Teo, ao vivo em 151,10: estão vivos"
-sig.F2.short,"The archive drawer is open: 213 notes, and a blank 214","A gaveta do arquivo está aberta: 213 anotações, e uma 214 em branco"
-sig.F3.short,"Tonight's K tape: your voice reading tonight, in advance","Fita K desta noite: a sua voz lendo esta noite, adiantado"
+sig.C6.short,Your montage: two versions of one night,Sua montagem: duas versões da mesma noite
+sig.F1.short,"Teo, live on the radio (151.10): they are alive","Teo, ao vivo no rádio (151,10): estão vivos"
+sig.F2.short,Open drawer: 213 notes and a blank 214th,Gaveta aberta: 213 anotações e a 214 em branco
+sig.F3.short,"Tonight's K tape: your voice, ahead of time","Fita K de hoje: sua voz, adiantada"
 sig.F5.short,"Hellem is here, beside you","A Hellem está aqui, do seu lado"
-sig.F6.short,"Hellem, tonight: 'I cut the feeder at 23:47'","Hellem, esta noite: 'eu cortei o alimentador às 23:47'"
-sig.TX.short,The Eco transmission: 'not the road… the walkway holds',A transmissão do Eco: 'não pela pista… a passarela aguenta'
-sig.V1.short,"CAM-03: the radio room, and you in it","CAM-03: a Sala de Rádio, e você nela"
+sig.F6.short,Hellem tonight: 'I cut the power at 23:47',Hellem hoje: 'eu cortei a energia às 23:47'
+sig.TX.short,Echo: 'not the road… the footbridge holds',Eco: 'pela pista não… a passarela aguenta'
+sig.V1.short,"Camera 3: the radio room, and you in it","Câmera 3: a sala de rádio, e você nela"
 power.amplifier,Antenna amplifier (every frequency),Amplificador de antena (todas as frequências)
 radio.ensaio,ANSWER THE ENSAIO,RESPONDER AO ENSAIO
 radio.ensaio_q,Which of its claims?,Qual das afirmações dele?

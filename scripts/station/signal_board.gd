@@ -455,7 +455,7 @@ func _rebuild_conflicts(sim: Simulation) -> void:
 		var text := Label.new()
 		text.text = "%s\n%s\n%s" % [tr("board.conflict"), tr("fact.%s" % fact), "\n".join(parts)]   # (what does not match, then one line per version)
 		text.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
-		text.add_theme_font_size_override("font_size", 19)
+		text.add_theme_font_size_override("font_size", 17)
 		text.add_theme_color_override("font_color", INK)
 		text.custom_minimum_size = Vector2(NOTE_W - 24, 0)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
