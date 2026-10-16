@@ -1,0 +1,18 @@
+# Gameplay: overload the generator, the station goes dark, flashlight, rearm the breaker.
+turn -6 -16
+wait 0.3
+do station.player.enter_focus(station.consoles["power"])
+wait 1.3
+click 900 722
+do Sim.intent({"type": "power.switch", "load": "pump", "on": true})
+wait 1.8
+key q
+wait 0.4
+key f
+wait 0.7
+do Sim.intent({"type": "power.switch", "load": "pump", "on": false})
+do Sim.sim.power.set("lockout_left", 0.0)
+turn 16 -27
+wait 0.2
+do station.consoles["power"]._reset_breaker()
+wait 2.2
