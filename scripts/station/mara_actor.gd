@@ -50,13 +50,14 @@ const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.res"], ["lowe
 	["mug_stand", "res://assets/animations/hellem_mug_stand.res"], ["lamp_take", "res://assets/animations/hellem_lamp_take.res"],
 	["ladder_top", "res://assets/animations/hellem_ladder_top.res"], ["lamp_search", "res://assets/animations/hellem_lamp_search.res"],
 	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"],
-	["walk", "res://assets/animations/pose_he_walk.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
+	["walk", "res://assets/animations/pose_he_walk2.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
 	["talk", "res://assets/animations/pose_he_talk.res"], ["radio", "res://assets/animations/pose_he_radio.res"]]
 ## Her own walk and idle (Meshy text-to-motion on her rig, 15/10): the arms close to her sides (the
 ## library's Walking_Woman and Idle held them out from the body). Played for those two, in place.
 const OWN_CLIPS := {"Walking_Woman": "z/walk", "Idle": "z/idle", "x/Talk_with_Hands_Open": "z/talk",
 	"x/Phone_Call_Gesture": "z/radio"}
-const OWN_WALK_PACE := 0.70   # the ground her walk covers at its own speed (m/s, from the hips)
+const OWN_WALK_PACE := 1.28   # the ground her walk covers at its own speed (m/s, from the hips; a purposeful walk:
+# the first one, 0.70, ran at 1.6× and her arms flapped — Allan, 15/10: "anda toda largadona")
 ## Her poses holding the flashlight up (Meshy text-to-motion on her rig, 15/10; Allan: "toda pose você
 ## gera no Meshy e só faz a transição"): searching, standing, and walking with it. Played in place.
 const TORCH_IDLE := "z/torch_idle"
@@ -1451,8 +1452,12 @@ func _seated(delta: float, condition: String, want: String, eco: bool) -> void:
 				_play("Idle")
 
 
-## Plays a clip that is not looped and notes how long it lasts at that speed.
+## Plays a clip that is not looped and notes how long it lasts at that speed. (Not looped: the sit
+## down, played backwards, wrapped round to its standing end for a frame and she popped up and sat
+## again; Allan, 15/10: "a animação de sentar buga e aparece duas vezes".)
 func _play_timed(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
+	if _anim and _anim.has_animation(clip) and not clip in LOOPS:
+		_anim.get_animation(clip).loop_mode = Animation.LOOP_NONE
 	_play(clip, speed, backwards)
 	var own := str(OWN_CLIPS.get(clip, clip)) if _anim and _anim.has_animation(str(OWN_CLIPS.get(clip, ""))) else clip
 	_clip_left = _anim.get_animation(own).length / speed if _anim and _anim.has_animation(own) else 0.0

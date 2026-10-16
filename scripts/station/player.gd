@@ -8,6 +8,7 @@ signal focus_changed(console: Console)
 const WALK_SPEED := 1.8   # a brisk walk (the walk clip runs at 2.6× its own pace, feet planted)
 const SPRINT_SPEED := 3.6
 const ACCEL := 10.0
+const DECEL := 7.0   # 1/s: letting go, he slows to a stop over a few steps
 const GRAVITY := 9.8
 const EYE_HEIGHT := 1.62
 const EYE_CLEAR := 0.2   # the eyes come no closer than this to a wall (they ride ahead of the body)
@@ -258,10 +259,11 @@ func _physics_process(delta: float) -> void:
 	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
 	var dir := (global_transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	var target := dir * speed
-	velocity.x = lerpf(velocity.x, target.x, ACCEL * delta)
-	velocity.z = lerpf(velocity.z, target.z, ACCEL * delta)
+	var rate := ACCEL if input.length() > 0.1 else DECEL   # (he slows over half a second, not on the spot)
+	velocity.x = lerpf(velocity.x, target.x, minf(1.0, rate * delta))
+	velocity.z = lerpf(velocity.z, target.z, minf(1.0, rate * delta))
 	move_and_slide()
-	body.drive(global_transform.basis.inverse() * velocity, delta)
+	body.drive(global_transform.basis.inverse() * velocity, delta, input.length() > 0.1)
 	_follow_head(delta)
 	_hold_flashlight(delta)
 	_footsteps(delta, input.length() > 0.1 and is_on_floor())

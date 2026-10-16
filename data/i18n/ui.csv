@@ -1118,3 +1118,5 @@ station.lift.sign,"CARGO LIFT — ROBOT ONLY
 SERVICE TUNNEL: BAD AIR","ELEVADOR DE CARGA — SÓ O ROBÔ
 TÚNEL DE SERVIÇO: AR RUIM"
 station.lift.note,"The robot's lift. The air in the service tunnel is bad: stay down there more than a few minutes and you pass out. That is why the station has a robot.","O elevador do robô. O ar do túnel de serviço é ruim: quem fica lá embaixo mais que uns minutos desmaia. É por isso que a estação tem um robô."
+action.walkie,Portable radio (Hellem),Rádio portátil (Hellem)
+mara.talk.walkie,"Portable radio, to Hellem:","Rádio portátil, para a Hellem:"

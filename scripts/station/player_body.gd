@@ -48,6 +48,9 @@ const VIEW_SHIFT_MAX := 0.3   # the most the first-person arm is moved to get th
 const VIEW_EASE := 10.0       # 1/s
 const VIEW_LEVEL := Vector2(0.35, 0.7)   # looking down (the sine of the angle) from where to where the move fades
 const POSE_BLEND := 0.35     # seconds from one pose to the next (the arm moves there, never a cut)
+const STOP_BLEND := 0.55     # and from a walk or a run to standing, as he slows to a stop
+const RUN_UP := 2.9          # m/s: faster than this he runs
+const RUN_DOWN := 2.4        # slower than this, he walks again
 const ROOM_DOWN := 0.3       # metres free ahead of the eyes below which the flashlight comes down
 const ROOM_UP_AGAIN := 0.42  # and above which it goes up again
 const TORCH_WALK_SPEED_REF := 1.48   # (the walk under it is LOW_WALK's)
@@ -94,6 +97,8 @@ var _head_avg: Vector3         # where the head sits on average while standing (
 var _head_avg_set: bool = false
 var _hold: float = 0.0          # 0 arm down … 1 holding the flashlight up
 var _lit: bool = false          # the flashlight held up (on, with room ahead)
+var _blend := 0.35              # the crossfade into the next clip
+var _running: bool = false
 var _view_shift := Vector3.ZERO   # the first-person body's move to bring the fist into the view (this node's space, eased)
 var _lamps: Array[Node3D] = []   # the flashlight in each copy's right hand (first person, others)
 var _lens := Vector3.ZERO        # the lens on the model, in its own space (the beam starts here)
@@ -270,9 +275,13 @@ static func others_mask() -> int:
 
 
 ## Called by the player every physics frame with its velocity in local space (x right, z back).
-func drive(local_velocity: Vector3, delta: float) -> void:
+## `moving`: the player is asking to move. Let go, he keeps stepping as he slows (the walk at the
+## speed he still has, its feet planted), then stands, in longer blends (Allan, 15/10: stopping from
+## a run cut hard to standing and the standing body skated a metre).
+func drive(local_velocity: Vector3, delta: float, moving: bool = true) -> void:
 	var flat := Vector2(local_velocity.x, local_velocity.z)
 	var speed := flat.length()
+	_blend = STOP_BLEND if not moving else POSE_BLEND   # (slowing down: the walk's steps slow with him, then he stands)
 	# How fast the player turns on the spot (radians per second), from the body's facing.
 	var yaw := global_rotation.y
 	var yaw_rate := angle_difference(_last_yaw, yaw) / maxf(delta, 0.0001)
@@ -297,7 +306,8 @@ func drive(local_velocity: Vector3, delta: float) -> void:
 		var target := clampf(atan2(-dir.x, -dir.y), deg_to_rad(-75.0), deg_to_rad(75.0))
 		_leg_yaw = lerp_angle(_leg_yaw, target, 8.0 * delta)
 		var sign := -1.0 if backwards else 1.0
-		if speed > 2.7:
+		_running = speed > (RUN_DOWN if _running else RUN_UP)   # (a margin: no flicking between the two)
+		if _running:
 			_play(RUN, sign * speed / RUN_SPEED_REF)
 		else:
 			if _lit:
@@ -407,7 +417,7 @@ func _play(clip: String, speed_scale: float) -> void:
 			var key := clip.get_slice("/", 0).to_upper()
 			if ap != _players[1] and FIRST_PERSON_ARM.has(key):   # (the first-person body: up at his shoulder)
 				own = _pose(FIRST_PERSON_ARM[key])
-			ap.play(own, POSE_BLEND)
+			ap.play(own, _blend)
 		ap.speed_scale = speed_scale
 	_clip = clip
 

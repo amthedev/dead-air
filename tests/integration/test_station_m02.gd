@@ -359,3 +359,20 @@ func test_hellem_is_asked_in_person_when_near() -> void:
 	assert_false(str(station._subtitles._queue[-1]["text"]).contains(tr("sub.intercom")), "beside you: no intercom tag")
 	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
 	assert_false(HellemTalk.near(hellem, station.player), "far away she is on the intercom again")
+
+
+## Allan, 15/10: a portable radio, so asking her does not mean walking to the big set every time.
+func test_hellem_is_asked_on_the_portable_radio_from_anywhere() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
+	var press := InputEventAction.new()
+	press.action = "walkie"
+	press.pressed = true
+	talk._unhandled_input(press)
+	assert_true(talk._panel.visible, "[V] anywhere: the radio's errands")
+	var ask := _button_with(talk, tr("task.feeder_b_off"))
+	ask.pressed.emit()
+	assert_eq(str(Sim.sim.task.get("id", "")), "feeder_b_off")
+	station._subtitles.on_radio_line("m02.mara.panel_ready", true)
+	assert_true(str(station._subtitles._queue[-1]["text"]).contains(tr("sub.intercom")), "far off she answers over the radio")

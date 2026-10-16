@@ -6,7 +6,7 @@ extends VBoxContainer
 signal closed
 
 const REMAPPABLE := ["move_forward", "move_back", "move_left", "move_right", "sprint", "interact",
-	"focus_exit", "flashlight", "wait_time", "robot_light", "robot_return", "robot_repeater", "quick_save", "quick_load"]
+	"focus_exit", "flashlight", "wait_time", "robot_light", "robot_return", "robot_repeater", "walkie", "quick_save", "quick_load"]
 
 var _waiting_action: String = ""
 var _waiting_button: Button
