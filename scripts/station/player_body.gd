@@ -41,7 +41,7 @@ const POSES := {
 const FIRST_PERSON_ARM := {"TORCH_IDLE": "TORCH_IDLE_1P", "TORCH_WALK": "TORCH_WALK_1P",
 	"TORCH_TURN_LEFT": "TORCH_TURN_LEFT_1P", "TORCH_TURN_RIGHT": "TORCH_TURN_RIGHT_1P"}
 const POSE_CLIP := "retarget_clip"
-const SCREEN_LOW := 0.75      # first person: the fist this far from the middle of the view to its bottom edge
+const SCREEN_LOW := 0.55      # first person: the fist this far from the middle of the view to its bottom edge
 const VIEW_SIDE := 0.16       # and this far to the right of the eyes (m)
 const VIEW_AHEAD := 0.34      # and ahead of them
 const VIEW_SHIFT_MAX := 0.3   # the most the first-person arm is moved to get there (m)
@@ -340,6 +340,12 @@ static func _pose_library(key: String) -> AnimationLibrary:
 	var clip: Animation
 	if key == "TORCH_WALK":
 		clip = _with_right_arm(_pose_library("LOW_WALK"), "TORCH_IDLE")
+	elif key in ["TORCH_TURN_LEFT", "TORCH_TURN_RIGHT"]:   # (the turns' own arm swung out straight, the lens to the ceiling)
+		var turn := ((load(POSES[key]) as AnimationLibrary).get_animation(POSE_CLIP) as Animation).duplicate(true) as Animation
+		_in_place(turn)
+		var lib := AnimationLibrary.new()
+		lib.add_animation(POSE_CLIP, turn)
+		clip = _with_right_arm(lib, "TORCH_IDLE")
 	elif key.ends_with("_1P"):
 		clip = _with_right_arm(_pose_library(key.trim_suffix("_1P")), "TORCH_UP")
 	else:
