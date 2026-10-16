@@ -87,6 +87,19 @@ $GODOT --path . res://dev/capture.tscn -- --model=<glb> --front
 
 ## Feito
 
+### 16/10/2026 — Trailer de gameplay de 60 s (pedido do Allan)
+
+- `~/Downloads/DEAD_AIR_trailer_gameplay_60s.mp4` (57,5 s, 1080p, 30 fps, -16 LUFS) e `~/Downloads/DEAD_AIR_gameplay.mp4` (40 s só de gameplay, com a interface na tela).
+- Gameplay em primeira pessoa: andar até as câmeras e aproximar a CAM-02; ligar a bomba e derrubar o disjuntor, a estação apagar, lanterna e rearmar a alavanca; corredor no escuro; dirigir o robô (farol → visão noturna) e girar a válvula V-3. Entre elas, as tomadas de história (CAM-03, quadro, CAM-04 em chamas, Hellem, porta K-49, cicatriz, amplificador, Eco) e 5 cartelas.
+- Só os sons do jogo, sem vozes nem legendas de fala (o barramento Voice fica mudo e as falas gravadas do rádio não tocam).
+- **Gravado acelerado:** tudo roda a 2× (`Engine.time_scale` e `AudioServer.playback_speed_scale`), o que dá metade dos quadros. `tools/trailer_speed.sh` desacelera: refaz os quadros do meio por interpolação de movimento e volta o som ao tom certo. O áudio é gravado a 96 kHz por um `override.cfg` temporário, apagado depois; sem ele, os agudos acima de 12 kHz se perdem. Movimentos rápidos de câmera (o "encostar" na tela de um console) borram na interpolação, por isso a edição só usa os trechos calmos.
+- **Ferramentas:**
+  - `dev/trailer_play.gd` joga um roteiro de `dev/trailer_plans/<tomada>.txt` com as ações do `human_play`, mais `do <expressão>` para preparar o estado;
+  - `tools/trailer3_record.sh [tomadas]` grava tudo, 2 janelas por vez;
+  - `tools/trailer3_cards.sh` gera as cartelas;
+  - `tools/trailer3_assemble.sh` desacelera, monta e grava os dois vídeos (a edição fica em `tools/trailer3_cut.sh`).
+  - Em `dev/trailer.gd`: novas opções `--speed=` e `--mute-voices`; os avisos do sistema não aparecem mais nas tomadas de cinema.
+
 ### 16/10/2026 — Extintor com bico na outra mão e corte da K-49 passo a passo (pedido do Allan)
 
 - **Extintor** (`scripts/station/extinguisher.gd`): o corpo fica baixo à direita, **sem a base** (a base fica no chão) e **sem a mangueira presa ao corpo** (as duas saem da malha na hora de pegar); a mangueira agora é uma corda (verlet, 16 pontos, 0,31 m) presa na saída da válvula e na traseira do bico, que balança e pende com a câmera; o **bico** (corneta de plástico + virola de aço + pedaço de mangueira) é um modelo do Meshy (`extinguisher_nozzle.glb`, text-to-image 9 + image-to-3d `hero` 35 créditos), seguro "na mão esquerda", **sem mãos na tela**, apontado para onde a mira olha (3 m). O pó sai da boca do bico: um jato fino e rápido que desacelera e se abre, sobre uma névoa lenta que se espalha (duas emissões, textura de nuvem com ruído no lugar do disco liso). O bico treme enquanto sai pó. Soltar com [Q] devolve o corpo à base. Testes: `tests/unit/test_extinguisher_hose.gd` (4).
