@@ -11,6 +11,10 @@ class_name HandRig
 
 const ELBOW_BLEND := 3.0   # sharpen_arms: cm either side of the elbow over which the arm bends
 const WRIST_BLEND := 2.0   # and of the wrist
+## The shoulder the other way: Meshy's skin changes from the collarbone to the upper arm over a
+## couple of centimetres, so an arm raised forward pinched the top of the shoulder into a crease
+## (Allan, 15/10: "o ombro fica afundado"); spread over this many cm either side it rounds over.
+const SHOULDER_BLEND := 9.0
 
 
 ## The hand bone's own axes, from its rest pose: fingers (its +Y), out of the palm, towards the thumb.
@@ -191,6 +195,7 @@ static func sharpen_joint(mi: MeshInstance3D, sk: Skeleton3D, parent: String, ch
 ## Both arms' elbows and wrists, the bend at the joints only (see sharpen_joint).
 static func sharpen_arms(mi: MeshInstance3D, sk: Skeleton3D) -> void:
 	for side in ["Left", "Right"]:
+		sharpen_joint(mi, sk, side + "Shoulder", side + "Arm", SHOULDER_BLEND)
 		sharpen_joint(mi, sk, side + "Arm", side + "ForeArm", ELBOW_BLEND)
 		sharpen_joint(mi, sk, side + "ForeArm", side + "Hand", WRIST_BLEND)
 
