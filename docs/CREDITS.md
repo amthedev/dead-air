@@ -114,3 +114,7 @@ Fonte: [polyhaven.com](https://polyhaven.com), licença CC0 1.0.
 | vintage_radio_transceiver | Poly Haven (modelo) | Sala K (capítulo 2) |
 | caged_hanging_light | Poly Haven (modelo) | Sala K (capítulo 2) |
 | cassette_player | Poly Haven (modelo) | Sala K (capítulo 2) |
+
+## Vozes geradas (provisórias)
+
+- **Hellem** (`assets/audio/voice/pt_BR/m*.mara.*.ogg`, 172 falas): geradas localmente com **Chatterbox Multilingual** (Resemble AI, licença MIT) a partir do roteiro `docs/DUBLAGEM.md`, com a voz padrão do modelo (não é a voz de uma pessoa real); emoção ajustada por fala (medo contido por padrão, mais tensa nos sustos, mais apagada na culpa). Substituíveis por dublagem humana: basta gravar por cima com o mesmo nome de arquivo.
