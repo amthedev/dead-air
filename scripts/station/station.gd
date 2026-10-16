@@ -110,7 +110,6 @@ var _shelf_e: float = 0.0
 var _shelf_scrape: float = 0.0   # seconds to the next scrape of its feet
 var _shelf_len: float = 1.0      # its path's length, metres (SHELF_LEN_SAMPLES along _shelf_pose)
 var _vent: AudioStreamPlayer3D
-var _drip_timer: float = 2.0
 var _k_sparks: GPUParticles3D
 var _k_flash: OmniLight3D
 var _k49_open: bool = false
@@ -219,6 +218,10 @@ func _ready() -> void:
 			and DisplayServer.get_name() != "headless":   # no card in dev captures and tests
 		_chapter_card()
 	_wire_fire.call_deferred()
+	for spot: Vector3 in DRIP_SPOTS:   # (a leak over each: the drop seen falling, heard as it lands)
+		var drip := DripSpot.new()
+		drip.position = Vector3(spot.x, 0.0, spot.z)
+		add_child(drip)
 	add_child(Anomalies.new(self))   # (small wrong things, night by night: data/anomalies.json)
 
 
@@ -2114,6 +2117,7 @@ func _wire_hellem_talk() -> void:
 	var near := func() -> bool: return HellemTalk.near(_mara, player)
 	_subtitles.mara_near = near
 	radio.mara_near = near
+	radio.mara_node = _mara
 
 
 func _process(delta: float) -> void:
@@ -2147,10 +2151,6 @@ func _process(delta: float) -> void:
 	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
 	var vent_on := sim.power.is_powered("ventilation")
 	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
-	_drip_timer -= delta
-	if _drip_timer <= 0.0:
-		_drip_timer = randf_range(1.5, 5.0)
-		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
 	# The generator's hum goes with its rotor (_hum_spin, StationMotion: up in ~4.5 s through its
 	# mounts' resonance, down in ~7.5 s); a trip sheds the load with a quick sag of pitch, not a step.

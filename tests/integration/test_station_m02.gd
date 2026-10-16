@@ -247,7 +247,6 @@ func test_the_k_duct_is_pointed_out_once_the_door_is_found() -> void:
 	for locale in ["en", "pt_BR"]:
 		TranslationServer.set_locale(locale)
 		assert_ne(tr("m02.mara.k_duct"), "m02.mara.k_duct", locale)
-		assert_true(tr("obj.m02.step.k_tunnel").contains("12"), "the objective says how far (%s)" % locale)
 		assert_ne(tr("robot.from_base"), "robot.from_base", locale)
 	Settings.apply_all()
 	var robot_console := station.consoles["robot"] as RobotConsole

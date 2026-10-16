@@ -383,19 +383,10 @@ func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Call
 	(ok if focus_ok else back).grab_focus.call_deferred()
 
 
-## Asked once, the first time a night begins, by a new week or by "Continue" (13/10 UX audit: the objective line was off by default,
-## at the bottom of the settings): show what the night asks of you now, at the top of the screen?
-## It can be changed in the settings any time.
+## The objective line used to be asked about before the first night; it is on by default now, its
+## notes the operator's own questions, never the answer (Allan, 15/10), so nothing is asked.
 func _ask_hints(then: Callable) -> void:
-	if bool(Settings.get_value("game/asked_objective")):
-		then.call()
-		return
-	Settings.set_value("game/asked_objective", true)
-	_dialog(tr("menu.hints_title"), tr("menu.hints_body"), tr("menu.hints_yes"), func() -> void:
-		Settings.set_value("game/objective", true)
-		then.call(), tr("menu.hints_no"), func() -> void:
-		Settings.set_value("game/objective", false)
-		then.call(), true)   # Enter takes the help (playtest 13/10: it declined it)
+	then.call()
 
 
 ## The player names the operator once (the station logs it, and the story uses it); asked again
