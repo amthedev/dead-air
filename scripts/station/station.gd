@@ -219,6 +219,7 @@ func _ready() -> void:
 			and DisplayServer.get_name() != "headless":   # no card in dev captures and tests
 		_chapter_card()
 	_wire_fire.call_deferred()
+	add_child(Anomalies.new(self))   # (small wrong things, night by night: data/anomalies.json)
 
 
 func _build_environment() -> void:
@@ -650,6 +651,7 @@ func _dress_cc0() -> void:
 	# measured from the mesh, a block over the legs' footprint up to the seat (0.5 m) and the back
 	# as a slab; both stay under eye-to-worktop lines, so the radio and the notes still answer.
 	var chair := Kit.place(self, "SchoolChair_01", Vector3(0.1, 0, -6.85), 172.0)
+	chair.name = "RadioChair"
 	var chair_body := StaticBody3D.new()
 	for spec in [[Vector3(0.56, 0.5, 0.66), Vector3(0, 0.25, -0.01)], [Vector3(0.46, 0.5, 0.07), Vector3(0, 0.75, -0.22)]]:
 		var chair_shape := CollisionShape3D.new()
@@ -1817,6 +1819,12 @@ func _update_clocks(sim: Simulation) -> void:
 	var t := fmod(clock_override if clock_override >= 0.0 else sim.clock.time_s, 43200.0)
 	var second := _second_hand(t)
 	for c in _clocks:
+		if c.has("stopped"):   # (Anomalies: one clock stopped at a time of its own, no second hand moving)
+			var at: float = c["stopped"]
+			for part: String in ["second", "minute", "hours"]:
+				var p := c[part] as Node3D
+				p.rotation.z = float(p.get_meta("rest")) - TAU * {"second": 0.0, "minute": fmod(at, 3600.0) / 3600.0, "hours": fmod(at, 43200.0) / 43200.0}[part]
+			continue
 		for part: String in c:
 			var turn: float = {"second": second, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
 			var pivot := c[part] as Node3D

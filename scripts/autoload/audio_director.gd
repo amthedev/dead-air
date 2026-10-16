@@ -55,7 +55,8 @@ func _ready() -> void:
 	_streams["tape"] = _wav(_tape(1.0), true)            # reel-to-reel transport hiss + flutter
 	_streams["creak_loop"] = _wav(_creak_loop(3.6), true)  # a heavy steel hinge groaning while a leaf swings (drive volume/pitch by speed)
 	_streams["fire"] = _streams["torch"]                 # (until its own recording: assets/audio/sfx/fire.ogg)
-	_streams["spray"] = _streams["vent"]                 # an extinguisher's discharge (sfx/spray.ogg)
+	_streams["spray"] = _streams["vent"]
+	_streams["knock"] = _streams["thunk"]                # knuckles on a wall (sfx/knock.ogg)                 # an extinguisher's discharge (sfx/spray.ogg)
 	_streams["babble"] = _wav(_babble(3.0), true)        # Hellem's radio voice (kept synthetic by design)
 	# --- the Eco ------------------------------------------------------------------------------
 	_streams["eco"] = _wav(_eco(5.0))

@@ -1125,3 +1125,6 @@ fire.ignited,"The power panel is on fire! Too many trips: the contacts overheate
 fire.spread,The fire reached the generator's feed: the generator is down.,O fogo chegou à alimentação do gerador: o gerador parou.
 fire.out,The fire is out. The panel can be reset again.,O fogo apagou. O painel pode ser religado.
 fire.reset_refused,The panel is on fire: put it out first.,O painel está pegando fogo: apague antes.
+anomaly.note,A note,Um bilhete
+anomaly.note.m04,Check the tape again.,Confira a fita de novo.
+anomaly.note.m05,Don't sit down.,Não se sente.
