@@ -402,6 +402,7 @@ func _dress() -> void:
 	for spec in [[Vector3(1.5, 0.004, 0.08), Vector3(0, 0, -0.69)], [Vector3(1.5, 0.004, 0.08), Vector3(0, 0, 0.69)],
 			[Vector3(0.08, 0.004, 1.3), Vector3(-0.69, 0, 0)], [Vector3(0.08, 0.004, 1.3), Vector3(0.69, 0, 0)]]:
 		b.box(self, spec[0], DOCK + spec[1] + Vector3(0, 0.003, 0), b.surface("hazard"))
+	_build_lift_guard()
 	b.pipe(self, Vector3(10.85, 2.6, 1.25), Vector3(10.85, 2.6, 7.5), 0.06)
 	b.pipe(self, Vector3(10.85, 2.6, 6.8), Vector3(10.85, 0.3, 6.8), 0.06)
 	b.grime(self, Vector3(9.6, 0.5, 7.39), Vector3(0, 0, -1), Vector2(2.4, 1.2))
@@ -1691,6 +1692,53 @@ func _build_robot() -> void:
 	var rc := consoles.get("robot") as RobotConsole
 	if rc:
 		rc.attach(tunnel, lift)
+
+
+## The robot's lift is cargo only (Allan, 15/10: it made no sense to ride the robot's lift down and
+## fit in the tunnel and do nothing there): a waist-high yellow guard rail all round the shaft (the
+## robot never leaves the deck up here), and on it the plate that says why: the service tunnel's air
+## is foul, no one goes down. Trying the rail says so. It stays while the deck is down: no way in.
+func _build_lift_guard() -> void:
+	var b := StationBuilder
+	var yellow := b.paint(Color(0.85, 0.66, 0.12), 0.55, 0.3)
+	var r := TunnelSet.SHAFT * 0.5 + 0.14   # just outside the hazard border
+	for c in [Vector3(-r, 0, -r), Vector3(r, 0, -r), Vector3(r, 0, r), Vector3(-r, 0, r), Vector3(0, 0, -r), Vector3(0, 0, r), Vector3(-r, 0, 0), Vector3(r, 0, 0)]:
+		b.cylinder(self, 0.025, 1.05, DOCK + c + Vector3(0, 0.525, 0), Vector3.ZERO, yellow)
+	for y in [0.5, 1.02]:   # two rails all round
+		for z in [-r, r]:
+			b.cylinder(self, 0.022, 2 * r, DOCK + Vector3(0, y, z), Vector3(0, 0, 90), yellow)
+		for x in [-r, r]:
+			b.cylinder(self, 0.022, 2 * r, DOCK + Vector3(x, y, 0), Vector3(90, 0, 0), yellow)
+	var guard := StaticBody3D.new()
+	guard.name = "LiftGuard"
+	add_child(guard)
+	for spec in [[Vector3(2 * r + 0.05, 1.1, 0.06), Vector3(0, 0.55, -r)], [Vector3(2 * r + 0.05, 1.1, 0.06), Vector3(0, 0.55, r)],
+			[Vector3(0.06, 1.1, 2 * r), Vector3(-r, 0.55, 0)], [Vector3(0.06, 1.1, 2 * r), Vector3(r, 0.55, 0)]]:
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = spec[0]
+		shape.shape = box
+		shape.position = DOCK + (spec[1] as Vector3)
+		guard.add_child(shape)
+	# The plate, on the rail facing the workshop's door side (−X).
+	var plate := b.box(self, Vector3(0.012, 0.3, 0.5), DOCK + Vector3(-r - 0.03, 0.78, 0), b.paint(Color(0.86, 0.84, 0.78), 0.7))
+	plate.name = "LiftSign"
+	var text := Label3D.new()
+	text.text = tr("station.lift.sign")
+	text.font_size = 34
+	text.pixel_size = 0.0011
+	text.modulate = Color(0.12, 0.1, 0.08)
+	text.outline_size = 0
+	text.width = 420.0
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.position = DOCK + Vector3(-r - 0.038, 0.78, 0)
+	text.rotation_degrees.y = -90.0
+	add_child(text)
+	var note := Interactable.new("station.lift", Vector3(2 * r, 1.1, 2 * r))
+	note.position = DOCK + Vector3(0, 0.55, 0)
+	add_child(note)
+	note.used.connect(func(_p: Node) -> void: _subtitles.show_note(tr("station.lift.note")))
 
 
 ## Wall-hung CC0 model: `pos` is where its back touches the wall; yaw turns its face.
