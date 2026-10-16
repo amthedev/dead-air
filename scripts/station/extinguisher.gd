@@ -1,0 +1,402 @@
+class_name Extinguisher
+extends Node3D
+## The power room's fire extinguisher, the one way to put out the panel (PanelFire). [E] on it takes
+## it off its stand into the right hand (seen low in the view); the discharge hose comes off the
+## body and its nozzle is held out in the left hand, hands not shown: the view has the body low on
+## the right, the hose hanging between and the horn forward. Holding [E] sprays powder out of the
+## horn, and with the fire within reach and in front it puts it out (Simulation intent
+## "fire.spray"). [Q] sets it down where you stand (its hose back on the body).
+
+const MODEL := "korean_fire_extinguisher_01"
+const NOZZLE := preload("res://assets/models/props/extinguisher_nozzle.glb")
+const REACH := 3.2          # metres from the eyes to the fire it reaches
+const AIM := 0.8            # how straight at the fire (cos of the angle) the nozzle has to point
+const IN_HAND := Vector3(0.2, -0.76, -0.55)   # in the camera's space: the body low on the right
+const BODY_YAW := 20.0      # degrees: its outlet side to the left, the lever side a little to the camera
+const BODY_PITCH := -8.0
+const NOZZLE_AT := Vector3(-0.07, -0.14, -0.66)   # the horn held in the left hand
+const NOZZLE_LEN := 0.1177  # from its middle to the hose end behind and to the mouth ahead (model scaled on import)
+
+## The model's own geometry (metres, model space): the stand under y STAND_TOP, the hose strapped to the
+## body (a vertical run at x −0.113 outside the body's radius, from the stand to the valve's outlet).
+const STAND_TOP := 0.13
+const AXIS := Vector2(0.0, 0.0295)
+const BODY_R := 0.097
+const OUTLET := Vector3(-0.113, 0.54, 0.0305)
+
+## The hose is a chain of points (verlet): pinned at the valve outlet and at the horn's rear end,
+## it hangs and swings with the hands as the view moves.
+const ROPE_N := 16
+const ROPE_LEN := 0.31
+const HOSE_R := 0.0148
+const HOSE_SIDES := 8
+
+var player: Player
+var fire_at: Node3D        # the panel's fire (PanelFireView)
+var carried: bool = false
+var _model: Node3D         # on the floor: the whole model; carried: only the stand stays here
+var _full_mesh: Mesh
+var _stand_mesh: Mesh
+var _held: Node3D          # in the camera: body without stand or hose
+var _outlet: Marker3D
+var _nozzle: Node3D
+var _tail: Marker3D
+var _mouth: Marker3D
+var _area: Interactable
+var _jet: GPUParticles3D
+var _cloud: GPUParticles3D
+var _hose: MeshInstance3D
+var _hiss: AudioStreamPlayer
+var _spraying: bool = false
+var _rope := PackedVector3Array()
+var _prev := PackedVector3Array()
+var _t: float = 0.0
+var _shake: float = 0.0   # 0 … 1, eased: the horn bucks once the powder runs
+static var _puff: Texture2D
+
+
+func _ready() -> void:
+	_model = Kit.place(self, MODEL, Vector3.ZERO)
+	var mi := _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_full_mesh = mi.mesh
+	_stand_mesh = _filtered(_full_mesh, func(c: Vector3) -> bool: return c.y < STAND_TOP)
+	_area = Interactable.new("station.extinguisher", Vector3(0.4, 0.8, 0.4))
+	_area.position = Vector3(0, 0.4, 0)
+	add_child(_area)
+	_area.used.connect(func(_p: Node) -> void: _take())
+	_hiss = AudioStreamPlayer.new()
+	_hiss.stream = AudioDirector.stream("spray")
+	_hiss.bus = "SFX"
+	add_child(_hiss)
+
+
+## `src` with only the triangles whose centre `keep` accepts (surfaces and materials as they were, vertices
+## compacted so the bounds are those of what is left).
+func _filtered(src: Mesh, keep: Callable) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var arrays := src.surface_get_arrays(s)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var remap := {}
+		var order := PackedInt32Array()
+		var kept := PackedInt32Array()
+		for t in idx.size() / 3:
+			var c := (v[idx[t * 3]] + v[idx[t * 3 + 1]] + v[idx[t * 3 + 2]]) / 3.0
+			if not keep.call(c):
+				continue
+			for k in 3:
+				var vi := idx[t * 3 + k]
+				if not remap.has(vi):
+					remap[vi] = order.size()
+					order.append(vi)
+				kept.append(remap[vi])
+		if kept.is_empty():
+			continue
+		var packed := arrays.duplicate()
+		for slot in packed.size():
+			var a = packed[slot]
+			if a == null or slot == Mesh.ARRAY_INDEX:
+				continue
+			var picked = a.duplicate()
+			picked.clear()
+			var per := 4 if slot == Mesh.ARRAY_TANGENT else 1
+			for vi in order:
+				for q in per:
+					picked.append(a[vi * per + q])
+			packed[slot] = picked
+		packed[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, packed)
+		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(s))
+	return out
+
+
+## The body without its stand and without the hose strapped to it (the hose is the rope now).
+func _is_body(c: Vector3) -> bool:
+	if c.y < STAND_TOP:
+		return false
+	var off := Vector2(c.x, c.z).distance_to(AXIS)
+	return not (c.y < OUTLET.y + 0.005 and off > BODY_R and c.x < -0.07)
+
+
+func _take() -> void:
+	if carried or player == null:
+		return
+	carried = true
+	_area.enabled = false
+	_area.visible = false
+	(_model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh = _stand_mesh   # the stand stays
+	_held = Node3D.new()
+	_held.name = "HeldExtinguisher"
+	var body := MeshInstance3D.new()
+	body.mesh = _filtered(_full_mesh, _is_body)
+	_held.add_child(body)
+	_outlet = Marker3D.new()
+	_outlet.position = OUTLET
+	_held.add_child(_outlet)
+	player.camera.add_child(_held)
+	_held.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(BODY_YAW)) * Basis(Vector3.RIGHT, deg_to_rad(BODY_PITCH)), IN_HAND)
+	# the horn, its mouth ahead and a little in; its rear (the hose's end) towards the body
+	_nozzle = Node3D.new()
+	_nozzle.name = "HeldNozzle"
+	player.camera.add_child(_nozzle)
+	_nozzle.transform = Transform3D(_nozzle_basis(), NOZZLE_AT)
+	var horn := NOZZLE.instantiate() as Node3D
+	_nozzle.add_child(horn)
+	_tail = Marker3D.new()
+	_tail.position = Vector3(0, 0, -NOZZLE_LEN)
+	_nozzle.add_child(_tail)
+	_mouth = Marker3D.new()   # (its -Z is out of the horn: the particles' default direction)
+	_mouth.position = Vector3(0, 0, NOZZLE_LEN)
+	_mouth.rotation.y = PI
+	_nozzle.add_child(_mouth)
+	_make_jet()
+	_make_hose()
+	_start_rope()
+	AudioDirector.play_sfx("clank", -12.0, 1.3)
+
+
+## The horn's mouth (its +Z) at the point the crosshair looks at, 3 m ahead (so the powder goes where
+## the view does, not off to the side).
+func _nozzle_basis() -> Basis:
+	var aim := (Vector3(0, 0, -3.0) - NOZZLE_AT).normalized()
+	return Basis.looking_at(-aim, Vector3.UP)
+
+
+func _put_down() -> void:
+	carried = false
+	_spray(false)
+	for n in [_held, _nozzle, _hose, _jet, _cloud]:
+		if n:
+			(n as Node).queue_free()
+	_held = null
+	_nozzle = null
+	_hose = null
+	_jet = null
+	_cloud = null
+	(_model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh = _full_mesh
+	global_position = Vector3(player.global_position.x, 0.0, player.global_position.z) - player.global_basis.z * 0.5
+	_area.enabled = true
+	_area.visible = true
+	AudioDirector.play_sfx("thunk", -10.0, 1.2)
+
+
+func _process(delta: float) -> void:
+	if not carried:
+		return
+	_t += delta
+	var on := false
+	if player.console != null or get_tree().paused:
+		_spray(false)
+	elif Input.is_action_just_pressed("focus_exit"):
+		_put_down()
+		return
+	else:
+		on = Input.is_action_pressed("interact")
+		_spray(on)
+		if on and reaches_fire():
+			Sim.intent({"type": "fire.spray", "dt": delta})
+	# the horn bucks a little under the powder's push, and settles when it stops
+	_shake = move_toward(_shake, 1.0 if _spraying else 0.0, delta * (6.0 if _spraying else 3.0))
+	var jitter := Vector3(sin(_t * 53.0), cos(_t * 41.0), sin(_t * 29.0)) * 0.0016 * _shake
+	_nozzle.transform = Transform3D(_nozzle_basis() * Basis(Vector3.RIGHT, 0.012 * sin(_t * 37.0) * _shake), NOZZLE_AT + jitter)
+	_step_rope(minf(delta, 1.0 / 30.0))
+
+
+## The nozzle points at the panel's fire, near enough.
+func reaches_fire() -> bool:
+	if fire_at == null or Sim.sim == null or not Sim.sim.fire.burning():
+		return false
+	var eye := player.camera.global_transform
+	var to := fire_at.global_position + Vector3(0, 0.3, 0) - eye.origin
+	return to.length() <= REACH and (-eye.basis.z).dot(to.normalized()) >= AIM
+
+
+func _spray(on: bool) -> void:
+	if on == _spraying:
+		return
+	_spraying = on
+	_jet.emitting = on
+	_cloud.emitting = on
+	if on:
+		_hiss.play()
+	else:
+		_hiss.stop()
+
+
+# ---------------------------------------------------------------- the hose
+
+func _make_hose() -> void:
+	_hose = MeshInstance3D.new()
+	_hose.name = "Hose"
+	_hose.top_level = true   # its points are world positions
+	_hose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hose.material_override = StationBuilder.paint(Color(0.025, 0.025, 0.027), 0.55, 0.0)
+	add_child(_hose)
+
+
+func _start_rope() -> void:
+	var a := _outlet.global_position
+	var b := _tail.global_position
+	_rope.resize(ROPE_N)
+	_prev.resize(ROPE_N)
+	for i in ROPE_N:
+		var k := float(i) / float(ROPE_N - 1)
+		_rope[i] = a.lerp(b, k) + Vector3(0, -0.12 * sin(k * PI), 0)
+		_prev[i] = _rope[i]
+
+
+func _step_rope(dt: float) -> void:
+	var a := _outlet.global_position
+	var b := _tail.global_position
+	var seg := ROPE_LEN / float(ROPE_N - 1)
+	for i in range(1, ROPE_N - 1):
+		var vel := (_rope[i] - _prev[i]) * 0.97
+		_prev[i] = _rope[i]
+		_rope[i] += vel + Vector3(0, -9.8, 0) * dt * dt
+	for it in 10:
+		_rope[0] = a
+		_rope[ROPE_N - 1] = b
+		for i in ROPE_N - 1:
+			var d := _rope[i + 1] - _rope[i]
+			var l := d.length()
+			if l < 0.00001:
+				continue
+			var fix := d * ((l - seg) / l)
+			if i == 0:
+				_rope[i + 1] -= fix
+			elif i + 1 == ROPE_N - 1:
+				_rope[i] += fix
+			else:
+				_rope[i] += fix * 0.5
+				_rope[i + 1] -= fix * 0.5
+		for i in range(1, ROPE_N - 1):   # a rubber hose does not fold: it pulls itself straight a little
+			_rope[i] = _rope[i].lerp((_rope[i - 1] + _rope[i + 1]) * 0.5, 0.06)
+	_rope[0] = a
+	_rope[ROPE_N - 1] = b
+	_hose.global_transform = Transform3D.IDENTITY
+	_hose.mesh = _tube(_rope)
+
+
+func _tube(pts: PackedVector3Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array = []
+	var up := Vector3.UP
+	for i in pts.size():
+		var tan := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var side := tan.cross(up)
+		if side.length() < 0.05:
+			side = tan.cross(Vector3.RIGHT)
+		side = side.normalized()
+		var lift := side.cross(tan).normalized()
+		var ring: Array = []
+		for k in HOSE_SIDES:
+			var ang := TAU * float(k) / float(HOSE_SIDES)
+			var n := side * cos(ang) + lift * sin(ang)
+			ring.append([pts[i] + n * HOSE_R, n])
+		rings.append(ring)
+	for i in pts.size() - 1:
+		for k in HOSE_SIDES:
+			var k2 := (k + 1) % HOSE_SIDES
+			var p00: Array = rings[i][k]
+			var p01: Array = rings[i][k2]
+			var p10: Array = rings[i + 1][k]
+			var p11: Array = rings[i + 1][k2]
+			for tri in [[p00, p10, p11], [p00, p11, p01]]:
+				for v in tri:
+					st.set_normal(v[1])
+					st.add_vertex(v[0])
+	return st.commit()
+
+
+# ---------------------------------------------------------------- the powder
+
+func _make_jet() -> void:
+	# a fast narrow jet out of the mouth that slows and opens into a cloud, over a slower haze that
+	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
+	_jet = _emitter(320, 1.1, 3.0, 7.0, 10.0, 2.5, 4.0, 0.0, Vector2(0.06, 0.06), 1.0, 7.0, 0.32)
+	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.1, Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
+	_mouth.add_child(_jet)
+	_mouth.add_child(_cloud)
+
+
+func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, damp0: float, damp1: float, turb: float, size: Vector2, grow0: float, grow1: float, alpha: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.emitting = false
+	p.local_coords = false
+	p.draw_order = GPUParticles3D.DRAW_ORDER_VIEW_DEPTH
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-4, -3, -6), Vector3(8, 6, 8))
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3(0, 0, -1)
+	mat.spread = spread
+	mat.initial_velocity_min = minf(v0, v1) * 0.8
+	mat.initial_velocity_max = maxf(v0, v1)
+	mat.damping_min = minf(damp0, damp1)
+	mat.damping_max = maxf(damp0, damp1)
+	mat.gravity = Vector3(0, -0.15, 0)
+	mat.angle_min = 0.0
+	mat.angle_max = 360.0
+	mat.angular_velocity_min = -40.0
+	mat.angular_velocity_max = 40.0
+	if turb > 0.0:
+		mat.turbulence_enabled = true
+		mat.turbulence_noise_strength = turb
+		mat.turbulence_noise_scale = 2.0
+		mat.turbulence_influence_min = 0.05
+		mat.turbulence_influence_max = 0.3
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, grow0 * 0.3))
+	grow.add_point(Vector2(0.35, grow0 * 0.4 + grow1 * 0.25))
+	grow.add_point(Vector2(1, grow1))
+	grow.max_value = grow1
+	var grow_tex := CurveTexture.new()
+	grow_tex.curve = grow
+	mat.scale_curve = grow_tex
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
+	fade.colors = PackedColorArray([Color(0.86, 0.86, 0.84, 0.0), Color(0.84, 0.84, 0.82, alpha), Color(0.8, 0.8, 0.8, 0.0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	mat.color_ramp = ramp
+	p.process_material = mat
+	var quad := QuadMesh.new()
+	quad.size = size
+	var draw := StandardMaterial3D.new()
+	draw.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	draw.vertex_color_use_as_albedo = true
+	draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	draw.particles_anim_h_frames = 1
+	draw.particles_anim_v_frames = 1
+	draw.albedo_texture = _puff_texture()
+	draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED   # (a dry-powder cloud: pale even in the dark)
+	draw.disable_receive_shadows = true
+	quad.material = draw
+	p.draw_pass_1 = quad
+	return p
+
+
+## A puff of powder: noisy, soft at the edges (a plain radial dot read as a white balloon).
+static func _puff_texture() -> Texture2D:
+	if _puff:
+		return _puff
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.045
+	n.fractal_octaves = 4
+	n.seed = 7
+	var size := 96
+	var img := Image.create(size, size, false, Image.FORMAT_LA8)
+	for y in size:
+		for x in size:
+			var d := Vector2(x - size * 0.5, y - size * 0.5).length() / (size * 0.5)
+			var edge := clampf(1.0 - d, 0.0, 1.0)
+			edge = edge * edge * (3.0 - 2.0 * edge)
+			var cloud := 0.55 + 0.45 * n.get_noise_2d(x, y)
+			var a := clampf(edge * cloud * 1.35, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	_puff = ImageTexture.create_from_image(img)
+	return _puff

@@ -1026,6 +1026,8 @@ func _update_k_door(sim: Simulation) -> void:
 			_spark_hold = 0.15
 			AudioDirector.play_at("click", nozzle, self, -6.0, 0.6)
 	var flame := _mara.torch_flame() if _mara and _mara.torch_lit() else Vector3.INF
+	if _mara:   # the torch crawls down the kerf: it works on the first row still whole
+		_mara.torch_aim(_weld.next_row_y() if _weld and flame != Vector3.INF and not _k49_open else INF, dt)
 	var gap := _bead_gap(door, flame)
 	_cutting = gap < (0.04 if _cutting else WeldBar.FLAME)   # its flame (3.5 cm) on the steel
 	var touching := _cutting
