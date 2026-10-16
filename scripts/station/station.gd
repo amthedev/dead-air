@@ -753,6 +753,7 @@ func _build_k_world() -> void:
 		if _mara.has_signal("touched"):   # her hand on what she moves (the drawer, the shelf)
 			_mara.connect("touched", func(target: Variant) -> void: _touches[str(target)] = true)
 		_mara.set_mug_rest(Transform3D(Basis(), MUG_REST))
+		_wire_hellem_talk.call_deferred()
 	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
 	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),
 		Vector3(-10.85, 2.66, -2.55), Vector3(-10.85, 2.2, -2.55)]
@@ -2025,6 +2026,15 @@ func _build_props() -> void:
 	add_child(SectorMap.new())
 	_dress_cc0()
 	_build_k_world()
+
+
+## Hellem asked in person when she is near, and her lines as plain speech there (HellemTalk).
+func _wire_hellem_talk() -> void:
+	var radio := consoles["radio"] as RadioConsole
+	add_child(HellemTalk.new(_mara, player, radio))
+	var near := func() -> bool: return HellemTalk.near(_mara, player)
+	_subtitles.mara_near = near
+	radio.mara_near = near
 
 
 func _process(delta: float) -> void:

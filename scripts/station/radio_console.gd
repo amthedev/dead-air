@@ -551,7 +551,8 @@ func _on_line(key: String, heard: bool) -> void:
 				_teo_missed_call = key
 		return
 	if Sim.sim.world.is_flag("mara.in_station"):   # the intercom: no tuning, works in a blackout
-		_append("[color=#73ff9e]%s (%s):[/color] %s" % [tr("speaker.hellem"), tr("sub.intercom"), StoryText.line(key)])
+		if not _mara_near():   # (beside the player she just speaks: nothing comes over the set)
+			_append("[color=#73ff9e]%s (%s):[/color] %s" % [tr("speaker.hellem"), tr("sub.intercom"), StoryText.line(key)])
 		line_received.emit(key, true)
 		return
 	if heard and not hears_mara() and Sim.sim.world.is_flag("mara.contacted"):
@@ -646,6 +647,14 @@ func _repeat_missed() -> void:
 		_voice_left = clampf(tr(str(k)).length() / 15.0, 1.5, 7.0)
 
 
+## Whether Hellem is beside the player (HellemTalk.near, set by the station).
+var mara_near: Callable
+
+
+func _mara_near() -> bool:
+	return mara_near.is_valid() and bool(mara_near.call())
+
+
 ## The recorded voice of a line, as its subtitle comes up (Subtitles.line_started). Your own voice
 ## (chapter 5) and the intercom do not need the set; everything else is cut by a dead radio.
 func play_recorded(key: String, heard: bool) -> void:
@@ -654,6 +663,8 @@ func play_recorded(key: String, heard: bool) -> void:
 	var s := VoiceLines.stream(key)
 	if s == null:   # not recorded yet: the babble, now that its subtitle is up
 		_dubbed = false
+		if Sim.sim.world.is_flag("mara.in_station") and _mara_near():
+			return   # (she is beside the player: no babble from the set)
 		_voice_left = maxf(_voice_left, clampf(tr(key).length() / 15.0, 1.5, 8.0))
 		return
 	_recorded_needs_radio = not key.contains(".ensaio.") and not Sim.sim.world.is_flag("mara.in_station")

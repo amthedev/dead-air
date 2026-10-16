@@ -52,18 +52,18 @@ cam.place.cam01,N. BRIDGE EAST,PONTE N. LESTE
 cam.place.cam02,RAIL YARD,PÁTIO FERROV.
 cam.place.cam03,LINHA NORTE,LINHA NORTE
 board.title,SIGNAL BOARD · RK-7,QUADRO DE SINAIS · RK-7
-board.empty,No signals recorded yet.,Nenhum sinal registrado ainda.
-board.conflict,CONFLICT,CONFLITO
-board.no_conflict,No conflicts between recorded signals.,Nenhum conflito entre os sinais registrados.
-board.source,Source,Fonte
-board.chain,Chain,Cadeia
-board.observed,Observed,Observado
-board.received,Received,Recebido
-board.claims,Claims,Afirma
+board.empty,No signals yet. Everything you hear on the radio or see on the cameras becomes a card here.,Nenhum sinal ainda. Tudo o que você ouvir no rádio ou vir nas câmeras vira um cartão aqui.
+board.conflict,DOESN'T ADD UP:,NÃO BATE:
+board.no_conflict,"For now, every signal agrees.","Por enquanto, todos os sinais batem."
+board.source,Who told it,Quem contou
+board.chain,How it got here,Como chegou aqui
+board.observed,When it happened,Quando aconteceu
+board.received,When it arrived,Quando chegou
+board.claims,What it says,O que diz
 board.support,independent,independente
-board.depends,Depends on,Depende de
-board.none,nothing,nada
-board.open_meta,OPEN METADATA,ABRIR METADADOS
+board.depends,Copied from,Copiado de
+board.none,nobody (it is first-hand),ninguém (viu por conta própria)
+board.open_meta,WHERE IS IT FROM?,DE ONDE VEIO?
 board.live,live,ao vivo
 sig.S01.short,Civil Defense bulletin,Boletim da Defesa Civil
 sig.S02.short,"CAM-01 live, bridge","CAM-01 ao vivo, ponte"
@@ -278,7 +278,7 @@ note.breaker,"MAIN BREAKER TRIPPED (load %d/%d U) — switch something off, then
 note.breaker_locked,"MAIN BREAKER TRIPPED — nothing to switch off: the relays lock the reset for %s.","DISJUNTOR GERAL DESARMOU — nada a desligar: os relés travam o rearme por %s."
 note.load_shed,Ventilation restarted on its own and cut: %s,A ventilação religou sozinha e cortou: %s
 sector.n2_note,"Sector N2 — North Bridge, east bank: no power since D1 23:48.","Setor N2 — Ponte Norte, margem leste: sem energia desde D1 23:48."
-board.relay_log,R5 LOG: 1 ALERT,LOG R5: 1 ALERTA
+board.relay_log,R5 RECORD: 1 ALERT,REGISTRO DO R5: 1 ALERTA
 power.breaker_cooling,TRIPPED · RELAYS COOLING,DESARMADO · RELÉS ESFRIANDO
 power.breaker_over,TRIPPED · SHED A LOAD,DESARMADO · DESLIGUE ALGO
 power.reset_locked,LOCKED — %s,BLOQUEADO — %s
@@ -298,17 +298,17 @@ val.apagados,dark,apagados
 val.chuva,rain,chuva
 val.desligado,off,desligado
 board.analyze,ANALYZE,ANALISAR
-board.inconclusive,"The sources disagree and nothing on the board shows which one is wrong. It needs an independent source — or open each card's metadata: what one copies from another does not count twice.","As fontes discordam e nada no quadro mostra qual está errada. Falta uma fonte independente — ou abra os metadados de cada cartão: o que um copia do outro não conta duas vezes."
+board.inconclusive,"The signals contradict each other and nothing here shows which one is wrong. You need someone who saw it first-hand — or check where each card came from: if one only repeats another, both count as one.","Os sinais se contradizem e nada aqui mostra qual está errada. Falta alguém que tenha visto com os próprios olhos — ou veja de onde veio cada cartão: se um só repete o outro, os dois valem como um."
 board.analysis,ANALYSIS,ANÁLISE
-board.sources_one,1 independent source,1 fonte independente
-board.sources_many,%d independent sources,%d fontes independentes
-board.support_note,"Independent sources: how many cards say the same thing without one copying another. If a card depends on another (OPEN METADATA), the two count as one.","Fontes independentes: quantos cartões dizem a mesma coisa sem que um copie o outro. Se um cartão depende de outro (ABRIR METADADOS), os dois contam como um só."
+board.sources_one,confirmed by 1 source,confirmado por 1 fonte
+board.sources_many,confirmed by %d sources,confirmado por %d fontes
+board.support_note,"A source is someone who saw it first-hand. If a card only repeats what another said, the two count as one source.","Fonte é quem viu com os próprios olhos. Se um cartão só repete o que outro disse, os dois contam como uma fonte só."
 board.result.deduced,NEW CARD: %s,NOVO CARTÃO: %s
-board.result.noted,ANALYST'S NOTE,NOTA DA ANÁLISE
-board.result.open,NO CONCLUSION YET,SEM CONCLUSÃO AINDA
-board.verdict.deduced,DEDUCED: %s ›,DEDUÇÃO: %s ›
+board.result.noted,NOTE,ANOTAÇÃO
+board.result.open,CAN'T TELL YET,AINDA NÃO DÁ PRA SABER
+board.verdict.deduced,CONCLUSION: %s ›,CONCLUSÃO: %s ›
 board.verdict.noted,ANALYSED ›,ANALISADO ›
-board.verdict.open,NO CONCLUSION ›,SEM CONCLUSÃO ›
+board.verdict.open,NO ANSWER YET ›,SEM RESPOSTA AINDA ›
 radio.contest,THE ROAD IS NOT SAFE,A PISTA NÃO É SEGURA
 radio.contest_q,Why isn't the road safe? Your argument:,Por que a pista não é segura? Seu argumento:
 note.new_signal,NEW SIGNAL: %s,NOVO SINAL: %s
@@ -361,16 +361,16 @@ src.cable,Cable tray label,Etiqueta da calha de cabos
 src.archive_wall,"Archive wall, behind the shelf","Parede do arquivo, atrás da estante"
 src.experiment,Two-person test (Hellem + you),Teste a dois (Hellem + você)
 sig.K0.short,Electrical plan: feeders A and B,Planta elétrica: alimentadores A e B
-sig.K1.short,Ammeter reads more than the panel,Amperímetro marca mais que o painel
-sig.K2.short,"Recorder: a third feeder, K, pulsing","Registrador: um terceiro alimentador, K, pulsando"
+sig.K1.short,The ammeter shows more power than the panel,O amperímetro marca mais energia que o painel
+sig.K2.short,"Recorder: a third feeder, K, pulsing","Registrador: existe um 3º alimentador, o K"
 sig.K3.short,DEDUCTION: a feeder outside the plan,DEDUÇÃO: um alimentador fora da planta
 sig.K3.note,The plan shows two feeders; the recorder measures three. Feeder K was never drawn.,A planta mostra dois alimentadores; o registrador mede três. O alimentador K nunca foi desenhado.
 sig.K4.short,Cable label 'LINE K — DO NOT CUT — ord. 49/K',Etiqueta 'LINHA K — NÃO DESLIGAR — ord. 49/K'
 sig.K5.short,Welded door behind the archive shelf,Porta soldada atrás da estante do arquivo
-sig.K6.short,"Robot: rack 'RETRANSMITTER K', tape looping","Robô: rack 'RETRANSMISSOR K', fita em loop"
+sig.K6.short,"Robot: a 'RETRANSMITTER K' rack, tape looping",Robô: aparelho 'RETRANSMISSOR K' com fita repetindo
 sig.K7.short,"Loop tape: a man's voice, dated D5 04:12","Fita do loop: voz de homem, datada D5 04:12"
 sig.K7.note,"A man's voice, reading tomorrow's log as if it had already happened. It ends: '...and tonight I let it keep running.'","Uma voz de homem lendo o registro de amanhã como se já tivesse acontecido. Termina: '...e esta noite eu deixei aquilo ligado.'"
-sig.K8.short,"With feeder B open, CAM-03 stays on the air","Com o alimentador B desligado, a CAM-03 continua no ar"
+sig.K8.short,"Feeder B off, and CAM-03 is still on the air",Alimentador B desligado e a CAM-03 segue no ar
 fact.estacao.alimentadores,Station feeders,Alimentadores da estação
 fact.cam03.alimentacao,CAM-03 power,Alimentação da CAM-03
 fact.sala_k,Room K,Sala K
@@ -607,29 +607,29 @@ meta.same_gait_cam04,"Gait analysis: 96% match with Hellem (CAM-02, D3). Coat: s
 meta.scar_not_yet,Enlarged frame: a fresh scar on the left cheek. Hellem has no scar.,Quadro ampliado: uma cicatriz recente na face esquerda. A Hellem não tem cicatriz.
 meta.signature_operator,"The signature is smudged on every note, the same way. Same handwriting as the notes on the radio desk.","A assinatura está borrada em todas, do mesmo jeito. Mesma letra das anotações da mesa do rádio."
 meta.count_213,"Shift numbers 001 to 213, in order. The station's counter reads 214.","Turnos de 001 a 213, em ordem. O contador da estação marca 214."
-sig.A0.short,Traction plan: SE-07 feeds line 12,Planta da tração: SE-07 alimenta a linha 12
+sig.A0.short,Plan: SE-07 powers line 12,Planta: a SE-07 dá energia à linha 12
 sig.A0.note,SE-07 feeds the overhead line of Rua Aurora (tram line 12). The Aurora metro gate drops by itself on a smoke alarm.,A SE-07 alimenta o fio aéreo da Rua Aurora (linha 12 do bonde). A grade do metrô Aurora desce sozinha com alarme de fumaça.
-sig.A1.short,SE-07 switched itself back on (600 V),SE-07 religou sozinha (600 V)
+sig.A1.short,Substation SE-07 came back on by itself,A subestação SE-07 religou sozinha
 sig.A2.short,Teo: the tram's lights came on by themselves,Teo: as luzes do bonde acenderam sozinhas
-sig.A3.short,"Teo: 11 in the basement, leaving 03:30 through the tram","Teo: 11 no subsolo, saem 03:30 pelo bonde"
-sig.R1.short,"CAM-04 now: tram intact, metro gate open","CAM-04 agora: bonde inteiro, grade do metrô aberta"
+sig.A3.short,"Teo: 11 people in the basement, leaving by tram at 03:30","Teo: 11 pessoas no subsolo, saem de bonde às 03:30"
+sig.R1.short,"CAM-04 now: tram intact, gate open",CAM-04 agora: bonde inteiro e grade aberta
 sig.R2.short,CAM-04: the group forces the tram door,CAM-04: o grupo força a porta do bonde
 sig.R3.short,CAM-04: blue flash on the tram roof,CAM-04: clarão azul no teto do bonde
-sig.R4.short,"CAM-04: tram burning, metro gate down","CAM-04: bonde em chamas, grade do metrô fechada"
-sig.R5.short,CAM-04: burnt tram; a woman walks past,CAM-04: bonde queimado; uma mulher passa
+sig.R4.short,"CAM-04: tram on fire, gate shut",CAM-04: bonde pegando fogo e grade fechada
+sig.R5.short,CAM-04: burnt-out tram; a woman walks past,CAM-04: bonde queimado e uma mulher passando
 sig.R1.card,"Now: tram intact, metro gate open","Agora: bonde inteiro, grade do metrô aberta"
 sig.R2.card,The group forces the tram door,O grupo força a porta do bonde
 sig.R3.card,Blue flash on the tram roof,Clarão azul no teto do bonde
 sig.R4.card,"Tram burning, metro gate down","Bonde em chamas, grade do metrô fechada"
 sig.R5.card,Burnt tram; a woman walks past,Bonde queimado; uma mulher passa
 sig.R5.note,A woman walks alone past the burnt tram towards the hospital. Hellem's coat. Hellem's walk.,"Uma mulher passa sozinha pelo bonde queimado, rumo ao hospital. O casaco da Hellem. O andar da Hellem."
-sig.T1.short,"MONTAGE: forcing a live tram = arc, fire, gate shut","MONTAGEM: forçar o bonde vivo = arco, fogo, grade fechada"
+sig.T1.short,MONTAGE: forcing the tram with power on causes sparks and fire,MONTAGEM: forçar o bonde com energia dá faísca e fogo
 sig.T1.note,In the other version the group forces the door while the pantograph touches a live wire. The arc sets the tram alight; the smoke drops the Aurora metro gate. Tonight the wire is live too.,"Na outra versão, o grupo força a porta com o pantógrafo encostado num fio vivo. O arco põe fogo no bonde; a fumaça faz descer a grade do metrô Aurora. Hoje o fio também está vivo."
-sig.T2.short,MONTAGE: the woman is Hellem — with a scar,MONTAGEM: a mulher é a Hellem — com cicatriz
+sig.T2.short,"MONTAGE: the woman is Hellem, with a scar","MONTAGEM: a mulher é a Hellem, com uma cicatriz"
 sig.T2.note,"After the fire, the other version's Hellem walks back to the hospital. She has a scar Hellem does not have.","Depois do incêndio, a Hellem da outra versão volta para o hospital. Ela tem uma cicatriz que a Hellem não tem."
 sig.T3.short,MONTAGE: CAM-04 mixes two versions of tonight,MONTAGEM: a CAM-04 mistura duas versões desta noite
 sig.T3.note,"Tonight's street and another version of the same night arrive on the same feed, frame by frame. The other one is not the past.","A rua desta noite e outra versão da mesma noite chegam no mesmo feed, quadro a quadro. A outra não é o passado."
-sig.G214.short,Drawer: 213 identical shift notes,Gaveta: 213 anotações de turno idênticas
+sig.G214.short,"Drawer: 213 shift notes, all the same","Gaveta: 213 anotações de turno, todas iguais"
 sig.G214.note,"Hundreds of identical shift notes, numbered 001 to 213, all in one hand, the signature smudged on every one. The newest on top is yesterday's.","Centenas de anotações de turno iguais, numeradas de 001 a 213, todas com a mesma letra, a assinatura borrada em cada uma. A de cima, a mais nova, é de ontem."
 power.cam04,Camera CAM-04,Câmera CAM-04
 power.relay_se07,Trip substation SE-07,Desarmar subestação SE-07
@@ -769,8 +769,8 @@ sig.P1.note,"Plan of the K cable gallery, 2048. The way to 'LAB' goes down the s
 sig.X1.short,Robot: the south tunnel ends in rubble,Robô: o túnel sul termina em entulho
 sig.X2.short,Robot: a west gallery that is not on the plan,Robô: uma galeria oeste que não está na planta
 sig.X3.short,Robot: the gallery reaches the Aurora metro grate,Robô: a galeria chega à grade do metrô Aurora
-sig.L1.short,"Robot: an RK-7 console in the lab, used half an hour ago","Robô: um console RK-7 no laboratório, usado há meia hora"
-sig.L2.short,"Lab video: technical lead, {operator}","Vídeo do laboratório: responsável técnico, {operator}"
+sig.L1.short,"Robot: an RK-7 console in the lab, used half an hour ago","Robô: console RK-7 no laboratório, usado há 30 min"
+sig.L2.short,Lab video: the engineer is {operator},Vídeo do lab: o técnico é {operator}
 sig.L2.note,"Project ENSAIO, order 49/K. 'We record everything the city transmits and run it a few hours ahead, to see disasters before they happen.' The last slide: 'Technical lead: {operator}'. The voice presenting it is yours: the voice of the Eco transmission, of the loop in Sala K. The handwriting on the slides is the shift notes'.","Projeto ENSAIO, ordem 49/K. 'Gravamos tudo o que a cidade transmite e rodamos algumas horas à frente, para ver os desastres antes que aconteçam.' O último slide: 'Responsável técnico: {operator}'. A voz que apresenta é a sua: a voz da transmissão do Eco, do loop da Sala K. A letra dos slides é a das anotações de turno."
 sig.H1.short,Hellem: she cut the lab's feeder on D1,Hellem: ela cortou o alimentador do laboratório em D1
 sig.H1.note,"D1, 23:47: the grid engineer on duty, Hellem, cut the lab's feeder by hand to save the north sector. The Silence began a minute later.","D1, 23:47: a engenheira de plantão da rede, Hellem, cortou à mão o alimentador do laboratório para salvar o setor norte. O Silêncio começou um minuto depois."
@@ -952,7 +952,7 @@ ESTÁ AÍ"
 menu.crt.4,"04:12","04:12"
 end.next_night,Go on to the next night,Seguir para a próxima noite
 end.new_journey,Begin the week again,Começar a semana de novo
-board.pick,"Pick a card to see where the signal came from: its source, its chain and what it claims.","Escolha um cartão para ver de onde veio o sinal: a fonte, a cadeia e o que ele afirma."
+board.pick,"Click a card to see who told it, how it got here and what it says.","Clique num cartão para ver quem contou, como chegou aqui e o que ele diz."
 presence.menu,In the menu,No menu
 presence.night,"Night %d · %s","Noite %d · %s"
 radio.eco_in,ECHO IN %d MIN,ECO EM %d MIN
@@ -1109,3 +1109,7 @@ tapes.skip_hint,click: skip to the end,clique: pular para o fim
 ui.more_below,↓ more below: scroll,↓ continua: role para baixo
 chapter.skip,any key: skip,qualquer tecla: pular
 ui.zoom_in_screen,click the screen: lean in,clique na tela: aproximar
+mara.talk,Talk to Hellem,Falar com a Hellem
+mara.talk.never_mind,Never mind,Deixa pra lá
+board.says,%s say: %s,%s: %s
+board.and,and,e

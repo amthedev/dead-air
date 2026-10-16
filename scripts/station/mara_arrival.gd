@@ -55,16 +55,49 @@ func setup(door_node: Node3D, hatch: Node3D) -> void:
 	_build_vestibule()
 
 
-## The short passage behind the blast door (seen only when it opens). Structure, like the walls:
-## it continues the corridor beyond its end wall, over nothing (the world's QA knows).
+## Behind the blast door: the freight elevator's car (DEAD_AIR: the station's way up), seen only
+## when the door opens. Allan, 15/10: "o material por dentro não parece um elevador" (it was a
+## concrete passage): a steel car now, diamond-plate floor, brushed-steel walls ribbed every half
+## metre, a crash rail, a lit ceiling panel and the call panel by the door. Its far end is the car's
+## other door (VestibuleEnd: the way out, at the last dawn). Structure, like the walls: over nothing.
 func _build_vestibule() -> void:
 	set_meta("qa_float_ok", true)
 	var b := StationBuilder
-	b.box(self, Vector3(3.4, 0.2, 1.8), Vector3(13.7, -0.1, 0), b.surface("floor_wet"), true)
-	b.box(self, Vector3(3.4, 0.2, 1.8), Vector3(13.7, 2.45, 0), b.surface("ceiling"), true)
+	var steel := b.surface("pipe")
+	var dark := b.paint(Color(0.16, 0.17, 0.17), 0.45, 0.85)
+	b.box(self, Vector3(3.4, 0.2, 1.8), Vector3(13.7, -0.1, 0), b.surface("plate"), true)
+	b.box(self, Vector3(3.4, 0.2, 1.8), Vector3(13.7, 2.45, 0), steel, true)
 	for z in [-1.0, 1.0]:
-		b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(13.7, 1.25, z), b.surface("concrete_old"), true)
-	b.box(self, Vector3(0.2, 2.6, 2.0), Vector3(15.5, 1.25, 0), b.surface("concrete_old"), true).name = "VestibuleEnd"   # (the way out, at the last dawn)
+		b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(13.7, 1.25, z), steel, true)
+		var inward := -signf(z)
+		for i in 6:   # the car's ribs: steel channels up the walls
+			b.box(self, Vector3(0.06, 2.35, 0.03), Vector3(12.3 + i * 0.55, 1.175, z + inward * 0.115), dark)
+		b.box(self, Vector3(3.3, 0.05, 0.04), Vector3(13.7, 0.95, z + inward * 0.14), dark)   # the crash rail
+		b.box(self, Vector3(3.3, 0.18, 0.02), Vector3(13.7, 0.09, z + inward * 0.11), dark)   # the kick plate
+	b.box(self, Vector3(0.2, 2.6, 2.0), Vector3(15.5, 1.25, 0), steel, true).name = "VestibuleEnd"   # (the car's far door: the way out, at the last dawn)
+	b.box(self, Vector3(0.03, 2.2, 0.01), Vector3(15.39, 1.1, 0.0), dark)   # its two leaves' meeting line
+	# The call panel by the door: a steel plate, two lit buttons and the floor indicator.
+	b.box(self, Vector3(0.02, 0.36, 0.16), Vector3(12.3, 1.25, 0.78), dark)
+	for k in 2:
+		var lit := StandardMaterial3D.new()
+		lit.albedo_color = Color(0.9, 0.55, 0.2)
+		lit.emission_enabled = true
+		lit.emission = Color(1.0, 0.55, 0.15)
+		lit.emission_energy_multiplier = 1.5
+		b.cylinder(self, 0.018, 0.012, Vector3(12.315, 1.2 + k * 0.09, 0.78), Vector3(0, 0, 90), lit)
+	# The ceiling panel: a frosted diffuser lighting the car.
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.9, 0.93, 0.95)
+	glow.emission_enabled = true
+	glow.emission = Color(0.85, 0.9, 1.0)
+	glow.emission_energy_multiplier = 1.2
+	b.box(self, Vector3(1.6, 0.03, 0.5), Vector3(13.7, 2.33, 0), glow)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.85, 0.9, 1.0)
+	light.light_energy = 1.5
+	light.omni_range = 4.0
+	light.position = Vector3(13.7, 2.15, 0)
+	add_child(light)
 	var lamp := b.emergency(self, Vector3(15.38, 2.1, 0), Vector3(-1, 0, 0), 0.6)
 	lamp.name = "VestibuleLamp"
 

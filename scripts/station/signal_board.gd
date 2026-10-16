@@ -365,6 +365,7 @@ func _rebuild_cards(ids: Array) -> void:
 		card.pivot_offset = CARD * 0.5
 		card.rotation = deg_to_rad(float(absi(hash(sid)) % 7) - 3.0)
 		card.clip_text = true
+		card.clip_contents = true   # (nothing written on a card runs off its edge)
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.96, 0.94, 0.86) if sid != _selected else Color(0.99, 0.93, 0.62)
 		style.shadow_color = Color(0, 0, 0, 0.4)
@@ -389,16 +390,26 @@ func _rebuild_cards(ids: Array) -> void:
 		head.add_theme_font_override("font", UiTheme.stencil())
 		var body := Label.new()
 		body.text = tr("sig.%s.short" % sid)
-		body.position = Vector2(14, 52)
-		body.size = Vector2(CARD.x - 26, CARD.y - 58)
-		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (before the width: a label grows to its line otherwise, and ran off the card)
+		body.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+		body.position = Vector2(12, 48)
+		body.custom_minimum_size = Vector2(CARD.x - 22, 0)
+		body.size = Vector2(CARD.x - 22, CARD.y - 52)
 		body.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-Regular.ttf"))
-		body.add_theme_font_size_override("font_size", 22)
+		body.add_theme_font_size_override("font_size", 18)   # (three whole lines on the card, not two cut short)
+		body.add_theme_constant_override("line_spacing", -2)
 		body.add_theme_color_override("font_color", INK_SOFT)
 		body.clip_text = true
 		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(body)
 		_card_at[sid] = pos + Vector2(CARD.x * 0.5, 10)
+
+
+## "A3", "A3 e R1", "A3, R1 e R2".
+func _and(ids: Array) -> String:
+	if ids.size() <= 1:
+		return "".join(ids)
+	return ", ".join(ids.slice(0, ids.size() - 1)) + " " + tr("board.and") + " " + str(ids[-1])
 
 
 func _rebuild_conflicts(sim: Simulation) -> void:
@@ -436,12 +447,13 @@ func _rebuild_conflicts(sim: Simulation) -> void:
 		var parts: Array[String] = []
 		var colour := 0
 		for value in c["values"]:
-			parts.append("%s %s" % [tr("val.%s" % value), "/".join(c["values"][value])])
+			var who: Array = c["values"][value]
+			parts.append(tr("board.says") % [_and(who), tr("val.%s" % value)])
 			for sid in c["values"][value]:
 				_links.append([n, str(sid), colour % YARN.size()])
 			colour += 1
 		var text := Label.new()
-		text.text = "%s · %s\n%s" % [tr("board.conflict"), tr("fact.%s" % fact), "  ×  ".join(parts)]
+		text.text = "%s\n%s\n%s" % [tr("board.conflict"), tr("fact.%s" % fact), "\n".join(parts)]   # (what does not match, then one line per version)
 		text.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))
 		text.add_theme_font_size_override("font_size", 19)
 		text.add_theme_color_override("font_color", INK)

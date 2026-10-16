@@ -120,6 +120,9 @@ func _apply_style() -> void:
 	_note.add_theme_stylebox_override("normal", band)
 
 
+## Whether Hellem is beside the player (HellemTalk.near): her lines are then plain speech.
+var mara_near: Callable
+
 ## Fed by the radio console, so subtitles only show what the receiver actually picked up.
 func on_radio_line(key: String, heard: bool) -> void:
 	var text := StoryText.line(key)
@@ -141,8 +144,9 @@ func on_radio_line(key: String, heard: bool) -> void:
 		speaker = tr("speaker.unknown")
 		via = tr("sub.radio")
 	elif Sim.sim and Sim.sim.world.is_flag("mara.in_station"):
-		via = tr("sub.intercom")
-	_queue.append({"text": "[b][color=#ffb347]%s[/color][/b]  [color=#8a8f86](%s)[/color]  %s" % [speaker, via, text],
+		via = "" if mara_near.is_valid() and mara_near.call() else tr("sub.intercom")   # (beside you she just speaks)
+	var tag := "  [color=#8a8f86](%s)[/color]" % via if via != "" else ""
+	_queue.append({"text": "[b][color=#ffb347]%s[/color][/b]%s  %s" % [speaker, tag, text],
 		"key": key, "heard": heard})
 
 

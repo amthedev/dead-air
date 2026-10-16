@@ -340,3 +340,22 @@ func test_the_objective_steps_aside_at_a_console() -> void:
 		assert_lt(line.get_global_rect().position.x, screen.x * 0.5)
 	Settings._cfg.set_value("game", "objective", objective_was)
 	get_tree().root.size = root_size
+
+
+## Allan, 15/10: once Hellem is with you, you ask her in person and she just speaks (no intercom).
+func test_hellem_is_asked_in_person_when_near() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	station.player.global_position = hellem.global_position + Vector3(-1.5, 0, 0)
+	await wait_physics_frames(2)
+	assert_true(HellemTalk.near(hellem, station.player), "a step and a half away, in sight")
+	talk._open()
+	var ask := _button_with(talk, tr("task.feeder_b_off"))
+	assert_not_null(ask, "her errands are offered in person")
+	ask.pressed.emit()
+	assert_eq(str(Sim.sim.task.get("id", "")), "feeder_b_off", "asked in person, she goes")
+	assert_false(talk._panel.visible)
+	station._subtitles.on_radio_line("m02.mara.panel_ready", true)
+	assert_false(str(station._subtitles._queue[-1]["text"]).contains(tr("sub.intercom")), "beside you: no intercom tag")
+	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
+	assert_false(HellemTalk.near(hellem, station.player), "far away she is on the intercom again")
