@@ -118,3 +118,7 @@ Fonte: [polyhaven.com](https://polyhaven.com), licença CC0 1.0.
 ## Vozes geradas (provisórias)
 
 - **Hellem** (`assets/audio/voice/pt_BR/m*.mara.*.ogg`, 172 falas): geradas localmente com **Chatterbox Multilingual** (Resemble AI, licença MIT) a partir do roteiro `docs/DUBLAGEM.md`, com a voz padrão do modelo (não é a voz de uma pessoa real); emoção ajustada por fala (medo contido por padrão, mais tensa nos sustos, mais apagada na culpa). Substituíveis por dublagem humana: basta gravar por cima com o mesmo nome de arquivo.
+
+## Sons gerados
+
+- `assets/audio/sfx/*.ogg` (19 sons: passos, fogo, extintor, batidas, ambiente, gerador, ventilação, goteira, dobradiça, metal, baque, arrasto, relé, disjuntor, porta blindada, motor, chiado de rádio, chocalho, cadeira): gerados localmente com **Stable Audio Open 1.0** (Stability AI, Stability AI Community License: uso comercial livre até US$ 1 milhão de receita anual; acima disso, licença paga em stability.ai/license).
