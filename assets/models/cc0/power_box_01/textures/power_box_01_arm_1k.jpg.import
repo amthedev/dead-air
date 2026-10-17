@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvjoc57d2h0mt"
 path.bptc="res://.godot/imported/power_box_01_arm_1k.jpg-c6a6e95396c2e43e25dc7033dcb0e013.bptc.ctex"
+path.astc="res://.godot/imported/power_box_01_arm_1k.jpg-c6a6e95396c2e43e25dc7033dcb0e013.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/power_box_01/textures/power_box_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/power_box_01_arm_1k.jpg-c6a6e95396c2e43e25dc7033dcb0e013.bptc.ctex"]
+dest_files=["res://.godot/imported/power_box_01_arm_1k.jpg-c6a6e95396c2e43e25dc7033dcb0e013.bptc.ctex", "res://.godot/imported/power_box_01_arm_1k.jpg-c6a6e95396c2e43e25dc7033dcb0e013.astc.ctex"]
 
 [params]
 

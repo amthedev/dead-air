@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnmpd3w6goc8f"
 path.s3tc="res://.godot/imported/teo_normal.png-1d79b6b085cc00786ca124d73d897bc0.s3tc.ctex"
+path.etc2="res://.godot/imported/teo_normal.png-1d79b6b085cc00786ca124d73d897bc0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/characters/teo_normal.png"
-dest_files=["res://.godot/imported/teo_normal.png-1d79b6b085cc00786ca124d73d897bc0.s3tc.ctex"]
+dest_files=["res://.godot/imported/teo_normal.png-1d79b6b085cc00786ca124d73d897bc0.s3tc.ctex", "res://.godot/imported/teo_normal.png-1d79b6b085cc00786ca124d73d897bc0.etc2.ctex"]
 
 [params]
 

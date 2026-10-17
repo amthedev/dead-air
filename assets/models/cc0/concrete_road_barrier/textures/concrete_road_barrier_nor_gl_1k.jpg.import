@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckhwrmjlxqfgk"
 path.s3tc="res://.godot/imported/concrete_road_barrier_nor_gl_1k.jpg-63774eeba2102a65b835a93fafbb8db5.s3tc.ctex"
+path.etc2="res://.godot/imported/concrete_road_barrier_nor_gl_1k.jpg-63774eeba2102a65b835a93fafbb8db5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/concrete_road_barrier/textures/concrete_road_barrier_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/concrete_road_barrier_nor_gl_1k.jpg-63774eeba2102a65b835a93fafbb8db5.s3tc.ctex"]
+dest_files=["res://.godot/imported/concrete_road_barrier_nor_gl_1k.jpg-63774eeba2102a65b835a93fafbb8db5.s3tc.ctex", "res://.godot/imported/concrete_road_barrier_nor_gl_1k.jpg-63774eeba2102a65b835a93fafbb8db5.etc2.ctex"]
 
 [params]
 

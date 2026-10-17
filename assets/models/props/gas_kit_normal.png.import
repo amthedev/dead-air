@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://rynoisauvj3h"
 path.s3tc="res://.godot/imported/gas_kit_normal.png-2dae94432f9f3864470a97f314924a80.s3tc.ctex"
+path.etc2="res://.godot/imported/gas_kit_normal.png-2dae94432f9f3864470a97f314924a80.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/gas_kit_normal.png"
-dest_files=["res://.godot/imported/gas_kit_normal.png-2dae94432f9f3864470a97f314924a80.s3tc.ctex"]
+dest_files=["res://.godot/imported/gas_kit_normal.png-2dae94432f9f3864470a97f314924a80.s3tc.ctex", "res://.godot/imported/gas_kit_normal.png-2dae94432f9f3864470a97f314924a80.etc2.ctex"]
 
 [params]
 

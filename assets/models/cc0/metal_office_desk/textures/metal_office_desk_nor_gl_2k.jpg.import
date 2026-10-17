@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkxxibjumml5i"
 path.s3tc="res://.godot/imported/metal_office_desk_nor_gl_2k.jpg-5ec5adadfd4b02de84acd5f2510b3e2a.s3tc.ctex"
+path.etc2="res://.godot/imported/metal_office_desk_nor_gl_2k.jpg-5ec5adadfd4b02de84acd5f2510b3e2a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/metal_office_desk/textures/metal_office_desk_nor_gl_2k.jpg"
-dest_files=["res://.godot/imported/metal_office_desk_nor_gl_2k.jpg-5ec5adadfd4b02de84acd5f2510b3e2a.s3tc.ctex"]
+dest_files=["res://.godot/imported/metal_office_desk_nor_gl_2k.jpg-5ec5adadfd4b02de84acd5f2510b3e2a.s3tc.ctex", "res://.godot/imported/metal_office_desk_nor_gl_2k.jpg-5ec5adadfd4b02de84acd5f2510b3e2a.etc2.ctex"]
 
 [params]
 

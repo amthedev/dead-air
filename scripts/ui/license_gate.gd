@@ -41,6 +41,14 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 
+	var subtitle := Label.new()
+	subtitle.text = "LAST TRANSMISSION"
+	subtitle.add_theme_font_override("font", UiTheme.stencil())
+	subtitle.add_theme_font_size_override("font_size", 22)
+	subtitle.add_theme_color_override("font_color", Color(MenuTheme.INK, 0.8))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(subtitle)
+
 	var sub := Label.new()
 	sub.text = "ATIVAÇÃO"
 	sub.add_theme_font_override("font", UiTheme.mono())

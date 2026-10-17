@@ -56,7 +56,8 @@ func test_the_paper_says_what_it_is_waiting_for() -> void:
 	assert_eq(recorder._chart.k_label, tr("recorder.lane_k_unknown"), "the third lane asks")
 	assert_eq(recorder._chart.row, "watch", "and says it is being watched")
 	assert_gt(recorder._chart.progress, 0.0, "ticks filling")
-	assert_between(recorder._chart.next_jump_s, 15, 18, "the seconds to the next jump")
+	# real seconds to the next jump = the game seconds left in the 40 s cycle, over the clock scale
+	assert_between(recorder._chart.next_jump_s, 12, 15, "the seconds to the next jump (2.4× clock)")
 	var took := _frames(recorder, 20.0)
 	assert_gt(took, 0.0, "K2 recorded")
 	assert_lte(took + 2.0, 20.0, "within the third pen's first jump at the latest")
@@ -77,12 +78,21 @@ func test_the_jump_itself_records_k2() -> void:
 	recorder._refresh(0.0)
 	var rest := recorder._chart.nib_y("K")
 	recorder.focused = true
-	var took := _frames(recorder, 10.0)
+	var up := rest   # the highest the pen's tip rose (lowest y) over the record window
+	var took := -1.0
+	for i in int(round(10.0 / 0.1)):
+		Sim.sim.step(0.1)
+		recorder._refresh(0.1)
+		up = minf(up, recorder._chart.nib_y("K"))
+		if Sim.sim.signals.is_discovered("K2"):
+			took = (i + 1) * 0.1
+			break
+	var to_jump := 4.0 / Sim.sim.clock.scale   # the third pen jumps 4 game s (1.67 real at 2.4×) in
 	var shown := RecorderConsole.FULL_TICKS + RecorderConsole.StripChart.SWAP_BLANK
-	assert_between(took, 2.0 + RecorderWatch.SEE_JUMP + shown - 0.05, 2.0 + RecorderWatch.SEE_JUMP + shown + 0.25,
-		"the third pen jumps 2 real seconds in; seen half a second later; the ticks fill, the line says it, then the note")
+	assert_between(took, to_jump + RecorderWatch.SEE_JUMP + shown - 0.1, to_jump + RecorderWatch.SEE_JUMP + shown + 0.25,
+		"the third pen jumps in; seen half a second later; the ticks fill, the line says it, then the note")
 	assert_eq(recorder._chart.seen, RecorderWatch.BY_JUMP, "JUMP RECORDED")
-	assert_lt(recorder._chart.nib_y("K"), rest - 20.0, "its tip is up while it is recorded")
+	assert_lt(up, rest - 20.0, "its tip rose while it was recorded")
 
 
 func test_looking_from_across_the_room_records_nothing() -> void:

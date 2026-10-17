@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvssio1k3utbs"
 path.bptc="res://.godot/imported/wall_clock_arm_1k.jpg-d28ca4a16d3dd07aa9945148c4764874.bptc.ctex"
+path.astc="res://.godot/imported/wall_clock_arm_1k.jpg-d28ca4a16d3dd07aa9945148c4764874.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/wall_clock/textures/wall_clock_arm_1k.jpg"
-dest_files=["res://.godot/imported/wall_clock_arm_1k.jpg-d28ca4a16d3dd07aa9945148c4764874.bptc.ctex"]
+dest_files=["res://.godot/imported/wall_clock_arm_1k.jpg-d28ca4a16d3dd07aa9945148c4764874.bptc.ctex", "res://.godot/imported/wall_clock_arm_1k.jpg-d28ca4a16d3dd07aa9945148c4764874.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://nup7l2ui6vdm"
 path.s3tc="res://.godot/imported/ao.jpg-9eda0f49699d3f2b21e3091b06c564b3.s3tc.ctex"
+path.etc2="res://.godot/imported/ao.jpg-9eda0f49699d3f2b21e3091b06c564b3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/peeling_painted_wall/ao.jpg"
-dest_files=["res://.godot/imported/ao.jpg-9eda0f49699d3f2b21e3091b06c564b3.s3tc.ctex"]
+dest_files=["res://.godot/imported/ao.jpg-9eda0f49699d3f2b21e3091b06c564b3.s3tc.ctex", "res://.godot/imported/ao.jpg-9eda0f49699d3f2b21e3091b06c564b3.etc2.ctex"]
 
 [params]
 

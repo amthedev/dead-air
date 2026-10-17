@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjyaf78abr74f"
 path.s3tc="res://.godot/imported/lamp_fluorescent_Image_0.jpg-23ed2f57d8bcfb7845ad50cad3269179.s3tc.ctex"
+path.etc2="res://.godot/imported/lamp_fluorescent_Image_0.jpg-23ed2f57d8bcfb7845ad50cad3269179.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/lamp_fluorescent_Image_0.jpg"
-dest_files=["res://.godot/imported/lamp_fluorescent_Image_0.jpg-23ed2f57d8bcfb7845ad50cad3269179.s3tc.ctex"]
+dest_files=["res://.godot/imported/lamp_fluorescent_Image_0.jpg-23ed2f57d8bcfb7845ad50cad3269179.s3tc.ctex", "res://.godot/imported/lamp_fluorescent_Image_0.jpg-23ed2f57d8bcfb7845ad50cad3269179.etc2.ctex"]
 
 [params]
 

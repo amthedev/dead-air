@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq2y63u3od31i"
 path.s3tc="res://.godot/imported/normal.jpg-36f0985a167d200022f4e5519713c3c7.s3tc.ctex"
+path.etc2="res://.godot/imported/normal.jpg-36f0985a167d200022f4e5519713c3c7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/concrete_floor_painted/normal.jpg"
-dest_files=["res://.godot/imported/normal.jpg-36f0985a167d200022f4e5519713c3c7.s3tc.ctex"]
+dest_files=["res://.godot/imported/normal.jpg-36f0985a167d200022f4e5519713c3c7.s3tc.ctex", "res://.godot/imported/normal.jpg-36f0985a167d200022f4e5519713c3c7.etc2.ctex"]
 
 [params]
 

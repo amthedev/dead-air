@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx47porfaprph"
 path.s3tc="res://.godot/imported/ao.jpg-f3a7d25cd10a129abb11333a51e54404.s3tc.ctex"
+path.etc2="res://.godot/imported/ao.jpg-f3a7d25cd10a129abb11333a51e54404.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/brushed_concrete/ao.jpg"
-dest_files=["res://.godot/imported/ao.jpg-f3a7d25cd10a129abb11333a51e54404.s3tc.ctex"]
+dest_files=["res://.godot/imported/ao.jpg-f3a7d25cd10a129abb11333a51e54404.s3tc.ctex", "res://.godot/imported/ao.jpg-f3a7d25cd10a129abb11333a51e54404.etc2.ctex"]
 
 [params]
 

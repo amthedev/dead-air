@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxp237k5ngoqr"
 path.s3tc="res://.godot/imported/valve_v3_Image_1.jpg-867553d3d453505c3cb655194a60f579.s3tc.ctex"
+path.etc2="res://.godot/imported/valve_v3_Image_1.jpg-867553d3d453505c3cb655194a60f579.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tunnel/valve_v3_Image_1.jpg"
-dest_files=["res://.godot/imported/valve_v3_Image_1.jpg-867553d3d453505c3cb655194a60f579.s3tc.ctex"]
+dest_files=["res://.godot/imported/valve_v3_Image_1.jpg-867553d3d453505c3cb655194a60f579.s3tc.ctex", "res://.godot/imported/valve_v3_Image_1.jpg-867553d3d453505c3cb655194a60f579.etc2.ctex"]
 
 [params]
 

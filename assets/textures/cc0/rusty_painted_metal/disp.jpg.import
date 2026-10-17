@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr1040lhdpvvv"
 path.s3tc="res://.godot/imported/disp.jpg-a4a721788bdc6f1a115f901822cca99f.s3tc.ctex"
+path.etc2="res://.godot/imported/disp.jpg-a4a721788bdc6f1a115f901822cca99f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/rusty_painted_metal/disp.jpg"
-dest_files=["res://.godot/imported/disp.jpg-a4a721788bdc6f1a115f901822cca99f.s3tc.ctex"]
+dest_files=["res://.godot/imported/disp.jpg-a4a721788bdc6f1a115f901822cca99f.s3tc.ctex", "res://.godot/imported/disp.jpg-a4a721788bdc6f1a115f901822cca99f.etc2.ctex"]
 
 [params]
 

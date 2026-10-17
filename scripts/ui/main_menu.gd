@@ -86,6 +86,7 @@ func _ready() -> void:
 		for e in _entries:
 			if quiet != "" and e.text == quiet:
 				e.grab_focus()
+	_check_update()   # a newer build published on the server shows a notice (it does not block the menu)
 	if OS.get_cmdline_user_args().has("--settings"):   # dev: open straight on the settings
 		_open_settings()
 		var tabs := _settings.find_children("*", "TabContainer", true, false)
@@ -146,6 +147,14 @@ func _build_menu() -> void:
 		_ghosts.append(ghost)
 	_title = _title_label(INK)
 	holder.add_child(_title)
+	# The subtitle under the title, in the same stencil but small: DEAD AIR / LAST TRANSMISSION.
+	var subtitle := Label.new()
+	subtitle.text = "LAST TRANSMISSION"
+	subtitle.add_theme_font_override("font", UiTheme.stencil())
+	subtitle.add_theme_font_size_override("font_size", 30 if _compact else 38)
+	subtitle.add_theme_color_override("font_color", Color(INK, 0.85))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_main.add_child(subtitle)
 	var tagline := Label.new()
 	tagline.text = tr("menu.tagline")
 	tagline.add_theme_font_size_override("font_size", 24)
@@ -211,6 +220,25 @@ func _title_label(color: Color) -> Label:
 
 
 ## "Night 3 — The Impossible City", for the Continue entry.
+## A newer build the admin published (VoiceSync.latest_update) shows a clickable notice in the menu,
+## opening the download page. It runs in the background: no update, server down or offline, nothing
+## appears. (Only a logged-in buyer reaches this menu, so the licence session is there.)
+func _check_update() -> void:
+	if License.session == "":
+		return
+	var feed: Dictionary = await VoiceSync.latest_update()
+	var version := str(feed.get("version", ""))
+	var here := str(ProjectSettings.get_setting("application/config/version", ""))
+	if version == "" or version == here or not is_instance_valid(_foot):
+		return
+	var notice := _link(tr("menu.update") % version, func() -> void:
+		var url := str(feed.get("url", ""))
+		if url != "":
+			OS.shell_open(url))
+	notice.add_theme_color_override("font_color", UiTheme.AMBER)
+	_foot.add_child(notice)
+
+
 func _night_line(resume: Dictionary) -> String:
 	var mission := str(resume.get("mission", ""))
 	var from_save := resume.has("slot")

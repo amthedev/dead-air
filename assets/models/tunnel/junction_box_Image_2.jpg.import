@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://7vhwpf7nwwtm"
 path.s3tc="res://.godot/imported/junction_box_Image_2.jpg-3a33c4d5d4f4acdda05038e73485378c.s3tc.ctex"
+path.etc2="res://.godot/imported/junction_box_Image_2.jpg-3a33c4d5d4f4acdda05038e73485378c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tunnel/junction_box_Image_2.jpg"
-dest_files=["res://.godot/imported/junction_box_Image_2.jpg-3a33c4d5d4f4acdda05038e73485378c.s3tc.ctex"]
+dest_files=["res://.godot/imported/junction_box_Image_2.jpg-3a33c4d5d4f4acdda05038e73485378c.s3tc.ctex", "res://.godot/imported/junction_box_Image_2.jpg-3a33c4d5d4f4acdda05038e73485378c.etc2.ctex"]
 
 [params]
 

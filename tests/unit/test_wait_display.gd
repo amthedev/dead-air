@@ -9,9 +9,9 @@ func after_each() -> void:
 
 func test_a_lockout_is_shown_in_the_time_the_player_waits() -> void:
 	Sim.new_game("m02")
-	assert_eq(Sim.sim.clock.scale, 2.0, "chapter 2's clock runs twice as fast")
-	assert_eq(PowerConsole.mmss(300.0), "2:30")
-	assert_almost_eq(PowerConsole.real(60.0), 30.0, 0.001)
+	assert_eq(Sim.sim.clock.scale, 2.4, "chapter 2's clock runs 2.4x faster (Allan, 17/10: tightened the pacing)")
+	assert_eq(PowerConsole.mmss(300.0), "2:05")
+	assert_almost_eq(PowerConsole.real(60.0), 25.0, 0.001)
 
 
 func test_a_warmup_row_counts_real_seconds() -> void:

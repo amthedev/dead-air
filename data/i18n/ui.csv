@@ -1227,3 +1227,14 @@ obj.m04.antenna.full,Ask Hellem to lower the antenna down the K-49 shaft; withou
 robot.dials_plate_signal_up,↑ SIGNAL · BATTERY ↓,↑ SINAL · BATERIA ↓
 robot.dials_plate_battery_up,↑ BATTERY · SIGNAL ↓,↑ BATERIA · SINAL ↓
 station.take_key,Take the key,Pegar a chave
+menu.update,Update available (%s) — download,Atualização disponível (%s) — baixar
+credits.voices,Voice cast,Dublagem
+credits.voice.operator,Lucas Gabriel — the operator,Lucas Gabriel — o operador
+credits.voice.hellem,Virgília — Hellem,Virgília — Hellem
+credits.voice.teo,VT — Teo,VT — Teo
+credits.voice.unknown,Allan Matheus — the unknown voice,Allan Matheus — a voz desconhecida
+station.start_generator,Start the generator,Dar partida no gerador
+station.generator_started,The generator catches and turns over. Now switch it on at the panel.,O gerador pega e começa a girar. Agora liga ele no painel.
+station.generator_running,The generator is already running.,O gerador já está rodando.
+station.generator_stopped,The generator is dead. It has to be started by hand in the energy room.,O gerador está parado. Tem que dar partida na mão na sala de força.
+station.generator_warming,The generator is coming up to load...,O gerador está pegando carga...

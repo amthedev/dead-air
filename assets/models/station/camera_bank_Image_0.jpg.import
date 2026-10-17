@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmx4xqfm1ft5q"
 path.s3tc="res://.godot/imported/camera_bank_Image_0.jpg-74c9c8cac8b0dcaf356497b893e0d0ac.s3tc.ctex"
+path.etc2="res://.godot/imported/camera_bank_Image_0.jpg-74c9c8cac8b0dcaf356497b893e0d0ac.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/camera_bank_Image_0.jpg"
-dest_files=["res://.godot/imported/camera_bank_Image_0.jpg-74c9c8cac8b0dcaf356497b893e0d0ac.s3tc.ctex"]
+dest_files=["res://.godot/imported/camera_bank_Image_0.jpg-74c9c8cac8b0dcaf356497b893e0d0ac.s3tc.ctex", "res://.godot/imported/camera_bank_Image_0.jpg-74c9c8cac8b0dcaf356497b893e0d0ac.etc2.ctex"]
 
 [params]
 

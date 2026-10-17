@@ -41,7 +41,7 @@
 		]
 	},
 	"end_after_eco_seconds": 120,
-	"time_scale": 2.0,
+	"time_scale": 2.4,
 	"trust_start": 55,
 	"mara_in_station": true,
 	"carry_from": "m01",

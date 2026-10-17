@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://4obm5s0hj1y8"
 path.s3tc="res://.godot/imported/repeater_normal.png-23fd6d0e9a4b4c4ff89cddf1550674cb.s3tc.ctex"
+path.etc2="res://.godot/imported/repeater_normal.png-23fd6d0e9a4b4c4ff89cddf1550674cb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/robot/repeater_normal.png"
-dest_files=["res://.godot/imported/repeater_normal.png-23fd6d0e9a4b4c4ff89cddf1550674cb.s3tc.ctex"]
+dest_files=["res://.godot/imported/repeater_normal.png-23fd6d0e9a4b4c4ff89cddf1550674cb.s3tc.ctex", "res://.godot/imported/repeater_normal.png-23fd6d0e9a4b4c4ff89cddf1550674cb.etc2.ctex"]
 
 [params]
 

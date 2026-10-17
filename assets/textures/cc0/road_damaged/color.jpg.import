@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctu05b4pythif"
 path.s3tc="res://.godot/imported/color.jpg-a672d35bd8d876c896d85dcc66dd4fff.s3tc.ctex"
+path.etc2="res://.godot/imported/color.jpg-a672d35bd8d876c896d85dcc66dd4fff.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/road_damaged/color.jpg"
-dest_files=["res://.godot/imported/color.jpg-a672d35bd8d876c896d85dcc66dd4fff.s3tc.ctex"]
+dest_files=["res://.godot/imported/color.jpg-a672d35bd8d876c896d85dcc66dd4fff.s3tc.ctex", "res://.godot/imported/color.jpg-a672d35bd8d876c896d85dcc66dd4fff.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvwoh3yteq6d4"
 path.s3tc="res://.godot/imported/modular_electricity_poles_pieces_diff_1k.jpg-09c25698d71ff667a19ca54a9dbaa7bb.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_electricity_poles_pieces_diff_1k.jpg-09c25698d71ff667a19ca54a9dbaa7bb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/modular_electricity_poles/textures/modular_electricity_poles_pieces_diff_1k.jpg"
-dest_files=["res://.godot/imported/modular_electricity_poles_pieces_diff_1k.jpg-09c25698d71ff667a19ca54a9dbaa7bb.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_electricity_poles_pieces_diff_1k.jpg-09c25698d71ff667a19ca54a9dbaa7bb.s3tc.ctex", "res://.godot/imported/modular_electricity_poles_pieces_diff_1k.jpg-09c25698d71ff667a19ca54a9dbaa7bb.etc2.ctex"]
 
 [params]
 

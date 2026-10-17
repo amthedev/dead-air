@@ -2113,6 +2113,21 @@ func _build_props() -> void:
 	gen.position = Vector3(-8.3, 0, 6.3)
 	_generator = gen
 	b.box(self, Vector3(2.1, 1.5, 1.15), Vector3(-8.3, 0.75, 6.3), b.paint(Color.BLACK), true).visible = false
+	# Its start control: switched off at the panel the generator stops, and must be started here by
+	# hand (Allan) before the panel can bring it back. [E] on it cranks it over; then the panel
+	# switch, and four seconds to come up to load.
+	var gen_start := Interactable.new("station.start_generator", Vector3(0.6, 1.0, 1.2))
+	gen_start.position = Vector3(-8.3, 0.9, 5.65)   # the front of the generator, towards the room
+	add_child(gen_start)
+	gen_start.used.connect(func(_p: Node) -> void:
+		if Sim.sim == null:
+			return
+		if Sim.sim.power.generator_ready:
+			note(tr("station.generator_running"), 3.0)
+			return
+		Sim.sim.start_generator_by_hand()
+		AudioDirector.play_at("motor", gen.global_position + Vector3(0, 0.8, 0), self, -4.0, 0.8)   # it catches and runs
+		note(tr("station.generator_started"), 4.0))
 	_hum = AudioDirector.loop_3d("hum", gen, "Ambience", -6.0)
 	_hum.position.y = 0.8
 	if Sim.sim:   # a night loaded with the generator off starts quiet, not winding down

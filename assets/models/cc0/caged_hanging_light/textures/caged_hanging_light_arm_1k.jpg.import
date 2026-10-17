@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt06hnk136m53"
 path.bptc="res://.godot/imported/caged_hanging_light_arm_1k.jpg-27b7f20894db3bf05949c65530e492c5.bptc.ctex"
+path.astc="res://.godot/imported/caged_hanging_light_arm_1k.jpg-27b7f20894db3bf05949c65530e492c5.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/caged_hanging_light/textures/caged_hanging_light_arm_1k.jpg"
-dest_files=["res://.godot/imported/caged_hanging_light_arm_1k.jpg-27b7f20894db3bf05949c65530e492c5.bptc.ctex"]
+dest_files=["res://.godot/imported/caged_hanging_light_arm_1k.jpg-27b7f20894db3bf05949c65530e492c5.bptc.ctex", "res://.godot/imported/caged_hanging_light_arm_1k.jpg-27b7f20894db3bf05949c65530e492c5.astc.ctex"]
 
 [params]
 

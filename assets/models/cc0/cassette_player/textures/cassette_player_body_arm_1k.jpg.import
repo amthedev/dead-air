@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsfk8ukotxs1v"
 path.bptc="res://.godot/imported/cassette_player_body_arm_1k.jpg-b328fb3c6b3d0456c95263f4d7f1cf78.bptc.ctex"
+path.astc="res://.godot/imported/cassette_player_body_arm_1k.jpg-b328fb3c6b3d0456c95263f4d7f1cf78.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/cassette_player/textures/cassette_player_body_arm_1k.jpg"
-dest_files=["res://.godot/imported/cassette_player_body_arm_1k.jpg-b328fb3c6b3d0456c95263f4d7f1cf78.bptc.ctex"]
+dest_files=["res://.godot/imported/cassette_player_body_arm_1k.jpg-b328fb3c6b3d0456c95263f4d7f1cf78.bptc.ctex", "res://.godot/imported/cassette_player_body_arm_1k.jpg-b328fb3c6b3d0456c95263f4d7f1cf78.astc.ctex"]
 
 [params]
 

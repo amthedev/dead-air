@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://borovn7f1pbvw"
 path.bptc="res://.godot/imported/Television_01_arm_1k.jpg-f20ab40bb72c563c49583fb8b2a6714a.bptc.ctex"
+path.astc="res://.godot/imported/Television_01_arm_1k.jpg-f20ab40bb72c563c49583fb8b2a6714a.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/Television_01/textures/Television_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/Television_01_arm_1k.jpg-f20ab40bb72c563c49583fb8b2a6714a.bptc.ctex"]
+dest_files=["res://.godot/imported/Television_01_arm_1k.jpg-f20ab40bb72c563c49583fb8b2a6714a.bptc.ctex", "res://.godot/imported/Television_01_arm_1k.jpg-f20ab40bb72c563c49583fb8b2a6714a.astc.ctex"]
 
 [params]
 

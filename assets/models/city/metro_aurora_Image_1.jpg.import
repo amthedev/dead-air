@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://6irmiorjvkp5"
 path.s3tc="res://.godot/imported/metro_aurora_Image_1.jpg-733353ec6dd84cd5e2c1b48905eeab8d.s3tc.ctex"
+path.etc2="res://.godot/imported/metro_aurora_Image_1.jpg-733353ec6dd84cd5e2c1b48905eeab8d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/city/metro_aurora_Image_1.jpg"
-dest_files=["res://.godot/imported/metro_aurora_Image_1.jpg-733353ec6dd84cd5e2c1b48905eeab8d.s3tc.ctex"]
+dest_files=["res://.godot/imported/metro_aurora_Image_1.jpg-733353ec6dd84cd5e2c1b48905eeab8d.s3tc.ctex", "res://.godot/imported/metro_aurora_Image_1.jpg-733353ec6dd84cd5e2c1b48905eeab8d.etc2.ctex"]
 
 [params]
 

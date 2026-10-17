@@ -328,6 +328,7 @@ static func _split_part(model: Node3D, box: AABB) -> Node3D:
 	holder.transform = model.transform.affine_inverse() * xf * mi.transform.affine_inverse()
 	holder.set_meta("rest_z", holder.position.z)
 	holder.set_meta("unit", 1.0 / model.transform.basis.get_scale().z)   # metres -> the model's units
+	holder.set_meta("rest_pose", holder.transform)   # its pose in the holder, for the drop to start from
 	model.add_child(holder)
 	handle.transform = mi.transform
 	holder.add_child(handle)
@@ -724,6 +725,13 @@ var latch_angles: Array[float] = [0.0, 0.0]
 var cover_angle: float = 0.0
 var shutter_lift: float = 0.0
 var fuse_outs := {"fuse_a": 0.0, "fuse_k": 0.0, "fuse": 0.0}   # metres each carrier is drawn out of its holder
+## Pulled right out, a carrier is not left hanging off its holder: it drops to the floor and rolls a
+## little, clear of the box, where the robot can pick it up to put it back (Allan, 18/10). `_fall`
+## is 0 in its holder … 1 settled on the floor; the fall is deterministic, so a save replays it.
+var _fuse_fall := {"fuse_a": 0.0, "fuse_k": 0.0, "fuse": 0.0}
+const FUSE_FALL_TIME := 0.55    # seconds from leaving the holder to resting on the floor
+const FUSE_FLOOR_Y := 0.045     # the carrier lying on its side, its middle this high off the floor
+const FUSE_ROLL := 0.3          # metres out from the wall it rolls, to where the robot stands
 var _counter: Motion.Spring     # the shutter's counterweight, once the jaws let go
 var _shutter_free: bool = false # let go: the counterweight is taking it up
 var _pop_spring: Motion.Spring  # the cover popping out on its gasket
@@ -763,6 +771,7 @@ func _set_fixture(fixture: String, open: bool) -> void:
 			_shutter_free = false
 		"fuse", "fuse_a", "fuse_k":
 			fuse_outs[fixture] = FUSE_PULL if open else 0.0
+			_fuse_fall[fixture] = 1.0 if open else 0.0   # cut in a loaded save: already lying on the floor, not falling anew
 
 
 func _sync_fixtures(delta: float) -> void:
@@ -791,6 +800,12 @@ func _sync_fixtures(delta: float) -> void:
 			if _shutter_done.is_valid():
 				_shutter_done.call()
 				_shutter_done = Callable()
+	# A carrier pulled right out drops to the floor; pushed back in, it is in hand again, not fallen.
+	for f in _fuse_fall:
+		if float(fuse_outs[f]) >= FUSE_PULL - 0.005:
+			_fuse_fall[f] = minf(1.0, float(_fuse_fall[f]) + delta / FUSE_FALL_TIME)
+		else:
+			_fuse_fall[f] = 0.0
 	if _pop_spring:
 		cover_angle = _pop_spring.step(delta)
 		if absf(_pop_spring.v) < 0.05 and absf(cover_angle - COVER_POP) < 0.05:
@@ -835,7 +850,43 @@ func _place_fixtures() -> void:
 		port_shutter.position.y = PORT.y + shutter_lift
 	for f in _fuse_handles:
 		var h: Node3D = _fuse_handles[f]
-		h.position.z = float(h.get_meta("rest_z")) + float(fuse_outs[f]) * float(h.get_meta("unit"))
+		var fall := float(_fuse_fall[f])
+		if fall <= 0.0:   # in its holder: slid out along z by fuse_outs, as before
+			h.transform = _fuse_rest_pose(h)
+			h.position.z = float(h.get_meta("rest_z")) + float(fuse_outs[f]) * float(h.get_meta("unit"))
+		else:             # out of the holder: falling, or lying on the floor
+			h.transform = _fuse_rest_pose(h).interpolate_with(_fuse_floor_pose(f, h), _fall_ease(fall))
+
+
+## A carrier's pose in its box, pulled right out of the holder (where its fall begins): slid out
+## along z by the full pull.
+func _fuse_rest_pose(h: Node3D) -> Transform3D:
+	var base: Transform3D = h.get_meta("rest_pose")
+	base.origin.z = float(h.get_meta("rest_z")) + FUSE_PULL * float(h.get_meta("unit"))
+	return base
+
+
+## Where a dropped carrier lies on the floor, in its box's own space: on its side (turned 90° about
+## x), fallen to the floor and rolled FUSE_ROLL out from the wall, where the robot stands to work it.
+func _fuse_floor_pose(f: String, h: Node3D) -> Transform3D:
+	var box := h.get_parent_node_3d()
+	var out := box.to_global(Vector3.ZERO).direction_to(box.to_global(Vector3(0, 0, 1)))   # +z of the box, the way it faces
+	var at := box.to_global(_fuse_rest_pose(h).origin)
+	at.y = global_position.y + FUSE_FLOOR_Y
+	at += Vector3(out.x, 0, out.z).normalized() * FUSE_ROLL
+	at.x += (0.12 if f == "fuse_a" else (-0.1 if f == "fuse_k" else 0.04))
+	var basis := Basis(Vector3(1, 0, 0), deg_to_rad(90.0))   # tipped onto its side
+	basis = Basis(Vector3(0, 1, 0), deg_to_rad(20.0 if f != "fuse_k" else -25.0)) * basis   # each a little askew
+	return box.global_transform.affine_inverse() * Transform3D(basis, at)
+
+
+## The fall's shape, 0..1: it drops fast (gravity), lands, and the last of it is the short roll that
+## eases to a stop. Deterministic, so a loaded save puts it in the same place.
+func _fall_ease(t: float) -> float:
+	t = clampf(t, 0.0, 1.0)
+	if t < 0.7:
+		return (t / 0.7) * (t / 0.7)            # the drop, speeding up
+	return 1.0 - (1.0 - (t - 0.7) / 0.3) ** 2   # the roll, easing out
 
 
 ## Done, by the arm or the Simulation (the robot console hides its prompt).
@@ -1102,28 +1153,52 @@ func _work_port(bot: RobotBody, done: Callable) -> void:
 			"let_go": func() -> void: _let_shutter_go(_finish.bind("port", done))}]))
 
 
-## Sala K's fuse: the jaws close on the carrier's handle and draw it out of its holder, or (a station
-## fuse already out) push it back home into its spring clips.
+## Sala K's fuse. In its holder: the jaws draw the carrier out, and once it is clear it drops to the
+## floor (the fall runs in _sync_fixtures). On the floor: the jaws pick it up off the floor and carry
+## it back into its spring clips. The `done` (which puts the station back on in 2 min) fires on the
+## frame it seats, not when it is lifted off the floor.
 func _work_fuse(bot: RobotBody, f: String, done: Callable) -> void:
 	var box := (_fuse_handles[f] as Node3D).get_parent_node_3d()
 	var out := box.global_basis.z.normalized()
+	if float(_fuse_fall[f]) >= 1.0:   # fallen: pick it up off the floor and put it back
+		_replace_fallen_fuse(bot, f, box, out, done)
+		return
 	_stand(bot, f, fuse_point(FUSE_HANDLE.get_center(), f), out, func() -> void:
 		var start := float(fuse_outs[f])
-		var goal := 0.0 if start >= FUSE_PULL - 0.005 else FUSE_PULL
-		# The jaws round the handle's outer part (its grip, clear of the holder's face).
+		var goal := FUSE_PULL   # (in its holder, the only move is out; once out it falls)
 		var g0 := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3 + start), f)
-		var lo := minf(start, goal)
-		var hi := maxf(start, goal)
 		bot.drag([{"grip": g0, "from": out, "meshes": _meshes_of(box), "seconds": 1.0,
 			"path": func(k: float) -> Vector3: return g0 + out * (goal - start) * k,
 			"follow": func(g: Vector3) -> void:
-				fuse_outs[f] = clampf(start + (g - g0).dot(out), lo, hi)
+				fuse_outs[f] = clampf(start + (g - g0).dot(out), start, goal)
 				_place_fixtures(),
-			# Out of its spring clips with a jolt; pushed home it only stiffens into them (a jolt there
-			# opened the jaws on the handle: inspetor, 17/10).
-			"strain": 0.15, "jolt": 0.25 if goal > start else 0.0, "catch": 0.1 if goal > start else 0.0,
+			"strain": 0.15, "jolt": 0.25, "catch": 0.1,   # out of its spring clips with a jolt
 			"give_sound": ["click", -8.0, 0.6],
 			"at_end": _finish.bind(f, done)}]))
+
+
+## The carrier lies on the floor by the box: the robot reaches down to its handle, lifts it, carries
+## it up and pushes it home into its clips. Along the way _fuse_fall eases 1 -> 0 (up off the floor)
+## and fuse_outs FUSE_PULL -> 0 (into the holder); the jaws follow the handle the whole way.
+func _replace_fallen_fuse(bot: RobotBody, f: String, box: Node3D, out: Vector3, done: Callable) -> void:
+	var h := _fuse_handles[f] as Node3D
+	var floor_grip := box.to_global((_fuse_floor_pose(f, h) * (FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3))))
+	var home_grip := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3), f)
+	_stand(bot, f, floor_grip, out, func() -> void:   # stand in front of the box; the carrier is at its foot
+		bot.drag([{"grip": floor_grip, "from": Vector3.UP, "meshes": _meshes_of(box), "seconds": 1.4,
+			"path": func(k: float) -> Vector3: return floor_grip.lerp(home_grip, smoothstep(0.0, 1.0, k)),
+			"follow": func(_g: Vector3) -> void:
+				var k := clampf(floor_grip.distance_to(_g) / maxf(floor_grip.distance_to(home_grip), 0.001), 0.0, 1.0)
+				_fuse_fall[f] = clampf(1.0 - k * 1.3, 0.0, 1.0)   # up off the floor first
+				fuse_outs[f] = FUSE_PULL * clampf(1.0 - (k - 0.3) / 0.7, 0.0, 1.0)   # then into the clips
+				_place_fixtures(),
+			"strain": 0.0, "jolt": 0.0, "catch": 0.0,   # pushed home, it only stiffens into the clips
+			"give_sound": ["click", -8.0, 0.6],
+			"at_end": func() -> void:
+				_fuse_fall[f] = 0.0
+				fuse_outs[f] = 0.0
+				_place_fixtures()
+				_finish(f, done)}]))   # the station comes back on from here
 
 
 ## A point of fuse box `f` (FUSE_HANDLE's space: metres from the box's origin, as built) in the world.

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bniy48utncx1b"
 path.s3tc="res://.godot/imported/map_console_normal.png-656e5cbb5cebd6c83c4d3ded045bda3e.s3tc.ctex"
+path.etc2="res://.godot/imported/map_console_normal.png-656e5cbb5cebd6c83c4d3ded045bda3e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/map_console_normal.png"
-dest_files=["res://.godot/imported/map_console_normal.png-656e5cbb5cebd6c83c4d3ded045bda3e.s3tc.ctex"]
+dest_files=["res://.godot/imported/map_console_normal.png-656e5cbb5cebd6c83c4d3ded045bda3e.s3tc.ctex", "res://.godot/imported/map_console_normal.png-656e5cbb5cebd6c83c4d3ded045bda3e.etc2.ctex"]
 
 [params]
 

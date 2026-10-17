@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://o1kmj7x30pca"
 path.s3tc="res://.godot/imported/elevator_door_Image_1.jpg-de7581cc835c79b83f485c9d330ac228.s3tc.ctex"
+path.etc2="res://.godot/imported/elevator_door_Image_1.jpg-de7581cc835c79b83f485c9d330ac228.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/city/elevator_door_Image_1.jpg"
-dest_files=["res://.godot/imported/elevator_door_Image_1.jpg-de7581cc835c79b83f485c9d330ac228.s3tc.ctex"]
+dest_files=["res://.godot/imported/elevator_door_Image_1.jpg-de7581cc835c79b83f485c9d330ac228.s3tc.ctex", "res://.godot/imported/elevator_door_Image_1.jpg-de7581cc835c79b83f485c9d330ac228.etc2.ctex"]
 
 [params]
 

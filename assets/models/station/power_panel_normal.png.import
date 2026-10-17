@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmrrrd51a2itn"
 path.s3tc="res://.godot/imported/power_panel_normal.png-a8d0820748f3f5bdb2b4c3160f5d5e38.s3tc.ctex"
+path.etc2="res://.godot/imported/power_panel_normal.png-a8d0820748f3f5bdb2b4c3160f5d5e38.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/power_panel_normal.png"
-dest_files=["res://.godot/imported/power_panel_normal.png-a8d0820748f3f5bdb2b4c3160f5d5e38.s3tc.ctex"]
+dest_files=["res://.godot/imported/power_panel_normal.png-a8d0820748f3f5bdb2b4c3160f5d5e38.s3tc.ctex", "res://.godot/imported/power_panel_normal.png-a8d0820748f3f5bdb2b4c3160f5d5e38.etc2.ctex"]
 
 [params]
 

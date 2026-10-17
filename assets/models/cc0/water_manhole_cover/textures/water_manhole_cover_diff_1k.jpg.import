@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://rhov3iywsrnw"
 path.s3tc="res://.godot/imported/water_manhole_cover_diff_1k.jpg-a24bdbea8f5aa932f628e8c06f35db55.s3tc.ctex"
+path.etc2="res://.godot/imported/water_manhole_cover_diff_1k.jpg-a24bdbea8f5aa932f628e8c06f35db55.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/water_manhole_cover/textures/water_manhole_cover_diff_1k.jpg"
-dest_files=["res://.godot/imported/water_manhole_cover_diff_1k.jpg-a24bdbea8f5aa932f628e8c06f35db55.s3tc.ctex"]
+dest_files=["res://.godot/imported/water_manhole_cover_diff_1k.jpg-a24bdbea8f5aa932f628e8c06f35db55.s3tc.ctex", "res://.godot/imported/water_manhole_cover_diff_1k.jpg-a24bdbea8f5aa932f628e8c06f35db55.etc2.ctex"]
 
 [params]
 

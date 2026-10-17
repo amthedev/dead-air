@@ -177,7 +177,11 @@ func _switch_feeder(id: String, on: bool) -> void:
 		"A", "B":
 			Sim.intent({"type": "power.feeder", "feeder": id, "on": on})
 		"gen":
-			Sim.intent({"type": "power.generator", "on": on})
+			var r := Sim.intent({"type": "power.generator", "on": on})
+			if not r.get("ok", true) and str(r.get("reason", "")) == "generator_stopped":
+				var station := get_tree().get_first_node_in_group("station")
+				if station:
+					station.note(tr("station.generator_stopped"), 4.0)   # dead: start it by hand first
 		"k":
 			Sim.intent({"type": "power.k_tie", "on": on})
 	AudioDirector.play_sfx("breaker" if id != "k" else "relay", -4.0, 0.9)

@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 4   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses
+const SAVE_VERSION := 5   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses; 5: the hand-started generator (generator_ready, generator_warm)
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -1005,8 +1005,29 @@ func _listen(station_id: String) -> Dictionary:
 
 
 func _set_generator(on: bool) -> Dictionary:
-	power.generator_on = on
-	emitted.emit("generator_on" if on else "generator_off")
+	if on:
+		if not power.generator_ready:   # stopped: it has to be started by hand at the generator first
+			return {"ok": false, "reason": "generator_stopped"}
+		if power.generator_on:
+			return {"ok": true}
+		power.generator_on = true
+		power.generator_warm = 0.0   # it comes up to load over GENERATOR_WARM seconds
+		emitted.emit("generator_on")
+	else:
+		power.generator_on = false
+		power.generator_ready = false   # switched off at the panel, it stops: a hand start is needed to run it again
+		power.generator_warm = 0.0
+		emitted.emit("generator_off")
+	return {"ok": true}
+
+
+## The operator starts the generator by hand, at the machine (a pull/press on it): now it runs and
+## can be switched on at the panel. It does not feed the bus until the panel switch and the warm-up.
+func start_generator_by_hand() -> Dictionary:
+	if power.generator_ready:
+		return {"ok": true}
+	power.generator_ready = true
+	emitted.emit("generator_started")
 	return {"ok": true}
 
 

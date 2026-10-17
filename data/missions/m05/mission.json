@@ -4,10 +4,103 @@
 	"day": 7,
 	"start": "02:40",
 	"eco_at": "04:12",
-	"settled_when": {"all": [{"any": [{"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}, {"flag": "ensaio.hold", "lte": 3}]}, {"all": [{"flag": "broadcast.on"}, {"power_on": "amplifier"}, {"flag": "ensaio.hold", "lte": 2}]}]}, {"flag": "event.claim_E5"}, {"flag": "claims.answerable", "lte": 0}]},
-	"idle_when": {"all": [{"any": [{"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}]}, {"all": [{"flag": "broadcast.on"}, {"power_on": "amplifier"}]}]}, {"not": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}}, {"flag": "claims.answerable", "lte": 0}]},
+	"settled_when": {
+		"all": [
+			{
+				"any": [
+					{
+						"all": [
+							{
+								"flag": "k.cut.station"
+							},
+							{
+								"flag": "k.cut.riser"
+							},
+							{
+								"flag": "k.cut.lab"
+							},
+							{
+								"flag": "ensaio.hold",
+								"lte": 3
+							}
+						]
+					},
+					{
+						"all": [
+							{
+								"flag": "broadcast.on"
+							},
+							{
+								"power_on": "amplifier"
+							},
+							{
+								"flag": "ensaio.hold",
+								"lte": 2
+							}
+						]
+					}
+				]
+			},
+			{
+				"flag": "event.claim_E5"
+			},
+			{
+				"flag": "claims.answerable",
+				"lte": 0
+			}
+		]
+	},
+	"idle_when": {
+		"all": [
+			{
+				"any": [
+					{
+						"all": [
+							{
+								"flag": "k.cut.station"
+							},
+							{
+								"flag": "k.cut.riser"
+							},
+							{
+								"flag": "k.cut.lab"
+							}
+						]
+					},
+					{
+						"all": [
+							{
+								"flag": "broadcast.on"
+							},
+							{
+								"power_on": "amplifier"
+							}
+						]
+					}
+				]
+			},
+			{
+				"not": {
+					"all": [
+						{
+							"flag": "teo.calling"
+						},
+						{
+							"not": {
+								"flag": "teo.contacted"
+							}
+						}
+					]
+				}
+			},
+			{
+				"flag": "claims.answerable",
+				"lte": 0
+			}
+		]
+	},
 	"end_after_eco_seconds": 180,
-	"time_scale": 2.0,
+	"time_scale": 2.2,
 	"trust_start": 60,
 	"mara_in_station": true,
 	"carry_from": "m04",
@@ -139,7 +232,11 @@
 		"burn_line": "m05.ensaio.burn",
 		"dodge_line": "m05.ensaio.dodge",
 		"dodge_cost": 1,
-		"through_k": {"F3": {"flag": "k.cut.station"}},
+		"through_k": {
+			"F3": {
+				"flag": "k.cut.station"
+			}
+		},
 		"claims": {
 			"E1": {
 				"accept": [
@@ -750,7 +847,22 @@
 	],
 	"report_variants": {
 		"operador": [
-			{"when": {"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}]}, "variant": "held"}
+			{
+				"when": {
+					"all": [
+						{
+							"flag": "k.cut.station"
+						},
+						{
+							"flag": "k.cut.riser"
+						},
+						{
+							"flag": "k.cut.lab"
+						}
+					]
+				},
+				"variant": "held"
+			}
 		]
 	}
 }

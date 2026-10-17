@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsjce71xogtuo"
 path.s3tc="res://.godot/imported/toll_booth_normal.png-22984ed0848166f02a6db8faa036e39a.s3tc.ctex"
+path.etc2="res://.godot/imported/toll_booth_normal.png-22984ed0848166f02a6db8faa036e39a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/city/toll_booth_normal.png"
-dest_files=["res://.godot/imported/toll_booth_normal.png-22984ed0848166f02a6db8faa036e39a.s3tc.ctex"]
+dest_files=["res://.godot/imported/toll_booth_normal.png-22984ed0848166f02a6db8faa036e39a.s3tc.ctex", "res://.godot/imported/toll_booth_normal.png-22984ed0848166f02a6db8faa036e39a.etc2.ctex"]
 
 [params]
 

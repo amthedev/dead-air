@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtvnsrm3oxl5f"
 path.s3tc="res://.godot/imported/normal.jpg-d864af7c37ebfeeae63967ed39a8c432.s3tc.ctex"
+path.etc2="res://.godot/imported/normal.jpg-d864af7c37ebfeeae63967ed39a8c432.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/anti_slip_concrete/normal.jpg"
-dest_files=["res://.godot/imported/normal.jpg-d864af7c37ebfeeae63967ed39a8c432.s3tc.ctex"]
+dest_files=["res://.godot/imported/normal.jpg-d864af7c37ebfeeae63967ed39a8c432.s3tc.ctex", "res://.godot/imported/normal.jpg-d864af7c37ebfeeae63967ed39a8c432.etc2.ctex"]
 
 [params]
 

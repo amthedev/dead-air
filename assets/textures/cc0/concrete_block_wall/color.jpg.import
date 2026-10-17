@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3085ltecpr1u"
 path.s3tc="res://.godot/imported/color.jpg-4aad0731f1ff360ecc43ce422fa4933f.s3tc.ctex"
+path.etc2="res://.godot/imported/color.jpg-4aad0731f1ff360ecc43ce422fa4933f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/concrete_block_wall/color.jpg"
-dest_files=["res://.godot/imported/color.jpg-4aad0731f1ff360ecc43ce422fa4933f.s3tc.ctex"]
+dest_files=["res://.godot/imported/color.jpg-4aad0731f1ff360ecc43ce422fa4933f.s3tc.ctex", "res://.godot/imported/color.jpg-4aad0731f1ff360ecc43ce422fa4933f.etc2.ctex"]
 
 [params]
 
