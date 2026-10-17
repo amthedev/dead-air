@@ -8,163 +8,216 @@
 <meta name="description" content="Suspense de investigação por rádio: cinco noites na última estação de uma cidade calada.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Expanded:wght@600;700;800;900&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Layout: breu da sala de rádio; cena 3D interativa no topo, depois faixas de texto que o visitante percorre. */
+/* Estilo "maze": breu absoluto, tipografia enorme e condensada com blur/arraste, verde-limão
+   de destaque em gradiente, pílulas arredondadas, blocos brancos contrastando. A sala de rádio
+   3D (o <script> lá embaixo) é mantida intacta, agora emoldurada nesse visual. */
 :root {
-  --bg:#0a0b0d; --bg2:#101216; --panel:#15181c; --line:#262a30; --line2:#343941;
-  --fg:#ece7dc; --muted:#949aa2; --faint:#636973;
-  --amber:#ffb347; --amber-deep:#e2882f; --red:#e5484d; --phosphor:#73ff9e;
-  --display:"Oswald", "Arial Narrow", sans-serif;
-  --serif:"Newsreader", Georgia, serif;
-  --mono:"JetBrains Mono", ui-monospace, monospace;
+  --bg:#000; --bg2:#0a0a0a; --panel:#111; --line:#1e1e1e; --line2:#2a2a2a;
+  --fg:#fafafa; --muted:#8a8a8a; --faint:#555;
+  --lime:#c6f94b; --lime2:#9fe870; --yellow:#eaff6a;
+  --white:#fff; --ink:#0a0a0a;
+  --display:"Archivo Expanded","Arial Narrow",sans-serif;
+  --sans:"Archivo",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --grad:linear-gradient(95deg,var(--lime),var(--yellow));
   color-scheme: dark;
 }
 * { box-sizing:border-box; }
 html, body { margin:0; }
 body {
   background:var(--bg); color:var(--fg);
-  font:17px/1.65 var(--serif);
+  font:16px/1.6 var(--sans);
   overflow-x:hidden;
   -webkit-font-smoothing:antialiased;
 }
-.wrap { max-width:1000px; margin:0 auto; padding-left:max(20px, env(safe-area-inset-left,0px)); padding-right:max(20px, env(safe-area-inset-right,0px)); }
+.wrap { max-width:1240px; margin:0 auto; padding-left:max(24px, env(safe-area-inset-left,0px)); padding-right:max(24px, env(safe-area-inset-right,0px)); }
 
-/* ---------- top bar ---------- */
-.top { position:sticky; top:env(safe-area-inset-top,0px); z-index:30;
-  display:flex; justify-content:space-between; align-items:center;
-  padding:12px 0; background:linear-gradient(180deg, rgba(10,11,13,.92), rgba(10,11,13,.4)); backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line); }
-.logo { font-family:var(--display); font-weight:700; letter-spacing:.34em; font-size:17px; color:var(--amber); display:flex; align-items:center; gap:11px; padding-left:4px; }
-.logo::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 8px var(--red); animation:blink 2.6s infinite; }
-@keyframes blink { 0%,44%,100%{opacity:1} 50%,94%{opacity:.2} }
-.top .cta { font-family:var(--display); font-weight:600; letter-spacing:.08em; text-transform:uppercase; font-size:13px;
-  color:#241603; background:linear-gradient(180deg,var(--amber),var(--amber-deep)); border:none; border-radius:8px; padding:9px 16px; cursor:pointer; text-decoration:none; }
+/* ---------- top bar: pílula branca flutuante ---------- */
+.top { position:sticky; top:14px; z-index:40; padding:0 16px; }
+.nav { max-width:1240px; margin:0 auto; display:flex; justify-content:space-between; align-items:center;
+  background:var(--white); color:var(--ink); border-radius:999px; padding:12px 14px 12px 22px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+.logo { display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:900; letter-spacing:-.01em; font-size:20px; color:var(--ink); text-decoration:none; white-space:nowrap; }
+.logo .mark { width:26px; height:26px; border-radius:7px; background:var(--grad); display:inline-block; position:relative; }
+.logo .mark::after{ content:""; position:absolute; inset:6px; border-radius:3px; background:var(--ink); clip-path:polygon(0 100%,35% 0,50% 45%,65% 0,100% 100%,70% 100%,50% 55%,30% 100%); }
+.navlinks { display:flex; align-items:center; gap:4px; }
+.navlinks a { font-family:var(--sans); font-weight:600; font-size:14px; color:#2b2b2b; text-decoration:none; padding:9px 15px; border-radius:999px; transition:background .15s,color .15s; }
+.navlinks a:hover { background:#f0f0f0; }
+.navlinks a.pill { background:var(--grad); color:var(--ink); font-weight:700; }
+.navlinks a.pill:hover { filter:brightness(1.04); background:var(--grad); }
+.menu-btn { display:none; }
 
-/* ---------- hero / scene ---------- */
-.hero { position:relative; }
-#scene { display:block; width:100%; height:68vh; min-height:380px; max-height:620px; }
-.hero-overlay { position:absolute; inset:0; pointer-events:none; display:flex; flex-direction:column; justify-content:flex-end;
-  padding:0 0 38px; background:linear-gradient(180deg, rgba(10,11,13,.55) 0%, transparent 26%, transparent 55%, rgba(10,11,13,.85) 100%); }
-.hero-inner { pointer-events:none; }
-.clock { font-family:var(--mono); color:var(--phosphor); font-size:14px; letter-spacing:.2em; margin:0 0 14px; text-shadow:0 0 10px rgba(115,255,158,.4); }
-h1 { font-family:var(--display); font-weight:700; letter-spacing:.12em; font-size:clamp(52px, 13vw, 128px); line-height:.92; margin:0; color:var(--fg); text-wrap:balance;
-  text-shadow:0 2px 40px rgba(0,0,0,.6); }
-h1 .sub2 { display:block; color:var(--amber); }
-.tag { font-family:var(--serif); font-size:clamp(17px,2.4vw,21px); color:var(--muted); max-width:44ch; margin:16px 0 0; }
-.hint { position:absolute; bottom:14px; right:max(20px, env(safe-area-inset-right,0px)); font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--faint); text-transform:uppercase; pointer-events:none; }
+/* ---------- hero ---------- */
+.hero { position:relative; min-height:94vh; display:flex; flex-direction:column; justify-content:center; padding:120px 0 60px; }
+/* texto gigante borrado no fundo */
+.ghost { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; overflow:hidden; z-index:0; }
+.ghost span { font-family:var(--display); font-weight:900; font-size:min(30vw,440px); line-height:.8; letter-spacing:-.03em; color:#fff;
+  filter:blur(11px); opacity:.16; white-space:nowrap; }
+/* a sala de rádio 3D por cima do texto borrado */
+#scene { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; }
+.hero-grad { position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:linear-gradient(90deg, #000 6%, rgba(0,0,0,.72) 34%, transparent 62%),
+             radial-gradient(130% 100% at 70% 42%, transparent 34%, rgba(0,0,0,.5) 74%, #000 100%); }
+.hero-inner { position:relative; z-index:3; pointer-events:none; max-width:760px; }
+.clock { font-family:var(--mono); color:var(--lime); font-size:13px; letter-spacing:.24em; margin:0 0 20px; text-transform:uppercase; }
+h1.title { font-family:var(--display); font-weight:900; letter-spacing:-.02em; font-size:clamp(64px,16vw,220px); line-height:.82; margin:0;
+  text-transform:uppercase; }
+h1.title .air { background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.tag { font-family:var(--sans); font-weight:500; font-size:clamp(16px,2vw,20px); color:#cfcfcf; max-width:46ch; margin:26px 0 0; line-height:1.5; }
+.hero-cta { display:flex; gap:12px; flex-wrap:wrap; margin-top:34px; pointer-events:auto; }
+.hint { position:absolute; bottom:22px; left:0; right:0; text-align:center; z-index:3; font-family:var(--mono); font-size:11px; letter-spacing:.2em; color:var(--faint); text-transform:uppercase; pointer-events:none; }
 
-/* ---------- bands ---------- */
-.band { border-top:1px solid var(--line); padding-block:68px; }
-.band.alt { background:linear-gradient(180deg, var(--bg2), var(--bg)); }
-.eyebrow { font-family:var(--mono); font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:var(--amber); margin:0 0 14px; }
-h2 { font-family:var(--display); font-weight:600; letter-spacing:.06em; font-size:clamp(28px,5vw,42px); margin:0 0 18px; text-wrap:balance; }
-.lead { font-size:clamp(18px,2.4vw,22px); color:var(--fg); max-width:62ch; margin:0 0 10px; }
-.band p { color:var(--muted); max-width:64ch; }
+/* ---------- pílulas/botões ---------- */
+.pill-btn { display:inline-flex; align-items:center; gap:14px; width:auto; align-self:flex-start; white-space:nowrap; font-family:var(--sans); font-weight:700; font-size:15px; letter-spacing:.01em;
+  text-decoration:none; border-radius:999px; padding:15px 16px 15px 26px; cursor:pointer; border:none; transition:transform .15s,filter .15s; }
+.pill-btn .arrow { width:34px; height:34px; border-radius:999px; display:grid; place-items:center; font-size:17px; }
+.pill-btn.primary { background:var(--grad); color:var(--ink); }
+.pill-btn.primary .arrow { background:var(--ink); color:#fff; }
+.pill-btn.outline { background:rgba(18,18,18,.9); color:var(--fg); border:1px solid var(--line2); }
+.pill-btn.outline .arrow { background:#fff; color:#000; }
+.pill-btn.dark { background:var(--ink); color:#fff; border:1px solid var(--line2); }
+.pill-btn.dark .arrow { background:#fff; color:#000; }
+.pill-btn:hover { transform:translateY(-2px); filter:brightness(1.05); }
+
+/* ---------- seções ---------- */
+.section { padding-block:92px; position:relative; }
+.section.light { background:var(--white); color:var(--ink); border-radius:40px; margin:0 14px; }
+.eyebrow { font-family:var(--mono); font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:var(--lime); margin:0 0 20px; display:inline-flex; align-items:center; gap:9px; }
+.eyebrow::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--grad); }
+.light .eyebrow { color:#4a7a00; }
+.light .eyebrow::before { background:linear-gradient(95deg,#7bc400,#aee34a); }
+h2 { font-family:var(--display); font-weight:800; letter-spacing:-.015em; font-size:clamp(32px,5.2vw,62px); line-height:1.02; margin:0 0 22px; text-transform:uppercase; }
+.lead { font-family:var(--sans); font-size:clamp(17px,2vw,21px); line-height:1.55; max-width:64ch; margin:0 0 10px; color:#d6d6d6; }
+.light .lead { color:#333; }
+.muted { color:var(--muted); } .light .muted { color:#666; }
 
 /* pillars */
-.pillars { display:grid; grid-template-columns:repeat(auto-fit,minmax(248px,1fr)); gap:16px; margin-top:28px; }
-.pillar { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; position:relative; overflow:hidden; min-width:0; }
-.pillar::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--amber); opacity:.8; }
-.pillar h3 { font-family:var(--display); font-weight:600; letter-spacing:.04em; font-size:19px; margin:0 0 8px; color:var(--amber); }
-.pillar p { font-size:15.5px; margin:0; color:var(--muted); }
+.pillars { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; margin-top:34px; }
+.pillar { background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:26px; min-width:0; transition:border-color .2s,transform .2s; }
+.pillar:hover { border-color:var(--lime); transform:translateY(-3px); }
+.pillar .num { font-family:var(--mono); font-size:12px; color:var(--lime); letter-spacing:.14em; }
+.pillar h3 { font-family:var(--display); font-weight:700; font-size:21px; letter-spacing:-.01em; margin:12px 0 10px; text-transform:uppercase; }
+.pillar p { font-size:15.5px; margin:0; color:var(--muted); line-height:1.55; }
 
 /* nights timeline */
-.nights { margin-top:28px; display:flex; flex-direction:column; gap:2px; }
-.night { display:grid; grid-template-columns:120px 1fr; gap:20px; align-items:start; padding:18px 0; border-top:1px solid var(--line); }
+.nights { margin-top:36px; display:flex; flex-direction:column; }
+.night { display:grid; grid-template-columns:150px 1fr auto; gap:26px; align-items:center; padding:26px 0; border-top:1px solid #e6e6e6; }
 .night:first-child { border-top:none; }
-.night .n { font-family:var(--display); font-weight:700; letter-spacing:.05em; color:var(--faint); font-size:15px; text-transform:uppercase; padding-top:3px; }
-.night .n b { display:block; color:var(--amber); font-size:26px; letter-spacing:.02em; }
-.night .d h4 { font-family:var(--display); font-weight:600; font-size:20px; letter-spacing:.03em; margin:0 0 4px; }
-.night .d p { margin:0; font-size:15.5px; color:var(--muted); }
+.night .n { font-family:var(--mono); font-weight:500; letter-spacing:.1em; color:#999; font-size:13px; text-transform:uppercase; }
+.night .n b { display:block; font-family:var(--display); font-weight:900; color:var(--ink); font-size:42px; letter-spacing:-.02em; line-height:1; margin-top:4px; }
+.night .d h4 { font-family:var(--display); font-weight:700; font-size:clamp(20px,2.4vw,30px); letter-spacing:-.01em; margin:0 0 6px; text-transform:uppercase; }
+.night .d p { margin:0; font-size:16px; color:#555; max-width:60ch; line-height:1.5; }
+.night .tag-pill { font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#111; background:var(--grad); padding:7px 14px; border-radius:999px; white-space:nowrap; }
 
-/* ending quote */
-.quote { font-family:var(--serif); font-style:italic; font-size:clamp(22px,4vw,32px); line-height:1.4; color:var(--fg); max-width:24ch; margin:0 auto; text-align:center; text-wrap:balance; }
-.quote .freq { font-family:var(--mono); font-style:normal; color:var(--phosphor); font-size:15px; letter-spacing:.14em; display:block; margin-top:22px; text-transform:none; }
+/* quote */
+.quote-wrap { text-align:center; }
+.quote { font-family:var(--display); font-weight:700; font-size:clamp(30px,6vw,86px); line-height:.98; letter-spacing:-.02em; margin:0 auto; max-width:16ch; text-transform:uppercase; }
+.quote .dim { color:#333; } .quote .lime { color:transparent; background:var(--grad); -webkit-background-clip:text; background-clip:text; }
+.freq { font-family:var(--mono); color:var(--lime); font-size:14px; letter-spacing:.18em; display:inline-block; margin-top:30px; text-transform:uppercase; }
 
-/* facts strip */
-.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-top:8px; }
-.fact { border:1px solid var(--line); border-radius:12px; padding:18px; text-align:center; background:var(--panel); min-width:0; }
-.fact b { display:block; font-family:var(--display); font-weight:700; font-size:30px; color:var(--amber); letter-spacing:.02em; }
-.fact span { font-size:14px; color:var(--muted); }
+/* facts */
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; }
+.fact { border:1px solid var(--line); border-radius:22px; padding:30px 22px; min-width:0; }
+.fact b { display:block; font-family:var(--display); font-weight:900; font-size:clamp(40px,6vw,64px); letter-spacing:-.03em; line-height:1;
+  background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.fact span { font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); display:block; margin-top:12px; }
 
-/* CTA band */
-.final { text-align:center; padding-block:84px; }
-.btn-big { display:inline-block; font-family:var(--display); font-weight:700; letter-spacing:.1em; text-transform:uppercase; font-size:18px;
-  color:#241603; background:linear-gradient(180deg,var(--amber),var(--amber-deep)); border:none; border-radius:10px; padding:16px 40px; cursor:pointer; text-decoration:none;
-  box-shadow:0 10px 40px rgba(255,179,71,.18); }
-.btn-big:hover { filter:brightness(1.06); }
-.final .note { font-family:var(--mono); font-size:12px; letter-spacing:.1em; color:var(--faint); margin-top:18px; text-transform:uppercase; }
+/* dublagem + final CTA */
+.cta-row { display:flex; gap:14px; flex-wrap:wrap; margin-top:30px; }
+.big-final { text-align:center; }
+.big-final h2 { font-size:clamp(44px,9vw,120px); }
 
-footer { border-top:1px solid var(--line); padding-block:30px; color:var(--faint); font-size:13px; font-family:var(--mono); letter-spacing:.04em; }
-footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+footer { padding-block:46px; color:var(--faint); font-family:var(--mono); font-size:12px; letter-spacing:.06em; }
+footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center; }
+footer a { color:var(--muted); text-decoration:none; }
+footer a:hover { color:var(--lime); }
 
-@media (max-width:620px) {
-  #scene { height:58vh; }
-  .night { grid-template-columns:70px 1fr; gap:14px; }
-  .night .n b { font-size:21px; }
-  h1 { letter-spacing:.06em; }
+@media (max-width:720px) {
+  .navlinks a:not(.pill):not(.home) { display:none; }
+  .night { grid-template-columns:76px 1fr; gap:14px; }
+  .night .tag-pill { grid-column:2; justify-self:start; margin-top:8px; }
+  .night .n b { font-size:30px; }
+  .section.light { border-radius:26px; margin:0 8px; }
+  .hero { padding-top:100px; }
+  .ghost span { font-size:52vw; }
+  #scene { height:66%; top:auto; bottom:14%; }
+  .hero-grad { background:linear-gradient(180deg, #000 0%, rgba(0,0,0,.4) 20%, rgba(0,0,0,.4) 40%, rgba(0,0,0,.9) 68%, #000 100%); }
+  .hero-inner { max-width:100%; }
+  .tag { margin-top:18px; font-size:17px; }
+  .hero-cta { flex-direction:column; align-items:flex-start; }
 }
-@media (prefers-reduced-motion:reduce) { * { animation-duration:.001s !important; } }
+@media (prefers-reduced-motion:reduce) { * { animation-duration:.001s !important; } .ghost span{ filter:blur(11px); } }
 </style>
 </head>
 <body>
 
 <div class="top">
-  <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;max-width:1000px;width:100%;">
-    <span class="logo">DEAD AIR</span>
-    <a class="cta" href="#lista">Lista de desejos</a>
-  </div>
+  <nav class="nav">
+    <a href="#" class="logo"><span class="mark"></span>DEAD AIR</a>
+    <div class="navlinks">
+      <a href="#" class="home">início</a>
+      <a href="#sobre">o jogo</a>
+      <a href="#noites">noites</a>
+      <a href="#dublagem">dublar</a>
+      <a href="#lista" class="pill">Lista de desejos</a>
+    </div>
+  </nav>
 </div>
 
 <section class="hero">
+  <div class="ghost"><span>DEAD AIR</span></div>
   <canvas id="scene"></canvas>
-  <div class="hero-overlay">
-    <div class="wrap hero-inner">
-      <p class="clock">RK-7 · 04:00 · CICLO 7/7</p>
-      <h1>DEAD<span class="sub2">AIR</span></h1>
-      <p class="tag">Quatro da manhã na última estação de retransmissão de uma cidade que se calou. E uma das fitas foi gravada amanhã.</p>
+  <div class="hero-grad"></div>
+  <div class="wrap hero-inner">
+    <p class="clock">RK-7 · 04:00 · Ciclo 7/7</p>
+    <h1 class="title">DEAD<br><span class="air">AIR</span></h1>
+    <p class="tag">Quatro da manhã na última estação de retransmissão de uma cidade que se calou. E uma das fitas foi gravada amanhã.</p>
+    <div class="hero-cta">
+      <a href="#lista" class="pill-btn primary">Lista de desejos <span class="arrow">→</span></a>
+      <a href="#sobre" class="pill-btn outline">Como funciona <span class="arrow">↓</span></a>
     </div>
   </div>
   <span class="hint" id="hint">arraste para olhar a sala</span>
 </section>
 
-<section class="band">
+<section class="section light" id="sobre">
   <div class="wrap">
     <p class="eyebrow">O que é</p>
-    <h2>Você não procura um monstro. Procura qual sinal está mentindo.</h2>
+    <h2>Você não procura um monstro.<br>Procura qual sinal está mentindo.</h2>
     <p class="lead">Suspense de investigação em primeira pessoa, sem combate e sem sustos de pular da cadeira. Por cinco noites você opera a RK-7: rádio, energia, câmeras de rua em visão noturna, fitas antigas e um robô que desce aonde ninguém aguenta respirar.</p>
     <div class="pillars">
-      <div class="pillar"><h3>Todo sinal tem origem</h3><p>Duas telas que concordam podem repetir a mesma mentira. O Quadro de Sinais mostra quem viu, quem copiou e o que não bate.</p></div>
-      <div class="pillar"><h3>A energia é curta</h3><p>Ligar uma câmera pode apagar outra. O que você deixa no escuro também conta.</p></div>
-      <div class="pillar"><h3>Gente de verdade</h3><p>A Hellem atravessa a cidade com um rádio e decide se confia em você. O grupo do Teo está preso no hospital.</p></div>
-      <div class="pillar"><h3>Quatro finais</h3><p>Um deles escondido. O que você descobre ao longo da semana muda o que consegue fazer no fim.</p></div>
+      <div class="pillar"><span class="num">01</span><h3>Todo sinal tem origem</h3><p>Duas telas que concordam podem repetir a mesma mentira. O Quadro de Sinais mostra quem viu, quem copiou e o que não bate.</p></div>
+      <div class="pillar"><span class="num">02</span><h3>A energia é curta</h3><p>Ligar uma câmera pode apagar outra. O que você deixa no escuro também conta.</p></div>
+      <div class="pillar"><span class="num">03</span><h3>Gente de verdade</h3><p>A Hellem atravessa a cidade com um rádio e decide se confia em você. O grupo do Teo está preso no hospital.</p></div>
+      <div class="pillar"><span class="num">04</span><h3>Quatro finais</h3><p>Um deles escondido. O que você descobre ao longo da semana muda o que consegue fazer no fim.</p></div>
     </div>
   </div>
 </section>
 
-<section class="band alt">
+<section class="section light" id="noites" style="margin-top:14px;">
   <div class="wrap">
     <p class="eyebrow">Cinco noites</p>
-    <h2>Uma regra nova a cada noite</h2>
+    <h2>Uma regra nova<br>a cada noite</h2>
     <div class="nights">
-      <div class="night"><div class="n">Dia 3<b>I</b></div><div class="d"><h4>Primeiro Contato</h4><p>Guie a Hellem pela cidade até a estação antes do Eco. A câmera da ponte mostra uma imagem que não bate com a chuva lá fora.</p></div></div>
-      <div class="night"><div class="n">Dia 4<b>II</b></div><div class="d"><h4>Energia Fantasma</h4><p>Uma carga que não existe na planta. Uma linha escondida. Uma fita datada de amanhã.</p></div></div>
-      <div class="night"><div class="n">Dia 5<b>III</b></div><div class="d"><h4>A Cidade Impossível</h4><p>A câmera do hospital mostra duas versões da mesma rua. Ordene as gravações pelo que causa o quê, não pelo horário.</p></div></div>
-      <div class="night"><div class="n">Dia 6<b>IV</b></div><div class="d"><h4>Fora de Alcance</h4><p>O robô desce pela linha escondida até um laboratório sob a cidade, onde o sinal morre e a bateria acaba.</p></div></div>
-      <div class="night"><div class="n">Dia 7<b>V</b></div><div class="d"><h4>Dead Air</h4><p>O sétimo Eco. Desta vez uma voz responde no rádio, usando as suas próprias gravações como prova.</p></div></div>
+      <div class="night"><div class="n">Dia 3<b>I</b></div><div class="d"><h4>Primeiro Contato</h4><p>Guie a Hellem pela cidade até a estação antes do Eco. A câmera da ponte mostra uma imagem que não bate com a chuva lá fora.</p></div><span class="tag-pill">Rádio</span></div>
+      <div class="night"><div class="n">Dia 4<b>II</b></div><div class="d"><h4>Energia Fantasma</h4><p>Uma carga que não existe na planta. Uma linha escondida. Uma fita datada de amanhã.</p></div><span class="tag-pill">Energia</span></div>
+      <div class="night"><div class="n">Dia 5<b>III</b></div><div class="d"><h4>A Cidade Impossível</h4><p>A câmera do hospital mostra duas versões da mesma rua. Ordene as gravações pelo que causa o quê, não pelo horário.</p></div><span class="tag-pill">Câmeras</span></div>
+      <div class="night"><div class="n">Dia 6<b>IV</b></div><div class="d"><h4>Fora de Alcance</h4><p>O robô desce pela linha escondida até um laboratório sob a cidade, onde o sinal morre e a bateria acaba.</p></div><span class="tag-pill">Robô</span></div>
+      <div class="night"><div class="n">Dia 7<b>V</b></div><div class="d"><h4>Dead Air</h4><p>O sétimo Eco. Desta vez uma voz responde no rádio, usando as suas próprias gravações como prova.</p></div><span class="tag-pill">O Eco</span></div>
     </div>
   </div>
 </section>
 
-<section class="band">
-  <div class="wrap" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;">
-    <p class="eyebrow">O que você guardou é o que você pode usar</p>
-    <blockquote class="quote">"…alguém? Qualquer estação…"<span class="freq">147,30 MHz · ninguém responde</span></blockquote>
+<section class="section quote-wrap">
+  <div class="wrap">
+    <p class="eyebrow" style="justify-content:center;">O que você guardou é o que você pode usar</p>
+    <p class="quote"><span class="dim">"…alguém?</span> <span class="lime">Qualquer estação…"</span></p>
+    <span class="freq">147,30 MHz · ninguém responde</span>
   </div>
 </section>
 
-<section class="band alt">
+<section class="section">
   <div class="wrap">
     <p class="eyebrow">De relance</p>
     <div class="facts">
@@ -173,23 +226,38 @@ footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:
       <div class="fact"><b>3–4h</b><span>primeira jogada</span></div>
       <div class="fact"><b>0</b><span>armas</span></div>
     </div>
-    <p style="margin-top:22px;">Vozes em português do Brasil; em inglês, textos e legendas. Para Windows e Linux (Steam Deck).</p>
+    <p class="lead muted" style="margin-top:28px;">Vozes em português do Brasil; em inglês, textos e legendas. Para Windows e Linux (Steam Deck).</p>
   </div>
 </section>
 
-<section class="band final" id="lista">
+<section class="section light" id="dublagem" style="margin-top:14px;">
   <div class="wrap">
-    <h2 style="margin-bottom:8px;">Antes do sétimo Eco.</h2>
-    <p style="margin:0 auto 26px;max-width:46ch;">Adicione à sua lista de desejos na Steam e saiba quando a cidade voltar ao ar.</p>
-    <a class="btn-big" href="#" id="wishlist">Adicionar à lista de desejos</a>
-    <p class="note">Em breve na Steam · Windows · Linux</p>
+    <p class="eyebrow">Dê voz à cidade</p>
+    <h2>Seja voluntário<br>na dublagem.</h2>
+    <p class="lead">A RK-7 ainda precisa de vozes: a Hellem atravessando a cidade, o Teo preso no hospital, o operador e o que responde do outro lado. No estúdio aberto você lê a cena de cada fala, grava do seu microfone, reouve e envia — e pode regravar depois. Sem instalar nada.</p>
+    <div class="cta-row">
+      <a href="/dublar" class="pill-btn dark">Entrar no estúdio de dublagem <span class="arrow">→</span></a>
+    </div>
+    <p class="eyebrow" style="margin-top:26px;color:#777;">Voluntário · grava no navegador · escolha o personagem</p>
+  </div>
+</section>
+
+<section class="section big-final" id="lista">
+  <div class="wrap">
+    <p class="eyebrow" style="justify-content:center;">Antes do sétimo Eco</p>
+    <h2>A cidade <span class="air" style="background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;">volta ao ar</span> em breve.</h2>
+    <p class="lead muted" style="margin:0 auto 34px;max-width:48ch;">Adicione à sua lista de desejos na Steam e saiba quando a RK-7 transmitir de novo.</p>
+    <div class="cta-row" style="justify-content:center;">
+      <a href="#" class="pill-btn primary" id="wishlist">Adicionar à lista de desejos <span class="arrow">→</span></a>
+    </div>
+    <p class="eyebrow" style="justify-content:center;margin-top:24px;">Em breve na Steam · Windows · Linux</p>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
     <span>DEAD AIR — suspense de investigação por rádio</span>
-    <span id="yr"></span>
+    <span><a href="/dublar">dublar</a> · <a href="#lista">lista de desejos</a> · <span id="yr"></span></span>
   </div>
 </footer>
 
@@ -197,17 +265,17 @@ footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:
 <script>
 document.getElementById('yr').textContent = '© ' + new Date().getFullYear();
 // placeholder wishlist link until the Steam App ID exists
-document.getElementById('wishlist').addEventListener('click', function(e){ e.preventDefault(); this.textContent='Página da Steam em breve'; setTimeout(()=>{this.textContent='Adicionar à lista de desejos';}, 2200); });
+document.getElementById('wishlist').addEventListener('click', function(e){ e.preventDefault(); var a=this.querySelector('.arrow'); var old=this.childNodes[0].textContent; this.childNodes[0].textContent='Página da Steam em breve '; setTimeout(()=>{this.childNodes[0].textContent=old;}, 2200); });
 
 // ---------- interactive 3D radio room ----------
 (function(){
   const canvas = document.getElementById('scene');
   if (!window.THREE) { canvas.style.background='linear-gradient(180deg,#15181c,#0a0b0d)'; return; }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
-  renderer.setClearColor(0x07080a, 1);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x07080a, 0.05);
+  scene.fog = new THREE.FogExp2(0x000000, 0.05);
   const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
   camera.position.set(0, 1.5, 4.2);
 
