@@ -310,14 +310,15 @@ func test_leaving_too_late_is_caught_by_the_eco() -> void:
 	assert_eq(sim.outcome, "perdidos")
 
 
-func test_hellem_finds_the_plan_and_the_drawer() -> void:
+## Her errand finds the cabinet's key on the floor (3111baa); the operator picks it up and opens the
+## cabinet himself, where the plan and the drawer are.
+func test_hellem_finds_the_cabinet_key() -> void:
 	assert_true(sim.task_available("find_plan"))
 	assert_false(sim.task_available("look_cam04"), "nothing to look at yet")
 	assert_true(_do({"type": "mara.task", "task": "find_plan"})["accepted"])
 	sim.advance(61.0)
-	assert_true(sim.signals.is_discovered("A0"))
-	assert_true(sim.signals.is_discovered("G214"))
-	assert_true(lines.has("m03.mara.drawer"))
+	assert_true(sim.world.is_flag("cabinet_key.spotted"))
+	assert_true(lines.has("m03.mara.key_found"))
 	assert_false(sim.task_available("find_plan"), "a one-off errand")
 
 
@@ -343,6 +344,11 @@ func test_cam03_is_dead_if_k_was_cut() -> void:
 func test_results_carry_the_drawer_and_the_montage() -> void:
 	_contact()
 	_do({"type": "mara.task", "task": "find_plan"})
+	sim.advance(61.0)
+	sim.world.set_flag("found.cabinet_key", true)   # the operator picks the key up, opens the cabinet
+	sim.signals.discover("A0", sim.clock.time_s)
+	sim.signals.discover("G214", sim.clock.time_s)
+	sim.world.set_flag("found.drawer214", true)
 	_until("02:53")
 	_observe_all(["R1", "R2", "R3", "R4", "R5"])
 	_solve_montage()
