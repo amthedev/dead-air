@@ -447,5 +447,15 @@
 			4,
 			40
 		]
+	},
+	"res://assets/models/props/archive_key.glb": {
+		"metallic": 0.5,
+		"normal_scale": 0.5,
+		"smooth": [
+			4,
+			40
+		],
+		"drop_islands": 0.004,
+		"scale": 0.033
 	}
 }

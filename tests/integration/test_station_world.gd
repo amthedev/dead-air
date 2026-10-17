@@ -272,41 +272,22 @@ func _stand(at: Vector3, look: Vector3) -> void:
 	station.player.head.rotation.x = atan2(look.y - eye, Vector2(d.x, d.z).length())
 
 
-func test_the_forced_drawer_waits_for_a_hand_and_never_moves_in_sight() -> void:
+## The key unlocks the cabinet (found.cabinet_key); the jammed bottom drawer gives with it, right
+## away — it strains and jolts free with a clank and runs out on its runners — and stands out just
+## as far on the night after.
+func test_the_jammed_drawer_gives_when_the_cabinet_is_unlocked() -> void:
 	await _build("m03")
-	var mara := station.hellem()
-	mara.global_position = MaraActor.SPOTS["home"]["pos"]   # far from it, in the radio room
-	mara.visible = false
 	var cabinet := station.consoles["cabinet"] as ArchiveCabinet
-	_stand(Vector3(-7.6, 0, -2.0), cabinet.global_position + Vector3(0, 0.3, 0))
-	cabinet._refresh(0.016)   # a frame of the night before she forces it
+	assert_eq(cabinet._drawer, "", "shut while the cabinet is locked")
+	# Unlocking the cabinet opens the jammed drawer (as the cabinet does on [E] with the key).
 	Sim.sim.run_effects([{"set_flag": {"found.drawer214": true}}])
-	for i in 120:   # 12 s watched: nobody at it, it does not move
+	cabinet._refresh(0.016)
+	assert_ne(cabinet._drawer, "", "the drawer gives as the cabinet is unlocked")
+	for i in 150:   # the jolt free, the run out, the stop
 		cabinet._refresh(0.1)
-	assert_eq(cabinet._drawer, "waiting")
-	assert_eq(cabinet._run_x, 0.0, "shut while the operator looks at it")
-	_stand(Vector3(-7.6, 0, -2.0), Vector3(-9.0, 1.6, -2.0))   # he turns his back on it
-	cabinet._refresh(0.1)
-	assert_eq(cabinet._drawer, "open")
-	assert_almost_eq(cabinet._run_x, cabinet._forced_out(), 0.0001, "as far as it comes out when she forces it")
-
-
-func test_the_forced_drawer_stops_clear_of_her_shoes() -> void:
-	await _build("m03")
-	var mara := station.hellem()
-	mara.global_position = MaraActor.SPOTS["cabinet"]["pos"]
-	mara._at = "cabinet"
-	mara._face(MaraActor.SPOTS["cabinet"]["face"], true)
-	Sim.intent({"type": "mara.task", "task": "find_plan"})
-	Sim.sim.advance(59.0)
-	var cabinet := station.consoles["cabinet"] as ArchiveCabinet
-	for i in 90:
-		await wait_frames(1)
-	assert_true(Sim.sim.world.is_flag("found.drawer214"))
-	assert_eq(cabinet._drawer, "open", "forced while she stood at it")
+	assert_true(cabinet._opened, "it stands open")
 	assert_gte(cabinet._run_x, ArchiveCabinet.FORCE_JOLT - 0.001, "out by its jolt at least")
-	assert_lte(cabinet._run_x, cabinet._forced_out() + 0.0001)
-	# on the next night it stands out just as far
+	# on the next night it stands out just as far, through the save
 	var out := cabinet._run_x
 	SaveSystem.record_world("m03", JSON.parse_string(JSON.stringify(Station.world_record(Sim.sim))))
 	station.queue_free()
