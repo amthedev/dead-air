@@ -52,6 +52,33 @@ const TELEMETRY_FONT := 38
 const TELEMETRY_POS := Vector2(40, 12)
 
 
+## The model's printed label between its two dials is nonsense lettering ("MAFFEIT L566L"): a
+## painted plate over it names them, the upper one first.
+func _dial_plate(model: Node3D) -> void:
+	var a := fit_transform(model, "signal")
+	var b := fit_transform(model, "battery")
+	var upper_is_signal := a.origin.y > b.origin.y
+	var fit := fit_data(source_of(model), "signal")
+	var size := Vector2(float(fit["size"][0]), float(fit["size"][1]))
+	var xf := Transform3D(a.basis, (a.origin + b.origin) * 0.5).translated_local(Vector3(0, -size.y * 0.15, 0))
+	var plate := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(size.x * 0.9, size.y * 0.26, 0.0015)
+	plate.mesh = box
+	plate.material_override = StationBuilder.paint(Color(0.16, 0.17, 0.17), 0.45, 0.7)
+	plate.transform = xf.translated_local(Vector3(0, 0, 0.0025))
+	add_child(plate)
+	var text := Label3D.new()
+	text.text = tr("robot.dials_plate_signal_up" if upper_is_signal else "robot.dials_plate_battery_up")
+	text.font = load("res://assets/fonts/IBMPlexMono-SemiBold.ttf")
+	text.font_size = 48
+	text.pixel_size = size.y * 0.11 / 48.0
+	text.modulate = Color(0.86, 0.84, 0.76)
+	text.outline_size = 0
+	text.transform = xf.translated_local(Vector3(0, 0, 0.0035))
+	add_child(text)
+
+
 func _build() -> void:
 	var model := instance_model(MODEL, Vector3(0, 0, 0.032))   # back kept on the wall
 	_levers = [joint(model, "left_lever"), joint(model, "right_lever")]
@@ -61,6 +88,7 @@ func _build() -> void:
 	_feed.scale = Vector3(1.02, 1.06, 1.0)   # the glass is printed green right up to its rim
 	_signal_dial = add_fitted_gauge(model, "signal", Gauge.Style.VU)
 	_battery_dial = add_fitted_gauge(model, "battery", Gauge.Style.VU)
+	_dial_plate(model)
 	focus.transform = Transform3D(Basis(), Vector3(-0.06, 1.3, 0.62)).looking_at(Vector3(-0.06, 1.0, 0.0), Vector3.UP)
 	_notifier = VisibleOnScreenNotifier3D.new()
 	_notifier.aabb = AABB(Vector3(-0.65, 0, -0.4), Vector3(1.3, 1.3, 0.8))
