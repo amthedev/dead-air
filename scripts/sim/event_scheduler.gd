@@ -3,6 +3,8 @@ extends RefCounted
 ## Mission events from events.json (TECH_DESIGN §5.3).
 ##   {"at": "03:24", "when": cond?}  fires once when the clock crosses `at` (skipped if `when` is false then)
 ##   {"when": cond}                  fires once, the first step `when` holds
+##   {"at": "03:24", "early": cond}  as "at", or before it, the first step `early` holds (the player's
+##                                   pace: night five's next claim once the last one is answered)
 ## Firing sets the flag "event.<id>" right away, so later events in the same step already see it.
 
 var _events: Array[Dictionary] = []
@@ -26,7 +28,8 @@ func collect(from_t: float, to_t: float, sim: Simulation) -> Array[Dictionary]:
 			continue
 		if ev.has("_at_s"):
 			var at := float(ev["_at_s"])
-			if at > from_t and at <= to_t:
+			var early := ev.has("early") and to_t < at and Condition.evaluate(ev["early"], sim)
+			if early or (at > from_t and at <= to_t):
 				_fired[id] = true
 				if Condition.evaluate(ev.get("when", {}), sim):
 					due.append(ev)

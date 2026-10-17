@@ -547,7 +547,7 @@ func sync(sim: Simulation) -> void:
 		(_screen.material_override as StandardMaterial3D).emission_energy_multiplier = 1.4 if playing else 0.0
 		if playing:
 			var left := float(sim.world.flag("lab.play_left")) if sim.world.flag("lab.play_left") != null else 0.0
-			var slide := clampi(int((120.0 - left) / 30.0), 0, 3)
+			var slide := clampi(int((120.0 - left) / 24.0), 0, 4)   # (the cycle protocol before the lead: R3 review)
 			_show_slide(tr("lab.slide_%d" % slide))
 			if _carousel:   # the tray clicks round one slot per slide
 				Console.drive_joint(_carousel, -9.0 * slide, get_process_delta_time(), 6.0)

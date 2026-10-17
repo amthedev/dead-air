@@ -406,6 +406,29 @@ static func _in_place(clip: Animation) -> void:
 				clip.track_set_key_value(t, k, Quaternion(Vector3.UP, -yaw * at) * (clip.track_get_key_value(t, k) as Quaternion))
 
 
+## A looping clip whose last pose is not its first (Meshy's: the feet and hands jumped 30–40 cm
+## every lap; R1 review): over its last `seconds`, every bone eases from where the clip has it to
+## where the clip starts, so the lap closes.
+static func seam(clip: Animation, seconds: float = 0.35) -> void:
+	var tail := minf(seconds, clip.length * 0.3)
+	var from := clip.length - tail
+	for t in clip.get_track_count():
+		var kind := clip.track_get_type(t)
+		if kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_POSITION_3D:
+			continue
+		var first: Variant = clip.rotation_track_interpolate(t, 0.0) if kind == Animation.TYPE_ROTATION_3D else clip.position_track_interpolate(t, 0.0)
+		for k in clip.track_get_key_count(t):
+			var at := clip.track_get_key_time(t, k)
+			if at < from:
+				continue
+			var w := smoothstep(from, clip.length, at)
+			var v: Variant = clip.track_get_key_value(t, k)
+			if kind == Animation.TYPE_ROTATION_3D:
+				clip.track_set_key_value(t, k, (v as Quaternion).slerp(first as Quaternion, w))
+			else:
+				clip.track_set_key_value(t, k, (v as Vector3).lerp(first as Vector3, w))
+
+
 static func _pose(key: String) -> String:
 	return key.to_lower() + "/" + POSE_CLIP
 

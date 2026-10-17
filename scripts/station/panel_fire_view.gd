@@ -13,9 +13,8 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	_flames = _particles(Color(1.0, 0.5, 0.12), 0.7, 0.32, 160, Vector3(0, 1.3, 0), 0.09, true)
-	_smoke = _particles(Color(0.08, 0.08, 0.08, 0.55), 0.5, 3.5, 40, Vector3(0, 0.35, 0), 0.35, false)
-	_smoke.position.y = 0.35
+	_flames = _particles(true)
+	_smoke = _particles(false)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.55, 0.2)
 	_light.omni_range = 5.0
@@ -45,57 +44,109 @@ func _set_strength(s: float) -> void:
 	_sound.volume_db = linear_to_db(maxf(0.0001, 0.3 + 0.7 * s)) if on else -80.0
 
 
-func _particles(color: Color, life: float, size: float, amount: int, velocity: Vector3, spread_r: float, glow: bool) -> GPUParticles3D:
+## Flames: short-lived tongues licking up off the box's face, standing upright, yellow-white at the
+## root to a dull red as they thin out (additive but faint, so a crowd of them never burns to white).
+## Smoke: dark, lit by the room and the flames, rolling slowly up from above the flames to the
+## ceiling. Both fade where they touch the panel or the wall (R1 review, 17/10: it was a floating orb
+## of light, then a white "popcorn" pile, its smoke cut by the panel's mesh).
+func _particles(flame: bool) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = amount
-	p.lifetime = life
+	p.amount = 55 if flame else 36
+	p.lifetime = 0.55 if flame else 4.5
 	p.emitting = false
 	var mat := ParticleProcessMaterial.new()
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	mat.emission_box_extents = Vector3(0.22, 0.12, 0.04)
-	mat.direction = velocity.normalized()
-	mat.spread = 14.0
-	mat.initial_velocity_min = velocity.length() * 0.6
-	mat.initial_velocity_max = velocity.length()
-	mat.gravity = Vector3(0, 0.6 if glow else 0.3, 0)
-	mat.damping_min = 0.4
-	mat.damping_max = 0.9
-	mat.scale_min = 0.6
+	mat.emission_box_extents = Vector3(0.2, 0.1, 0.03) if flame else Vector3(0.15, 0.05, 0.05)
+	mat.direction = Vector3.UP
+	mat.spread = 8.0 if flame else 18.0
+	mat.initial_velocity_min = 0.5 if flame else 0.25
+	mat.initial_velocity_max = 0.9 if flame else 0.45
+	mat.gravity = Vector3(0, 0.9 if flame else 0.12, 0.05)
+	mat.damping_min = 0.2
+	mat.damping_max = 0.5
+	mat.scale_min = 0.7
 	mat.scale_max = 1.2
+	if flame:
+		mat.angle_min = -8.0
+		mat.angle_max = 8.0
+		mat.turbulence_enabled = true
+		mat.turbulence_noise_strength = 0.6
+		mat.turbulence_noise_speed = Vector3(0, 1.5, 0)
+		mat.turbulence_influence_min = 0.05
+		mat.turbulence_influence_max = 0.15
 	var fade := Gradient.new()
-	fade.set_color(0, Color(color.r, color.g, color.b, 0.0))
-	fade.add_point(0.15, color)
-	fade.set_color(fade.get_point_count() - 1, Color(color.r * 0.4, color.g * 0.2, color.b * 0.1, 0.0))
+	if flame:
+		fade.offsets = PackedFloat32Array([0.0, 0.1, 0.45, 1.0])
+		fade.colors = PackedColorArray([Color(1.0, 0.7, 0.3, 0.0), Color(0.95, 0.55, 0.18, 0.32),
+				Color(0.85, 0.26, 0.05, 0.25), Color(0.3, 0.04, 0.0, 0.0)])
+	else:
+		fade.offsets = PackedFloat32Array([0.0, 0.15, 0.7, 1.0])
+		fade.colors = PackedColorArray([Color(0.06, 0.05, 0.05, 0.0), Color(0.07, 0.065, 0.06, 0.6),
+				Color(0.1, 0.1, 0.1, 0.35), Color(0.12, 0.12, 0.12, 0.0)])
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	mat.color_ramp = ramp
 	var grow := Curve.new()
-	grow.add_point(Vector2(0, 0.3))
-	grow.add_point(Vector2(0.5, 1.0))
-	grow.add_point(Vector2(1, 0.6 if glow else 1.6))
+	if flame:   # (a tongue: full at its root, shrinking as it rises and goes out)
+		grow.add_point(Vector2(0, 0.6))
+		grow.add_point(Vector2(0.25, 1.0))
+		grow.add_point(Vector2(1, 0.35))
+	else:   # (smoke spreads as it climbs)
+		grow.add_point(Vector2(0, 0.35))
+		grow.add_point(Vector2(1, 1.8))
 	var grow_tex := CurveTexture.new()
 	grow_tex.curve = grow
 	mat.scale_curve = grow_tex
 	p.process_material = mat
 	var quad := QuadMesh.new()
-	quad.size = Vector2(size * 0.4, size * 0.5) if glow else Vector2(size * 0.4, size * 0.4)
+	quad.size = Vector2(0.13, 0.3) if flame else Vector2(0.55, 0.55)
+	quad.center_offset = Vector3(0, 0.12, 0) if flame else Vector3.ZERO   # (a tongue grows up from its root)
 	var draw := StandardMaterial3D.new()
 	draw.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if glow else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	draw.vertex_color_use_as_albedo = true
-	draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	draw.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if glow else BaseMaterial3D.BLEND_MODE_MIX
-	draw.albedo_texture = _soft_dot()
-	if glow:
-		draw.emission_enabled = true
-		draw.emission = color
-		draw.emission_energy_multiplier = 1.6
+	draw.proximity_fade_enabled = true
+	draw.proximity_fade_distance = 0.3
+	if flame:
+		draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		draw.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		draw.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y   # (tongues stand up, whatever the camera)
+		draw.billboard_keep_scale = true
+		draw.albedo_texture = _tongue()
+	else:
+		draw.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		draw.albedo_texture = _soft_dot()
 	quad.material = draw
 	p.draw_pass_1 = quad
 	p.visibility_aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 4, 3))
-	p.position.z = 0.02 + spread_r * 0.0
+	# Out in front of the box's face, never inside it; the smoke from above the flames.
+	p.position = Vector3(0, 0.0, 0.08) if flame else Vector3(0, 0.4, 0.14)
 	add_child(p)
 	return p
+
+
+static var _tongue_tex: Texture2D
+
+
+## A flame's tongue: a soft teardrop, wide and bright low, pointed and thin at the top.
+static func _tongue() -> Texture2D:
+	if _tongue_tex:
+		return _tongue_tex
+	var w := 32
+	var h := 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in h:
+		var v := 1.0 - float(y) / float(h - 1)   # 0 bottom … 1 top
+		var half := 0.5 * sin(PI * clampf(v * 0.9 + 0.1, 0.0, 1.0)) * pow(1.0 - v, 0.35)
+		for x in w:
+			var u := absf(float(x) / float(w - 1) - 0.5)
+			var a := 0.0
+			if half > 0.001:
+				a = clampf(1.0 - u / half, 0.0, 1.0)
+				a = a * a * (3.0 - 2.0 * a) * smoothstep(0.0, 0.12, v)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	_tongue_tex = ImageTexture.create_from_image(img)
+	return _tongue_tex
 
 
 static var _dot: Texture2D

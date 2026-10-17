@@ -197,6 +197,8 @@ func test_night_5_waits_for_each_claim_to_be_answered() -> void:
 	_night("m05")
 	for f in ["k.cut.station", "k.cut.riser", "k.cut.lab"]:
 		sim.world.set_flag(f, true)
+	assert_false(ClockPacer.idle(sim), "cut, but its hold is still 5: the night is not over")
+	sim.world.set_flag("ensaio.hold", 3)
 	assert_true(ClockPacer.idle(sim))
 	sim.world.set_flag("claim.E3", "open")
 	assert_false(ClockPacer.idle(sim), "a claim the player can still answer")

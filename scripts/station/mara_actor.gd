@@ -352,6 +352,10 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 				if name.begins_with("torch_") or name in ["walk", "idle"]:   # (Meshy's walk carries her forward in the hips: the actor walks her)
 					take = take.duplicate(true) as Animation
 					PlayerBody._in_place(take)
+				if name in ["walk", "torch_walk", "radio", "idle", "torch_idle", "talk"]:   # (the lap closes: R1)
+					if take == source.get_animation(clip):
+						take = take.duplicate(true) as Animation
+					PlayerBody.seam(take)
 				lib.add_animation(name, take)
 		# Climbing in place: the climb's rise (and its creep towards the ladder) taken out of the
 		# hips, so it loops on the spot and the actor moves at that pace ("climb": cm per second).
@@ -559,9 +563,22 @@ func _make_mug() -> Node3D:
 	cup.top_radius = 0.042
 	cup.bottom_radius = 0.038
 	cup.height = MUG_HALF * 2.0
+	cup.cap_top = false   # open: coffee inside, not a white lid (it read as milk; R1 review, 17/10)
 	body.mesh = cup
-	body.material_override = StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1)
+	var enamel := StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1).duplicate() as StandardMaterial3D
+	enamel.cull_mode = BaseMaterial3D.CULL_DISABLED   # (its inside wall shows over the rim)
+	body.material_override = enamel
 	mug.add_child(body)
+	var coffee := MeshInstance3D.new()
+	var surface := CylinderMesh.new()
+	surface.top_radius = 0.0405
+	surface.bottom_radius = 0.0405
+	surface.height = 0.002
+	surface.radial_segments = 24
+	coffee.mesh = surface
+	coffee.position.y = MUG_HALF - 0.016
+	coffee.material_override = StationBuilder.paint(Color(0.07, 0.04, 0.025), 0.08)
+	mug.add_child(coffee)
 	var rim := MeshInstance3D.new()
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.036

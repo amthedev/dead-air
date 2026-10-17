@@ -133,7 +133,10 @@ func _build_ui() -> void:
 	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (its cards and buttons still take their clicks)
 	_root.add_child(_cards)
 	_empty = _paper(Vector2(60, 230), Vector2(760, 96), Color(0.96, 0.94, 0.86), -1.2, _cards)   # an index card
-	_ink_label(_empty, tr("board.empty"), 28, INK, Vector2(28, 28))
+	var empty_text := _ink_label(_empty, tr("board.empty"), 26, INK, Vector2(28, 18))
+	empty_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (it ran off the card; R1 review)
+	empty_text.size = Vector2(704, 64)
+	empty_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_conflicts = Control.new()
 	_conflicts.size = Vector2(BOARD_RES)
 	_conflicts.mouse_filter = Control.MOUSE_FILTER_IGNORE

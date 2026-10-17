@@ -180,7 +180,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover.use(self)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("flashlight"):
-		if Sim.sim and (Sim.sim.mind.charging or Sim.sim.mind.flashlight_dead()) and not light_on:
+		if not get_tree().get_nodes_in_group("held_tool").is_empty() and not light_on:   # (body in one hand, nozzle in the other)
+			note_cb.call(tr("torch.hands_full"))
+		elif Sim.sim and (Sim.sim.mind.charging or Sim.sim.mind.flashlight_dead()) and not light_on:
 			AudioDirector.play_sfx("click", -8.0, 0.8)   # (the switch, and nothing: in its charger, or flat)
 			note_cb.call(tr("torch.charging") if Sim.sim.mind.charging else tr("torch.dead"))
 		else:

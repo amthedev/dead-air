@@ -826,7 +826,8 @@ ORDER 49/K · CONTINGENCY BOARD","PROJETO ENSAIO
 ORDEM 49/K · DIRETORIA DE CONTINGÊNCIA"
 lab.slide_1,"Record everything the city transmits: cameras, sensors, radio.","Gravar tudo o que a cidade transmite: câmeras, sensores, rádio."
 lab.slide_2,Run the recording a few hours ahead. See the disaster before it happens.,Rodar a gravação algumas horas à frente. Ver o desastre antes que aconteça.
-lab.slide_3,"Technical lead:
+lab.slide_3,"Cycle protocol: at the 7th resync the rehearsal restores the state of D3, including the memory of the crew linked to the network.","Protocolo de ciclo: no 7º ressincronismo, o ensaio restaura o estado de D3, incluindo a memória da equipe ligada à rede."
+lab.slide_4,"Technical lead:
 {operator}","Responsável técnico:
 {operator}"
 robot.map,LINE K · MAP,LINHA K · MAPA
@@ -908,7 +909,7 @@ doc.shift_notes.body_215,"Shift 215. Day 3. The city has been silent for two nig
 menu.chapter5,Chapter 5 — Dead Air,Capítulo 5 — Dead Air
 end.antes.title,BEFORE THE SILENCE,ANTES DO SILÊNCIO
 end.antes.body,"Three minutes open on a frozen frame: D1, 23:46, the North Bridge, the lamps still lit. You said one sentence into it. The frame moved. The city never went quiet, and RK-7 never needed an operator.","Três minutos abertos num quadro congelado: D1, 23:46, a Ponte Norte, os postes ainda acesos. Você disse uma frase para dentro dele. O quadro se mexeu. A cidade nunca calou, e a RK-7 nunca precisou de operador."
-end.antes.coda,"147.30: ""...anyone? Any station..."" No one answers. There is no one at RK-7. There never was.","147,30: ""...alguém? Qualquer estação..."" Ninguém responde. Não há ninguém na RK-7. Nunca houve."
+end.antes.coda,"147.30: ""...anyone? Any station..."" A young woman trying an old radio on a rainy night, just to see. No one answers: RK-7 never had an operator.","147,30: ""...alguém? Qualquer estação..."" Uma moça testando um rádio velho numa noite de chuva, só para ver se funciona. Ninguém responde: a RK-7 nunca teve operador."
 end.silencio_real.title,SILENCE,SILÊNCIO
 end.silencio_real.body,"Station, shaft, lab: line K is cut everywhere. The rehearsal dies with a click in every speaker. The city is truly silent now, and truly there. At dawn the blast door opens, and you walk out of RK-7 for the first time.","Estação, poço, laboratório: a linha K está cortada em todos os pontos. O ensaio morre com um estalo em cada alto-falante. A cidade agora está calada de verdade, e está lá de verdade. Ao amanhecer a porta blindada abre, e você sai da RK-7 pela primeira vez."
 end.silencio_real.coda,"On the recorder, one pen keeps moving: a line K that is not yours. RK-3, in another city.","No registrador, uma pena continua se mexendo: uma linha K que não é a sua. RK-3, em outra cidade."
@@ -1027,6 +1028,7 @@ end.silencio_real.other,"With every piece of the week kept and the ENSAIO's hold
 end.no_ar.decided,The broadcast stayed on the air through the Echo.,A transmissão ficou no ar durante o Eco.
 end.no_ar.other,Cutting line K at all three points ends the rehearsal instead of joining it.,Cortar a Linha K nos três pontos acaba com o ensaio em vez de entrar nele.
 end.operador.decided,Nothing interrupted the rehearsal.,Nada interrompeu o ensaio.
+end.operador.decided.held,"You cut line K in all three places, but the ENSAIO still held too much of you: it came back through each cut.","Você cortou a Linha K nos três pontos, mas o ENSAIO ainda tinha domínio demais sobre você: voltou por cada corte."
 end.operador.other,"Three ways out: cut line K at its three points, go on the air over the Echo with the ENSAIO weakened, or one more you will find.","Três saídas: cortar a Linha K nos três pontos, ir ao ar por cima do Eco com o ENSAIO enfraquecido, ou mais uma, que você vai descobrir."
 end.report,SHIFT REPORT,RELATÓRIO DO TURNO
 end.signals,Signals logged: %d of %d,Sinais registrados: %d de %d
@@ -1137,6 +1139,7 @@ torch.charger,Put the flashlight in the charger,Pôr a lanterna para carregar
 torch.charger_take,Take the flashlight,Pegar a lanterna
 torch.put_in,The flashlight is charging.,A lanterna está carregando.
 torch.taken,Flashlight: %d%%.,Lanterna: %d%%.
+torch.hands_full,"Both hands are on the extinguisher.","As duas mãos estão no extintor."
 settings.hints,Hellem's hints,Dicas da Hellem
 settings.hints.off,Off,Desligadas
 settings.hints.subtle,Subtle,Sutis

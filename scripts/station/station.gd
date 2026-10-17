@@ -64,6 +64,8 @@ var _room_lights: Array[Light3D] = []
 var _lights_on: bool = true
 var _lights_known: bool = false   # the first frame takes the lights as they are
 var _env: Environment
+var _emergency_lights: Array[OmniLight3D] = []   # battery boxes: brighter once the mains drop
+var _blackout := 0.0   # 0 lit … 1 the rooms dark (eased, for the emergency boxes and the ambient)
 var _flicker: float = 0.0
 var _subtitles: Subtitles
 var _post: ShaderMaterial
@@ -353,12 +355,10 @@ func _build_lights() -> void:
 	tube2.light_energy = 1.6
 	tube2.omni_range = 7.0
 	_room_lights.append(tube2)
-	b.emergency(self, Vector3(0, 2.52, -1.36), Vector3(0, 0, -1), 0.35)
-	b.emergency(self, Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4)
-	b.emergency(self, Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45)
-	b.emergency(self, Vector3(-4.62, 2.3, 6.0), Vector3(-1, 0, 0), 0.35)
-	b.emergency(self, Vector3(10.88, 2.3, 6.5), Vector3(-1, 0, 0), 0.35)
-	b.emergency(self, Vector3(-10.88, 2.3, -3.0), Vector3(1, 0, 0), 0.3)
+	for e: Array in [[Vector3(0, 2.52, -1.36), Vector3(0, 0, -1), 0.35], [Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4],
+			[Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45], [Vector3(-4.62, 2.3, 6.0), Vector3(-1, 0, 0), 0.35],
+			[Vector3(10.88, 2.3, 6.5), Vector3(-1, 0, 0), 0.35], [Vector3(-10.88, 2.3, -3.0), Vector3(1, 0, 0), 0.3]]:
+		_emergency_lights.append(b.emergency(self, e[0], e[1], e[2]))
 
 
 ## Set dressing (playtest 1: "generic walls"): pilasters, beams, pipes, cable runs, steel door
@@ -673,7 +673,8 @@ func _dress_cc0() -> void:
 	chair.add_child(chair_body)
 	_place_on_wall("wall_clock", Vector3(-1.15, 2.05, -8.38), 0.0)
 	_freq_card(Vector3(-0.95, 1.32, -8.398))
-	Kit.place(self, "korean_fire_extinguisher_01", Vector3(3.62, 0, -7.95), -30.0)
+	# (no extinguisher here: a decorative one drew the player away from the real one while the
+	# panel burned; R2 review, 17/10. The only one is in the power room.)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.55, 0, -1.65), 8.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.5, 0.34, -1.7), -14.0)
 	Kit.place(self, "security_camera_01", Vector3(3.6, 2.45, -1.585), -135.0).position.y = 2.45   # mount flush on the wall
@@ -686,7 +687,6 @@ func _dress_cc0() -> void:
 	_stock_shelf(logs, 23)
 	StationBuilder.box(logs, Vector3(0.5, 2.1, 1.1), Vector3(0, 1.05, 0), StationBuilder.surface("furniture"), true).visible = false
 	# --- Corridor
-	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-1.75, 0, 1.0), 180.0)
 	_place_on_wall("wall_clock", Vector3(-6.1, 2.05, -1.12), 0.0)
 	Kit.place(self, "old_military_crate", Vector3(5.6, 0, 0.82), 0.0)   # against the wall, out of Mara's way to the door
 	Kit.place(self, "cardboard_box_01", Vector3(9.9, 0, -0.85), 20.0)   # clear of the blast door leaf, which swings open over x 10.6–12 against this wall
@@ -2206,6 +2206,16 @@ func _update_lights(sim: Simulation, delta: float) -> void:
 		if _lights_known:   # (a night that loads dark starts dark, without a click)
 			AudioDirector.play_at("relay", (consoles["power"] as Node3D).to_global(Vector3(-0.3, 1.45, 0.25)), self, -6.0, 0.9)
 	_lights_known = true
+	# Blackout: the battery emergency boxes come up and a faint cold ambient keeps walls, floor and
+	# what is in his hand readable (pure black read as a broken screen; R1 review, 17/10). The
+	# flashlight is still what lets him see anything properly.
+	_blackout = move_toward(_blackout, 0.0 if lit else 1.0, delta * 2.0) if delta > 0.0 else (0.0 if lit else 1.0)
+	_env.ambient_light_energy = lerpf(0.02, 0.11, _blackout) * epilogue_light
+	for e in _emergency_lights:
+		if not e.has_meta("base_energy"):
+			e.set_meta("base_energy", e.light_energy)
+		e.light_energy = float(e.get_meta("base_energy")) * lerpf(1.0, 3.4, _blackout)
+		e.omni_range = lerpf(3.4, 6.5, _blackout)
 	_flicker = maxf(0.0, _flicker - delta)
 	# The lights stutter in the Eco and when the ENSAIO speaks: at most three changes a second (a
 	# strobe at frame rate is a photosensitivity hazard), and with "reduce effects" not at all: the

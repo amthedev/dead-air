@@ -113,9 +113,15 @@ Four endings. None of them is a menu.
 
 ### Divulgação de IA (questionário de conteúdo da Steam)
 
-**PT:** Os modelos 3D de objetos, equipamentos e personagens e suas imagens de conceito foram gerados com IA (Meshy) durante o desenvolvimento, revisados e ajustados à mão. O jogo não gera conteúdo com IA enquanto é jogado. Vozes: não há dublagem; o rádio usa síntese procedural, sem IA.
+**PT:** Conteúdo gerado com IA durante o desenvolvimento, sempre revisado e ajustado à mão (o jogo não gera nada com IA enquanto é jogado):
+- modelos 3D de objetos, equipamentos e personagens, suas imagens de conceito e as animações dos personagens (Meshy);
+- parte dos efeitos sonoros: passos, respiração, sussurros, fogo e ruídos da estação (Stable Audio Open, rodando localmente);
+- vozes: parte das falas da Hellem é gravada por uma atriz (Hellem Virgilia); as demais falas da Hellem e as vozes do Teo, do operador e das transmissões foram sintetizadas com IA (Chatterbox, rodando localmente). A voz do operador e do Teo foi clonada, com autorização, da voz do próprio desenvolvedor.
 
-**EN:** The 3D models of props, equipment and characters, and their concept images, were generated with AI (Meshy) during development, then reviewed and adjusted by hand. The game generates no AI content while it is played. Voices: there is no voice acting; the radio uses procedural synthesis, not AI.
+**EN:** Content generated with AI during development, always reviewed and adjusted by hand (the game generates no AI content while it is played):
+- 3D models of props, equipment and characters, their concept images and the characters' animations (Meshy);
+- some of the sound effects: footsteps, breathing, whispers, fire and station noises (Stable Audio Open, run locally);
+- voices: some of Hellem's lines are performed by a voice actress (Hellem Virgilia); her other lines and the voices of Teo, the operator and the broadcasts were synthesised with AI (Chatterbox, run locally). The operator's and Teo's voice was cloned, with consent, from the developer's own voice.
 
 ### Classificação etária (sugestões para o IARC)
 

@@ -10,6 +10,12 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 - **Saldo do Meshy:** total 1556 em 13/10/2026 (conta 1 com a chave nova do Allan; conta 2 = 13). Renovam em 11/11/2026.
 - **Acabamento obrigatório** (pedido do Allan, 13/10): antes de cada commit visual, rodar o inspetor de `docs/ACABAMENTO.md`.
 
+## Rodada de revisão para loja (17/10, pedido do Allan: revisores críticos até "pronto para loja")
+
+- Relatórios da 1ª rodada em `docs/revisao/` (R1 visual, R2 mecânicas, R3 design). Corrigido nesta rodada: pó do extintor, bico aberto e mangueira; fogo do painel em línguas de chama; luz de emergência no apagão; vulto como silhueta escura, longe da luz e da Hellem; sons imaginários que não imitam pistas; "reduzir efeitos" no véu e no susto; extintor sem lanterna na mesma mão e sem apagar através da parede; extintores decorativos removidos; lanterna visível no carregador; caneca com café; loops da Hellem sem emenda; quadro de sinais sem texto vazando; "(interfone)" com ela na mesma sala; final Silêncio exige o debate (domínio ≤ 3); afirmações no ritmo do jogador; slide do protocolo de ciclo; coda do final oculto; a outra Hellem na CAM-01 às 03:25; divulgação de IA corrigida (`docs/STEAM.md`) e origem das vozes (`docs/VOZES_ORIGEM.md`).
+- Falta a decisão do Allan: texto da página da Steam (hoje entrega a virada da noite 4 e diz "você não sai da sala"), preço, vozes em inglês.
+- Próximo passo: 2ª rodada dos revisores.
+
 ## Próxima tarefa
 
 1. **O Allan jogar a campanha inteira em ordem** (1 → 5), pelo menu. O capítulo 5 cita as escolhas reais das noites anteriores, e o final oculto exige as cinco peças guardadas. No capítulo 3: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso?

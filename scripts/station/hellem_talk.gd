@@ -9,7 +9,8 @@ extends CanvasLayer
 ## be asked of her (the same errands as the radio's intercom menu), and what she says comes as plain
 ## speech, not over the intercom (near(): Subtitles and the radio drop the "intercom" and its babble).
 
-const NEAR := 6.0   # metres: within this, in sight, she is spoken to, not called
+const NEAR := 9.0   # metres: within this, in sight, she is spoken to, not called (6 m left her
+# "on the intercom" across the same control room; R1 review, 17/10)
 
 var mara: MaraActor
 var player: Player
@@ -27,14 +28,21 @@ static func near(mara_node: Node3D, player_node: Node3D) -> bool:
 	var b := mara_node.global_position + Vector3(0, 1.5, 0)
 	if a.distance_to(b) > NEAR:
 		return false
-	var q := PhysicsRayQueryParameters3D.create(a, b)
 	var skip: Array[RID] = []
 	for n: Node in [player_node, mara_node]:
 		for body in [n] + n.find_children("*", "CollisionObject3D", true, false):
 			if body is CollisionObject3D:
 				skip.append((body as CollisionObject3D).get_rid())
-	q.exclude = skip
-	return player_node.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	# In sight if any of head, chest or a shoulder is clear: a console or a chair between them in
+	# the same room does not turn her voice into the intercom.
+	var space := player_node.get_world_3d().direct_space_state
+	var side := (b - a).cross(Vector3.UP).normalized() * 0.3
+	for off: Vector3 in [Vector3.ZERO, Vector3(0, -0.5, 0), side]:
+		var q := PhysicsRayQueryParameters3D.create(a, b + off)
+		q.exclude = skip
+		if space.intersect_ray(q).is_empty():
+			return true
+	return false
 
 
 func _init(p_mara: MaraActor, p_player: Player, p_radio: RadioConsole) -> void:

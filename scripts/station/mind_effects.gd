@@ -5,8 +5,8 @@ extends CanvasLayer
 ##
 ## - Foul air: the view narrows and blurs at the edges, a slow pulse with his breathing, and he hears
 ##   himself breathe.
-## - The dark: things that are not there. Stage 1: steps behind him, a whisper at one ear, a knock
-##   on a wall, a burst of static far off. Stage 2: a figure stands in the dark ahead, at the edge of
+## - The dark: things that are not there. Stage 1: a whisper at one ear, someone breathing behind
+##   him, a murmur far off (never a sound that is also a clue). Stage 2: a figure stands in the dark ahead, at the edge of
 ##   what he can see; it is gone when the light falls on it, when he looks straight at it or walks up
 ##   to it. Stage 3: it stands closer, his heart pounds. Only his own camera sees it (no camera, no
 ##   robot, no Hellem ever does). Light (the station's, or the flashlight) brings him back.
@@ -100,7 +100,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	var mind := Sim.sim.mind
 	mind.update(delta, in_dark() and player.console == null, player.light_on, float(Sim.sim.meters.get("co2", 0.0)), Sim.sim.power.breaker_ok and Sim.sim.power.generator_on)   # (the charger is on the station's mains)
-	var pulse := 0.5 + 0.5 * sin(_t * TAU / (3.2 - 1.2 * mind.air))
+	# "Reduce effects": the edges still close in, but without pulsing, and no sting with the figure.
+	var calm := bool(Settings.get_value("access/reduce_effects"))
+	var pulse := 0.0 if calm else 0.5 + 0.5 * sin(_t * TAU / (3.2 - 1.2 * mind.air))
 	var show_veil := mind.air > 0.01 or mind.dread > 0.3
 	_veil.visible = show_veil
 	if show_veil:
@@ -158,18 +160,38 @@ func _sound() -> void:
 	var eye := player.camera.global_transform
 	var back := eye.basis.z.normalized()
 	var side := eye.basis.x.normalized() * (1.0 if randf() < 0.5 else -1.0)
-	match randi() % 4:
-		0:   # steps behind, three, unhurried
-			for i in 3:
-				var at := player.global_position + back * (2.2 + 0.1 * i) + side * 0.3
-				get_tree().create_timer(i * 0.55).timeout.connect(func() -> void:
-					AudioDirector.play_at("step", at, station, -10.0, randf_range(0.9, 1.0)))
-		1:   # a whisper at one ear
+	# Only sounds that are never a clue (R2 review, 17/10: steps, knocks and radio static are what
+	# the nights' real signals sound like; imagined, they taught him to distrust his own ears).
+	match randi() % 3:
+		0:   # a whisper at one ear
 			AudioDirector.play_at("whisper", eye.origin + side * 0.5 + back * 0.2, station, -8.0, randf_range(0.9, 1.05))
-		2:   # a knock behind a wall
-			AudioDirector.play_at("knock", eye.origin + side * 3.0, station, -6.0, randf_range(0.9, 1.05))
-		3:   # static, far off, as if a radio switched itself on
-			AudioDirector.play_at("static", eye.origin - eye.basis.z * 8.0, station, -14.0, 0.8)
+		1:   # someone breathing just behind him, slower and deeper than his own
+			AudioDirector.play_at("breath", eye.origin + back * 0.6 + side * 0.15, station, -12.0, 0.72)
+		2:   # a low murmur far behind, words he cannot make out
+			AudioDirector.play_at("whisper", eye.origin + back * 5.0 + side * 1.5, station, -12.0, 0.62)
+
+
+## A strong light reaches this point (the fire, Hellem's or the robot's lamp, a lit room): the
+## figure is never stood in it (R2 review: it was, in the fire's light).
+func _lit(at: Vector3) -> bool:
+	for l: Node in station.find_children("*", "Light3D", true, false):
+		var light := l as Light3D
+		if not light.is_visible_in_tree() or light.light_energy < 1.5 or light is DirectionalLight3D:
+			continue
+		var reach := (light as OmniLight3D).omni_range if light is OmniLight3D else (light as SpotLight3D).spot_range
+		var to := at - light.global_position
+		if to.length() > reach * 0.7:
+			continue
+		if light is SpotLight3D and rad_to_deg((-light.global_basis.z).angle_to(to)) > (light as SpotLight3D).spot_angle:
+			continue
+		return true
+	return false
+
+
+## Hellem stands there.
+func _near_someone(at: Vector3) -> bool:
+	var mara = station.get("_mara")
+	return mara is Node3D and (mara as Node3D).visible and (mara as Node3D).global_position.distance_to(at) < 1.5
 
 
 ## A figure in the dark ahead, off to one side of where he looks, on the floor, in plain sight
@@ -205,20 +227,24 @@ func _place_figure(stage: int) -> void:
 		if down.is_empty():
 			continue
 		foot.y = (down["position"] as Vector3).y
+		if _lit(foot + Vector3(0, 1.0, 0)) or _near_someone(foot):
+			continue
 		_figure = FIGURE_SCENE.instantiate() as Node3D
 		station.add_child(_figure)
 		_figure.global_position = foot
 		_figure.look_at(Vector3(eye.origin.x, foot.y, eye.origin.z), Vector3.UP, true)
-		# Black, but with a faint pale rim where it turns away from the eye: a shape cut out of the
-		# dark, never a lit body (black alone vanished in the dark it stands in).
+		# A shape darker than the dark around it: lit like anything else (no glow of its own), it
+		# swallows the emergency light and the beam, so it reads only as a cut-out against walls
+		# that are a little brighter (the pale rim it used to have looked like a computer effect in
+		# total black; R1 review, 17/10).
 		var dark := ShaderMaterial.new()
 		var rim := Shader.new()
 		rim.code = """
 shader_type spatial;
-render_mode unshaded, cull_back;
+render_mode cull_back, diffuse_lambert, specular_disabled;
 void fragment() {
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
-	ALBEDO = vec3(0.55, 0.58, 0.65) * edge * 0.09;   // (unshaded: the colour is all it shows; barely there)
+	ALBEDO = vec3(0.006, 0.006, 0.008);
+	ROUGHNESS = 1.0;
 }
 """
 		dark.shader = rim
@@ -235,7 +261,7 @@ void fragment() {
 			anim.speed_scale = 0.25
 		_figure_left = randf_range(6.0, 12.0)
 		_looked = 0.0
-		if stage >= 3:
+		if stage >= 3 and not bool(Settings.get_value("access/reduce_effects")):
 			AudioDirector.play_sfx("slam", -16.0, 0.6)
 		return
 

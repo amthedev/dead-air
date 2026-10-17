@@ -29,7 +29,7 @@ const OUTLET := Vector3(-0.113, 0.54, 0.0305)
 const ROPE_N := 16
 const ROPE_LEN := 0.31
 const HOSE_R := 0.0148
-const HOSE_SIDES := 8
+const HOSE_SIDES := 12
 
 var player: Player
 var fire_at: Node3D        # the panel's fire (PanelFireView)
@@ -126,6 +126,7 @@ func _take() -> void:
 	if carried or player == null:
 		return
 	carried = true
+	player.light_on = false   # (his hands are on the extinguisher's body and its nozzle: R2 review)
 	add_to_group("held_tool")   # (while it is in hand [E] sprays and touches nothing: Player)
 	_area.enabled = false
 	_area.visible = false
@@ -147,6 +148,7 @@ func _take() -> void:
 	_nozzle.transform = Transform3D(_nozzle_basis(), NOZZLE_AT)
 	var horn := NOZZLE.instantiate() as Node3D
 	_nozzle.add_child(horn)
+	_open_mouth(horn)
 	_tail = Marker3D.new()
 	_tail.position = Vector3(0, 0, -NOZZLE_LEN)
 	_nozzle.add_child(_tail)
@@ -165,6 +167,38 @@ func _take() -> void:
 func _nozzle_basis() -> Basis:
 	var aim := (Vector3(0, 0, -3.0) - NOZZLE_AT).normalized()
 	return Basis.looking_at(-aim, Vector3.UP)
+
+
+## The horn's model has a solid disc across its mouth: the powder came out of a closed cone
+## ("fumaça dentro do modelo", R1). The faces closing its +Z end are taken out.
+func _open_mouth(horn: Node3D) -> void:
+	for mi: MeshInstance3D in horn.find_children("*", "MeshInstance3D", true, false):
+		var to_nozzle := _nozzle.global_transform.affine_inverse() * mi.global_transform if mi.is_inside_tree() else Transform3D()
+		var arrays := mi.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		var zmax := -INF
+		for p in v:
+			zmax = maxf(zmax, (to_nozzle * p).z)
+		var keep := PackedInt32Array()
+		for t in idx.size() / 3:
+			var a := to_nozzle * v[idx[t * 3]]
+			var b := to_nozzle * v[idx[t * 3 + 1]]
+			var c := to_nozzle * v[idx[t * 3 + 2]]
+			var n := (b - a).cross(c - a).normalized()
+			var cap := absf(n.z) > 0.85 and minf(a.z, minf(b.z, c.z)) > zmax - 0.012
+			if not cap:
+				keep.append_array([idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]])
+		arrays[Mesh.ARRAY_INDEX] = keep
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		m.surface_set_material(0, mi.get_active_material(0))
+		mi.mesh = m
+		var mat := mi.get_active_material(0)
+		if mat is BaseMaterial3D:   # (open, its inside shows: both faces drawn)
+			mat = mat.duplicate()
+			(mat as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+			mi.material_override = mat
 
 
 func _put_down() -> void:
@@ -221,7 +255,13 @@ func reaches_fire() -> bool:
 		return false
 	var eye := player.camera.global_transform
 	var to := fire_at.global_position + Vector3(0, 0.3, 0) - eye.origin
-	return to.length() <= REACH and (-eye.basis.z).dot(to.normalized()) >= AIM
+	if to.length() > REACH or (-eye.basis.z).dot(to.normalized()) < AIM:
+		return false
+	# Nothing in between (a wall, the other room): the powder stops on what it hits (R2 review: the
+	# fire went out from the next room). The ray stops short of the panel's own face.
+	var q := PhysicsRayQueryParameters3D.create(eye.origin, eye.origin + to * maxf(0.0, 1.0 - 0.3 / to.length()))
+	q.exclude = [player.get_rid()]
+	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _spray(on: bool) -> void:
@@ -348,7 +388,7 @@ func _tube(pts: PackedVector3Array) -> ArrayMesh:
 			var p01: Array = rings[i][k2]
 			var p10: Array = rings[i + 1][k]
 			var p11: Array = rings[i + 1][k2]
-			for tri in [[p00, p10, p11], [p00, p11, p01]]:
+			for tri in [[p00, p11, p10], [p00, p01, p11]]:   # (wound to face out: inside out, the black hose showed cream; R1)
 				for v in tri:
 					st.set_normal(v[1])
 					st.add_vertex(v[0])
@@ -360,12 +400,12 @@ func _tube(pts: PackedVector3Array) -> ArrayMesh:
 func _make_jet() -> void:
 	# a fast narrow jet out of the mouth that slows and opens into a cloud, over a slower haze that
 	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
-	_jet = _emitter(420, 1.1, 3.0, 7.0, 10.0, 2.5, 4.0, 0.0, Vector2(0.06, 0.06), 1.0, 7.0, 0.55)   # (dense: a real discharge is a white blast)
+	_jet = _emitter(420, 1.1, 3.0, 7.0, 10.0, 2.5, 4.0, 0.0, Vector2(0.08, 0.08), 1.0, 7.0, 0.7)   # (dense: a real discharge is a white blast)
 	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.1, Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
 	_mouth.add_child(_jet)
 	_mouth.add_child(_cloud)
 	for p in [_jet, _cloud]:   # (they leave the horn 3 cm out of its mouth)
-		(p as Node3D).position = Vector3(0, 0, -0.03)
+		(p as Node3D).position = Vector3(0, 0, 0.015)   # (from just inside the open cone)
 	if _floor == null:   # the floor and walls round the player, for the powder to stop on
 		_floor = GPUParticlesCollisionHeightField3D.new()
 		_floor.size = Vector3(12, 5, 12)
@@ -417,8 +457,8 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	grow_tex.curve = grow
 	mat.scale_curve = grow_tex
 	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
-	fade.colors = PackedColorArray([Color(0.86, 0.86, 0.84, 0.0), Color(0.84, 0.84, 0.82, alpha), Color(0.8, 0.8, 0.8, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.05, 1.0])   # (dense from the mouth: it only showed 1.6 m out; R1)
+	fade.colors = PackedColorArray([Color(0.86, 0.86, 0.84, alpha * 0.8), Color(0.84, 0.84, 0.82, alpha), Color(0.8, 0.8, 0.8, 0.0)])
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	mat.color_ramp = ramp
@@ -439,7 +479,7 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	draw.disable_receive_shadows = true
 	draw.emission_enabled = true
 	draw.emission = Color(0.45, 0.45, 0.44)
-	draw.emission_energy_multiplier = 0.4
+	draw.emission_energy_multiplier = 0.1   # (a trace: the room light and the beam show it, not itself; R1)
 	draw.proximity_fade_enabled = true
 	draw.proximity_fade_distance = 0.18
 	draw.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
