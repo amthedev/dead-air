@@ -6,6 +6,11 @@
 <title>DEAD AIR</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Suspense de investigação por rádio: cinco noites na última estação de uma cidade calada.">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:title" content="DEAD AIR">
+<meta property="og:description" content="Suspense de investigação por rádio: cinco noites na última estação de uma cidade calada.">
+<meta property="og:image" content="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Expanded:wght@600;700;800;900&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -39,9 +44,9 @@ body {
 .top { position:sticky; top:14px; z-index:40; padding:0 16px; }
 .nav { max-width:1240px; margin:0 auto; display:flex; justify-content:space-between; align-items:center;
   background:var(--white); color:var(--ink); border-radius:999px; padding:12px 14px 12px 22px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
-.logo { display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:900; letter-spacing:-.01em; font-size:20px; color:var(--ink); text-decoration:none; white-space:nowrap; }
-.logo .mark { width:26px; height:26px; border-radius:7px; background:var(--grad); display:inline-block; position:relative; }
-.logo .mark::after{ content:""; position:absolute; inset:6px; border-radius:3px; background:var(--ink); clip-path:polygon(0 100%,35% 0,50% 45%,65% 0,100% 100%,70% 100%,50% 55%,30% 100%); }
+.logo { display:flex; align-items:center; gap:11px; font-family:var(--display); font-weight:900; letter-spacing:-.01em; font-size:20px; color:var(--ink); text-decoration:none; white-space:nowrap; }
+.logo .mark { height:30px; width:50px; border-radius:8px; background:var(--ink); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.logo .mark img { width:44px; height:22px; object-fit:cover; display:block; }
 .navlinks { display:flex; align-items:center; gap:4px; }
 .navlinks a { font-family:var(--sans); font-weight:600; font-size:14px; color:#2b2b2b; text-decoration:none; padding:9px 15px; border-radius:999px; transition:background .15s,color .15s; }
 .navlinks a:hover { background:#f0f0f0; }
@@ -164,7 +169,7 @@ footer a:hover { color:var(--lime); }
 
 <div class="top">
   <nav class="nav">
-    <a href="#" class="logo"><span class="mark"></span>DEAD AIR</a>
+    <a href="#" class="logo"><span class="mark"><img src="img/wave.png" alt=""></span>DEAD AIR</a>
     <div class="navlinks">
       <a href="#" class="home">início</a>
       <a href="#sobre">o jogo</a>
