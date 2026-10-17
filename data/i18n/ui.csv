@@ -1182,7 +1182,7 @@ mara.talk.walkie,"Portable radio, to Hellem:","Rádio portátil, para a Hellem:"
 station.extinguisher,Take the extinguisher,Pegar o extintor
 fire.ignited,"The power panel is on fire! Too many trips: the contacts overheated. Get the extinguisher.","O painel de energia pegou fogo! O disjuntor desarmou vezes demais e os contatos superaqueceram. Pegue o extintor."
 fire.hot,A burning smell from the panel: its contacts are hot. Another trip in the next few minutes could set it on fire.,Cheiro de queimado no painel: os contatos esquentaram. Outro desarme nos próximos minutos pode pôr fogo nele.
-ext.how,Hold {interact} to spray at the fire · {focus_exit} put it down,Segure {interact} para espirrar no fogo · {focus_exit} largar
+ext.how,Hold {interact} to discharge it at the fire · {focus_exit} put it down,Segure {interact} para disparar o pó no fogo · {focus_exit} largar
 fire.spread,The fire got into the wiring: smoke is filling the station.,O fogo pegou na fiação: a fumaça está tomando a estação.
 fire.out,The fire is out. {focus_exit} puts the extinguisher down; the panel can be reset again.,O fogo apagou. {focus_exit} larga o extintor; o painel pode ser religado.
 fire.reset_refused,The panel is on fire: put it out first.,O painel está pegando fogo: apague antes.

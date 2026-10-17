@@ -230,7 +230,7 @@ func _place_nozzles() -> void:
 		if node == null:
 			continue
 		var fist: Transform3D = player.body.fist(bool(pair[1]))
-		var dir := (target - fist.origin).normalized() if bool(pair[1]) else -fist.basis.z
+		var dir := (target - fist.origin).normalized()   # (both copies where the eyes look: the knuckles' way put the others' horn out past the little finger, its hose on the back of the glove; R5)
 		var basis := Basis.looking_at(-dir, Vector3.UP)
 		node.global_transform = Transform3D(basis, fist.origin + dir * (NOZZLE_LEN - TAIL_OUT))   # (its rear out behind the fist, the hose into it there, not into the glove: R4)
 
@@ -312,12 +312,12 @@ func _process(delta: float) -> void:
 		_was_at_console = true
 	elif _was_at_console:   # (the [Q] that left the console does not also drop the extinguisher)
 		_was_at_console = Input.is_action_pressed("focus_exit")
-	elif Input.is_action_just_pressed("focus_exit"):
+	elif Input.is_action_just_pressed("focus_exit") and player.is_processing_input():   # ([Q] closing a menu (it takes the player's input) does not also drop it: R3-R5)
 		_put_down()
 		return
 	else:
 		# (not while a menu has the pointer: a click on the portable radio's list also sprayed; R2b)
-		on = Input.is_action_pressed("interact") and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE
+		on = Input.is_action_pressed("interact") and player.is_processing_input()
 		_spray(on)
 		if on and reaches_fire():
 			Sim.intent({"type": "fire.spray", "dt": delta})
@@ -340,7 +340,10 @@ func reaches_fire() -> bool:
 	# Nothing in between (a wall, the other room): the powder stops on what it hits (R2 review: the
 	# fire went out from the next room). The ray stops short of the panel's own face.
 	var q := PhysicsRayQueryParameters3D.create(eye.origin, eye.origin + to * maxf(0.0, 1.0 - 0.3 / to.length()))
-	q.exclude = [player.get_rid()]
+	var skip: Array[RID] = [player.get_rid()]
+	for body in fire_at.get_parent().find_children("*", "CollisionObject3D", true, false):   # (the burning panel itself is no wall: R5, its box stands out past the face the fire is on)
+		skip.append((body as CollisionObject3D).get_rid())
+	q.exclude = skip
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -545,6 +548,12 @@ func _make_jet() -> void:
 	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
 	_jet = _emitter(1100, 1.1, 4.0, 4.5, 10.0, 2.5, 4.0, 0.15, Vector2(0.08, 0.08), 1.0, 4.5, 0.6)   # (a spread of speeds and a little turbulence: one steady stream)   # (dense: a real discharge is a white blast)
 	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.1, Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
+	# The jet as streaks along its flight (R2-R5 reviews: round puffs, from the side a string of cotton
+	# balls): each quad stands along its own velocity, long and thin, turned to the eye about it.
+	_jet.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	var streak := (_jet.draw_pass_1 as QuadMesh)
+	streak.size = Vector2(0.06, 0.2)
+	(streak.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 	_mouth.add_child(_jet)
 	_mouth.add_child(_cloud)
 	for p in [_jet, _cloud]:   # (they leave the horn 3 cm out of its mouth)

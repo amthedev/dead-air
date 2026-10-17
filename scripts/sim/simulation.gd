@@ -260,7 +260,14 @@ func building_up() -> bool:
 func apply(intent: Dictionary) -> Dictionary:
 	if ended:
 		return {"ok": false, "reason": "ended"}
-	intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
+	# A held spray comes every frame: one log entry for the whole burst (its dt summed), not one per
+	# frame (R3-R5: a save carried thousands).
+	var last: Dictionary = intent_log[-1] if not intent_log.is_empty() else {}
+	if str(intent.get("type", "")) == "fire.spray" and str((last.get("intent", {}) as Dictionary).get("type", "")) == "fire.spray" and clock.time_s - float(last["t"]) < 1.0:
+		last["intent"]["dt"] = float(last["intent"].get("dt", 0.0)) + float(intent.get("dt", 0.0))
+		last["t"] = clock.time_s
+	else:
+		intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
 	match str(intent.get("type", "")):
 		"fire.spray":   # the extinguisher on the panel's fire for `dt` seconds
 			return {"ok": true, "out": fire.spray(float(intent.get("dt", 0.0)))}
@@ -618,14 +625,22 @@ func _release_her_words() -> void:
 	world.set_flag("mara.held", [])
 	var list := held as Array
 	var out: Array = []
+	var dropping := false
 	for i in list.size():
 		var e: Dictionary = (list[i] as Dictionary).duplicate()
 		var at := float(e.get("_at", clock.time_s))
 		e.erase("_at")
 		if e.has("mara_say"):
-			var reveals := i + 1 < list.size() and (list[i + 1] as Dictionary).has("discover")
-			if not reveals and clock.time_s - at > HELD_STALE:
+			var reveals := false
+			for j in range(i + 1, list.size()):
+				if (list[j] as Dictionary).has("mara_say"):
+					break
+				reveals = reveals or (list[j] as Dictionary).has("discover")
+			dropping = not reveals and clock.time_s - at > HELD_STALE
+			if dropping:
 				continue
+		elif e.has("trust") and dropping:
+			continue   # (a reaction she slept through costs nothing)
 		out.append(e)
 	run_effects(out)
 
@@ -642,7 +657,7 @@ func run_effects(effects: Array) -> void:
 			_hold_for_her(effect)
 			_holding_her_words = true
 			continue
-		if effect.has("discover") and _holding_her_words:
+		if (effect.has("discover") or effect.has("trust")) and _holding_her_words:   # (what she learns and how she takes it go with her words: R5, trust lost in her sleep)
 			_hold_for_her(effect)
 			continue
 		for key in effect:
@@ -925,6 +940,9 @@ func _update_hold(dt: float) -> void:
 
 func _update_task(dt: float) -> void:
 	if task.is_empty():
+		return
+	if not world.is_flag("mara.in_station") and not mara_away():   # (she left the station mid-errand: it is not done by her; R5)
+		task = {}
 		return
 	if mara_condition() == "asleep":   # (asleep in the foul air, her errand waits for her: R2 review)
 		return
@@ -1288,8 +1306,11 @@ func _still_findable(id: String) -> bool:
 	if not id.begins_with("F") or not signals.is_defined(id) or eco_active:
 		return false
 	match str(signals.definition(id).get("source", "")):
-		"mara":   # (she is here and awake to tell it: R4, asleep or gone it held the night for good)
-			return world.is_flag("mara.in_station") and mara_condition() != "asleep"
+		"mara":   # (she is here and awake to tell it, and something tonight would still have her tell it,
+			# or she already said it in her sleep and it waits: R4/R5, a confession that never came held the night)
+			if str(world.flag("mara.held")).contains('"%s"' % id):
+				return true
+			return world.is_flag("mara.in_station") and mara_condition() != "asleep" and scheduler.can_still_reveal(id)
 		"teo":   # (only if Teo lived to call: the group lost on night three never does)
 			return str(world.flag("carry.m03")) != "perdidos" and not world.is_flag("teo.contacted")
 	return true

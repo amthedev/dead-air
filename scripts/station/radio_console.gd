@@ -962,7 +962,8 @@ func _teo_menu() -> void:
 func _ensaio_menu() -> void:
 	var sim := Sim.sim
 	var hold := int(sim.world.flag("ensaio.hold"))   # (and whether line K's cuts would hold against it: R3b)
-	_add(_status("%s · %s" % [tr("radio.hold") % hold, tr("radio.hold_strong" if hold > 3 else "radio.hold_weak")], 1))
+	_add(_status(tr("radio.hold") % hold, 1))
+	_add(_wrapped(tr("radio.hold_strong" if hold > 3 else "radio.hold_weak")))   # (its own wrapped line: on one it ran off the screen; R5)
 	var answer := _button(tr("radio.ensaio"), func() -> void: _menu_state = "ensaio")
 	answer.disabled = sim.open_claims().is_empty() or sim.eco_active
 	if sim.world.is_flag("broadcast.on"):
@@ -1061,7 +1062,7 @@ func _available_tasks() -> Array[String]:
 				if sim.power.feeder_on["B"] and not sim.world.is_flag("mara.at_lever"):
 					continue
 			"reset_breaker":
-				if sim.power.breaker_ok:
+				if sim.power.breaker_ok or sim.fire.burning():   # (not with the panel on fire: R3-R5)
 					continue
 			"follow_cable":
 				if sim.signals.is_discovered("K5"):

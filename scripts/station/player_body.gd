@@ -100,6 +100,8 @@ var _lit: bool = false          # the flashlight held up (on, with room ahead)
 var _blend := 0.35              # the crossfade into the next clip
 var _running: bool = false
 var _view_shift := Vector3.ZERO   # the first-person body's move to bring the fist into the view (this node's space, eased)
+var _lamp_base: Array[Transform3D] = []   # each flashlight in its fist as the grip set it
+var _lamp_turn: Array[float] = []          # and how far it is turned about its barrel now
 var _lamps: Array[Node3D] = []   # the flashlight in each copy's right hand (first person, others)
 var _lens := Vector3.ZERO        # the lens on the model, in its own space (the beam starts here)
 var _lens_dir := Vector3.FORWARD  # and the way it faces
@@ -154,6 +156,8 @@ func _arm_hold(body: Node3D, first_person: bool) -> void:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if first_person else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	lamp.visible = false
 	_lamps.append(lamp)
+	_lamp_base.append(lamp.transform)
+	_lamp_turn.append(0.0)
 	_grip = shape["grip"]
 	_lens = shape["lens_at"]
 	_lens_dir = model_lens
@@ -189,6 +193,7 @@ func hold_light(cam: Transform3D, fov: float, room: float, _side_room: float, on
 	_lit = on and free > (ROOM_DOWN if _lit else ROOM_UP_AGAIN)
 	_hold = move_toward(_hold, 1.0 if _lit else 0.0, delta / POSE_BLEND)
 	_frame_arm(cam, fov, delta)
+	_turn_lenses(cam, delta)
 	for i in _lamps.size():
 		_lamps[i].visible = _visible_body.visible and not carrying
 		_glass[i].visible = on and _hold >= 1.0 and not carrying
@@ -231,6 +236,30 @@ func holding() -> bool:
 ## The arm is up and the flashlight in front: the beam can come on.
 func light_ready() -> bool:
 	return (_hold >= 1.0 or not _lit) and _visible_body.visible
+
+
+## Held up, each flashlight turns in the fist about its own barrel (the hand as the clip has it) until
+## its lens faces where the eyes look, as far as the barrel allows (R5 review: in the clip's grip the
+## lens faced up and aside, 78° off the beam); hanging, it turns back to the clip's own way.
+func _turn_lenses(cam: Transform3D, delta: float) -> void:
+	var look := -cam.basis.z
+	for i in _lamps.size():
+		var lamp := _lamps[i]
+		var base: Transform3D = _lamp_base[i]
+		var parent := lamp.get_parent() as Node3D
+		var want := 0.0
+		if _lit and parent:
+			var g := parent.global_transform * base
+			var axis := (g.basis * Vector3.UP).normalized()
+			var lens := (g.basis * _lens_dir)
+			lens = (lens - axis * lens.dot(axis)).normalized()
+			var to := look - axis * look.dot(axis)
+			if to.length() > 0.2:
+				want = lens.signed_angle_to(to.normalized(), axis)
+		_lamp_turn[i] = lerp_angle(float(_lamp_turn[i]), want, 1.0 - exp(-8.0 * delta))
+		var pivot := base * _grip   # (about the barrel through the fist, not about the lamp's foot)
+		var turn := Transform3D(Basis(base.basis.y.normalized(), float(_lamp_turn[i])), Vector3.ZERO)
+		lamp.transform = Transform3D(Basis(), pivot) * turn * Transform3D(Basis(), -pivot) * base
 
 
 ## The right fist holding something up in front, as the flashlight is held: the middle of the fist

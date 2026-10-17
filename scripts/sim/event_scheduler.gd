@@ -54,6 +54,27 @@ func next_at(now: float, sim: Simulation) -> float:
 	return best
 
 
+## Some event yet to fire would reveal this signal (its effects, through any if/then/else, have
+## {"discover": id}): it can still be found tonight.
+func can_still_reveal(signal_id: String) -> bool:
+	for ev in _events:
+		if not _fired.has(str(ev["id"])) and _reveals(ev.get("do", []), signal_id):
+			return true
+	return false
+
+
+static func _reveals(effects: Array, signal_id: String) -> bool:
+	for e in effects:
+		if not (e is Dictionary):
+			continue
+		var d := e as Dictionary
+		if str(d.get("discover", "")) == signal_id:
+			return true
+		if d.has("if") and (_reveals(d.get("then", []), signal_id) or _reveals(d.get("else", []), signal_id)):
+			return true
+	return false
+
+
 func has_fired(id: String) -> bool:
 	return _fired.has(id)
 

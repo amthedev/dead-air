@@ -119,3 +119,25 @@ func test_r4_a1_evidence_still_to_find_holds_the_clock() -> void:
 	assert_eq(str(s.world.flag("claim.E3")), "open")
 	assert_false(s.signals.is_discovered("F2"), "drawer 214 not opened yet")
 	assert_true(s.answerable_claims().has("E3"), "the drawer is still there to open: E3 holds the clock")
+
+
+func test_r5_a_confession_that_never_comes_does_not_hold_night_five() -> void:
+	var s := Simulation.create("m05")
+	s.world.trust = 45   # (under 60: at 03:06 she does not confess, F6 never comes)
+	_until(s, "03:10")
+	assert_eq(str(s.world.flag("claim.E2")), "open")
+	assert_false(s.signals.is_discovered("F6"))
+	assert_false(s.answerable_claims().has("E2"), "nothing tonight can still answer E2")
+
+
+func test_r5_the_generator_trap_asleep_costs_no_trust_she_never_felt() -> void:
+	var s := Simulation.create("m02")
+	s.apply({"type": "power.switch", "load": "ventilation", "on": false})
+	_until(s, "02:30")
+	if s.mara_condition() != "asleep":
+		s.meters["co2"] = 2400.0
+		s.advance(1.0)
+	var before := s.world.trust
+	s.apply({"type": "power.generator", "on": false})
+	s.advance(1.0)
+	assert_eq(s.world.trust, before, "held with her words while she sleeps")

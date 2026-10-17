@@ -85,7 +85,7 @@ func _set_strength(s: float) -> void:
 		tongue.scale = Vector3(lerpf(0.7, 1.1, s), h, 1.0)
 		(tongue.material_override as ShaderMaterial).set_shader_parameter("strength", clampf(s * 2.5, 0.0, 1.0))
 	if on:   # the soot shows at once and builds while it burns, and stays after
-		_scorch.modulate.a = minf(1.0, maxf(_scorch.modulate.a, 0.4) + get_process_delta_time() * 0.08)
+		_scorch.modulate.a = minf(1.0, maxf(_scorch.modulate.a, 0.75) + get_process_delta_time() * 0.08)
 	var flicker := 0.75 + 0.25 * sin(_t * 23.0) * sin(_t * 7.3 + 1.0)
 	# (dimmer than it was: the panel lit as bright as the flames hid them.) Put out, its light dies
 	# over half a second, not in one frame (R3 review).
@@ -192,7 +192,7 @@ static func _soot() -> Texture2D:
 			var v := float(y) / (n - 1)   # 0 top … 1 bottom
 			var r := sqrt(u * u * 0.8 + pow((v - 0.7) * 1.4, 2.0))
 			var a := clampf(1.0 - r + 0.35 * noise.get_noise_2d(x, y), 0.0, 1.0)
-			img.set_pixel(x, y, Color(0.03, 0.025, 0.02, a * a * 0.9))
+			img.set_pixel(x, y, Color(0.02, 0.016, 0.012, minf(1.0, a * 1.3)))
 	_soot_tex = ImageTexture.create_from_image(img)
 	return _soot_tex
 

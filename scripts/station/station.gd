@@ -438,7 +438,7 @@ func _build_consoles() -> void:
 	_fire_view = PanelFireView.new()   # the panel's fire (PanelFire), out of its breaker box
 	_fire_view.name = "PanelFire"
 	consoles["power"].add_child(_fire_view)
-	_fire_view.position = Vector3(0.12, 1.05, 0.3)
+	_fire_view.position = Vector3(0.12, 1.05, 0.04)   # (on the mesh's face, z ~0.12 with the flames' own 9 cm: at 0.3, measured on the collision box, they floated 27 cm out; R5)
 	(consoles["power"] as PowerConsole).breaker_landed.connect(func(ok: bool) -> void:
 		_update_lights(Sim.sim, 0.0)   # the rooms go dark / light up on the frame the handle lands
 		if not ok:   # the handle slams down: the station shakes with it, then the note says why

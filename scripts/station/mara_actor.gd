@@ -1603,6 +1603,8 @@ func _walk(delta: float, drowsy: bool) -> void:
 		speed *= clampf(left / GAIT_DOWN, 0.4, 1.0)
 	# Facing well away from where she sets off, she first turns on the spot (her own step-round
 	# clips), then walks (R4 review: she spun 180° in place in the walk's first steps, feet sliding).
+	while _leg < _path.size() - 1 and Vector2(_path[_leg + 1].x - global_position.x, _path[_leg + 1].z - global_position.z).length() < 0.05:
+		_leg += 1   # (a point where she already stands: its zero-length leg read as a turn of 107°, and she spun for good; R5)
 	if _leg < _path.size() - 1 and _gait < 0.2:
 		var to0 := _path[_leg + 1] - global_position
 		var off := angle_difference(rotation.y, atan2(to0.x, to0.z))

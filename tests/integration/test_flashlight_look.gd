@@ -32,3 +32,11 @@ func test_looking_down_it_is_lowered_and_lights_the_floor() -> void:
 	assert_true(station.player._looking_down)
 	var beam: Vector3 = -station.player.flashlight.global_basis.z
 	assert_lt(beam.y, -0.3, "out of the hanging lamp's lens, down at the floor")
+
+
+func test_held_up_its_lens_faces_where_he_looks() -> void:
+	await _look(0.0)
+	await wait_frames(40)
+	var lens: Vector3 = -station.player.body.lens().basis.z
+	var fwd: Vector3 = -station.player.camera.global_basis.z
+	assert_gt(lens.dot(fwd), 0.8, "the lens turned in the fist toward the view (R5: 78° off)")

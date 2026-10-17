@@ -1,6 +1,6 @@
 # DEAD AIR na Steam — pacote de lançamento (Fase 5)
 
-_O que já está pronto no jogo, o que só o Allan pode fazer no Steamworks e os textos e artes da loja. Atualizado em 13/10/2026._
+_O que já está pronto no jogo, o que só o Allan pode fazer no Steamworks e os textos e artes da loja. Atualizado em 17/10/2026._
 
 ## 1. Já pronto no jogo
 
@@ -20,7 +20,7 @@ A Steam só é usada no jogo exportado (marca `steam`). O editor e os testes nun
 ## 2. O que só o Allan pode fazer (em ordem)
 
 1. **Conta Steamworks** (partner.steamgames.com) e a taxa de **US$ 100** por app.
-   - O jogo é **gratuito**, então a taxa não volta.
+   - Se o jogo sair **gratuito** (plano inicial), a taxa não volta; o preço é decisão do Allan (a revisão R3b sugere US$ 7,99).
 2. **Criar o app** e mandar o **App ID**. Eu coloco em `data/steam.json` e gero as versões de novo.
 3. **Conquistas:** criar as 14 com os nomes de API exatos da seção 3. Os ícones já estão prontos, em 64×64: `dev/out/store/achievements/<API>.png` (colorido) e `<API>_locked.png` (cinza).
 4. **Steam Cloud → Auto-Cloud**, sem código:
@@ -38,7 +38,7 @@ A Steam só é usada no jogo exportado (marca `steam`). O editor e os testes nun
    - **Não** subir um `steam_appid.txt`.
 6. **Questionário de conteúdo, com a divulgação de IA obrigatória.** Texto na seção 5.
 7. **Classificação etária (IARC):** responder o questionário. Sugestões na seção 5.
-8. **Preço:** gratuito. Revisar a página, enviar para a revisão da Valve e publicar.
+8. **Preço:** decisão do Allan (plano inicial: gratuito; sugestão da revisão R3b: US$ 7,99). Revisar a página, enviar para a revisão da Valve e publicar.
 
 ## 3. Conquistas (nomes de API → nomes e descrições)
 

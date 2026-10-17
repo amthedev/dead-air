@@ -324,7 +324,7 @@ func _hold_flashlight(delta: float) -> void:
 	_looking_down = steep > (LOOK_DOWN - 0.06 if _looking_down else LOOK_DOWN)
 	body.hold_light(eye, camera.fov, room, side, (light_on or body.carrying) and console == null and not _looking_down, delta)   # (the extinguisher's horn is held up as the flashlight is)
 	_lowered = move_toward(_lowered, 1.0 if console != null else 0.0, delta / FOCUS_TIME)
-	var beam := light_on and (console != null or _lowered > 0.0 or body.light_ready())
+	var beam := light_on and (console != null or _lowered > 0.0 or body.light_ready() or body.holding())   # (on through a lowering or raising: it follows the lens; R5, looking at the feet blacked it out with two clicks)
 	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
 		AudioDirector.play_sfx("click", -8.0)
 	flashlight.visible = beam
