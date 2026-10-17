@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEAD AIR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Suspense de investigação por rádio: cinco noites na última estação de uma cidade calada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: breu da sala de rádio; cena 3D interativa no topo, depois faixas de texto que o visitante percorre. */
+:root {
+  --bg:#0a0b0d; --bg2:#101216; --panel:#15181c; --line:#262a30; --line2:#343941;
+  --fg:#ece7dc; --muted:#949aa2; --faint:#636973;
+  --amber:#ffb347; --amber-deep:#e2882f; --red:#e5484d; --phosphor:#73ff9e;
+  --display:"Oswald", "Arial Narrow", sans-serif;
+  --serif:"Newsreader", Georgia, serif;
+  --mono:"JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; }
+body {
+  background:var(--bg); color:var(--fg);
+  font:17px/1.65 var(--serif);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap { max-width:1000px; margin:0 auto; padding-left:max(20px, env(safe-area-inset-left,0px)); padding-right:max(20px, env(safe-area-inset-right,0px)); }
+
+/* ---------- top bar ---------- */
+.top { position:sticky; top:env(safe-area-inset-top,0px); z-index:30;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:12px 0; background:linear-gradient(180deg, rgba(10,11,13,.92), rgba(10,11,13,.4)); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line); }
+.logo { font-family:var(--display); font-weight:700; letter-spacing:.34em; font-size:17px; color:var(--amber); display:flex; align-items:center; gap:11px; padding-left:4px; }
+.logo::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 8px var(--red); animation:blink 2.6s infinite; }
+@keyframes blink { 0%,44%,100%{opacity:1} 50%,94%{opacity:.2} }
+.top .cta { font-family:var(--display); font-weight:600; letter-spacing:.08em; text-transform:uppercase; font-size:13px;
+  color:#241603; background:linear-gradient(180deg,var(--amber),var(--amber-deep)); border:none; border-radius:8px; padding:9px 16px; cursor:pointer; text-decoration:none; }
+
+/* ---------- hero / scene ---------- */
+.hero { position:relative; }
+#scene { display:block; width:100%; height:68vh; min-height:380px; max-height:620px; }
+.hero-overlay { position:absolute; inset:0; pointer-events:none; display:flex; flex-direction:column; justify-content:flex-end;
+  padding:0 0 38px; background:linear-gradient(180deg, rgba(10,11,13,.55) 0%, transparent 26%, transparent 55%, rgba(10,11,13,.85) 100%); }
+.hero-inner { pointer-events:none; }
+.clock { font-family:var(--mono); color:var(--phosphor); font-size:14px; letter-spacing:.2em; margin:0 0 14px; text-shadow:0 0 10px rgba(115,255,158,.4); }
+h1 { font-family:var(--display); font-weight:700; letter-spacing:.12em; font-size:clamp(52px, 13vw, 128px); line-height:.92; margin:0; color:var(--fg); text-wrap:balance;
+  text-shadow:0 2px 40px rgba(0,0,0,.6); }
+h1 .sub2 { display:block; color:var(--amber); }
+.tag { font-family:var(--serif); font-size:clamp(17px,2.4vw,21px); color:var(--muted); max-width:44ch; margin:16px 0 0; }
+.hint { position:absolute; bottom:14px; right:max(20px, env(safe-area-inset-right,0px)); font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--faint); text-transform:uppercase; pointer-events:none; }
+
+/* ---------- bands ---------- */
+.band { border-top:1px solid var(--line); padding-block:68px; }
+.band.alt { background:linear-gradient(180deg, var(--bg2), var(--bg)); }
+.eyebrow { font-family:var(--mono); font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:var(--amber); margin:0 0 14px; }
+h2 { font-family:var(--display); font-weight:600; letter-spacing:.06em; font-size:clamp(28px,5vw,42px); margin:0 0 18px; text-wrap:balance; }
+.lead { font-size:clamp(18px,2.4vw,22px); color:var(--fg); max-width:62ch; margin:0 0 10px; }
+.band p { color:var(--muted); max-width:64ch; }
+
+/* pillars */
+.pillars { display:grid; grid-template-columns:repeat(auto-fit,minmax(248px,1fr)); gap:16px; margin-top:28px; }
+.pillar { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; position:relative; overflow:hidden; min-width:0; }
+.pillar::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--amber); opacity:.8; }
+.pillar h3 { font-family:var(--display); font-weight:600; letter-spacing:.04em; font-size:19px; margin:0 0 8px; color:var(--amber); }
+.pillar p { font-size:15.5px; margin:0; color:var(--muted); }
+
+/* nights timeline */
+.nights { margin-top:28px; display:flex; flex-direction:column; gap:2px; }
+.night { display:grid; grid-template-columns:120px 1fr; gap:20px; align-items:start; padding:18px 0; border-top:1px solid var(--line); }
+.night:first-child { border-top:none; }
+.night .n { font-family:var(--display); font-weight:700; letter-spacing:.05em; color:var(--faint); font-size:15px; text-transform:uppercase; padding-top:3px; }
+.night .n b { display:block; color:var(--amber); font-size:26px; letter-spacing:.02em; }
+.night .d h4 { font-family:var(--display); font-weight:600; font-size:20px; letter-spacing:.03em; margin:0 0 4px; }
+.night .d p { margin:0; font-size:15.5px; color:var(--muted); }
+
+/* ending quote */
+.quote { font-family:var(--serif); font-style:italic; font-size:clamp(22px,4vw,32px); line-height:1.4; color:var(--fg); max-width:24ch; margin:0 auto; text-align:center; text-wrap:balance; }
+.quote .freq { font-family:var(--mono); font-style:normal; color:var(--phosphor); font-size:15px; letter-spacing:.14em; display:block; margin-top:22px; text-transform:none; }
+
+/* facts strip */
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-top:8px; }
+.fact { border:1px solid var(--line); border-radius:12px; padding:18px; text-align:center; background:var(--panel); min-width:0; }
+.fact b { display:block; font-family:var(--display); font-weight:700; font-size:30px; color:var(--amber); letter-spacing:.02em; }
+.fact span { font-size:14px; color:var(--muted); }
+
+/* CTA band */
+.final { text-align:center; padding-block:84px; }
+.btn-big { display:inline-block; font-family:var(--display); font-weight:700; letter-spacing:.1em; text-transform:uppercase; font-size:18px;
+  color:#241603; background:linear-gradient(180deg,var(--amber),var(--amber-deep)); border:none; border-radius:10px; padding:16px 40px; cursor:pointer; text-decoration:none;
+  box-shadow:0 10px 40px rgba(255,179,71,.18); }
+.btn-big:hover { filter:brightness(1.06); }
+.final .note { font-family:var(--mono); font-size:12px; letter-spacing:.1em; color:var(--faint); margin-top:18px; text-transform:uppercase; }
+
+footer { border-top:1px solid var(--line); padding-block:30px; color:var(--faint); font-size:13px; font-family:var(--mono); letter-spacing:.04em; }
+footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+
+@media (max-width:620px) {
+  #scene { height:58vh; }
+  .night { grid-template-columns:70px 1fr; gap:14px; }
+  .night .n b { font-size:21px; }
+  h1 { letter-spacing:.06em; }
+}
+@media (prefers-reduced-motion:reduce) { * { animation-duration:.001s !important; } }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;max-width:1000px;width:100%;">
+    <span class="logo">DEAD AIR</span>
+    <a class="cta" href="#lista">Lista de desejos</a>
+  </div>
+</div>
+
+<section class="hero">
+  <canvas id="scene"></canvas>
+  <div class="hero-overlay">
+    <div class="wrap hero-inner">
+      <p class="clock">RK-7 · 04:00 · CICLO 7/7</p>
+      <h1>DEAD<span class="sub2">AIR</span></h1>
+      <p class="tag">Quatro da manhã na última estação de retransmissão de uma cidade que se calou. E uma das fitas foi gravada amanhã.</p>
+    </div>
+  </div>
+  <span class="hint" id="hint">arraste para olhar a sala</span>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <p class="eyebrow">O que é</p>
+    <h2>Você não procura um monstro. Procura qual sinal está mentindo.</h2>
+    <p class="lead">Suspense de investigação em primeira pessoa, sem combate e sem sustos de pular da cadeira. Por cinco noites você opera a RK-7: rádio, energia, câmeras de rua em visão noturna, fitas antigas e um robô que desce aonde ninguém aguenta respirar.</p>
+    <div class="pillars">
+      <div class="pillar"><h3>Todo sinal tem origem</h3><p>Duas telas que concordam podem repetir a mesma mentira. O Quadro de Sinais mostra quem viu, quem copiou e o que não bate.</p></div>
+      <div class="pillar"><h3>A energia é curta</h3><p>Ligar uma câmera pode apagar outra. O que você deixa no escuro também conta.</p></div>
+      <div class="pillar"><h3>Gente de verdade</h3><p>A Hellem atravessa a cidade com um rádio e decide se confia em você. O grupo do Teo está preso no hospital.</p></div>
+      <div class="pillar"><h3>Quatro finais</h3><p>Um deles escondido. O que você descobre ao longo da semana muda o que consegue fazer no fim.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <p class="eyebrow">Cinco noites</p>
+    <h2>Uma regra nova a cada noite</h2>
+    <div class="nights">
+      <div class="night"><div class="n">Dia 3<b>I</b></div><div class="d"><h4>Primeiro Contato</h4><p>Guie a Hellem pela cidade até a estação antes do Eco. A câmera da ponte mostra uma imagem que não bate com a chuva lá fora.</p></div></div>
+      <div class="night"><div class="n">Dia 4<b>II</b></div><div class="d"><h4>Energia Fantasma</h4><p>Uma carga que não existe na planta. Uma linha escondida. Uma fita datada de amanhã.</p></div></div>
+      <div class="night"><div class="n">Dia 5<b>III</b></div><div class="d"><h4>A Cidade Impossível</h4><p>A câmera do hospital mostra duas versões da mesma rua. Ordene as gravações pelo que causa o quê, não pelo horário.</p></div></div>
+      <div class="night"><div class="n">Dia 6<b>IV</b></div><div class="d"><h4>Fora de Alcance</h4><p>O robô desce pela linha escondida até um laboratório sob a cidade, onde o sinal morre e a bateria acaba.</p></div></div>
+      <div class="night"><div class="n">Dia 7<b>V</b></div><div class="d"><h4>Dead Air</h4><p>O sétimo Eco. Desta vez uma voz responde no rádio, usando as suas próprias gravações como prova.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;">
+    <p class="eyebrow">O que você guardou é o que você pode usar</p>
+    <blockquote class="quote">"…alguém? Qualquer estação…"<span class="freq">147,30 MHz · ninguém responde</span></blockquote>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <p class="eyebrow">De relance</p>
+    <div class="facts">
+      <div class="fact"><b>5</b><span>noites</span></div>
+      <div class="fact"><b>4</b><span>finais</span></div>
+      <div class="fact"><b>3–4h</b><span>primeira jogada</span></div>
+      <div class="fact"><b>0</b><span>armas</span></div>
+    </div>
+    <p style="margin-top:22px;">Vozes em português do Brasil; em inglês, textos e legendas. Para Windows e Linux (Steam Deck).</p>
+  </div>
+</section>
+
+<section class="band final" id="lista">
+  <div class="wrap">
+    <h2 style="margin-bottom:8px;">Antes do sétimo Eco.</h2>
+    <p style="margin:0 auto 26px;max-width:46ch;">Adicione à sua lista de desejos na Steam e saiba quando a cidade voltar ao ar.</p>
+    <a class="btn-big" href="#" id="wishlist">Adicionar à lista de desejos</a>
+    <p class="note">Em breve na Steam · Windows · Linux</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>DEAD AIR — suspense de investigação por rádio</span>
+    <span id="yr"></span>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+document.getElementById('yr').textContent = '© ' + new Date().getFullYear();
+// placeholder wishlist link until the Steam App ID exists
+document.getElementById('wishlist').addEventListener('click', function(e){ e.preventDefault(); this.textContent='Página da Steam em breve'; setTimeout(()=>{this.textContent='Adicionar à lista de desejos';}, 2200); });
+
+// ---------- interactive 3D radio room ----------
+(function(){
+  const canvas = document.getElementById('scene');
+  if (!window.THREE) { canvas.style.background='linear-gradient(180deg,#15181c,#0a0b0d)'; return; }
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
+  renderer.setClearColor(0x07080a, 1);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x07080a, 0.05);
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
+  camera.position.set(0, 1.5, 4.2);
+
+  function size(){
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== w || canvas.height !== h){ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+  }
+
+  const room = new THREE.Group(); scene.add(room);
+  const mat = (c,r=0.85,m=0.0)=> new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:m});
+
+  // back wall + floor (concrete)
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(16,8), mat(0x1b1712,0.95));
+  wall.position.set(0,2,-2.2); room.add(wall);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,10), mat(0x14110d,0.98));
+  floor.rotation.x = -Math.PI/2; floor.position.set(0,-0.6,1); room.add(floor);
+
+  // the control desk / radio console
+  const desk = new THREE.Group(); room.add(desk);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2,1.6,0.7), mat(0x3c4047,0.7,0.2));
+  body.position.set(0,0.3,-1); desk.add(body);
+  const slope = new THREE.Mesh(new THREE.BoxGeometry(3.2,0.12,0.9), mat(0x2b2e33,0.6,0.3));
+  slope.position.set(0,1.12,-0.75); slope.rotation.x = -0.5; desk.add(slope);
+
+  // dials
+  const dialMat = mat(0xd8d2c4,0.5,0.1);
+  for(let i=0;i<6;i++){
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.05,20), dialMat);
+    d.rotation.x = Math.PI/2; d.position.set(-1.1 + i*0.44, 0.75, -0.66); desk.add(d);
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.015,0.1,0.01), mat(0x111111,1));
+    tick.position.set(-1.1 + i*0.44, 0.8, -0.63); tick.rotation.z = (Math.random()-0.5)*1.4; desk.add(tick);
+  }
+  // switches row
+  for(let i=0;i<8;i++){
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.14,0.05), mat(0x15181c,0.6,0.4));
+    s.position.set(-1.05 + i*0.3, 0.42, -0.64); s.rotation.x = (Math.random()-0.5)*0.6; desk.add(s);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.03,8,8), new THREE.MeshBasicMaterial({color:0xff8a3a}));
+    led.position.set(-1.05 + i*0.3, 0.52, -0.62); desk.add(led);
+  }
+
+  // CRT monitor with a glowing phosphor screen
+  const crt = new THREE.Group(); crt.position.set(1.95,0.85,-0.9); room.add(crt);
+  const case_ = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.86,0.7), mat(0xcdc6b6,0.7,0.1));
+  crt.add(case_);
+  // screen (emissive canvas texture, animated)
+  const scr = document.createElement('canvas'); scr.width=256; scr.height=200;
+  const sx = scr.getContext('2d');
+  const screenTex = new THREE.CanvasTexture(scr);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.78,0.6),
+    new THREE.MeshBasicMaterial({map:screenTex}));
+  screen.position.set(0,0.03,0.36); crt.add(screen);
+  const screenGlow = new THREE.PointLight(0x4fff8a, 1.2, 4); screenGlow.position.set(1.95,0.95,-0.4); room.add(screenGlow);
+
+  // desk lamp pool of light
+  const lamp = new THREE.PointLight(0xffb060, 2.4, 6, 2); lamp.position.set(-0.6,2.0,-0.2); room.add(lamp);
+  const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.07,10,10), new THREE.MeshBasicMaterial({color:0xffd9a0}));
+  lampBulb.position.copy(lamp.position); room.add(lampBulb);
+  scene.add(new THREE.AmbientLight(0x20242c, 0.6));
+  const edge = new THREE.PointLight(0xff5a3c, 0.5, 8); edge.position.set(-3,1,1); scene.add(edge);
+
+  // a hanging bare bulb, swaying
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,1.4,6), mat(0x222222,1));
+  cord.position.set(-2.2,3.0,-0.5); room.add(cord);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05,10,10), new THREE.MeshBasicMaterial({color:0x4a3320}));
+  bulb.position.set(-2.2,2.3,-0.5); room.add(bulb);
+
+  function drawScreen(t){
+    sx.fillStyle = '#071a0e'; sx.fillRect(0,0,256,200);
+    sx.fillStyle = 'rgba(79,255,138,0.9)'; sx.font = '13px monospace';
+    const lines = ['RK-7  MONITOR DE SINAL','','FREQ   147.30   OK','FREQ   151.10   ----','LINHA K   ** PULSO **','ECO EM   00:12:0'+(Math.floor(t)%10),'','> rastreando...'];
+    lines.forEach((l,i)=> sx.fillText(l, 12, 26 + i*22));
+    // scanline
+    const y = (t*40)%200; sx.fillStyle='rgba(255,255,255,0.06)'; sx.fillRect(0,y,256,3);
+    // flicker block
+    if(Math.random()<0.04){ sx.fillStyle='rgba(79,255,138,0.25)'; sx.fillRect(0, Math.random()*200, 256, 10); }
+    screenTex.needsUpdate = true;
+  }
+
+  // pointer drag to orbit
+  let targetYaw = 0, targetPitch = 0, yaw = 0, pitch = 0, dragging=false, px=0, py=0, auto=true;
+  function onDown(e){ dragging=true; auto=false; const p=e.touches?e.touches[0]:e; px=p.clientX; py=p.clientY; document.getElementById('hint').style.opacity=0; }
+  function onMove(e){ if(!dragging) return; const p=e.touches?e.touches[0]:e; targetYaw += (p.clientX-px)*0.005; targetPitch += (p.clientY-py)*0.004; targetPitch=Math.max(-0.3,Math.min(0.4,targetPitch)); targetYaw=Math.max(-0.7,Math.min(0.7,targetYaw)); px=p.clientX; py=p.clientY; }
+  function onUp(){ dragging=false; }
+  canvas.addEventListener('mousedown',onDown); window.addEventListener('mousemove',onMove); window.addEventListener('mouseup',onUp);
+  canvas.addEventListener('touchstart',onDown,{passive:true}); window.addEventListener('touchmove',onMove,{passive:true}); window.addEventListener('touchend',onUp);
+
+  const clock = new THREE.Clock();
+  let running = true;
+  const io = new IntersectionObserver((es)=>{ running = es[0].isIntersecting; }, {threshold:0.01});
+  io.observe(canvas);
+
+  function frame(){
+    requestAnimationFrame(frame);
+    if(!running) return;
+    size();
+    const t = clock.getElapsedTime();
+    if(auto && !reduce){ targetYaw = Math.sin(t*0.15)*0.28; targetPitch = Math.sin(t*0.1)*0.06; }
+    yaw += (targetYaw-yaw)*0.06; pitch += (targetPitch-pitch)*0.06;
+    camera.position.x = Math.sin(yaw)*4.2; camera.position.z = Math.cos(yaw)*4.2; camera.position.y = 1.5 + pitch*2;
+    camera.lookAt(0,0.7,-0.9);
+    // sway the bulb + flicker lamps
+    if(!reduce){ bulb.position.x = -2.2 + Math.sin(t*0.9)*0.12; cord.position.x = bulb.position.x*0.5 -1.1; lamp.intensity = 2.4 + Math.sin(t*7)*0.15; screenGlow.intensity = 1.2 + Math.sin(t*3)*0.25; }
+    drawScreen(t);
+    renderer.render(scene, camera);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
