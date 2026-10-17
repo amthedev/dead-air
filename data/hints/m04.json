@@ -6,6 +6,9 @@
 		{"when": {"all": [{"flag": "lab.reached"}, {"robot_in_k": true}, {"robot_battery_lte": 45}, {"not": {"flag": "k.fed"}}]}, "text": "obj.m04.home_cells"},
 		{"when": {"all": [{"flag": "lab.reached"}, {"robot_in_k": true}]}, "text": "obj.m04.home"},
 		{"when": {"all": [{"robot_in_k": true}, {"discovered": "X1"}, {"not": {"discovered": "X2"}}]}, "text": "obj.m04.lab"},
+		{"when": {"not": {"flag": "k49.found"}}, "text": "obj.m04.find_door"},
+		{"when": {"all": [{"flag": "k49.found"}, {"not": {"flag": "k49.open"}}]}, "text": "obj.m04.open_door"},
+		{"when": {"all": [{"flag": "k49.open"}, {"not": {"flag": "k.antenna"}}]}, "text": "obj.m04.antenna"},
 		{"when": {"robot_in_k": true}, "text": "obj.m04.chain"},
 		{"when": {}, "text": "obj.m04.wait"}
 	]

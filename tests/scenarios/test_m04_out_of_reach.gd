@@ -468,3 +468,33 @@ func test_the_way_home_names_the_cells_when_the_battery_is_low() -> void:
 	assert_eq(_objective(), "obj.m04.home_cells")
 	sim.world.set_flag("k.fed", true)
 	assert_eq(_objective(), "obj.m04.home", "once used, no more")
+
+
+## Allan 17/10: after the door he did not know what to do, and the robot "drove itself". Hellem
+## says what the shaft is for once it opens, and why the robot backs up when it loses the link.
+func test_hellem_points_to_the_antenna_once_the_door_opens() -> void:
+	_do({"type": "mara.task", "task": "cut_k49"})
+	sim.advance(185.0)
+	assert_true(lines.has("m04.mara.after_door"), "the shaft is for the antenna")
+
+
+func test_losing_the_link_without_the_antenna_is_explained() -> void:
+	_to_gallery()
+	_do({"type": "robot.backtrack"})
+	sim.advance(2.0)
+	assert_true(lines.has("m04.mara.lost_no_antenna"), "it backs up by itself: the rack does not reach")
+	assert_false(lines.has("m04.mara.lost_repeater"))
+	_antenna()
+	_do({"type": "robot.backtrack"})
+	sim.advance(2.0)
+	assert_true(lines.has("m04.mara.lost_repeater"), "with the antenna: drop a repeater before the bend")
+
+
+func test_the_objective_starts_at_the_hidden_door() -> void:
+	sim.world.set_flag("k49.found", false)   # (before_each found it: here nobody has yet)
+	assert_eq(_objective(), "obj.m04.find_door")
+	sim.world.set_flag("k49.found", true)
+	assert_eq(_objective(), "obj.m04.open_door")
+	_do({"type": "mara.task", "task": "cut_k49"})
+	sim.advance(185.0)
+	assert_eq(_objective(), "obj.m04.antenna")

@@ -331,6 +331,12 @@ func apply(intent: Dictionary) -> Dictionary:
 			return _play_tape(str(intent["tape"]))
 		"robot.interact":
 			return _robot_interact(str(intent["target"]))
+		"robot.backtrack":   # the robot lost the link in line K and backs up its own trail (robot console)
+			world.set_flag("robot.backtracked", true)
+			if world.is_flag("k.antenna"):   # (with the antenna down: it is the chain that broke, not the base)
+				world.set_flag("robot.backtracked_antenna", true)
+			emitted.emit("robot_backtrack")
+			return {"ok": true}
 		"robot.state":
 			robot.moving = bool(intent.get("moving", robot.moving))
 			robot.light = bool(intent.get("light", robot.light))

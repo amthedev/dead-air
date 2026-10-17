@@ -1206,3 +1206,12 @@ settings.hints.subtle,Subtle,Sutis
 settings.hints.full,Full,Completas
 station.shelf_push,Drag the shelf out,Arrastar a estante
 station.k49_behind,"Behind the shelf, a steel door. It is not on the station plan.","Atrás da estante, uma porta de aço. Ela não está na planta da estação."
+robot.tip_repeater,Weak signal. {robot_repeater} drops a repeater here and carries the link further.,Sinal fraco. {robot_repeater} deixa um repetidor aqui e leva o sinal mais longe.
+robot.map_antenna,K-49 ANTENNA,ANTENA K-49
+robot.map_rack,SALA K RACK,RACK SALA K
+obj.m04.find_door,The K cable disappears in the archive.,O cabo K some no arquivo.
+obj.m04.find_door.full,"The K cable goes into the archive's west wall, behind the shelves. Look through the gap and drag the shelf out.","O cabo K entra na parede oeste do Arquivo, atrás das estantes. Olhe pela fresta e arraste a estante."
+obj.m04.open_door,A welded door in the archive.,Uma porta soldada no arquivo.
+obj.m04.open_door.full,Ask Hellem to open door K-49 with the torch (intercom).,Peça à Hellem para abrir a porta K-49 com o maçarico (interfone).
+obj.m04.antenna,Sala K's rack won't carry the signal down there.,O rack da Sala K não leva o sinal lá embaixo.
+obj.m04.antenna.full,Ask Hellem to lower the antenna down the K-49 shaft; without it no repeater holds the chain.,"Peça à Hellem para descer a antena pelo poço da K-49; sem ela, nenhum repetidor segura a corrente."

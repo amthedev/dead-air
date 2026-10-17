@@ -1,6 +1,44 @@
 {
 	"steps": [
 		{
+			"id": "find_door",
+			"objective": "obj.m04.find_door",
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m04.mara.nudge_find_door_1"
+				},
+				{
+					"after_min": 5.0,
+					"line": "m04.mara.nudge_find_door_2"
+				}
+			]
+		},
+		{
+			"id": "open_door",
+			"objective": "obj.m04.open_door",
+			"nudges": [
+				{
+					"after_min": 2.5,
+					"line": "m04.mara.nudge_open_door_1"
+				}
+			]
+		},
+		{
+			"id": "antenna",
+			"objective": "obj.m04.antenna",
+			"nudges": [
+				{
+					"after_min": 2.0,
+					"line": "m04.mara.nudge_antenna_1"
+				},
+				{
+					"after_min": 4.5,
+					"line": "m04.mara.nudge_antenna_2"
+				}
+			]
+		},
+		{
 			"id": "go_down",
 			"objective": "obj.m04.wait",
 			"nudges": [

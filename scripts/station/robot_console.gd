@@ -323,6 +323,24 @@ func _draw_map() -> void:
 	var span := hi - lo
 	var scale := minf((MAP_SIZE.x - 20) / maxf(span.x, 1.0), (MAP_SIZE.y - 20) / maxf(span.y, 1.0))
 	var to_px := func(p: Vector2) -> Vector2: return Vector2(10, 10) + (p - lo) * scale
+		Sim.intent({"type": "robot.backtrack"})   # (Hellem says what it is doing: it is not driving itself)
+
+
+## The first time the link thins in the gallery with every repeater still on board, a note says
+## how to carry it further (Allan 17/10: he never found out a repeater could be dropped). Once a night.
+const TIP_BELOW := 0.4
+
+func _repeater_tip(sim: Simulation) -> void:
+	if not focused or sim.world.is_flag("tip.repeater") or _strength >= TIP_BELOW or _strength < 0.0:
+		return
+	if not sim.world.is_flag("k.antenna"):
+		return   # (no antenna yet: no repeater can hold; Hellem says so when it loses the link)
+	if sim.repeaters_left < int(sim.mission_data().get("k_network", {}).get("repeaters", 3)):
+		return
+	sim.world.set_flag("tip.repeater", true)
+	var station := get_tree().get_first_node_in_group("station") as Station
+	if station:
+		station.note(InputHints.format(tr("robot.tip_repeater")), 6.0)
 	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color(0.0, 0.02, 0.01, 0.55))
 	_map.draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), UiTheme.PHOSPHOR_DIM, false, 1.0)
 	for e in plan.get("edges", []):
@@ -362,6 +380,10 @@ func wants_movement_input() -> bool:
 	return true
 
 
+	# what the base is: Sala K's weak rack, or the antenna down the K-49 shaft (Allan 17/10: its
+	# effect was not seen)
+	var base_label := tr("robot.map_antenna" if sim.world.is_flag("k.antenna") else "robot.map_rack")
+	_map.draw_string(UiTheme.mono(), to_px.call(base["pos"]) + Vector2(7, 4), base_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.AMBER)
 func focus_input(event: InputEvent) -> bool:
 	var robot := tunnel.robot
 	# The mouse turns the robot's camera head (and its lamp) to look round; WASD drives the tracks.
@@ -537,6 +559,7 @@ func _refresh(delta: float) -> void:
 	if _feed_cam:
 		_feed_cam.global_transform = robot.camera.global_transform
 		var underground := robot.global_position.y < -1.0
+			_repeater_tip(sim)
 		_feed_cam.environment = tunnel.environment if underground else null
 		_feed.material.set_shader_parameter("night", robot.light_mode == "ir")
 	if dead or _strength <= 0.05:
