@@ -43,7 +43,7 @@ var _outlet: Marker3D
 var _nozzle: Node3D
 var _tail: Marker3D
 var _mouth: Marker3D
-var _floor: GPUParticlesCollisionHeightField3D
+var _floor: GPUParticlesCollisionBox3D
 var _was_at_console := false
 var _ferrules: Array[MeshInstance3D] = []   # brass couplings at both ends of the hose
 var _area: Interactable
@@ -558,13 +558,14 @@ func _make_jet() -> void:
 	_mouth.add_child(_cloud)
 	for p in [_jet, _cloud]:   # (they leave the horn 3 cm out of its mouth)
 		(p as Node3D).position = Vector3(0, 0, 0.015)   # (from just inside the open cone)
-	if _floor == null:   # the floor and walls round the player, for the powder to stop on
-		_floor = GPUParticlesCollisionHeightField3D.new()
-		_floor.size = Vector3(12, 5, 12)
-		_floor.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
-		_floor.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
-		_floor.follow_camera_enabled = true
+	if _floor == null:   # the floor, for the powder to settle on: a slab under it, not a height field
+		# (R7 review: the height field took the panel's top for ground, and from 1.6 m or closer the
+		# jet rose off it in a grey column beside the horn, never reaching the flames)
+		_floor = GPUParticlesCollisionBox3D.new()
+		_floor.size = Vector3(40, 1.0, 40)
+		_floor.top_level = true
 		add_child(_floor)
+	_floor.global_position = Vector3(player.global_position.x, player.global_position.y - 0.5, player.global_position.z)   # (the floor he stands on now)
 
 
 func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, damp0: float, damp1: float, turb: float, size: Vector2, grow0: float, grow1: float, alpha: float) -> GPUParticles3D:
