@@ -42,6 +42,8 @@ var _outlet: Marker3D
 var _nozzle: Node3D
 var _tail: Marker3D
 var _mouth: Marker3D
+var _floor: GPUParticlesCollisionHeightField3D
+var _ferrules: Array[MeshInstance3D] = []   # brass couplings at both ends of the hose
 var _area: Interactable
 var _jet: GPUParticles3D
 var _cloud: GPUParticles3D
@@ -166,6 +168,9 @@ func _nozzle_basis() -> Basis:
 func _put_down() -> void:
 	carried = false
 	_spray(false)
+	for f in _ferrules:
+		f.queue_free()
+	_ferrules.clear()
 	for n in [_held, _nozzle, _hose, _jet, _cloud]:
 		if n:
 			(n as Node).queue_free()
@@ -285,6 +290,30 @@ func _step_rope(dt: float) -> void:
 	_rope[ROPE_N - 1] = b
 	_hose.global_transform = Transform3D.IDENTITY
 	_hose.mesh = _tube(_rope)
+	_couple(0, a, out_dir)
+	_couple(1, b, into)
+
+
+## A crimped brass coupling over each end of the hose, sleeved onto the valve's outlet and into the
+## nozzle's rear (Allan, 16/10: the bare hose only touched them, it did not look fitted).
+func _couple(i: int, at: Vector3, along: Vector3) -> void:
+	while _ferrules.size() <= i:
+		var m := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = HOSE_R * 1.45
+		cyl.bottom_radius = HOSE_R * 1.45
+		cyl.height = 0.03
+		cyl.radial_segments = 12
+		m.mesh = cyl
+		m.material_override = StationBuilder.paint(Color(0.55, 0.45, 0.25), 0.35, 0.9)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.top_level = true
+		add_child(m)
+		_ferrules.append(m)
+	var y := along.normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+	_ferrules[i].global_transform = Transform3D(Basis(x, y, x.cross(y)), at + y * 0.012)   # (half on the fitting, half on the hose)
+	_ferrules[i].visible = true
 
 
 func _tube(pts: PackedVector3Array) -> ArrayMesh:
@@ -324,10 +353,19 @@ func _tube(pts: PackedVector3Array) -> ArrayMesh:
 func _make_jet() -> void:
 	# a fast narrow jet out of the mouth that slows and opens into a cloud, over a slower haze that
 	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
-	_jet = _emitter(320, 1.1, 3.0, 7.0, 10.0, 2.5, 4.0, 0.0, Vector2(0.06, 0.06), 1.0, 7.0, 0.32)
+	_jet = _emitter(420, 1.1, 3.0, 7.0, 10.0, 2.5, 4.0, 0.0, Vector2(0.06, 0.06), 1.0, 7.0, 0.55)   # (dense: a real discharge is a white blast)
 	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.1, Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
 	_mouth.add_child(_jet)
 	_mouth.add_child(_cloud)
+	for p in [_jet, _cloud]:   # (they leave the horn 3 cm out of its mouth)
+		(p as Node3D).position = Vector3(0, 0, -0.03)
+	if _floor == null:   # the floor and walls round the player, for the powder to stop on
+		_floor = GPUParticlesCollisionHeightField3D.new()
+		_floor.size = Vector3(12, 5, 12)
+		_floor.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
+		_floor.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
+		_floor.follow_camera_enabled = true
+		add_child(_floor)
 
 
 func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, damp0: float, damp1: float, turb: float, size: Vector2, grow0: float, grow1: float, alpha: float) -> GPUParticles3D:
@@ -347,6 +385,12 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	mat.damping_min = minf(damp0, damp1)
 	mat.damping_max = maxf(damp0, damp1)
 	mat.gravity = Vector3(0, -0.15, 0)
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE   # (out of the mouth's opening, not one point)
+	mat.emission_sphere_radius = 0.012
+	mat.collision_mode = ParticleProcessMaterial.COLLISION_RIGID   # (it piles against walls and settles on the floor, never through)
+	mat.collision_friction = 0.8
+	mat.collision_bounce = 0.0
+	mat.collision_use_scale = true
 	mat.angle_min = 0.0
 	mat.angle_max = 360.0
 	mat.angular_velocity_min = -40.0
@@ -358,7 +402,7 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 		mat.turbulence_influence_min = 0.05
 		mat.turbulence_influence_max = 0.3
 	var grow := Curve.new()
-	grow.add_point(Vector2(0, grow0 * 0.3))
+	grow.add_point(Vector2(0, grow0 * 0.08))   # (born small at the mouth: a big puff hid the nozzle)
 	grow.add_point(Vector2(0.35, grow0 * 0.4 + grow1 * 0.25))
 	grow.add_point(Vector2(1, grow1))
 	grow.max_value = grow1
@@ -381,8 +425,19 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	draw.particles_anim_h_frames = 1
 	draw.particles_anim_v_frames = 1
 	draw.albedo_texture = _puff_texture()
-	draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED   # (a dry-powder cloud: pale even in the dark)
+	# Lit by the room and the flashlight like any dust (unshaded, it glowed white in the dark), a
+	# little of its own pale so it still reads; soft where it meets the nozzle, a wall or the floor
+	# (it cut hard into them, as if inside the model), and faded right at the eye.
+	draw.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	draw.disable_receive_shadows = true
+	draw.emission_enabled = true
+	draw.emission = Color(0.45, 0.45, 0.44)
+	draw.emission_energy_multiplier = 0.4
+	draw.proximity_fade_enabled = true
+	draw.proximity_fade_distance = 0.18
+	draw.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	draw.distance_fade_min_distance = 0.25
+	draw.distance_fade_max_distance = 0.7
 	quad.material = draw
 	p.draw_pass_1 = quad
 	return p
