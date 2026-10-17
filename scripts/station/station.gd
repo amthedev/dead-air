@@ -2491,6 +2491,8 @@ func _apply_dev_args() -> void:
 					get_tree().create_timer(1.0).timeout.connect(func() -> void:
 						if _extinguisher:
 							_extinguisher._take())
+				elif parts[1] == "torch":   # dev: switch the flashlight on (the hand that holds it, to compare)
+					get_tree().create_timer(0.5).timeout.connect(func() -> void: player.light_on = true)
 			"orbit":   # dev: external camera at x,y,z looking at the player (checks the body and shadow)
 				var v := parts[1].split_floats(",")
 				var cam := Camera3D.new()

@@ -229,18 +229,18 @@ func _place_nozzles() -> void:
 		var node := pair[0] as Node3D
 		if node == null:
 			continue
-		# The horn's mouth (+Z) points where the eyes look (the powder goes there), but it is held the
-		# way the flashlight is: the roll of the grip comes from the fist, so the thumb stays up its
-		# side and the fingers wrap the barrel — not spun to any angle. It used to take Vector3.UP for
-		# its up, which rolled the grip over and read as a hand on backwards (Allan: turn the hand so
-		# it holds it like a flashlight).
-		var fist: Transform3D = player.body.fist(bool(pair[1]))
-		var aim := (target - fist.origin).normalized()
-		var up := fist.basis * Vector3(0, 1, 0)   # the thumb's side, from the fist's own pose
-		if absf(aim.dot(up)) > 0.98:             # looking almost straight up or down: fall back to a stable up
-			up = fist.basis * Vector3(0, 0, -1)
-		var basis := Basis.looking_at(-aim, up)   # mouth (+Z) out along the aim, rolled as the fist holds it
-		node.global_transform = Transform3D(basis, fist.origin + aim * (NOZZLE_LEN - TAIL_OUT))   # (its rear out behind the fist, the hose into it there, not into the glove: R4)
+		# The horn's mouth (+Z) points where the eyes look, so the powder goes there. The grip's roll
+		# is the hand's own: its up is the thumb's side (player.body.fist_pose), so the fist closes
+		# round the horn thumb-up, as it does round the flashlight — not the back of the hand up, which
+		# read as held on backwards. It used to take a world up, which rolled the hand over (Allan).
+		var pose: Transform3D = player.body.fist_pose(bool(pair[1]))
+		var aim := (target - pose.origin).normalized()
+		var thumb := pose.basis.y   # the real thumb's side, from the hand bone
+		var up := (thumb - aim * thumb.dot(aim)).normalized()   # squared to the aim; keeps the grip's roll
+		if up.length_squared() < 0.01:   # aim almost along the thumb: fall back to the barrel's up
+			up = -pose.basis.z
+		var basis := Basis.looking_at(-aim, up)   # mouth (+Z) at the target, rolled thumb-up
+		node.global_transform = Transform3D(basis, pose.origin + aim * (NOZZLE_LEN - TAIL_OUT))
 
 
 func _layer(n: Node, layer: int) -> void:
