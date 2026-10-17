@@ -52,6 +52,7 @@ var _cloud: GPUParticles3D
 var _hose: MeshInstance3D
 var _hiss: AudioStreamPlayer
 var _spraying: bool = false
+var dev_spray: bool = false   # dev: hold the jet on without the trigger (--grab=spray)
 var _rope := PackedVector3Array()   # his own eyes' hose's points (the first of _hoses)
 var _hoses: Array[Dictionary] = []
 var _prev := PackedVector3Array()
@@ -325,7 +326,7 @@ func _process(delta: float) -> void:
 		return
 	else:
 		# (not while a menu has the pointer: a click on the portable radio's list also sprayed; R2b)
-		on = Input.is_action_pressed("interact") and player.is_processing_input()
+		on = dev_spray or (Input.is_action_pressed("interact") and player.is_processing_input())
 		_spray(on)
 		if on and reaches_fire():
 			Sim.intent({"type": "fire.spray", "dt": delta})
@@ -552,17 +553,23 @@ func _tube(pts: PackedVector3Array) -> ArrayMesh:
 # ---------------------------------------------------------------- the powder
 
 func _make_jet() -> void:
-	# a fast narrow jet out of the mouth that slows and opens into a cloud, over a slower haze that
-	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
-	_jet = _emitter(1100, 1.1, 4.0, 4.5, 10.0, 2.5, 4.0, 0.0, Vector2(0.08, 0.08), 1.0, 4.5, 0.6)   # (a spread of speeds and a little turbulence: one steady stream)   # (dense: a real discharge is a white blast)
-	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.02,   # (no wind in the jet: its turbulence carried it off the fire up close; R8)
-		 Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
+	# A real dry-powder discharge: a hard white jet out of the mouth that breaks up into billowing,
+	# turbulent clouds, not an even fan. The jet carries turbulence now (it was 0, which drew a
+	# regular arc of beads — Allan: "parece que foi feito só com código"), a wide spread of speeds,
+	# and feeds a thicker, slower cloud that rolls and drifts.
+	# The jet: many small, fast, faint grains close to the mouth that pile into a dense opaque core
+	# and blur together (big bright grains read as separate snowflakes in the air, Allan). The cloud
+	# behind it carries the billowing volume.
+	_jet = _emitter(2800, 0.85, 9.0, 3.0, 12.0, 2.4, 5.2, 0.9, Vector2(0.045, 0.045), 1.3, 3.6, 0.22)
+	_cloud = _emitter(620, 3.2, 28.0, 1.1, 3.6, 0.85, 1.5, 0.45,
+		 Vector2(0.34, 0.34), 0.9, 8.5, 0.17)
 	# The jet as streaks along its flight (R2-R5 reviews: round puffs, from the side a string of cotton
 	# balls): each quad stands along its own velocity, long and thin, turned to the eye about it.
-	_jet.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	# The jet's grains billboard to the camera as little puffs, not streaks drawn along their flight
+	# (those read as thin feathers across the cloud, Allan). Just the near, fast grains, blurred by
+	# speed into the body of the discharge; the cloud does the volume.
 	var streak := (_jet.draw_pass_1 as QuadMesh)
-	streak.size = Vector2(0.06, 0.2)
-	(streak.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	streak.size = Vector2(0.1, 0.1)
 	_mouth.add_child(_jet)
 	_mouth.add_child(_cloud)
 	for p in [_jet, _cloud]:   # (they leave the horn 3 cm out of its mouth)
@@ -610,9 +617,10 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	if turb > 0.0:
 		mat.turbulence_enabled = true
 		mat.turbulence_noise_strength = turb
-		mat.turbulence_noise_scale = 2.0
-		mat.turbulence_influence_min = 0.05
-		mat.turbulence_influence_max = 0.3
+		mat.turbulence_noise_scale = 1.3          # bigger eddies: rolling clouds, not a fine fizz
+		mat.turbulence_noise_speed = Vector3(0.4, 0.4, 0.4)   # the eddies churn, so the cloud boils
+		mat.turbulence_influence_min = 0.2
+		mat.turbulence_influence_max = 0.8        # it takes hold as the powder slows, breaking the jet up
 	var grow := Curve.new()
 	grow.add_point(Vector2(0, grow0 * 0.35))   # (born the mouth's width: at 6 mm nothing showed leaving it; R2. Bigger hid the nozzle)
 	grow.add_point(Vector2(0.35, grow0 * 0.4 + grow1 * 0.25))
@@ -661,18 +669,24 @@ static func _puff_texture() -> Texture2D:
 		return _puff
 	var n := FastNoiseLite.new()
 	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	n.frequency = 0.045
-	n.fractal_octaves = 4
+	n.frequency = 0.06
+	n.fractal_octaves = 5          # more octaves: fine wisps over the big lumps, like real powder
 	n.seed = 7
-	var size := 96
+	# a second, coarser noise warps the edge, so the puff is a ragged clump, not a soft disc
+	var warp := FastNoiseLite.new()
+	warp.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	warp.frequency = 0.03
+	warp.seed = 19
+	var size := 128
 	var img := Image.create(size, size, false, Image.FORMAT_LA8)
 	for y in size:
 		for x in size:
 			var d := Vector2(x - size * 0.5, y - size * 0.5).length() / (size * 0.5)
+			d += 0.35 * warp.get_noise_2d(x, y)   # ragged outline
 			var edge := clampf(1.0 - d, 0.0, 1.0)
 			edge = edge * edge * (3.0 - 2.0 * edge)
-			var cloud := 0.55 + 0.45 * n.get_noise_2d(x, y)
-			var a := clampf(edge * cloud * 1.35, 0.0, 1.0)
+			var cloud := 0.45 + 0.55 * n.get_noise_2d(x, y)   # more contrast: lumps and holes
+			var a := clampf(edge * cloud * 1.5, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1, 1, 1, a))
 	_puff = ImageTexture.create_from_image(img)
 	return _puff

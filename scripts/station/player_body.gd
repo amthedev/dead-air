@@ -201,6 +201,11 @@ func hold_light(cam: Transform3D, fov: float, room: float, _side_room: float, on
 	for i in _lamps.size():
 		_lamps[i].visible = _visible_body.visible and not carrying
 		_glass[i].visible = on and _hold >= 1.0 and not carrying
+	# Carrying the extinguisher, his arm is not drawn in his own view — only the horn shows, the way
+	# only the flashlight's light shows (Allan: "melhor deixar sem a mão aparecer"). The shadow and
+	# the other cameras still see the whole body with the extinguisher in its hands.
+	if _visible_body.visible:
+		_view_arm.visible = not carrying
 
 
 ## The first-person right arm, as games show it: its own copy of the body with only the right arm's

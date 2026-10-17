@@ -2487,10 +2487,13 @@ func _apply_dev_args() -> void:
 					deck._show_set(deck._yard_set)
 					deck._set_mode.call_deferred("yard")
 			"grab":   # dev: pick up the extinguisher (its nozzle in the right fist) 1 s in
-				if parts[1] == "extinguisher":
+				if parts[1] == "extinguisher" or parts[1] == "spray":
 					get_tree().create_timer(1.0).timeout.connect(func() -> void:
 						if _extinguisher:
 							_extinguisher._take())
+					if parts[1] == "spray":   # dev: and hold the trigger (see the powder jet)
+						get_tree().create_timer(1.5).timeout.connect(func() -> void:
+							if _extinguisher: _extinguisher.dev_spray = true)
 				elif parts[1] == "torch":   # dev: switch the flashlight on (the hand that holds it, to compare)
 					get_tree().create_timer(0.5).timeout.connect(func() -> void: player.light_on = true)
 			"orbit":   # dev: external camera at x,y,z looking at the player (checks the body and shadow)
