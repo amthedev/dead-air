@@ -51,10 +51,9 @@ body {
 
 /* ---------- hero ---------- */
 .hero { position:relative; min-height:96vh; display:flex; flex-direction:column; justify-content:flex-end; padding:120px 0 70px; overflow:hidden; }
-/* a arte-chave do jogo (a sala real da RK-7, com o vulto na porta) como fundo */
-.hero-bg { position:absolute; inset:0; z-index:0; background-image:url("img/hero.jpg"); background-size:cover; background-position:62% center;
-  transform:scale(1.04); animation:kenburns 26s ease-in-out infinite alternate; }
-@keyframes kenburns { from{ transform:scale(1.04) translateX(0); } to{ transform:scale(1.12) translateX(-2%); } }
+/* a sala real da RK-7 em movimento (clipe do trailer, em loop): luz, cadeira, rádio */
+.hero-bg { position:absolute; inset:0; z-index:0; overflow:hidden; background:#000 url("img/hero_poster.jpg") center/cover no-repeat; }
+.hero-bg video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
 .hero-grad { position:absolute; inset:0; z-index:2; pointer-events:none;
   background:linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.6) 38%, rgba(0,0,0,.15) 66%, transparent 100%),
              linear-gradient(180deg, rgba(0,0,0,.4) 0%, transparent 24%, transparent 52%, rgba(0,0,0,.9) 100%); }
@@ -126,6 +125,20 @@ h2 { font-family:var(--display); font-weight:800; letter-spacing:-.015em; font-s
 .big-final { text-align:center; }
 .big-final h2 { font-size:clamp(44px,9vw,120px); }
 
+/* colaborar: três cartões (seção clara) */
+.collab-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+.collab-card { background:#f6f6f4; border:1px solid #e6e6e2; border-radius:22px; padding:26px; display:flex; flex-direction:column; min-width:0; }
+.collab-ico { font-size:30px; line-height:1; }
+.collab-card h3 { font-family:var(--display); font-weight:800; font-size:21px; letter-spacing:-.01em; margin:14px 0 8px; text-transform:uppercase; color:var(--ink); }
+.collab-card p { color:#555; font-size:15px; line-height:1.55; margin:0 0 20px; flex:1; }
+.collab-card .pill-btn { align-self:flex-start; }
+.pix-row { display:flex; gap:8px; align-items:stretch; }
+.pix-row code { flex:1; min-width:0; background:#101013; color:var(--lime); border-radius:12px; padding:12px 14px; font:12px var(--mono); display:flex; align-items:center; word-break:break-all; }
+.collab-card textarea, .collab-card input { width:100%; background:#fff; border:1px solid #d8d8d3; border-radius:12px; padding:12px 14px; font:14px var(--sans); color:#111; margin-bottom:10px; resize:vertical; }
+.collab-card textarea:focus, .collab-card input:focus { outline:none; border-color:var(--amber-deep,#7bc400); }
+.collab-out { font-size:13px; margin:10px 0 0 !important; min-height:1px; }
+.collab-out.ok { color:#2e7d32 !important; } .collab-out.err { color:#c0392b !important; }
+
 footer { padding-block:46px; color:var(--faint); font-family:var(--mono); font-size:12px; letter-spacing:.06em; }
 footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center; }
 footer a { color:var(--muted); text-decoration:none; }
@@ -138,13 +151,13 @@ footer a:hover { color:var(--lime); }
   .night .n b { font-size:30px; }
   .section.light { border-radius:26px; margin:0 8px; }
   .hero { padding-top:100px; }
-  .hero-bg { background-position:68% center; }
+  .hero-bg video, .hero-bg { object-position:60% center; background-position:60% center; }
   .hero-grad { background:linear-gradient(180deg, rgba(0,0,0,.55) 0%, transparent 22%, transparent 42%, rgba(0,0,0,.92) 72%, #000 100%); }
   .hero-inner { max-width:100%; }
   .tag { margin-top:18px; font-size:17px; }
   .hero-cta { flex-direction:column; align-items:flex-start; }
 }
-@media (prefers-reduced-motion:reduce) { * { animation-duration:.001s !important; } .hero-bg{ animation:none; } }
+@media (prefers-reduced-motion:reduce) { * { animation-duration:.001s !important; } .hero-bg video{ display:none; } }
 </style>
 </head>
 <body>
@@ -156,20 +169,25 @@ footer a:hover { color:var(--lime); }
       <a href="#" class="home">início</a>
       <a href="#sobre">o jogo</a>
       <a href="#noites">noites</a>
-      <a href="#dublagem">dublar</a>
-      <a href="#lista" class="pill">Lista de desejos</a>
+      <a href="#colaborar">colaborar</a>
+      <a href="/comprar" class="pill">Comprar demo</a>
     </div>
   </nav>
 </div>
 
 <section class="hero">
-  <div class="hero-bg"></div>
+  <div class="hero-bg">
+    <video autoplay muted loop playsinline preload="auto" poster="img/hero_poster.jpg">
+      <source src="img/hero.webm" type="video/webm">
+      <source src="img/hero.mp4" type="video/mp4">
+    </video>
+  </div>
   <div class="hero-grad"></div>
   <h1 class="sr-only">DEAD AIR — suspense de investigação por rádio</h1>
   <div class="wrap hero-inner">
     <p class="clock">RK-7 · 04:00 · Ciclo 7/7</p>
     <div class="hero-cta">
-      <a href="#lista" class="pill-btn primary">Lista de desejos <span class="arrow">→</span></a>
+      <a href="/comprar" class="pill-btn primary">Comprar a demo <span class="arrow">→</span></a>
       <a href="#sobre" class="pill-btn outline">Como funciona <span class="arrow">↓</span></a>
     </div>
   </div>
@@ -224,15 +242,42 @@ footer a:hover { color:var(--lime); }
   </div>
 </section>
 
-<section class="section light" id="dublagem" style="margin-top:14px;">
+<section class="section light" id="colaborar" style="margin-top:14px;">
   <div class="wrap">
-    <p class="eyebrow">Dê voz à cidade</p>
-    <h2>Seja voluntário<br>na dublagem.</h2>
-    <p class="lead">A RK-7 ainda precisa de vozes: a Hellem atravessando a cidade, o Teo preso no hospital, o operador e o que responde do outro lado. No estúdio aberto você lê a cena de cada fala, grava do seu microfone, reouve e envia — e pode regravar depois. Sem instalar nada.</p>
-    <div class="cta-row">
-      <a href="/dublar" class="pill-btn dark">Entrar no estúdio de dublagem <span class="arrow">→</span></a>
+    <p class="eyebrow">Ajude a cidade a voltar ao ar</p>
+    <h2>Colaborar</h2>
+    <p class="lead" style="margin-bottom:34px;">DEAD AIR é feito por pouca gente. Dá pra ajudar de três jeitos — escolha o seu.</p>
+
+    <div class="collab-grid">
+      <!-- DUBLAGEM -->
+      <div class="collab-card">
+        <span class="collab-ico">🎙️</span>
+        <h3>Com a sua voz</h3>
+        <p>No estúdio aberto você lê a cena de cada fala, grava do seu microfone, reouve e envia — e pode regravar depois. Sem instalar nada.</p>
+        <a href="/dublar" class="pill-btn dark">Entrar no estúdio <span class="arrow">→</span></a>
+      </div>
+
+      <!-- DOAÇÃO -->
+      <div class="collab-card">
+        <span class="collab-ico">💚</span>
+        <h3>Com uma doação</h3>
+        <p>Qualquer valor por Pix ajuda a pagar as ferramentas e a seguir desenvolvendo. Copie a chave e doe o quanto puder.</p>
+        <div class="pix-row"><code id="pixDonate">…</code><button class="pill-btn dark" id="pixCopy" type="button">Copiar</button></div>
+      </div>
+
+      <!-- OUTROS JEITOS -->
+      <div class="collab-card">
+        <span class="collab-ico">✨</span>
+        <h3>De outros jeitos</h3>
+        <p>Sabe compor, programar, divulgar, traduzir? Escreva como você gostaria de ajudar e deixe um contato.</p>
+        <form id="collabForm" onsubmit="return sendCollab(event)">
+          <textarea id="cMsg" rows="3" placeholder="Como você quer colaborar?" required></textarea>
+          <input id="cContact" type="text" placeholder="Seu contato (e-mail, @, WhatsApp)">
+          <button class="pill-btn primary" type="submit">Enviar <span class="arrow">→</span></button>
+          <p id="cMsgOut" class="collab-out"></p>
+        </form>
+      </div>
     </div>
-    <p class="eyebrow" style="margin-top:26px;color:#777;">Voluntário · grava no navegador · escolha o personagem</p>
   </div>
 </section>
 
@@ -251,7 +296,7 @@ footer a:hover { color:var(--lime); }
 <footer>
   <div class="wrap">
     <span>DEAD AIR — suspense de investigação por rádio</span>
-    <span><a href="/dublar">dublar</a> · <a href="#lista">lista de desejos</a> · <span id="yr"></span></span>
+    <span><a href="/comprar">comprar demo</a> · <a href="#colaborar">colaborar</a> · <a href="/dublar">dublar</a> · <span id="yr"></span></span>
   </div>
 </footer>
 
@@ -259,6 +304,26 @@ footer a:hover { color:var(--lime); }
 document.getElementById('yr').textContent = '© ' + new Date().getFullYear();
 // placeholder wishlist link until the Steam App ID exists
 document.getElementById('wishlist').addEventListener('click', function(e){ e.preventDefault(); var old=this.childNodes[0].textContent; this.childNodes[0].textContent='Página da Steam em breve '; setTimeout(()=>{this.childNodes[0].textContent=old;}, 2200); });
+
+// chave Pix para doação (vem da config pública)
+var _pix = '';
+fetch('/api/config').then(r=>r.json()).then(c=>{ _pix=c.pix_key||''; var el=document.getElementById('pixDonate');
+  if(el) el.textContent = _pix || '(chave Pix em breve)'; }).catch(()=>{});
+var pc=document.getElementById('pixCopy');
+if(pc) pc.addEventListener('click', function(){ if(!_pix) return; var t=this; navigator.clipboard.writeText(_pix).then(function(){ t.textContent='Copiado!'; setTimeout(function(){ t.textContent='Copiar'; },1500); }); });
+
+// colaborar de outros jeitos
+function sendCollab(e){ e.preventDefault();
+  var out=document.getElementById('cMsgOut');
+  var msg=document.getElementById('cMsg').value.trim(), contact=document.getElementById('cContact').value.trim();
+  out.className='collab-out'; out.textContent='Enviando...';
+  fetch('/api/collab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,contact:contact,kind:'outro'})})
+    .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(function(res){
+      if(res.ok){ out.className='collab-out ok'; out.textContent='Recebido! Obrigado — se deixou contato, falo com você.'; document.getElementById('collabForm').reset(); }
+      else { out.className='collab-out err'; out.textContent=res.j.error||'Erro ao enviar.'; }
+    }).catch(()=>{ out.className='collab-out err'; out.textContent='Erro de conexão.'; });
+  return false;
+}
 </script>
 </body>
 </html>
