@@ -1945,16 +1945,15 @@ func try_lock(id: String, at: Vector3, sound: bool = true) -> bool:
 	return false
 
 
-## A lock's sound at `at` (data/locks.json "sfx"): an AudioDirector sound, or one of these, for what
-## the hand meets: "cloth", a dust sheet slapped over a cabinet (a dull, low knock, no creak);
-## "cork", bare cork board on its battens (a short, soft, low knock).
-const LOCK_SOUNDS := {"cloth": ["thunk", -16.0, 0.55], "cork": ["thunk", -13.0, 0.75]}
+## A lock's sound at `at` (data/locks.json "sfx"): the AudioDirector sound of that name. "cloth"
+## (a dust sheet slapped over a cabinet) and "cork" (a cork board knocked on its battens) are its
+## own low, soft knocks now, so they play at their own level, not a pitched-down thunk.
+const LOCK_LEVELS := {"cloth": -14.0, "cork": -11.0}
 
 
 func lock_sound(sfx: String, at: Vector3, locked: bool = true) -> void:
-	if LOCK_SOUNDS.has(sfx):
-		var spec: Array = LOCK_SOUNDS[sfx]
-		AudioDirector.play_at(str(spec[0]), at, self, float(spec[1]), float(spec[2]))
+	if LOCK_LEVELS.has(sfx):
+		AudioDirector.play_at(sfx, at, self, float(LOCK_LEVELS[sfx]), 1.0)
 		return
 	AudioDirector.play_at(sfx, at, self, -6.0, 1.25 if locked else 1.0)
 
