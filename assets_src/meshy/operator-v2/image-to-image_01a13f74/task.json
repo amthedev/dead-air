@@ -1,0 +1,18 @@
+{
+  "id": "01a13f74-ec08-765a-8b85-f84ec73dc88f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same character from multiple angles (front, side, back), identical face, clothes, gloves and the black flashlight held in the right fist, A-pose, full body, plain light grey background, even studio lighting, photorealistic.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792065989881,
+  "started_at": 1792065989886,
+  "finished_at": 1792066025547,
+  "expires_at": 1792325225547,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/multi_view_image_01a13f75-751d-7289-909c-022f556dca90_part_0.png?Expires=1792325225&Signature=pz1Ajt~KBL0DlVH7iBNIUIxiPbSXOa3aE6U1Dvh0fgZ3Hh1Qp7iWJMCU7QA8j4P2E2mWsdebp5cShZud009Gc9sibURoULyDwJFkndC~aOEOBwHf20dXnd8XpO5hEtcvRkBhSHmJSM6ng8tc1xogl6BgSuXb-VKdRSW20AxYyo2nCZaSYBJ6lk1MUrMEAQ-IjJ2QE-~Gx09ESf4PxzhplWZvVlSd-2~ju7qAYCXmoN9y3xBHgffR6Wdg3NTUeP-Lpg7~TN1fTT0RRheFAfGk4KQfC1da6FsMbg1YvSJQ7w3to4VkawRSo6AMgCJAvOgPVHYO19UH~4-JjzJD06e95g__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/multi_view_image_01a13f75-751d-7289-909c-022f556dca90_part_1.png?Expires=1792325225&Signature=SriB5NGLI6JrG5~jbvB-kpkuQOZvVEV~7s2fSGLwhCsz~xugy7DewzS1rCkpbHMprtK0~uEMLWkzBAtVROoKnJeepRaAfF3ecHw~hv9paxZpfLsMjz39BHfOiqTEjmKbFw9OYNByubx103QTJi7pggWpqH9MZ2-fX~UB0V9O6BoB38jjHPql3Rz4CBgzKDREgO2hY1Oy-1trE~hDABLHzvx6zxpYfQduP9-qtUVh6APoDp579ZvAulklK-OTSMjjspcYXCwtQvOXl-JHYFiHywiLC4TYSK6QhhswpBF0WAQ~CZ7znirEyq3yIWS46Fw6qIgHYby2I8NFBp9w5Tf0EA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/multi_view_image_01a13f75-751d-7289-909c-022f556dca90_part_2.png?Expires=1792325225&Signature=D5hvaIuz1O0olTfNZSF3Dc7POe0xIISa2HmOfRWt1HuqHUy4J~GF2f95MLiPDEg~hOCg6~LpSsL43EHFVtKS8PwRj8yjbiqFFa0VKl~5exo9HnwlPv~gUAPORx2HTlXqvqeUcaBpTANTWz~iC6cYkrfPHEH0k7v2evmkNVns~8SbKvmSAQC0DaPFzByvLUOVX7LwP5IMee~hV3A8ZHwKn-sbvjiQPiMhh0MXGg-te5sNiLKVN54k4iORQ-k-JqDPD7Yj5AgxRQlQN0odAZPrcjGmgdLH2fRKAkL~HFTME5jOpY~HRPCRGxVSTQN95VAPEUMDOumKu2qp5rihaCSR7A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

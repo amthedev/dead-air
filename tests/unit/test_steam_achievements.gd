@@ -61,6 +61,7 @@ func test_every_night_ends_with_its_own_outcomes() -> void:
 func test_presence_reads_the_night() -> void:
 	Sim.new_game("m03")
 	var text := SteamService.presence_text()
-	assert_true(text.contains("3"), text)
+	var day := int(Sim.sim.mission_data()["day"])
+	assert_true(text.contains(tr("presence.night").split("%")[0].strip_edges()) and text.contains(str(day)), "the day, as the game says it: %s" % text)
 	Sim.stop()
 	assert_eq(SteamService.presence_text(), tr("presence.menu"))

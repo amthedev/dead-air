@@ -224,7 +224,11 @@
 		]
 	},
 	"res://assets/models/characters/mara.glb": {
-		"metallic": 0.0
+		"metallic": 0.0,
+		"smooth": [
+			4,
+			35
+		]
 	},
 	"res://assets/models/props/headset.glb": {
 		"metallic": 0.3,
@@ -400,6 +404,15 @@
 			30
 		]
 	},
+	"res://assets/models/props/extinguisher_nozzle.glb": {
+		"metallic": 0.3,
+		"normal_scale": 0.5,
+		"scale": 0.124,
+		"smooth": [
+			4,
+			30
+		]
+	},
 	"res://assets/models/props/cutting_torch.glb": {
 		"metallic": 0.6,
 		"normal_scale": 0.5,
@@ -426,5 +439,13 @@
 			40
 		],
 		"drop_islands": 0.004
+	},
+	"res://assets/models/props/flashlight_angle.glb": {
+		"metallic": 0.5,
+		"normal_scale": 0.5,
+		"smooth": [
+			4,
+			40
+		]
 	}
 }

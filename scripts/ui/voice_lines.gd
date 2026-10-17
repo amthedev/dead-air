@@ -12,12 +12,19 @@ static var root: String = ROOT
 const TAIL := 0.35
 
 
-## The file for this line in the game's language ("pt_BR" falls back to "pt"), or "".
+## The file for this line in the game's language ("pt_BR" falls back to "pt"), or "". With no dub
+## in that language the Portuguese voice plays under the language's own subtitles (R3b review: the
+## English game had only babble), as a foreign film would.
+const ORIGINAL := "pt_BR"
+
+
 static func path_for(key: String, locale: String = "") -> String:
 	var loc := locale if locale != "" else TranslationServer.get_locale()
 	var folders: Array[String] = [loc]
 	if loc.contains("_"):
 		folders.append(loc.get_slice("_", 0))
+	if not folders.has(ORIGINAL):
+		folders.append(ORIGINAL)
 	for folder in folders:
 		for ext in EXTENSIONS:
 			var path := "%s/%s/%s.%s" % [root, folder, key, ext]

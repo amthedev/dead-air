@@ -6,7 +6,7 @@ extends VBoxContainer
 signal closed
 
 const REMAPPABLE := ["move_forward", "move_back", "move_left", "move_right", "sprint", "interact",
-	"focus_exit", "flashlight", "wait_time", "robot_light", "robot_return", "robot_repeater", "quick_save", "quick_load"]
+	"focus_exit", "flashlight", "wait_time", "robot_light", "robot_return", "robot_repeater", "walkie", "quick_save", "quick_load"]
 
 var _waiting_action: String = ""
 var _waiting_button: Button
@@ -180,6 +180,7 @@ func _build_general(page: VBoxContainer) -> void:
 	page.add_child(_choice("settings.subtitle_size", "game/subtitle_size", [0, 1, 2, 3], [tr("settings.size.s"), tr("settings.size.m"), tr("settings.size.l"), tr("settings.size.xl")]))
 	page.add_child(_toggle("settings.subtitle_bg", "game/subtitle_background"))
 	page.add_child(_toggle("settings.objective", "game/objective"))
+	page.add_child(_choice("settings.hints", "game/hints", [0, 1, 2], [tr("settings.hints.off"), tr("settings.hints.subtle"), tr("settings.hints.full")]))
 
 
 ## The labels' column: the widest label of all the pages (in this language) plus a gap, never

@@ -85,16 +85,194 @@
         }
     },
     "res://assets/models/station/blast_door.glb": {
-        "split": "assets_src/meshy/blast-door-real/auto-split_01a13255/model.glb",
+        "split": "assets_src/meshy/blast-door-real/auto-split_01a140d4/model.glb",
         "out": "res://assets/models/articulated/blast_door.scn",
         "parts": {
+            "leaf": {
+                "split_parts": [
+                    5,
+                    6,
+                    7,
+                    8
+                ],
+                "joint": "hinge_y_left",
+                "pivot_at": [
+                    -0.658,
+                    1.0,
+                    -0.02
+                ],
+                "axis": [
+                    0,
+                    1,
+                    0
+                ]
+            },
+            "plate": {
+                "split_parts": [
+                    9,
+                    10,
+                    11
+                ],
+                "keep": "rrect(-0.546,0.053,0.546,1.947,0.09)",
+                "joint": "fixed",
+                "pivot_at": [
+                    -0.658,
+                    1.0,
+                    -0.02
+                ],
+                "axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "parent": "leaf"
+            },
             "wheel": {
+                "split_parts": [
+                    2
+                ],
+                "joint": "spin",
+                "parent": "leaf"
+            },
+            "bolt_0": {
+                "split_parts": [
+                    0
+                ],
+                "joint": "slide_x",
+                "parent": "leaf"
+            },
+            "bolt_1": {
                 "split_parts": [
                     1
                 ],
-                "joint": "spin"
+                "joint": "slide_x",
+                "parent": "leaf"
+            },
+            "bolt_2": {
+                "split_parts": [
+                    3
+                ],
+                "joint": "slide_x",
+                "parent": "leaf"
+            },
+            "bolt_3": {
+                "split_parts": [
+                    4
+                ],
+                "joint": "slide_x",
+                "parent": "leaf"
             }
-        }
+        },
+        "tubes": [
+            {
+                "in": "plate",
+                "rrect": [
+                    -0.556,
+                    0.049,
+                    0.556,
+                    1.951,
+                    0.094
+                ],
+                "z": [
+                    -0.142,
+                    0.028
+                ]
+            },
+            {
+                "in": "",
+                "rrect": [
+                    -0.575,
+                    0.04,
+                    0.565,
+                    1.96,
+                    0.1
+                ],
+                "z": [
+                    -0.142,
+                    0.03
+                ],
+                "inward": true
+            }
+        ],
+        "body_two_sided": true,
+        "bands": [
+            {
+                "in": "plate",
+                "outer": [
+                    -0.556,
+                    0.049,
+                    0.556,
+                    1.951,
+                    0.094
+                ],
+                "inner": [
+                    -0.538,
+                    0.067,
+                    0.538,
+                    1.933,
+                    0.076
+                ],
+                "z": 0.0345,
+                "facing": 1
+            },
+            {
+                "in": "plate",
+                "outer": [
+                    -0.556,
+                    0.049,
+                    0.556,
+                    1.951,
+                    0.094
+                ],
+                "inner": [
+                    -0.538,
+                    0.067,
+                    0.538,
+                    1.933,
+                    0.076
+                ],
+                "z": -0.1485,
+                "facing": -1
+            },
+            {
+                "in": "",
+                "outer": [
+                    -0.575,
+                    0.04,
+                    0.565,
+                    1.96,
+                    0.1
+                ],
+                "inner": [
+                    -0.546,
+                    0.053,
+                    0.546,
+                    1.947,
+                    0.09
+                ],
+                "z": 0.0335,
+                "facing": 1
+            },
+            {
+                "in": "",
+                "outer": [
+                    -0.575,
+                    0.04,
+                    0.565,
+                    1.96,
+                    0.1
+                ],
+                "inner": [
+                    -0.546,
+                    0.053,
+                    0.546,
+                    1.947,
+                    0.09
+                ],
+                "z": -0.1475,
+                "facing": -1
+            }
+        ]
     },
     "res://assets/models/station/radio_console.glb": {
         "split": "assets_src/meshy/radio-console-real/auto-split_01a13254/model.glb",

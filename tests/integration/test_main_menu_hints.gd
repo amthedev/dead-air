@@ -1,43 +1,25 @@
 extends GutTest
-## The main menu's first-start question about the objective line (MainMenu._ask_hints).
+## The objective line (Allan, 15/10): on by default, never asked about, and its notes hint at what
+## matters without naming the button or the answer.
 
 
-## The objective is asked once, at the first start. Enter takes the help (playtest 13/10: the
-## focused button was "No, thanks", and Enter declined it).
-func test_the_first_start_question_focuses_show() -> void:
-	var asked: Variant = Settings.get_value("game/asked_objective")
-	Settings._cfg.set_value("game", "asked_objective", false)
+func test_the_objective_line_is_on_by_default() -> void:
+	assert_true(bool(Settings.DEFAULTS["game/objective"]))
+
+
+func test_a_night_starts_without_a_question() -> void:
 	var menu := load("res://scenes/main_menu.tscn").instantiate() as MainMenu
 	add_child_autofree(menu)
 	await wait_frames(2)
-	menu._ask_hints(func() -> void: pass)
-	await wait_frames(2)
-	Settings.set_value("game/asked_objective", asked)   # (asking saved it: as it was)
-	var focused := menu.get_viewport().gui_get_focus_owner() as Button
-	assert_not_null(focused)
-	if focused:
-		assert_eq(focused.text, tr("menu.hints_yes"))
-
-
-## Playtest 03: whoever came in through "Continue" never saw the question. It is asked there too,
-## before the night is loaded, and only once.
-func test_continue_asks_the_objective_question_once() -> void:
-	var asked: Variant = Settings.get_value("game/asked_objective")
-	var name: Variant = Settings.get_value("player/name")
-	Settings._cfg.set_value("game", "asked_objective", false)
-	Settings._cfg.set_value("player", "name", "Teste")   # (no name question first)
-	var menu := load("res://scenes/main_menu.tscn").instantiate() as MainMenu
-	add_child_autofree(menu)
-	await wait_frames(2)
-	menu._continue({"mission": "m02"})
-	await wait_frames(2)
-	assert_true(bool(Settings.get_value("game/asked_objective")), "asked on the way in")
-	var focused := menu.get_viewport().gui_get_focus_owner() as Button
-	assert_not_null(focused, "the question is on screen, the night not loaded yet")
-	if focused:
-		assert_eq(focused.text, tr("menu.hints_yes"))
 	var called := [false]
 	menu._ask_hints(func() -> void: called[0] = true)
-	assert_true(called[0], "asked once: the next start goes straight on")
-	Settings._cfg.set_value("player", "name", name)
-	Settings.set_value("game/asked_objective", asked)   # (asking saved it: as it was)
+	assert_true(called[0], "straight on")
+
+
+## The notes are the operator's own thoughts: they never spell out a control or a solution.
+func test_the_notes_do_not_give_the_answer_away() -> void:
+	TranslationServer.set_locale("pt_BR")
+	for key in ["obj.m01.route", "obj.m02.experiment", "obj.m02.decide", "obj.m03.decide", "obj.m04.wait"]:
+		var text := tr(key)
+		for spoiler in ["aperte", "PROPONHA", "S-49", "fusível", "Desarme", "elevador da oficina"]:
+			assert_false(text.contains(spoiler), "%s names '%s'" % [key, spoiler])

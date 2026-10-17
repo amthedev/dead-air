@@ -173,6 +173,13 @@ func _articulate(path: String, spec: Dictionary) -> void:
 	var body := MeshInstance3D.new()
 	body.name = "Body"
 	body.mesh = _build_mesh(src_meshes, src, func(m: int, s: int, t: int) -> bool: return not taken.has("%d/%d/%d" % [m, s, t]), Transform3D.IDENTITY)
+	if spec.get("body_two_sided", false):   # a hollow shell seen from behind its lip (the door's frame from the vestibule)
+		for i in body.mesh.get_surface_count():
+			var bm := body.mesh.surface_get_material(i) as BaseMaterial3D
+			if bm:
+				var two := bm.duplicate() as BaseMaterial3D
+				two.cull_mode = BaseMaterial3D.CULL_DISABLED
+				body.mesh.surface_set_material(i, two)
 	root.add_child(body)
 	body.owner = root
 	# Cut faces from the split close the holes behind every moving part.
@@ -208,6 +215,43 @@ func _articulate(path: String, spec: Dictionary) -> void:
 		pivot.add_child(mi)
 		mi.owner = root
 		pivots[name] = pivot
+	# "tubes": [{"in": part or "" (the body), "rrect": [x0,y0,x1,y1,r], "z": [z0,z1], "inward": bool}]:
+	# the side wall of a rounded slab (a door leaf's edge, or the frame's opening: inward). The
+	# textured model is a hollow shell, so a part cut out of it has no thickness without this.
+	var tube_mat := StationBuilder.paint(_body_tone(src_meshes), 0.8, 0.3)
+	tube_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for tb in spec.get("tubes", []):
+		var host: Node3D = root
+		var offset := Vector3.ZERO
+		if str(tb.get("in", "")) != "":
+			host = pivots[str(tb["in"])]
+			offset = -(joints[str(tb["in"])]["pivot"] as Vector3)
+		var mesh := _tube_mesh(tb["rrect"], tb["z"], bool(tb.get("inward", false)), offset)
+		var tm := MeshInstance3D.new()
+		tm.name = "Tube" + str(tb.get("in", "Body")).capitalize()
+		tm.mesh = mesh
+		tm.material_override = tube_mat
+		host.add_child(tm)
+		tm.owner = root
+	# "bands": [{"in", "outer": rrect, "inner": rrect, "z", "facing": ±1}]: a flat black gasket ring
+	# between two outlines, laid over the ragged line where a part was cut out of the shell (a door
+	# leaf's rim and the frame it leaves; Meshy's cut follows the triangles, not the outline).
+	var band_mat := StandardMaterial3D.new()
+	band_mat.albedo_color = Color(0.025, 0.025, 0.028)
+	band_mat.roughness = 0.9
+	band_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for bd in spec.get("bands", []):
+		var bhost: Node3D = root
+		var boffset := Vector3.ZERO
+		if str(bd.get("in", "")) != "":
+			bhost = pivots[str(bd["in"])]
+			boffset = -(joints[str(bd["in"])]["pivot"] as Vector3)
+		var bmi := MeshInstance3D.new()
+		bmi.name = "Band" + str(bd.get("in", "Body")).capitalize()
+		bmi.mesh = _band_mesh(bd["outer"], bd["inner"], float(bd["z"]), float(bd["facing"]), boffset)
+		bmi.material_override = band_mat
+		bhost.add_child(bmi)
+		bmi.owner = root
 	var meta := {}
 	for name in joints:
 		meta[name] = {"type": spec["parts"][name]["joint"], "axis": joints[name]["axis"]}
@@ -310,6 +354,11 @@ func _keep(tris: Array, mode: String) -> Array:
 		var r := mode.trim_prefix("box(").trim_suffix(")").split_floats(",")
 		return tris.filter(func(t: Array) -> bool:
 			return t[3].x >= r[0] and t[3].x <= r[2] and t[3].y >= r[1] and t[3].y <= r[3])
+	if mode.begins_with("rrect("):
+		# rrect(x0,y0,x1,y1,r): triangles centred inside that rounded rectangle (front view, any
+		# depth): a door leaf cut from its frame along a clean outline instead of Meshy's ragged one.
+		var rr := mode.trim_prefix("rrect(").trim_suffix(")").split_floats(",")
+		return tris.filter(func(t: Array) -> bool: return _in_rrect(Vector2(t[3].x, t[3].y), rr))
 	if mode.begins_with("zmax(") or mode.begins_with("zmin("):
 		# One side of the model only (a tram's door on its -z flank, not the one opposite).
 		var v := float(mode.substr(5).trim_suffix(")"))
@@ -535,6 +584,71 @@ func _cut_faces(split_meshes: Array[MeshInstance3D], split: Node3D, src_meshes: 
 	if count == 0:
 		return null
 	st.generate_normals()
+	return st.commit()
+
+
+func _in_rrect(p: Vector2, r: PackedFloat64Array) -> bool:
+	if p.x < r[0] or p.x > r[2] or p.y < r[1] or p.y > r[3]:
+		return false
+	var cx := clampf(p.x, r[0] + r[4], r[2] - r[4])
+	var cy := clampf(p.y, r[1] + r[4], r[3] - r[4])
+	return p.distance_to(Vector2(cx, cy)) <= r[4]
+
+
+## The outline of a rounded rectangle, counter-clockwise, with its outward normals.
+func _rrect_outline(r: Array, steps: int = 8) -> Array:
+	var pts: Array = []
+	var x0 := float(r[0])
+	var y0 := float(r[1])
+	var x1 := float(r[2])
+	var y1 := float(r[3])
+	var rad := float(r[4])
+	var corners := [Vector2(x1 - rad, y0 + rad), Vector2(x1 - rad, y1 - rad), Vector2(x0 + rad, y1 - rad), Vector2(x0 + rad, y0 + rad)]
+	for c in 4:
+		for i in steps + 1:
+			var a := (float(c) * 0.5 + 0.5 * float(i) / float(steps) - 0.5) * PI
+			var n := Vector2(cos(a), sin(a))
+			pts.append([corners[c] + n * rad, n])
+	return pts
+
+
+func _tube_mesh(rr: Array, z: Array, inward: bool, offset: Vector3) -> ArrayMesh:
+	var outline := _rrect_outline(rr)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sign := -1.0 if inward else 1.0
+	for i in outline.size():
+		var a: Array = outline[i]
+		var b: Array = outline[(i + 1) % outline.size()]
+		var va := Vector3(a[0].x, a[0].y, float(z[0])) + offset
+		var vb := Vector3(b[0].x, b[0].y, float(z[0])) + offset
+		var wa := Vector3(a[0].x, a[0].y, float(z[1])) + offset
+		var wb := Vector3(b[0].x, b[0].y, float(z[1])) + offset
+		var na := Vector3(a[1].x, a[1].y, 0.0) * sign
+		var nb := Vector3(b[1].x, b[1].y, 0.0) * sign
+		for tri in [[va, wb, vb, na, nb, nb], [va, wa, wb, na, na, nb]]:
+			for k in 3:
+				st.set_normal(tri[3 + k])
+				st.add_vertex(tri[k])
+	return st.commit()
+
+
+func _band_mesh(outer: Array, inner: Array, z: float, facing: float, offset: Vector3) -> ArrayMesh:
+	var a := _rrect_outline(outer)
+	var b := _rrect_outline(inner)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3(0, 0, facing))
+	for i in a.size():
+		var j := (i + 1) % a.size()
+		var o0 := Vector3(a[i][0].x, a[i][0].y, z) + offset
+		var o1 := Vector3(a[j][0].x, a[j][0].y, z) + offset
+		var i0 := Vector3(b[i][0].x, b[i][0].y, z) + offset
+		var i1 := Vector3(b[j][0].x, b[j][0].y, z) + offset
+		# (the outline runs counter-clockwise seen from +z; Godot's front face is clockwise)
+		var quad := [o0, i1, o1, o0, i0, i1] if facing > 0.0 else [o0, o1, i1, o0, i1, i0]
+		for v in quad:
+			st.add_vertex(v)
 	return st.commit()
 
 

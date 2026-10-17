@@ -11,6 +11,7 @@ var _bag: MeshInstance3D
 var _wet: StandardMaterial3D
 var _water: ShaderMaterial
 var _moving_since: float = -1.0   # chapter 5: when the frozen frame started moving again
+var _double: Node3D   # chapter 5: the other Hellem, standing in the frozen frame (R3 review: her payoff)
 
 
 func _build() -> void:
@@ -132,8 +133,23 @@ func sync(sim: Simulation) -> void:
 		set_rain(t > 1.0)
 		_water.set_shader_parameter("flow", 1.0)   # the canal moves again
 		return
-	# The relay only ever sends the D1 23:46 frame: lamps lit, dry, no rain, no Mara.
+	# The relay only ever sends the D1 23:46 frame: lamps lit, dry, no rain, no Mara. Except on night
+	# five, while the false call comes (03:25): in the frame that never moves, a woman who was never in
+	# it stands at the bridgehead, looking up at the camera; the ENSAIO says who she is.
 	pose_recording("cam01_d1", 0.0)
+	var shown := sim != null and sim.world.is_flag("double.cam01")
+	if shown and _double == null:
+		_double = mara_double()
+		_double.position = Vector3(3.2, 0.01, -1.2)
+		_double.look_at(Vector3(camera.position.x, 0.01, camera.position.z), Vector3.UP)
+		var players := _double.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty():   # (standing still: the frame is frozen, and she is in it)
+			var anim := players[0] as AnimationPlayer
+			anim.play("Idle")
+			anim.seek(0.6, true)
+			anim.pause()
+	if _double:
+		_double.visible = shown
 
 
 ## Recording timeline (seconds): 0–8 the frozen frame, 8 flash, 9–14 the span sags, 16 lamps die.

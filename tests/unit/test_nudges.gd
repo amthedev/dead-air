@@ -10,11 +10,21 @@ var nudges: Nudges
 var lines: Array[String] = []
 
 
+var _hints_was: Variant
+
+
 func before_each() -> void:
+	_hints_was = Settings._cfg.get_value("game", "hints", null)
+	Settings._cfg.set_value("game", "hints", 2)   # (these tests are about the full hints)
 	lines.clear()
 
 
 func after_each() -> void:
+	if _hints_was == null:
+		if Settings._cfg.has_section_key("game", "hints"):
+			Settings._cfg.erase_section_key("game", "hints")
+	else:
+		Settings._cfg.set_value("game", "hints", _hints_was)
 	Sim.stop()
 
 

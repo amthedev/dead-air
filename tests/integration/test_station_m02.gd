@@ -5,7 +5,12 @@ extends GutTest
 var station: Station
 
 
+var _hints_was: Variant
+
+
 func before_each() -> void:
+	_hints_was = Settings._cfg.get_value("game", "hints", null)
+	Settings._cfg.set_value("game", "hints", 2)   # (these tests are about the full hints)
 	Sim.new_game("m02")
 	station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
@@ -13,6 +18,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	if _hints_was == null:
+		if Settings._cfg.has_section_key("game", "hints"):
+			Settings._cfg.erase_section_key("game", "hints")
+	else:
+		Settings._cfg.set_value("game", "hints", _hints_was)
 	get_tree().paused = false
 	Sim.fast_forward = false
 
@@ -109,6 +119,7 @@ func test_a_deduction_shows_on_the_note_and_the_sheet() -> void:
 
 
 func test_intercom_errand_sends_mara_to_the_power_room() -> void:
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)   # (her errands about it open once the extra load is seen)
 	var radio := station.consoles["radio"] as RadioConsole
 	radio._menu_state = "tasks"
 	radio._refresh(0.1)
@@ -197,6 +208,7 @@ func test_hellem_sits_when_idle_and_gets_up_for_an_errand() -> void:
 		hellem._process(0.1)
 	assert_eq(hellem._sitting, "sat", "nothing to do: she sits in her chair")
 	var start := hellem.global_position
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
 	Sim.intent({"type": "mara.task", "task": "feeder_b_off"})
 	for i in 25:
 		hellem._process(0.1)
@@ -235,17 +247,18 @@ func test_bad_air_knocks_hellem_down_away_from_her_chair() -> void:
 ## Playtest 03: nothing told the player where the Sala K duct was. Once the welded door is found
 ## (K5), Hellem says it on the intercom (west wall, ~12 m from the base, on the left), once; the
 ## objective's tunnel step says it too, and the robot's distance reads "BASE n m", not a bare "n m".
-func test_the_k_duct_is_pointed_out_once_the_door_is_found() -> void:
+## R3 review, 17/10: she no longer names the duct by herself (the cable on the tunnel wall is the
+## clue); only a hint, when the player is stuck, points there.
+func test_the_k_duct_is_not_given_away_when_the_door_is_found() -> void:
 	var lines: Array[String] = []
 	Sim.sim.line_requested.connect(func(key: String, _h: bool) -> void: lines.append(key))
 	Sim.sim.signals.discover("K5", Sim.sim.clock.time_s)
 	Sim.sim.advance(2.0)
 	Sim.sim.advance(2.0)
-	assert_eq(lines.count("m02.mara.k_duct"), 1, "Hellem points at the duct, once")
+	assert_eq(lines.count("m02.mara.k_duct"), 0, "found the door: she does not hand over the duct")
 	for locale in ["en", "pt_BR"]:
 		TranslationServer.set_locale(locale)
 		assert_ne(tr("m02.mara.k_duct"), "m02.mara.k_duct", locale)
-		assert_true(tr("obj.m02.step.k_tunnel").contains("12"), "the objective says how far (%s)" % locale)
 		assert_ne(tr("robot.from_base"), "robot.from_base", locale)
 	Settings.apply_all()
 	var robot_console := station.consoles["robot"] as RobotConsole
@@ -340,3 +353,41 @@ func test_the_objective_steps_aside_at_a_console() -> void:
 		assert_lt(line.get_global_rect().position.x, screen.x * 0.5)
 	Settings._cfg.set_value("game", "objective", objective_was)
 	get_tree().root.size = root_size
+
+
+## Allan, 15/10: once Hellem is with you, you ask her in person and she just speaks (no intercom).
+func test_hellem_is_asked_in_person_when_near() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
+	station.player.global_position = hellem.global_position + Vector3(-1.5, 0, 0)
+	await wait_physics_frames(2)
+	assert_true(HellemTalk.near(hellem, station.player), "a step and a half away, in sight")
+	talk._open()
+	var ask := _button_with(talk, tr("task.feeder_b_off"))
+	assert_not_null(ask, "her errands are offered in person")
+	ask.pressed.emit()
+	assert_eq(str(Sim.sim.task.get("id", "")), "feeder_b_off", "asked in person, she goes")
+	assert_false(talk._panel.visible)
+	station._subtitles.on_radio_line("m02.mara.panel_ready", true)
+	assert_false(str(station._subtitles._queue[-1]["text"]).contains(tr("sub.intercom")), "beside you: no intercom tag")
+	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
+	assert_false(HellemTalk.near(hellem, station.player), "far away she is on the intercom again")
+
+
+## Allan, 15/10: a portable radio, so asking her does not mean walking to the big set every time.
+func test_hellem_is_asked_on_the_portable_radio_from_anywhere() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
+	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
+	var press := InputEventAction.new()
+	press.action = "walkie"
+	press.pressed = true
+	talk._unhandled_input(press)
+	assert_true(talk._panel.visible, "[V] anywhere: the radio's errands")
+	var ask := _button_with(talk, tr("task.feeder_b_off"))
+	ask.pressed.emit()
+	assert_eq(str(Sim.sim.task.get("id", "")), "feeder_b_off")
+	station._subtitles.on_radio_line("m02.mara.panel_ready", true)
+	assert_true(str(station._subtitles._queue[-1]["text"]).contains(tr("sub.intercom")), "far off she answers over the radio")

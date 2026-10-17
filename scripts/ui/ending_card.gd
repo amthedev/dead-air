@@ -142,6 +142,23 @@ static func report(outcome: String, sim: Simulation) -> Array[String]:
 	return out
 
 
+## The week's pieces night five's hidden frame asks for (m05 acts.send_d1) that the campaign did not
+## keep, by name ("Hellem's recorder (day 3)"); empty with all of them.
+static func missing_pieces(sim: Simulation) -> Array[String]:
+	var out: Array[String] = []
+	if sim == null:
+		return out
+	var w := sim.world
+	for spec: Array in [["carry.recorder", "end.piece.recorder"], ["carry.teo_heard", "end.piece.teo"], ["carry.tape_k", "end.piece.tape_k"],
+			["carry.drawer_214", "end.piece.drawer"]]:
+		var v: Variant = w.flag(spec[0])
+		if v == null or (v is bool and not v) or ((v is int or v is float) and float(v) < 1.0):
+			out.append(str(TranslationServer.translate(spec[1])))
+	if not w.is_flag("carry.lab_video") and not w.is_flag("carry.lab_tape"):
+		out.append(str(TranslationServer.translate("end.piece.lab")))
+	return out
+
+
 ## "{fact:se07.tripped_at}" in a report line: that fact as the night left it (a time, a state), so the
 ## report can say when the player acted ("You tripped SE-07 at 03:33; the arc came first").
 static func _fill_facts(text: String, sim: Simulation) -> String:
@@ -183,7 +200,8 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	_buttons()
 	var lines: Array[String] = []
 	var n := SaveSystem.CHAPTERS.find(_mission) + 1
-	_night.text = (tr("menu.night") % [n, tr("%s.title" % _mission)]).to_upper() if n > 0 else ""
+	var day := int(Sim.sim.mission_data().get("day", n + 2)) if Sim.sim else n + 2   # (the day the clocks say, as the menu: R3b)
+	_night.text = (tr("menu.night") % [day, tr("%s.title" % _mission)]).to_upper() if n > 0 else ""
 	_title.text = tr("end.%s.title" % outcome)
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
@@ -195,6 +213,9 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 		var hellem := "end.m05.hellem_lost" if results.get("hellem_lost", false) else ("end.m05.hellem_here" if results.get("in_station", false) else "end.m05.hellem_left")
 		lines.append("[color=#8a8f86]%s[/color]" % tr(hellem))
 		lines.append("[color=#8a8f86]%s[/color]" % (tr("end.m05.hold") % int(results.get("hold", 0) if results.get("hold") != null else 0)))
+		var missing := missing_pieces(Sim.sim) if outcome != "antes" else []
+		if not missing.is_empty():   # (what the week did not keep: no one has to replay it all to find out; R3b)
+			lines.append("[color=#8a8f86]%s[/color]" % (tr("end.m05.missing") % ", ".join(missing)))
 		lines.append("")
 		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype5"))
 		_present(lines)

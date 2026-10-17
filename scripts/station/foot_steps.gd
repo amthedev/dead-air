@@ -13,12 +13,14 @@ const LIFT := 0.07    # metres above its lowest: the foot is in the air
 const PLANT := 0.04    # and it is down on the floor (a slow settle into the standing pose is not a step)
 const SETTLED := -0.3  # m/s: falling slower than this, the foot has stopped coming down
 const RELAX := 0.02   # metres a second the learned lowest point drifts up (a new stance)
+const MIN_GAP := 0.2  # seconds: two landings closer than this are one step (a foot settling in a turn's blend)
 
 var _skeleton: Skeleton3D
 var _bones: PackedInt32Array = []
 var _low: Array[float] = [INF, INF]
 var _up: Array[bool] = [false, false]
 var _last: Array[float] = [NAN, NAN]
+var _since := 1.0   # seconds since the last step sounded
 
 
 func _init(skeleton: Skeleton3D) -> void:
@@ -33,6 +35,7 @@ func update(origin: Node3D, delta: float) -> Vector3:
 	if _skeleton == null or not is_instance_valid(_skeleton) or not _skeleton.is_inside_tree():
 		return Vector3.INF
 	var landed := Vector3.INF
+	_since += delta
 	var floor_y := origin.global_position.y
 	for i in 2:
 		if _bones[i] < 0:
@@ -46,7 +49,9 @@ func update(origin: Node3D, delta: float) -> Vector3:
 			_up[i] = true
 		elif _up[i] and fall > SETTLED and h < _low[i] + PLANT:
 			_up[i] = false
-			landed = Vector3(at.x, floor_y + 0.02, at.z)
+			if _since >= MIN_GAP:
+				landed = Vector3(at.x, floor_y + 0.02, at.z)
+				_since = 0.0
 	return landed
 
 

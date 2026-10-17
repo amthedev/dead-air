@@ -157,3 +157,22 @@ func test_the_reveal_note_goes_first_and_holds() -> void:
 	assert_true(subs._note.text.contains(StoryText.operator_name()), "the name, filled in")
 	assert_gte(subs._note_left, 9.0)
 	assert_eq(str(subs._notes[0]["text"]), "Salvo", "the note it covered waits its turn")
+
+
+## Allan, 15/10: the robot could be driven off its platform in the workshop. Up there it never moves.
+func test_the_robot_stays_on_its_deck_up_in_the_workshop() -> void:
+	var rc := station.consoles["robot"] as RobotConsole
+	rc.lift_state = "up"
+	station.lift.position.y = 0.0
+	station.robot.global_position = Station.DOCK + Vector3(0, 0.02, 0)
+	rc.focused = true
+	var start := station.robot.global_position
+	Input.action_press("move_forward")
+	for i in 30:
+		rc._refresh(0.1)
+		await wait_physics_frames(1)
+	Input.action_release("move_forward")
+	rc.focused = false
+	var moved := Vector2(station.robot.global_position.x - start.x, station.robot.global_position.z - start.z).length()
+	assert_lt(moved, 0.05, "up in the workshop the levers do nothing")
+	assert_true(station.has_node("LiftGuard"), "and a rail closes the shaft all round")

@@ -4,8 +4,42 @@
 	"day": 4,
 	"start": "01:28",
 	"eco_at": "04:12",
-	"settled_when": {"all": [{"any": [{"flag": "k.cut"}, {"k_on_bus": false}]}, {"clock_after": "03:21"}]},
-	"idle_when": {"all": [{"any": [{"flag": "k.cut"}, {"k_on_bus": false}]}, {"not": {"flag": "radio.on_air"}}]},
+	"settled_when": {
+		"all": [
+			{
+				"any": [
+					{
+						"flag": "k.cut"
+					},
+					{
+						"k_on_bus": false
+					}
+				]
+			},
+			{
+				"clock_after": "03:21"
+			}
+		]
+	},
+	"idle_when": {
+		"all": [
+			{
+				"any": [
+					{
+						"flag": "k.cut"
+					},
+					{
+						"k_on_bus": false
+					}
+				]
+			},
+			{
+				"not": {
+					"flag": "radio.on_air"
+				}
+			}
+		]
+	},
 	"end_after_eco_seconds": 120,
 	"time_scale": 2.0,
 	"trust_start": 55,
@@ -14,10 +48,19 @@
 	"cam03_on_k": true,
 	"carry": {
 		"trust_from": "trust",
-		"trust_offsets": {"ferida": -10, "silencio": -10},
-		"flags": {"recorder": "carry.recorder", "saw_cam03_anomaly": "carry.saw_anomaly"}
+		"trust_offsets": {
+			"ferida": -10,
+			"silencio": -10
+		},
+		"flags": {
+			"recorder": "carry.recorder",
+			"saw_cam03_anomaly": "carry.saw_anomaly"
+		}
 	},
-	"analysis_hints": {"cam03.alimentacao": "m02.hint.cam03_feed", "sala_k": "m02.hint.sala_k"},
+	"analysis_hints": {
+		"cam03.alimentacao": "m02.hint.cam03_feed",
+		"sala_k": "m02.hint.sala_k"
+	},
 	"facts": {
 		"estacao.alimentadores": "a_b_k",
 		"k.fonte": "barramento_e_celulas",
@@ -28,33 +71,203 @@
 		"k.rotulo": "ord_49k"
 	},
 	"meters": [
-		{"id": "co2", "gain_when": {"not": {"power_on": "ventilation"}}, "gain_rate": 1.0, "loss_rate": 1.0, "max": 2400}
+		{
+			"id": "co2",
+			"gain_when": {
+				"not": {
+					"power_on": "ventilation"
+				}
+			},
+			"gain_rate": 1.0,
+			"loss_rate": 1.0,
+			"max": 2400
+		}
 	],
 	"accumulators": [
-		{"id": "world_k49_found", "gain_when": {"discovered": "K5"}, "gain_rate": 1.0, "loss_rate": 0.0, "target": 0.001,
-			"on_complete": [{"set_flag": {"k49.found": true}}]}
+		{
+			"id": "world_k49_found",
+			"gain_when": {
+				"discovered": "K5"
+			},
+			"gain_rate": 1.0,
+			"loss_rate": 0.0,
+			"target": 0.001,
+			"on_complete": [
+				{
+					"set_flag": {
+						"k49.found": true
+					}
+				}
+			]
+		}
 	],
-	"co2_limits": {"drowsy": 900, "asleep": 1500},
+	"co2_limits": {
+		"drowsy": 900,
+		"asleep": 1500
+	},
 	"tasks": {
-		"feeder_b_off": {"seconds": 40, "do": [{"feeder": {"B": false}}], "done_line": "m02.mara.b_off"},
-		"feeder_b_on": {"seconds": 40, "do": [{"feeder": {"B": true}}], "done_line": "m02.mara.b_on"},
-		"reset_breaker": {"seconds": 40, "do": [{"reset_breaker": true}], "done_line": "m02.mara.breaker"},
-		"read_meter": {"seconds": 30, "do": [{"discover": "K1"}], "done_line": "m02.mara.meter",
-			"refuse_when": {"trust_lt": 30}, "refuse_line": "m02.mara.do_it_yourself"},
-		"follow_cable": {"seconds": 90, "do": [{"discover": "K4"}, {"discover": "K5"}], "done_line": "m02.mara.found_door"}
+		"feeder_b_off": {
+			"seconds": 40,
+			"requires": {
+				"any": [
+					{
+						"discovered": "K1"
+					},
+					{
+						"discovered": "K2"
+					}
+				]
+			},
+			"do": [
+				{
+					"set_flag": {
+						"mara.at_lever": true
+					}
+				}
+			],
+			"done_line": "m02.mara.at_lever"
+		},
+		"feeder_b_on": {
+			"seconds": 40,
+			"do": [
+				{
+					"feeder": {
+						"B": true
+					}
+				},
+				{
+					"set_flag": {
+						"mara.at_lever": false
+					}
+				}
+			],
+			"done_line": "m02.mara.b_on"
+		},
+		"reset_breaker": {
+			"seconds": 40,
+			"do": [
+				{
+					"reset_breaker": true
+				}
+			],
+			"done_line": "m02.mara.breaker"
+		},
+		"follow_cable": {
+			"seconds": 90,
+			"requires": {
+				"discovered": "K2"
+			},
+			"do": [
+				{
+					"set_flag": {
+						"k.cable_traced": true
+					}
+				}
+			],
+			"done_line": "m02.mara.found_door",
+			"refuse_when": {
+				"trust_lt": 30
+			},
+			"refuse_line": "m02.mara.do_it_yourself"
+		},
+		"b_now": {
+			"seconds": 1,
+			"requires": {
+				"all": [
+					{
+						"flag": "mara.at_lever"
+					},
+					{
+						"feeder_on": "B"
+					}
+				]
+			},
+			"do": [
+				{
+					"feeder_hold": {
+						"B": 20
+					}
+				}
+			],
+			"done_line": "m02.mara.holding"
+		}
 	},
 	"robot_targets": {
-		"sala_k_rack": {"do": [{"set_flag": {"robot.k_rack": true}}, {"discover": "K6"}]},
-		"sala_k_fuse": {"do": [{"set_flag": {"k.cut": true}}, {"phantom": 0}, {"emit": "k_cut"}]}
+		"sala_k_rack": {
+			"do": [
+				{
+					"set_flag": {
+						"robot.k_rack": true
+					}
+				},
+				{
+					"discover": "K6"
+				}
+			]
+		},
+		"sala_k_fuse": {
+			"do": [
+				{
+					"set_flag": {
+						"k.cut": true
+					}
+				},
+				{
+					"phantom": 0
+				},
+				{
+					"emit": "k_cut"
+				}
+			]
+		}
 	},
 	"tapes": {
-		"k_loop": {"minutes": 3, "requires": {"all": [{"power_on": "tape_deck"}, {"flag": "robot.k_rack"}]},
-			"do": [{"set_flag": {"tape.k_loop": true}}, {"discover": "K7"}]}
+		"k_loop": {
+			"minutes": 3,
+			"requires": {
+				"all": [
+					{
+						"power_on": "tape_deck"
+					},
+					{
+						"flag": "robot.k_rack"
+					}
+				]
+			},
+			"do": [
+				{
+					"set_flag": {
+						"tape.k_loop": true
+					}
+				},
+				{
+					"discover": "K7"
+				}
+			]
+		}
 	},
 	"outcome_rules": [
-		{"when": {"flag": "k.cut"}, "outcome": "corte"},
-		{"when": {"k_on_bus": false}, "outcome": "isolado"},
-		{"when": {}, "outcome": "ignorado"}
+		{
+			"when": {
+				"flag": "k.cut"
+			},
+			"outcome": "corte"
+		},
+		{
+			"when": {
+				"k_on_bus": false
+			},
+			"outcome": "isolado"
+		},
+		{
+			"when": {},
+			"outcome": "ignorado"
+		}
 	],
-	"result_flags": {"teo_heard": "teo.heard", "k_cut": "k.cut", "k_isolated": "k.isolated", "tape_k": "tape.k_loop"}
+	"result_flags": {
+		"teo_heard": "teo.heard",
+		"k_cut": "k.cut",
+		"k_isolated": "k.isolated",
+		"tape_k": "tape.k_loop"
+	}
 }

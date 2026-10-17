@@ -35,23 +35,6 @@ var _backtracking: bool = false
 var _lost_time: float = 0.0
 var _map: Control
 const MAP_SIZE := Vector2(132, 170)   # a corner of the feed: the picture is what matters
-## The service tunnel's plan, drawn as the robot finds it (DIVERSAO §4.3, Duskers; playtest 03: the
-## K duct could not be found in the dark): what it has been near or had in its lamp, where it is and
-## which way it faces, the duct and the K cable once seen. In the feed's right-hand corner under the
-## telemetry, inside the CRT's curve; no panel behind it, only its lines (each with a dark edge, over
-## the picture); it fits what has been found (never less than PLAN_MIN metres across), so the first
-## metres are drawn large. With the link down it keeps the robot where the feed last put it.
-var plan: TunnelPlan
-var _plan_view: Control
-var _plan_scale: float = 0.0
-var _plan_centre := Vector2.ZERO
-const PLAN_SIZE := Vector2(200, 236)   # ~120 px tall at 1280×720 (the feed shows at about half size)
-const PLAN_MIN := 8.0
-const PLAN_SCALE_MIN := 16.0   # px a metre, at the feed's 640×480
-var _plan_left: float = 0.0     # the drawn plan's left edge (px), for the north mark
-var _plan_robot := Vector2.INF   # where the feed last put the robot (x/z), and its two headings
-var _plan_dirs_seen: Array[Vector2] = [Vector2.UP, Vector2.UP]
-const PLAN_PAD := 12.0
 ## The robot's microphone through a small speaker in the console under its screen: what the robot
 ## does, in the frame it does it, and its motors' whine rising and falling with their effort
 ## (RobotBody.noise, motor_level). Lost with the link.
@@ -118,15 +101,6 @@ func _build() -> void:
 	_map.visible = false
 	_map.draw.connect(_draw_map)
 	root.add_child(_map)
-	_plan_view = Control.new()
-	_plan_view.name = "TunnelPlan"
-	_plan_view.position = Vector2(640 - PLAN_SIZE.x - 30, 100)   # under the telemetry (follows its lines)
-	_plan_view.size = PLAN_SIZE
-	_plan_view.clip_contents = true
-	_plan_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plan_view.visible = false
-	_plan_view.draw.connect(_draw_plan)
-	root.add_child(_plan_view)
 	_speaker = Node3D.new()
 	_speaker.name = "Speaker"
 	_speaker.position = _feed.position + Vector3(0.0, -0.12, 0.03)   # under the screen, in the console's face
@@ -153,7 +127,6 @@ func _loop_player(sound: String, parent: Node3D) -> AudioStreamPlayer3D:
 func attach(p_tunnel: TunnelSet, p_lift: AnimatableBody3D) -> void:
 	tunnel = p_tunnel
 	lift = p_lift
-	plan = TunnelPlan.new(tunnel._has_sala_k())
 	_feed_cam = Camera3D.new()
 	_feed_cam.cull_mask = PlayerBody.others_mask()   # it sees the operator whole, head and all
 	_feed_cam.fov = 70.0
@@ -215,6 +188,8 @@ func _move_lift(state: String) -> void:
 	t.tween_callback(func() -> void:
 		lift_state = "down" if state == "lowering" else "up"
 		robot.carried = false
+		if lift_state == "up" and focused and robot_on_lift():   # (taken over on the way up: straight back down)
+			_move_lift.call_deferred("lowering")
 		_lift_motor.stop()   # (the winch had already wound down with the platform)
 		AudioDirector.play_at("thunk", lift.global_position, self, -2.0, 0.7))
 
@@ -268,7 +243,7 @@ func get_state() -> Dictionary:
 	for p in r._trail:
 		trail.append([p.x, p.y, p.z])
 	return {"pos": [r.global_position.x, r.global_position.y, r.global_position.z], "yaw": r.rotation.y,
-		"light": r.light_mode == "lamp", "light_mode": r.light_mode, "trail": trail, "lift": "down" if lift_state in ["down", "lowering"] else "up", "plan": plan.get_state()}
+		"light": r.light_mode == "lamp", "light_mode": r.light_mode, "trail": trail, "lift": "down" if lift_state in ["down", "lowering"] else "up"}
 
 
 func set_state(state: Dictionary) -> void:
@@ -289,7 +264,6 @@ func set_state(state: Dictionary) -> void:
 	r._trail = PackedVector3Array()
 	for t in state.get("trail", []):
 		r._trail.append(Vector3(t[0], t[1], t[2]))
-	plan.set_state(state.get("plan", []))
 	Sim.intent({"type": "robot.state", "light": r.light_mode == "lamp", "infrared": r.light_mode == "ir", "moving": false})
 
 
@@ -375,173 +349,6 @@ func _draw_map() -> void:
 		var side := Vector2(-fwd.y, fwd.x)
 		_map.draw_colored_polygon(PackedVector2Array([r + fwd * 7.0, r - fwd * 4.0 + side * 4.0, r - fwd * 4.0 - side * 4.0]), Color(1, 1, 1))
 	_map.draw_string(UiTheme.mono(), Vector2(6, MAP_SIZE.y - 5), tr("robot.map"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiTheme.PHOSPHOR_DIM)
-
-
-# ---------------------------------------------------------------- the service tunnel's plan
-
-## In the service tunnel (not up in the workshop on the lift, not down in the K gallery).
-func _in_tunnel(robot: RobotBody) -> bool:
-	var y := tunnel.to_local(robot.global_position).y
-	return y < 1.5 and y > -1.5 and not (lift_state == "up" and robot_on_lift())
-
-
-## The robot's heading (tracks) and the way its camera head looks, in the tunnel's x/z.
-func _plan_dirs(robot: RobotBody) -> Array[Vector2]:
-	var inv := tunnel.global_basis.inverse()
-	var body := inv * (-robot.global_transform.basis.z)
-	var head := inv * (-robot.camera.global_transform.basis.z)
-	return [Vector2(body.x, body.z).normalized(), Vector2(head.x, head.z).normalized()]
-
-
-## Maps what the robot is near or lights (while the link holds: the console only knows what the feed
-## brings), and eases the plan's frame onto what has been found, the robot in it.
-func _update_plan(robot: RobotBody, delta: float) -> void:
-	var show := _in_tunnel(robot) and not _map.visible
-	_plan_view.visible = show
-	if not show:
-		return
-	var local := tunnel.to_local(robot.global_position)
-	var p := Vector2(local.x, local.z)
-	if (_strength > 0.05 and not Sim.sim.robot.is_dead()) or _plan_robot == Vector2.INF:
-		_plan_dirs_seen = _plan_dirs(robot)
-		_plan_robot = p
-		plan.reveal(p, _plan_dirs_seen[1], robot.light_mode != "off")
-	p = _plan_robot
-	var box := plan.bounds(p).grow(1.5)
-	box = box.grow_individual(maxf(0.0, (PLAN_MIN - box.size.x) * 0.5), maxf(0.0, (PLAN_MIN - box.size.y) * 0.5),
-		maxf(0.0, (PLAN_MIN - box.size.x) * 0.5), maxf(0.0, (PLAN_MIN - box.size.y) * 0.5))
-	var room := PLAN_SIZE - Vector2(PLAN_PAD, PLAN_PAD) * 2.0
-	# Never smaller than PLAN_SCALE_MIN (the tunnel's 3 m stay ~50 px wide, the robot's dot inside it):
-	# past that the plan follows the robot, what is far from it off the edge.
-	var want := maxf(minf(room.x / box.size.x, room.y / box.size.y), PLAN_SCALE_MIN)
-	var view := room / want
-	var centre := box.get_center()
-	for axis in 2:
-		if box.size[axis] > view[axis]:
-			centre[axis] = clampf(p[axis], box.position[axis] + view[axis] * 0.5, box.end[axis] - view[axis] * 0.5)
-	# Right-aligned: what is drawn keeps to the feed's right edge (the spare width is left of it, the
-	# picture's).
-	centre.x -= maxf(0.0, room.x - box.size.x * want) * 0.5 / want
-	_plan_left = PLAN_SIZE.x * 0.5 + (box.position.x - centre.x) * want
-	if _plan_scale <= 0.0:
-		_plan_scale = want
-		_plan_centre = centre
-	var k := 1.0 - exp(-3.0 * delta)
-	_plan_scale = lerpf(_plan_scale, want, k)
-	_plan_centre = _plan_centre.lerp(centre, k)
-	_plan_view.queue_redraw()
-
-
-## Tunnel x/z metres to the plan's pixels (north, −z, up).
-func _plan_px(v: Vector2) -> Vector2:
-	return PLAN_SIZE * 0.5 + (v - _plan_centre) * _plan_scale
-
-
-## The plan: the cells found, their walls (and, dashed and dim, their open sides onto what is not found
-## yet), the K cable along its wall (amber dashes), its tags, the duct's K once seen, the dock (BASE:
-## a crossed square) and the robot as a dot with a nose the way it faces, its camera head's lamp a
-## faint wedge. Every line has a dark edge under it: there is no panel behind, the picture shows.
-func _draw_plan() -> void:
-	var v := _plan_view
-	var dark := Color(0, 0, 0, 0.85)
-	var floor_col := Color(UiTheme.PHOSPHOR, 0.1)
-	var wall_col := UiTheme.PHOSPHOR
-	var sides := [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
-	var walls: Array = []   # [a, b]
-	var open: Array = []    # [a, b]: onto a cell not found yet
-	for c in plan.revealed:
-		var r: Rect2 = plan.cells[c]
-		var a := _plan_px(r.position)
-		var b := _plan_px(r.end)
-		v.draw_rect(Rect2(a, b - a), floor_col)
-		var corners := {Vector2i(-1, 0): [Vector2(a.x, a.y), Vector2(a.x, b.y)], Vector2i(1, 0): [Vector2(b.x, a.y), Vector2(b.x, b.y)],
-			Vector2i(0, -1): [Vector2(a.x, a.y), Vector2(b.x, a.y)], Vector2i(0, 1): [Vector2(a.x, b.y), Vector2(b.x, b.y)]}
-		for side in sides:
-			if plan.wall(c, side):
-				walls.append(corners[side])
-			elif not plan.revealed.has(c + side):
-				open.append(corners[side])
-	for w in walls:
-		v.draw_line(w[0], w[1], dark, 7.0)
-	for w in walls:
-		v.draw_line(w[0], w[1], wall_col, 4.0)
-	for o in open:
-		_dashes(v, PackedVector2Array([o[0], o[1]]), UiTheme.PHOSPHOR_DIM, 2.0, 4.0, 4.0, dark)
-	# The cable dashed just inside its wall (the CRT is all one colour: it differs by its pattern), its
-	# tags as squares on it.
-	var cable := PackedVector2Array()
-	var inset := minf(6.0, 0.25 * _plan_scale)
-	for piece in plan.cable_seen():
-		var off: Vector2 = (piece[2] as Vector2) * inset
-		var a := _plan_px(piece[0]) + off
-		var b := _plan_px(piece[1]) + off
-		if cable.is_empty() or cable[cable.size() - 1].distance_to(a) > 0.5:
-			_dashes(v, cable, UiTheme.AMBER, 4.5, 12.0, 8.0, dark)
-			cable = PackedVector2Array([a])
-		cable.append(b)
-	_dashes(v, cable, UiTheme.AMBER, 4.5, 12.0, 8.0, dark)
-	for t in KCable.tags():
-		var tp: Vector3 = t[0]
-		var tn: Vector3 = t[1]
-		if plan.is_revealed(Vector2(tp.x, tp.z)):
-			var c := _plan_px(Vector2(tp.x, tp.z)) + Vector2(tn.x, tn.z) * inset
-			v.draw_rect(Rect2(c - Vector2(6.5, 6.5), Vector2(13, 13)), dark)
-			v.draw_rect(Rect2(c - Vector2(5, 5), Vector2(10, 10)), UiTheme.AMBER)
-	var font := UiTheme.mono()
-	if plan.duct_known():
-		var at := _plan_px(Vector2(plan.duct.end.x - 1.2, plan.duct.position.y)) + Vector2(-14, -8)
-		v.draw_string_outline(font, at, "K", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 7, dark)
-		v.draw_string(font, at, "K", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UiTheme.AMBER)
-	# The dock: a crossed square, over the cable that starts by it.
-	var dock := _plan_px(Vector2(TunnelSet.DOCK.x, TunnelSet.DOCK.z))
-	var half := 8.0
-	v.draw_rect(Rect2(dock - Vector2(half + 2, half + 2), Vector2(half + 2, half + 2) * 2.0), dark)
-	v.draw_rect(Rect2(dock - Vector2(half, half), Vector2(half, half) * 2.0), UiTheme.PHOSPHOR, false, 2.5)
-	v.draw_line(dock + Vector2(-half, -half), dock + Vector2(half, half), UiTheme.PHOSPHOR, 2.5)
-	v.draw_line(dock + Vector2(-half, half), dock + Vector2(half, -half), UiTheme.PHOSPHOR, 2.5)
-	var at := _plan_px(_plan_robot)
-	var head := _plan_dirs_seen[1]
-	if tunnel.robot.light_mode != "off":
-		var reach := TunnelPlan.LAMP_REACH * _plan_scale
-		v.draw_colored_polygon(PackedVector2Array([at, at + head.rotated(-TunnelPlan.LAMP_HALF) * reach, at + head.rotated(TunnelPlan.LAMP_HALF) * reach]), Color(1, 1, 1, 0.08))
-	var fwd := _plan_dirs_seen[0]
-	var side := Vector2(-fwd.y, fwd.x)
-	# You are here: a dot, its nose the way the tracks face.
-	var nose := PackedVector2Array([at + fwd * 20.0, at + side * 7.5, at - side * 7.5])
-	v.draw_polyline(PackedVector2Array([nose[1], nose[0], nose[2], nose[1]]), dark, 3.0)
-	v.draw_colored_polygon(nose, Color(1, 1, 1))
-	v.draw_circle(at, 10.5, dark)
-	v.draw_circle(at, 9.0, Color(1, 1, 1))
-	# North, just left of the plan's top (it keeps right).
-	var n_at := Vector2(clampf(_plan_left - 30.0, PLAN_PAD + 14.0, PLAN_SIZE.x - 30.0), 30)
-	v.draw_line(n_at + Vector2(8, 4), n_at + Vector2(8, -20), dark, 5.5)
-	v.draw_line(n_at + Vector2(8, 4), n_at + Vector2(8, -20), UiTheme.PHOSPHOR_DIM, 2.5)
-	v.draw_string_outline(font, n_at + Vector2(-14, 4), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 5, dark)
-	v.draw_string(font, n_at + Vector2(-14, 4), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiTheme.PHOSPHOR_DIM)
-
-
-## A dashed line along a polyline, the dashes carried on round its corners (`on` px drawn, `off`
-## px left), each dash over a dark edge.
-func _dashes(v: Control, line: PackedVector2Array, color: Color, width: float, on: float, off: float, edge: Color) -> void:
-	for pass_ in 2:
-		var run := 0.0
-		for k in line.size() - 1:
-			var a := line[k]
-			var b := line[k + 1]
-			var length := a.distance_to(b)
-			var t := 0.0
-			while t < length:
-				var phase := fmod(run, on + off)
-				var step := minf(length - t, (on - phase) if phase < on else (on + off - phase))
-				if phase < on and step > 0.0:
-					var p0 := a.lerp(b, t / length)
-					var p1 := a.lerp(b, (t + step) / length)
-					if pass_ == 0:
-						v.draw_line(p0, p1, edge, width + 3.0)
-					else:
-						v.draw_line(p0, p1, color, width)
-				t += maxf(step, 0.0001)
-				run += maxf(step, 0.0001)
 
 
 ## Both hands on the drive levers, which move with the sticks (tank steering).
@@ -712,7 +519,9 @@ func _refresh(delta: float) -> void:
 	if focused and robot.returning and (absf(Input.get_axis("move_back", "move_forward")) > 0.3 or absf(Input.get_axis("move_left", "move_right")) > 0.3):
 		robot.cancel_return()
 	# While the arm works (driving up to it, turning, opening, holding) the tracks wait for it to finish.
-	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried and not robot.is_working():
+	# (only in the tunnel: up in the workshop it stays on its deck, inside the guard rail; Allan, 15/10:
+	# it could be driven off the platform)
+	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried and not robot.is_working() and lift_state == "down":
 		drive = Input.get_axis("move_back", "move_forward")
 		turn = Input.get_axis("move_left", "move_right")
 		robot.command(drive, turn, RobotModel.latency(_strength))
@@ -768,7 +577,6 @@ func _refresh(delta: float) -> void:
 		_telemetry.text = text
 		_telemetry.reset_size()
 		_map.position.y = _telemetry.position.y + _telemetry.get_minimum_size().y + 8.0
-		_plan_view.position.y = _map.position.y
 	var target := tunnel.target_near(robot.global_position, -robot.global_transform.basis.z)
 	var busy := robot.is_working()
 	if _pending != "" and not busy:   # the arm gave up before it took effect (blocked, missed its hold)
@@ -798,7 +606,6 @@ func _refresh(delta: float) -> void:
 			and not Condition.evaluate(sim.mission_data().get("map_hidden_when", false), sim)   # (a slide on the wall: PLAYTEST 03 n4 #5)
 		if _map.visible:
 			_map.queue_redraw()
-	_update_plan(robot, delta)
 	if focused:
 		_feed.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	elif _notifier.is_on_screen():

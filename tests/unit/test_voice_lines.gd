@@ -27,6 +27,11 @@ func test_a_line_is_found_by_its_key_in_the_games_language() -> void:
 	assert_almost_eq(VoiceLines.length("m01.mara.where"), 4.5, 0.05)
 
 
+func test_without_a_dub_in_its_language_the_original_voice_plays() -> void:
+	VoiceLines.root = VoiceLines.ROOT
+	assert_string_contains(VoiceLines.path_for("m01.mara.where", "en"), "/pt_BR/", "English subtitles over the Portuguese voice (R3b)")
+
+
 func test_the_subtitle_announces_the_line_and_waits_for_the_recording() -> void:
 	Sim.new_game("m01")
 	TranslationServer.set_locale("zz")

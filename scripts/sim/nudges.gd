@@ -41,6 +41,13 @@ var _quiet_for: float = 0.0
 var _since_nudge: float = MIN_GAP_S
 
 
+## The player's choice (Settings "game/hints"); full when there are no settings (tests, tools).
+static func hint_level() -> int:
+	var tree := Engine.get_main_loop() as SceneTree
+	var settings := tree.root.get_node_or_null("Settings") if tree else null
+	return int(settings.get_value("game/hints")) if settings else 2
+
+
 static func path_for(mission_id: String) -> String:
 	return "res://data/nudges/%s.json" % mission_id
 
@@ -121,7 +128,12 @@ func update(real_dt: float, quiet: bool) -> String:
 ## The step's next nudge not given yet, once its minutes have passed ("" otherwise). In order: the
 ## second never comes before the first.
 func _due(step: Dictionary) -> String:
+	var level := hint_level()
+	var n := 0
 	for nudge in step.get("nudges", []):
+		n += 1
+		if level == 0 or (level == 1 and n > 1):   # (off; subtle: only her first, pointing the way)
+			return ""
 		var line := str(nudge["line"])
 		if given(line):
 			continue

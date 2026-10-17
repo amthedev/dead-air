@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 				rc.find_children("*", "AudioStreamPlayer3D", true, false).size()]
 		"door":
 			var arrival: MaraArrival = _station.get("_arrival")
-			var wheel := Console.joint(arrival.door_pivot.get_child(0) as Node3D, "wheel")
+			var wheel := Console.joint(arrival.door, "wheel")
 			var rest: Basis = wheel.get_meta("rest_basis", wheel.basis) if wheel else Basis()
 			if wheel and not wheel.has_meta("rest_basis"):
 				wheel.set_meta("rest_basis", wheel.basis)
