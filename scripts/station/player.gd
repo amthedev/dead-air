@@ -336,8 +336,8 @@ func _hold_flashlight(delta: float) -> void:
 		_beam_from = Transform3D(Basis.IDENTITY, eye.affine_inverse() * body.lens().origin)   # (from the lens, where the eyes look)
 	var at_chest := 1.0 - smoothstep(0.0, 1.0, body._hold)   # (on from where it last was, once the body steps aside)
 	var low := Transform3D(Basis.looking_at(Vector3(-0.15, 0.22, -0.75).normalized()), Vector3(0.15, -0.25, 0.0))
-	if _looking_down and console == null and body.holding():
-		low = eye.affine_inverse() * body.lens()   # (hanging at his side: out of its own lens, at the floor)
+	if console == null and body.holding() and (_looking_down or body._hold > 0.0):
+		low = eye.affine_inverse() * body.lens()   # (hanging, and all the way up again: out of its own lens; R6, it stayed on his feet 0.4 s)
 	flashlight.transform = _beam_from.interpolate_with(low, at_chest) if light_on else low
 	# Pressed flat against a wall the lens can still be past it: the light then starts this side.
 	var wall := _ray(space, eye.origin, flashlight.global_position)

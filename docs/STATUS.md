@@ -29,7 +29,10 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 - **5ª rodada (17/10):** `docs/revisao/R5_visual.md` (NÃO), `R5_mecanicas.md` (NÃO) e `R5_design.md` (**SIM**: nada grave do lado do programador). Corrigido depois: a Hellem girando para sempre ao sair de "home" (trecho de caminho de comprimento zero; teste novo); fogo encostado na face da malha do painel (estava 27 cm à frente) e o jato ainda alcança (o próprio painel não conta como parede); fuligem mais forte; facho aceso ao olhar para baixo e voltar; a lanterna gira no punho para a lente olhar para onde ele olha (teste); jato do extintor em riscos alinhados ao voo; corneta da cópia de fora mirando como a de dentro; prova da Hellem só segura a noite 5 se algum evento ainda puder revelá-la; a armadilha do gerador com ela dormindo não tira confiança calada; tarefa cancelada quando ela sai da estação; "Rearmar" some com o painel em chamas; [Q] num menu não larga o extintor; o jato não enche o registro de ações; screenshots novas (debate do ENSAIO no lugar do rádio vazio).
 - **6ª rodada (17/10):** `R6_mecanicas.md` **SIM** (584 testes na cópia limpa, nenhum grave), design já **SIM** na R5, `R6_visual.md` NÃO só pelo fogo. Corrigido depois: chamas refeitas no shader (ruído deformando o corpo, pontas rasgadas, brasa na base, variação por dentro), na proporção certa (esticadas viravam faixas), 7 cm à frente da face e cruzadas a ±20°, luz do fogo mais longe e mais fraca; a rajada do jato guarda o primeiro instante (replay); aviso quando uma afirmação respondível fica aberta 2 min.
 - **7ª rodada (17/10):** `R7_visual.md` NÃO (o fogo de frente parecia papel; o pó subia sem tocar o fogo a 1,6 m ou menos). Corrigido depois, com o pedido do Allan ("faísca, a labareda indo pra cima, consumir o painel, bastante fumaça"): chamas de uma imagem fotográfica de fogo feita no Meshy (text-to-image, 9 créditos; `assets/textures/fx/fire_tongues.png`, shader aditivo `flame_tex.gdshader` que tremula e alterna as chamas); línguas que se soltam e sobem; faíscas de curto-circuito em rajadas, caindo e quicando no chão, com estalo; a fuligem cresce e escurece o painel enquanto queima; fumaça espessa cinza-escura que sobe e se espalha pelo teto; o pó do extintor só bate no chão (o campo de altura tomava o tampo do painel por chão).
-- Próximo passo: 8ª rodada do revisor visual.
+- **Fechamento (17/10):** fogo do painel e do bonde com chama filmada (CGHEVEN, CC0); fuligem visível subindo sobre os mostradores; pó do extintor alcança o fogo de perto (sem turbulência); o vulto virou um senhor (homenagem ao pai do Allan, em pé ou sentado nas cadeiras); facho segue a lente ao subir o braço. Revisores: mecânicas e design SIM; visual com os graves corrigidos depois da R8.
+- **Versões geradas** de uma cópia limpa do GitHub: `builds/windows/DeadAir.exe` e `builds/linux/DeadAir.x86_64` (1,6 GB cada; templates 4.6.2 instalados). O pacote abre sem erros.
+- **PR #1** (audio-realista → main) aberto em https://github.com/amthedev/dead-air/pull/1, sem conflitos: o push direto no main precisa da aprovação do Allan.
+- Médios conhecidos que ficaram: corneta do extintor parece uma bola preta em 1ª pessoa; pés da Hellem deslizam um pouco ao começar/parar de andar.
 
 ## Próxima tarefa
 
@@ -42,9 +45,10 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
    - subir os depots;
    - responder o questionário de IA e o de classificação;
    - publicar.
-3. **Fase 5, a minha parte que falta:**
-   - testar o jogo no PC do amigo (RTX 2050) com a versão de Windows;
-   - depois de ter o App ID, gerar as versões com ele.
+3. **Fase 5, o que falta:**
+   - o Allan aprovar o PR #1 (vai para o main);
+   - testar `builds/windows` no PC do amigo (RTX 2050);
+   - depois de ter o App ID, gerar as versões com ele (os templates já estão instalados).
 
 ## Como rodar
 
