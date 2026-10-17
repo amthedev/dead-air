@@ -169,16 +169,59 @@ func test_tag_and_shelf_reveal_the_welded_door() -> void:
 		if it.prompt_key in ["station.k_tag.read", "station.shelf_gap"]:
 			it.use(null)
 	assert_true(Sim.sim.signals.is_discovered("K4"))
-	assert_true(Sim.sim.signals.is_discovered("K5"))
+	assert_true(Sim.sim.signals.is_discovered("K5"), "seen through the gap behind the shelf")
 	var shelf := station.get_node("Shelf2") as Node3D
+	var grip := shelf.get_node("Grip") as ShelfGrip
 	var before := shelf.position
-	station._process(0.1)
-	assert_eq(station._shelf_move, "waiting", "it waits for a hand on it (it never slides by itself in sight)")
-	for i in 90:   # nobody came, and the operator is not looking at it: found pulled out
-		station._step_shelf(0.1)
+	assert_true(grip.interactable.enabled, "after the look, its upright can be taken hold of")
+	for i in 120:   # nobody touches it, looked at or not: it never moves by itself (Allan 17/10)
+		station._process(0.1)
+	assert_almost_eq(shelf.position.distance_to(before), 0.0, 0.001, "it stays against the wall")
+	assert_false(Sim.sim.world.is_flag("k49.found"))
+	# The operator steps up to it; nothing moves until both gloves are closed on the upright.
+	station.player.enter_focus(grip)
+	for i in 10:
+		station._step_shelf(0.05)
+	assert_almost_eq(shelf.position.distance_to(before), 0.0, 0.001, "no hand on it yet: it does not move")
+	grip.set_hand_contact("left", true)
+	grip.set_hand_contact("right", true)
+	grip._refresh(0.1)
+	assert_eq(station._shelf_move, "", "not before the gloves have had time to get there (ShelfGrip.SETTLE)")
+	grip._refresh(ShelfGrip.SETTLE)   # (the reach's time gone by: it takes hold)
+	for i in 400:
+		station._step_shelf(0.05)
+		if station._shelf_move == "out":
+			break
+	assert_eq(station._shelf_move, "out", "dragged all the way to its corner")
 	assert_gt(shelf.position.distance_to(before), 0.5, "the shelf stands away from the door")
-	var gap := station.get_node("ShelfGap") as Interactable
-	assert_false(gap.enabled, "the gap offers nothing more once the shelf is out (playtest 03)")
+	assert_true(Sim.sim.world.is_flag("k49.found"), "the door is found (locks: k49_shelf)")
+	assert_false(grip.interactable.enabled, "nothing more to take hold of once it is out (playtest 03)")
+	assert_null(station.player.console, "he lets go of it in its corner")
+
+
+func test_the_shelf_stops_when_the_operator_lets_go() -> void:
+	(station.get_node("ShelfGap") as Interactable).use(null)   # the look
+	var shelf := station.get_node("Shelf2") as Node3D
+	var grip := shelf.get_node("Grip") as ShelfGrip
+	station.player.enter_focus(grip)
+	grip.set_hand_contact("left", true)
+	grip.set_hand_contact("right", true)
+	grip._refresh(ShelfGrip.SETTLE + 0.1)
+	for i in 40:
+		station._step_shelf(0.05)
+	station.player.exit_focus()   # lets go part way
+	assert_gt(station._shelf_e, 0.01, "it had started to move with him")
+	grip.set_hand_contact("left", false)
+	grip.set_hand_contact("right", false)
+	for i in 120:
+		station._step_shelf(0.05)
+	var at := shelf.position
+	for i in 120:
+		station._step_shelf(0.05)
+	assert_ne(station._shelf_move, "out", "it drags to a stop without him")
+	assert_almost_eq(shelf.position.distance_to(at), 0.0, 0.001, "and does not go on by itself")
+	assert_false(Sim.sim.world.is_flag("k49.found"))
+	assert_true(grip.interactable.enabled, "it can be taken up again")
 
 
 func test_robot_finds_sala_k_and_the_loop_tape() -> void:

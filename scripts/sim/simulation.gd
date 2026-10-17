@@ -283,6 +283,11 @@ func apply(intent: Dictionary) -> Dictionary:
 			return {"ok": false, "reason": why}
 		"signal.observe":
 			return _observe(str(intent["id"]))
+		"k49.found":   # the operator dragged the archive shelf out: door K-49 is in the open (locks: k49_shelf)
+			world.set_flag("k49.found", true)
+			if signals.is_defined("K5") and not signals.is_discovered("K5"):
+				_observe("K5")
+			return {"ok": true}
 		"signal.inspect":
 			return {"ok": signals.inspect(str(intent["id"]))}
 		"signal.read":   # the board had this card's claims in front of the player (flag "read.<id>")

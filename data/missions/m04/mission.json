@@ -64,7 +64,10 @@
 					"emit": "k49_open"
 				}
 			],
-			"done_line": "m04.mara.scar"
+			"done_line": "m04.mara.scar",
+			"requires": {
+				"flag": "k49.found"
+			}
 		},
 		"lower_antenna": {
 			"seconds": 90,
@@ -287,8 +290,8 @@
 		"connect_min": 0.25,
 		"base": {
 			"node": "SK",
-			"q": 0.82,
-			"q_if_cut": 0.5
+			"q": 0.22,
+			"q_if_cut": 0.12
 		},
 		"antenna": {
 			"node": "N0",

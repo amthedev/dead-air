@@ -7,6 +7,8 @@ var station: Station
 
 func before_each() -> void:
 	Sim.new_game("m04")
+	# door K-49 found behind the archive shelf on an earlier night (it is never found for you: Allan 17/10)
+	Sim.sim.world.set_flag("k49.found", true)
 	station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
 	await wait_frames(3)
@@ -52,7 +54,7 @@ func test_robot_reports_its_position_and_hears_the_chain() -> void:
 	rc._refresh(0.1)
 	assert_true(Sim.sim.robot_in_k)
 	assert_almost_eq(rc._strength, Sim.sim.k_signal(), 0.001)
-	assert_gt(rc._strength, 0.5)
+	assert_gt(rc._strength, 0.05, "Sala K's rack alone: weak, but it hears (the antenna makes it strong)")
 
 
 func test_repeaters_appear_on_the_floor() -> void:

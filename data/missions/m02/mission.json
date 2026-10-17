@@ -83,24 +83,6 @@
 			"max": 2400
 		}
 	],
-	"accumulators": [
-		{
-			"id": "world_k49_found",
-			"gain_when": {
-				"discovered": "K5"
-			},
-			"gain_rate": 1.0,
-			"loss_rate": 0.0,
-			"target": 0.001,
-			"on_complete": [
-				{
-					"set_flag": {
-						"k49.found": true
-					}
-				}
-			]
-		}
-	],
 	"co2_limits": {
 		"drowsy": 900,
 		"asleep": 1500

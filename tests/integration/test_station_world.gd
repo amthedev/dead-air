@@ -121,6 +121,8 @@ func test_the_k49_door_is_shut_and_solid_until_it_is_cut() -> void:
 	assert_false(Sim.sim.world.is_flag("k49.found"))
 	Sim.intent({"type": "signal.observe", "id": "K5"})
 	Sim.sim.advance(1.0)
+	assert_false(Sim.sim.world.is_flag("k49.found"), "seen through the gap is not yet in the open (Allan 17/10)")
+	Sim.intent({"type": "k49.found"})   # the operator dragged the shelf out
 	assert_true(Sim.sim.world.is_flag("k49.found"), "found, and carried")
 	station._process(0.016)
 	assert_true(station._k_revealed)
@@ -274,9 +276,6 @@ func _stand(at: Vector3, look: Vector3) -> void:
 
 func test_the_forced_drawer_waits_for_a_hand_and_never_moves_in_sight() -> void:
 	await _build("m03")
-	var mara := station.hellem()
-	mara.global_position = MaraActor.SPOTS["home"]["pos"]   # far from it, in the radio room
-	mara.visible = false
 	var cabinet := station.consoles["cabinet"] as ArchiveCabinet
 	_stand(Vector3(-7.6, 0, -2.0), cabinet.global_position + Vector3(0, 0.3, 0))
 	cabinet._refresh(0.016)   # a frame of the night before she forces it
@@ -302,6 +301,8 @@ func test_the_forced_drawer_stops_clear_of_her_shoes() -> void:
 	var cabinet := station.consoles["cabinet"] as ArchiveCabinet
 	for i in 90:
 		await wait_frames(1)
+	# Allan 17/10: it used to be found pulled out once the operator looked away; now it never
+	# moves at all unless he drags it (a discovery, not a gift).
 	assert_true(Sim.sim.world.is_flag("found.drawer214"))
 	assert_eq(cabinet._drawer, "open", "forced while she stood at it")
 	assert_gte(cabinet._run_x, ArchiveCabinet.FORCE_JOLT - 0.001, "out by its jolt at least")
@@ -329,8 +330,9 @@ func test_the_shelf_never_slides_by_itself_in_sight() -> void:
 	station._process(0.016)
 	for i in 120:
 		station._step_shelf(0.1)
-	assert_eq(station._shelf_move, "waiting")
 	assert_almost_eq(shelf.global_position.distance_to(home), 0.0, 0.0001, "against the wall while watched")
 	_stand(Vector3(-8.6, 0, -2.4), Vector3(0, 1.6, -2.4))   # back turned
-	station._step_shelf(0.1)
-	assert_eq(station._shelf_move, "out")
+	for i in 120:
+		station._process(0.1)
+	assert_almost_eq(shelf.global_position.distance_to(home), 0.0, 0.0001, "and with his back turned")
+	assert_ne(station._shelf_move, "out")

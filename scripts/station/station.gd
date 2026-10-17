@@ -105,6 +105,8 @@ var _mara_still: float = 0.0     # seconds she has stood still
 ## hand | "forcing" (its feet stuck to the floor) | "sliding" | "out".
 var _shelf_move: String = ""
 var _shelf_wait: float = 0.0
+var _gap_seen: bool = false   # he has looked through the gap behind the shelf (its upright can then be taken)
+var _shelf_grip: ShelfGrip   # the operator dragging the shelf: both gloves on its front upright
 var _shelf_force: Motion.Breakaway
 var _shelf_drive: Motion.Drive   # metres along its path
 var _shelf_tilt: Motion.Spring   # degrees it rocks forward on its front feet as it stops
@@ -846,6 +848,7 @@ func _build_k_world() -> void:
 	pivot.get_parent().remove_child(pivot)
 	leaf.add_child(pivot)
 	pivot.global_transform = held
+	_close_leaf_core(leaf)
 	_weld = WeldBar.new()
 	door.add_child(_weld)
 	_weld.build(leaf)
@@ -889,12 +892,14 @@ func _build_k_world() -> void:
 	if Sim.sim.locks.state("k49_door") == Locks.DONE:   # cut open on night four: it stands open
 		_pose_k49_open(door)
 	if Sim.sim.locks.state("k49_shelf") == Locks.DONE:
-		# Found on an earlier night (its flag carried): the shelf already stands pulled out.
+		# Pulled out by the operator on an earlier night (its flag carried): it stands out.
 		_k_revealed = true
 		_shelf_pose(get_node("Shelf2") as Node3D, 1.0)
 		return
-	# Still against the wall: through the gap behind it the door can be found (K5, night two); on
-	# night one the shelf is too heavy to shift alone.
+	# Still against the wall. It never moves by itself (Allan, 17/10: "it appeared open with nobody
+	# having opened it; it is meant to be a discovery"): the operator looks through the gap behind
+	# it first (the door, K5 on night two), and then drags it out himself. On night one it is too
+	# heavy to shift alone (k49_gap).
 	var gap := Interactable.new("station.shelf_gap", Vector3(0.7, 1.6, 0.5))
 	gap.name = "ShelfGap"
 	gap.position = Vector3(-10.3, 1.0, -2.55)
@@ -902,10 +907,44 @@ func _build_k_world() -> void:
 	gap.used.connect(func(_p: Node) -> void:
 		if not try_lock("k49_gap", gap.global_position):
 			return
-		if Sim.sim.signals.is_defined("K5"):
-			Sim.intent({"type": "signal.observe", "id": "K5"})
-		else:   # night three, the door never found on night two: seen through the gap, welded
-			note(tr("station.k49_welded"), 4.0))
+		if not _gap_seen:   # first look: the door behind it
+			_gap_seen = true
+			if Sim.sim.signals.is_defined("K5"):
+				Sim.intent({"type": "signal.observe", "id": "K5"})
+			gap.enabled = false   # (from now on the shelf's own upright is what he takes hold of)
+			_shelf_grip.interactable.enabled = true)
+	_shelf_grip = ShelfGrip.new()
+	_shelf_grip.name = "Grip"
+	_shelf_grip.station = self
+	(get_node("Shelf2") as Node3D).add_child(_shelf_grip)   # (it starts the drag once both gloves hold: ShelfGrip._refresh)
+
+
+## The leaf as Meshy made it is two skins 37 cm apart with nothing between them: swung open and
+## seen edge-on it read as a door split down the middle, the shaft's red light showing through
+## (Allan, 17/10). A solid core fills the space between its front and back panels, its sides the
+## leaf's edges, in worn dark steel (its front is a relief: frame bars at 0, panels sunk 11 cm).
+const LEAF_CORE_LO := Vector3(-0.285, 0.212, -1.004)   # leaf space (hinge origin; +x out of its face into the archive)
+const LEAF_CORE_HI := Vector3(-0.112, 2.034, -0.009)
+
+func _close_leaf_core(leaf: Node3D) -> void:
+	var lo := LEAF_CORE_LO
+	var hi := LEAF_CORE_HI
+	var box := BoxMesh.new()
+	box.size = hi - lo
+	var core := MeshInstance3D.new()
+	core.name = "LeafCore"
+	core.mesh = box
+	core.position = (lo + hi) * 0.5
+	# Tiled in the leaf's own space (it swings: a world projection would slide across it); a
+	# stretched patch of the skins' paint read as flat painted board (finishing audit 17/10).
+	var steel := StationBuilder.surface("pipe").duplicate() as StandardMaterial3D
+	steel.uv1_world_triplanar = false
+	steel.uv1_scale = Vector3.ONE * 3.0
+	steel.albedo_color = Color(1.0, 1.0, 0.98)
+	steel.metallic = 0.35   # (bare steel worn under the paint: it takes the room's light, not only reflections)
+	steel.roughness = 0.7
+	core.material_override = steel
+	leaf.add_child(core)
 
 
 ## Chapter 4: behind door K-49, the shaft the K cable goes down in, with a ladder; while Hellem cuts
@@ -967,6 +1006,9 @@ func _build_k_shaft(door: Node3D) -> void:
 	_cutters.position = Vector3(-1.225, 1.81, CUTTERS_Z)
 	_cutters.rotation_degrees.y = 90.0   # flat against the wall, its face to the doorway
 	hook.add_child(_cutters)
+	# Before night five nothing is cut here: seen on night four, hanging in the opened shaft, they
+	# promised a use that did not exist yet (Allan, 17/10). They are hung on the hook that night.
+	_cutters.visible = str(Sim.sim.mission_id) >= "m05"
 	# Line K keeps its own lamp down the shaft, red, like Sala K's: the cable and the ladder show.
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.25, 0.18)
@@ -1319,20 +1361,35 @@ func _make_cutters() -> Node3D:
 ## dragged out along its path with its feet scraping; as it stops it rocks forward on its leading
 ## feet and drops back with a thud. It never goes through anyone: while Hellem or the player stands
 ## where it is going, it holds there (the pull stops).
-func _reveal_k_door(instant: bool = false) -> void:
+## A loaded save where the operator had already pulled it out: it stands out.
+func _reveal_k_door(_instant: bool = true) -> void:
 	_k_revealed = true
 	var gap := get_node_or_null("ShelfGap") as Interactable
-	if gap:   # the gap is where the shelf goes
+	if gap:
 		gap.enabled = false
-	var shelf := get_node("Shelf2") as Node3D
 	_shelf_len = _shelf_path_length()
-	if instant:   # an earlier night, or a loaded save: it already stands out
-		_shelf_e = 1.0
-		_shelf_pose(shelf, 1.0)
-		_shelf_move = "out"
+	_shelf_e = 1.0
+	_shelf_pose(get_node("Shelf2") as Node3D, 1.0)
+	_shelf_move = "out"
+
+
+## The operator takes hold of the shelf and drags it ([E] at the gap): its feet stick, it strains,
+## gives with a jolt and slides while he stays with it; walk off and it drags to a stop, to be
+## taken up again at the gap.
+func _start_shelf_push() -> void:
+	var shelf := get_node_or_null("Shelf2") as Node3D
+	if shelf == null or _shelf_move in ["forcing", "sliding", "out"]:
 		return
-	_shelf_move = "waiting"
-	_shelf_wait = 0.0
+	if _shelf_len <= 0.0:
+		_shelf_len = _shelf_path_length()
+	_shelf_move = "forcing"
+	_shelf_from = _e_to_s(_shelf_e)
+	_shelf_hold = 0.0
+	_shelf_force = Motion.Breakaway.new(0.6, SHELF_JOLT, 0.15, 0.35)
+	_shelf_force.gave.connect(func() -> void:
+		AudioDirector.play_at("thunk", shelf.global_position + Vector3(0, 0.1, 0), self, -8.0, 0.6))
+	_shelf_force.start()
+	AudioDirector.play_at("creak", shelf.global_position + Vector3(0, 1.2, 0), self, -12.0, 0.75)   # its frame racking
 
 
 func _step_shelf(delta: float) -> void:
@@ -1342,28 +1399,15 @@ func _step_shelf(delta: float) -> void:
 	var tremble := 0.0
 	match _shelf_move:
 		"waiting":
-			_shelf_wait += delta
-			if _shelf_wait >= TOUCH_WAIT and _shelf_clear(1.0) and unseen(_shelf_marks(shelf), shelf):
-				# Nobody came to it while it was watched: it is found pulled out the next time the
-				# operator looks (it never moves on its own where he can see it).
-				_shelf_e = 1.0
-				_shelf_move = "out"
-				_shelf_pose(shelf, 1.0)
-				return
-			if hellem_touches("shelf2", _shelf_gap_to(shelf, _mara.global_position if _mara else Vector3.INF)):
-				_shelf_move = "forcing"
-				_shelf_from = _e_to_s(_shelf_e)
-				_shelf_hold = 0.0
-				_shelf_force = Motion.Breakaway.new(0.6, SHELF_JOLT, 0.15, 0.35)
-				_shelf_force.gave.connect(func() -> void:
-					AudioDirector.play_at("thunk", shelf.global_position + Vector3(0, 0.1, 0), self, -8.0, 0.6))
-				_shelf_force.start()
-				AudioDirector.play_at("creak", shelf.global_position + Vector3(0, 1.2, 0), self, -12.0, 0.75)   # its frame racking
+			pass   # stopped part way: it waits for the operator to take it up again (never by itself)
 		"forcing":
+			if not _shelf_pulled(shelf):   # he let go before it gave: it stays put
+				_shelf_move = "waiting"
+				return
 			var r := _shelf_force.step(delta)
 			var s0 := _shelf_from + float(r["offset"])
-			if not _shelf_clear(_s_to_e(s0)):
-				return   # (someone in the way: it holds, the strain with it)
+			if not _shelf_clear(_s_to_e(s0), true):
+				return   # (Hellem in the way: it holds, the strain with it)
 			_shelf_e = _s_to_e(s0)
 			tremble = float(r["tremble"])
 			if _shelf_force.done():
@@ -1382,7 +1426,7 @@ func _step_shelf(delta: float) -> void:
 				_shelf_drive.release()   # (it coasts to a stop on its feet' friction)
 			var was_x := _shelf_drive.x
 			var x := _shelf_drive.step(delta)
-			if not _shelf_clear(_s_to_e(x)):   # someone where it is going: the pull stops
+			if not _shelf_clear(_s_to_e(x), true):   # Hellem where it is going: the pull stops
 				_shelf_drive.x = was_x
 				_shelf_drive.v = 0.0
 				_shelf_drive.set_target(_shelf_len)
@@ -1398,6 +1442,16 @@ func _step_shelf(delta: float) -> void:
 				_shelf_e = _s_to_e(_shelf_drive.x)
 			elif _shelf_drive.x >= _shelf_len - 0.0001 and v <= 0.0:
 				_shelf_move = "out"
+				_k_revealed = true
+				var gap := get_node_or_null("ShelfGap") as Interactable
+				if gap:
+					gap.enabled = false
+				Sim.intent({"type": "k49.found"})   # the door is in the open now (locks: k49_shelf)
+				note(tr("station.k49_behind"), 4.5)
+				if _shelf_grip:
+					_shelf_grip.interactable.enabled = false
+					if player and player.console == _shelf_grip:
+						_shelf_grip.release(player)
 				_shelf_tilt = Motion.Spring.new(3.5, 0.3, 0.0, 4.0, 0.25)
 				_shelf_tilt.hit_stop.connect(func(speed: float, side: int) -> void:
 					if side < 0:   # back down on its trailing feet
@@ -1416,15 +1470,8 @@ func _step_shelf(delta: float) -> void:
 ## She still has hold of the shelf: her own touch (MaraActor.touched) holds for TOUCH_HOLD; without
 ## it, she is within TOUCH_NEAR of its footprint (she walks with it, so not standing still).
 func _shelf_pulled(shelf: Node3D) -> bool:
-	if _touches.has("shelf2"):   # touched again while it goes: she keeps hold
-		_touches.erase("shelf2")
-		_shelf_hold = 0.0
-	_shelf_hold += get_process_delta_time()
-	if _mara == null or not _mara.visible:
-		return false
-	if _mara.has_signal("touched"):
-		return _shelf_hold < TOUCH_HOLD
-	return _shelf_gap_to(shelf, _mara.global_position) < TOUCH_NEAR
+	# The operator drags it: it goes only while both his gloves are closed on its upright.
+	return _shelf_grip != null and _shelf_grip.gripped()
 
 
 ## Points of the shelf the operator would see it by (its foot, middle and top, both ends).
@@ -1563,7 +1610,7 @@ func _shelf_gap_to(shelf: Node3D, p: Vector3) -> float:
 
 ## Nobody where the shelf would stand at `e`: the player (his capsule) and Hellem (her skeleton's
 ## bones, each with the body round it), a couple of centimetres clear.
-func _shelf_clear(e: float) -> bool:
+func _shelf_clear(e: float, skip_player: bool = false) -> bool:
 	var n := Node3D.new()
 	_shelf_pose(n, e)
 	var inv := n.transform.affine_inverse()
@@ -1571,7 +1618,7 @@ func _shelf_clear(e: float) -> bool:
 	var hits := func(p: Vector3, r: float) -> bool:
 		var q := inv * p
 		return absf(q.x) < SHELF_HALF.x + r + 0.02 and absf(q.z) < SHELF_HALF.y + r + 0.02 and q.y < 2.16 + r
-	if player and hits.call(player.global_position, 0.3):
+	if player and not skip_player and hits.call(player.global_position, 0.3):
 		return false
 	if _mara and _mara.visible:
 		var sk := _mara.find_children("*", "Skeleton3D", true, false)

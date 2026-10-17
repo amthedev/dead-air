@@ -1204,3 +1204,5 @@ settings.hints,Hellem's hints,Dicas da Hellem
 settings.hints.off,Off,Desligadas
 settings.hints.subtle,Subtle,Sutis
 settings.hints.full,Full,Completas
+station.shelf_push,Drag the shelf out,Arrastar a estante
+station.k49_behind,"Behind the shelf, a steel door. It is not on the station plan.","Atrás da estante, uma porta de aço. Ela não está na planta da estação."

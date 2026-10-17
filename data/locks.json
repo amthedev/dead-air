@@ -123,7 +123,7 @@
 		},
 		"k49_shelf": {
 			"initial": "locked",
-			"done": {"any": [{"flag": "k49.found"}, {"discovered": "K5"}, {"mission_gte": "m04"}]}
+			"done": {"flag": "k49.found"}
 		},
 		"k49_door": {
 			"initial": "locked",
