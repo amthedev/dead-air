@@ -25,6 +25,7 @@
   color-scheme: dark;
 }
 * { box-sizing:border-box; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 html, body { margin:0; }
 body {
   background:var(--bg); color:var(--fg);
@@ -164,10 +165,9 @@ footer a:hover { color:var(--lime); }
 <section class="hero">
   <div class="hero-bg"></div>
   <div class="hero-grad"></div>
+  <h1 class="sr-only">DEAD AIR — suspense de investigação por rádio</h1>
   <div class="wrap hero-inner">
     <p class="clock">RK-7 · 04:00 · Ciclo 7/7</p>
-    <h1 class="title">DEAD<br><span class="air">AIR</span></h1>
-    <p class="tag">Quatro da manhã na última estação de retransmissão de uma cidade que se calou. E uma das fitas foi gravada amanhã.</p>
     <div class="hero-cta">
       <a href="#lista" class="pill-btn primary">Lista de desejos <span class="arrow">→</span></a>
       <a href="#sobre" class="pill-btn outline">Como funciona <span class="arrow">↓</span></a>
