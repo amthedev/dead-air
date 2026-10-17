@@ -472,7 +472,7 @@ func _interact_action() -> void:
 	tunnel.work(robot, target, func() -> void:
 		_pending = ""
 		var result := Sim.intent({"type": "robot.interact", "target": target})
-		if not result.get("ok", false):
+		if not result.get("ok", false) or tunnel.toggles(target):   # (a station fuse: E again puts it back)
 			_worked.erase(target))
 
 
@@ -611,7 +611,7 @@ func _refresh(delta: float) -> void:
 	# No prompt while the arm works, nor for what is done (a locked thing keeps it: E gets its line).
 	var hint := ""
 	if target != "" and not busy and not _is_done(target) and sim.locks.state(target) != Locks.DONE:
-		hint = "%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]
+		hint = "%s %s" % [InputHints.verb("interact"), tr("robot.target.%s%s" % [target, ".back" if tunnel.fuse_is_out(target) else ""])]
 	if sim.robot_in_k and hint == "" and not busy and (sim.repeaters_left > 0 or _near_repeater()):
 		hint = InputHints.format(tr("robot.repeater_pick" if _near_repeater() else "robot.repeater_drop"))
 	if sim.world.is_flag("lab.playing"):

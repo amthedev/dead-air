@@ -201,6 +201,20 @@
 					"emit": "k_cut"
 				}
 			]
+		},
+		"sala_k_fuse_a": {
+			"do": [
+				{
+					"station_fuse": "sala_k_fuse_a"
+				}
+			]
+		},
+		"sala_k_fuse_k": {
+			"do": [
+				{
+					"station_fuse": "sala_k_fuse_k"
+				}
+			]
 		}
 	},
 	"tapes": {

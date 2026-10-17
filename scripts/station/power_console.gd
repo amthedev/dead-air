@@ -225,6 +225,9 @@ func _show_reset(p: PowerGrid) -> void:
 	elif p.breaker_ok:   # reset, the handle still on its way home
 		_breaker.text = tr("power.breaker_tripped")
 		_reset.text = tr("power.reset")
+	elif p.fuse_pulled:   # a station fuse out in Sala K: nothing here brings it back
+		_breaker.text = tr("power.breaker_fuse")
+		_reset.text = tr("power.reset_fuse")
 	elif why == "locked_out":   # over capacity too: what to do while the relays cool
 		_breaker.text = tr("power.breaker_over") if p.demand() > p.capacity else tr("power.breaker_cooling")
 		_reset.text = tr("power.reset_locked") % mmss(p.lockout_left)

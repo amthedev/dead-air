@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 3   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind)
+const SAVE_VERSION := 4   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -604,6 +604,24 @@ func _robot_interact(target: String) -> Dictionary:
 
 # ---------------------------------------------------------------- effects
 
+## Seconds the station stays dark after a wrong fuse is put back (Allan: "vai passar 2 minutos sem
+## voltar as coisas").
+const FUSE_RESTART := 120.0
+
+
+## Sala K's carriers are labelled wrong (chapter 2): one that feeds the station, drawn, blacks it out
+## while it is out; the robot putting it back starts the relays' two minutes.
+func _station_fuse(id: String) -> void:
+	var flag := "fuse.out.%s" % id
+	var out := not world.is_flag(flag)
+	world.set_flag(flag, out)
+	var any_out := false
+	for f in ["sala_k_fuse_a", "sala_k_fuse_k"]:
+		any_out = any_out or world.is_flag("fuse.out.%s" % f)
+	power.pull_station_fuse(any_out, FUSE_RESTART)
+	emitted.emit("station_fuse_out" if out else "station_fuse_in")
+
+
 ## Hellem asleep in the station says nothing (R2b: she confessed in her sleep): her lines, and what
 ## the player learns from them (the "discover" after them in the same effects), wait in the flag
 ## "mara.held" and come, in order, once she wakes. Everything else in the event happens now (R3:
@@ -696,6 +714,8 @@ func run_effects(effects: Array) -> void:
 					_start_eco()
 				"phantom":
 					power.set_phantom(int(value))
+				"station_fuse":   # a carrier in Sala K that feeds the station, not K: drawn, or put back
+					_station_fuse(str(value))
 				"feeder_hold":   # she pulls a feeder open and holds it as long as she can (seconds), then lets go
 					for f in value:
 						power.set_feeder(str(f), false, true)
@@ -741,7 +761,7 @@ func run_effects(effects: Array) -> void:
 ## Every effect key run_effects understands; used by the data validation test.
 static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
-		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "feeder_hold", "reset_breaker", "radio_say",
+		"mara_injure", "trust", "emit", "eco", "phantom", "station_fuse", "feeder", "feeder_hold", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
 		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock"]
 

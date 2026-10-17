@@ -27,6 +27,11 @@ var feeder_on: Dictionary = {"A": true, "B": true}
 var phantom_units: int = 0
 var k_on_bus: bool = true
 var generator_on: bool = true
+## A station fuse drawn in Sala K (chapter 2: the wrong carrier): the whole station is dark and the
+## breaker cannot be reset while it is out; put back, the relays hold off for `restart` seconds and
+## then close on their own.
+var fuse_pulled: bool = false
+var auto_reset: bool = false
 ## Automatic reclosers: a feeder opened by hand closes itself again after this many seconds unless
 ## someone holds the lever (feeder B, the city link). {feeder: seconds}
 var _reclose: Dictionary = {}
@@ -181,6 +186,8 @@ func set_switch(id: String, on: bool) -> String:
 func reset_breaker() -> bool:
 	if breaker_ok:
 		return true
+	if fuse_pulled:
+		return false
 	if lockout_left > 0.0:
 		reset_locked.emit(lockout_left)
 		return false
@@ -200,7 +207,7 @@ func reset_breaker() -> bool:
 func reset_refusal() -> String:
 	if breaker_ok:
 		return ""
-	if lockout_left > 0.0:
+	if fuse_pulled or lockout_left > 0.0:
 		return "locked_out"
 	if demand() > capacity:
 		return "over_capacity"
@@ -215,7 +222,11 @@ func update(dt: float) -> void:
 		history.append({"t": clock_time, "A": feeder_load("A"), "B": feeder_load("B"), "K": feeder_load("K")})
 		if history.size() > HISTORY_MAX:
 			history.pop_front()
-	lockout_left = maxf(0.0, lockout_left - dt)
+	if not fuse_pulled:
+		lockout_left = maxf(0.0, lockout_left - dt)
+	if auto_reset and not fuse_pulled and lockout_left <= 0.0:
+		auto_reset = false
+		reset_breaker()
 	for f in reclose_left.keys():
 		reclose_left[f] = float(reclose_left[f]) - dt
 		if float(reclose_left[f]) <= 0.0:
@@ -287,6 +298,23 @@ func trip(lockout: float = 0.0) -> void:
 	lockout_left = maxf(lockout_left, lockout)
 
 
+## The wrong fuse drawn (true): the station goes dark at once and stays so. Put back (false): the
+## breaker closes by itself `restart` seconds later.
+func pull_station_fuse(out: bool, restart: float) -> void:
+	if out == fuse_pulled:
+		return
+	fuse_pulled = out
+	if out:
+		auto_reset = false
+		if breaker_ok:
+			external_trip = true   # (no heat on the panel: nobody overloaded it)
+			_trip()
+			external_trip = false
+	else:
+		lockout_left = restart
+		auto_reset = true
+
+
 func _trip(lockout: float = 0.0) -> void:
 	breaker_ok = false
 	lockout_left = maxf(lockout_seconds, lockout)
@@ -297,7 +325,8 @@ func to_dict() -> Dictionary:
 	return {"breaker_ok": breaker_ok, "order": _order_counter, "state": _state.duplicate(true),
 		"lockout_left": lockout_left, "energy_used": energy_used, "feeder_on": feeder_on.duplicate(),
 		"phantom_units": phantom_units, "k_on_bus": k_on_bus, "generator_on": generator_on,
-		"history": history.duplicate(true), "clock_time": clock_time, "reclose_left": reclose_left.duplicate()}
+		"history": history.duplicate(true), "clock_time": clock_time, "reclose_left": reclose_left.duplicate(),
+		"fuse_pulled": fuse_pulled, "auto_reset": auto_reset}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -314,6 +343,8 @@ func from_dict(d: Dictionary) -> void:
 		history.append({"t": float(row["t"]), "A": int(row["A"]), "B": int(row["B"]), "K": int(row["K"])})
 	clock_time = float(d.get("clock_time", 0.0))
 	reclose_left = (d.get("reclose_left", {}) as Dictionary).duplicate()
+	fuse_pulled = bool(d.get("fuse_pulled", false))
+	auto_reset = bool(d.get("auto_reset", false))
 	for id in d["state"]:
 		if _state.has(id):
 			var src: Dictionary = d["state"][id]

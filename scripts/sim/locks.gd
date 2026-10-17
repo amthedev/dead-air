@@ -5,7 +5,7 @@ extends RefCounted
 ## bolted grate, a chained gate, a breaker tagged out), and trying it gives a line and a sound.
 ##
 ## Per id:  "initial": "locked"|"open", "unlock": condition, "done": condition,
-##          "use_when_locked": {"line", "sfx"}, "after_done": {"line", "sfx"},
+##          "use_when_locked": {"line", "sfx", "lines": [{"if", "line"}]}, "after_done": {"line", "sfx"},
 ##          "persist": ["fact:<id>", "flag:<id>"]   (carried into the nights after this one)
 ## An effect {"unlock": id} (or the flag "lock.<id>") opens a lock for good, whatever its condition.
 ## Top level "persist": world keys carried between nights that belong to no lock (station props).
@@ -68,6 +68,11 @@ func try(id: String) -> Dictionary:
 		return {"ok": true}
 	var d: Dictionary = defs[id]
 	var say: Dictionary = d.get("use_when_locked" if s == LOCKED else "after_done", {})
+	for alt in say.get("lines", []):   # a different line while its condition holds (the first that does)
+		if Condition.evaluate((alt as Dictionary)["if"], _sim):
+			say = say.duplicate()
+			say["line"] = alt["line"]
+			break
 	return {"ok": false, "reason": "locked" if s == LOCKED else "done",
 		"line": str(say.get("line", "")), "sfx": str(say.get("sfx", "thunk"))}
 

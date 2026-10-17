@@ -1,5 +1,5 @@
 {
-	"save_version": 3,
+	"save_version": 4,
 	"shape": [
 		"accumulators",
 		"clock",
@@ -49,10 +49,12 @@
 		"mission",
 		"outcome",
 		"power",
+		"power.auto_reset",
 		"power.breaker_ok",
 		"power.clock_time",
 		"power.energy_used",
 		"power.feeder_on",
+		"power.fuse_pulled",
 		"power.generator_on",
 		"power.history",
 		"power.k_on_bus",

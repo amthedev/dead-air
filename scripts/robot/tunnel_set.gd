@@ -42,9 +42,14 @@ const K_FUSE_MODEL := preload("res://assets/models/tunnel/k_fuse.glb")
 ## The carrier in the fuse box's own space (measured: the handle stands 14 cm out of the box's face).
 const FUSE_HANDLE := AABB(Vector3(-0.041, 0.27, -0.008), Vector3(0.082, 0.084, 0.153))
 const FUSE_PULL := 0.09
+## Sala K's three fuse boxes (chapter 2), left to right seen from the room: fixture -> [x, its stencil].
+## The stencils lie (Allan: labels swapped): the one marked "K" feeds the station like "A" does; K's
+## own is the right-hand one, marked "B" (the K7 tape says so). A station one drawn blacks it out.
+const FUSES := {"fuse_a": [-10.4, "A"], "fuse_k": [-10.0, "K"], "fuse": [-9.6, "B"]}
+const FUSE_TARGETS := {"sala_k_fuse_a": "fuse_a", "sala_k_fuse_k": "fuse_k", "sala_k_fuse": "fuse"}
 var _reels: Array[Node3D] = []
 var _reel_angle: float = 0.0
-var _fuse_handle: Node3D
+var _fuse_handles := {}           # fixture -> its carrier (cut out of its box)
 ## Chapter 4 (CHAPTER_04): the Line K gallery down the ramp in Sala K's south wall.
 var line_k: LineKSet
 
@@ -506,11 +511,13 @@ func _build_sala_k() -> void:
 	Kit.place(self, "SchoolChair_01", Vector3(-10.3, 0, -11.3), -100.0)
 	Kit.place(self, "office_notepads", Vector3(-11.3, 0.301, -14.2), 70.0).position.y = 0.301
 	# Fuse box on the north wall: pulling K's fuse is the "cut" ending.
-	var fuse := K_FUSE_MODEL.instantiate() as Node3D
-	_fuse_handle = _split_part(fuse, FUSE_HANDLE)
-	fuse.position = Vector3(K_FUSE.x, 0.7, -14.865)
-	add_child(fuse)
-	b.stencil(self, "tunnel.k_fuse", K_FUSE + Vector3(0, 0.75, -0.4), Vector3(0, 0, 1), 32)
+	for f in FUSES:
+		var fuse := K_FUSE_MODEL.instantiate() as Node3D
+		_fuse_handles[f] = _split_part(fuse, FUSE_HANDLE)
+		fuse.position = Vector3(float(FUSES[f][0]), 0.7, -14.865)
+		add_child(fuse)
+		b.stencil(self, str(FUSES[f][1]), Vector3(float(FUSES[f][0]), 1.5, -14.86), Vector3(0, 0, 1), 40)
+	b.stencil(self, "tunnel.k_fuses", Vector3(-10.0, 1.8, -14.86), Vector3(0, 0, 1), 32)
 	# K has its own power: a caged lamp still burns, red.
 	_k_lamp = Kit.place(self, "caged_hanging_light", Vector3(-9.4, 1.6, -12.9), 0.0)   # along the room: clear of the robot's view
 	_k_lamp.position.y = 2.4   # its origin is the top of the chains: hung from the ceiling
@@ -547,7 +554,8 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 			targets.append(["k_duct_grate", GRATE_POINT])
 		else:
 			targets.append(["sala_k_rack", K_RACK])
-			targets.append(["sala_k_fuse", K_FUSE])
+			for t in FUSE_TARGETS:
+				targets.append([t, Vector3(float(FUSES[FUSE_TARGETS[t]][0]), K_FUSE.y, K_FUSE.z)])
 			if _ramp_gap() != Vector2.ZERO and _lock("k_ramp_gate") == Locks.LOCKED:
 				targets.append(["k_ramp_gate", RAMP_GATE_POINT])
 	if line_k:   # chapter 4: the cells and the lab (taken once: the tape)
@@ -557,14 +565,18 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 				continue
 			var t: Array = k_targets[id]
 			targets.append([id, Vector3(float(t[0]), float(t[1]), float(t[2]))])
-	for spec in targets:
+	var best := ""
+	var best_dot := 0.6
+	for spec in targets:   # (the one it faces most squarely: Sala K's fuse boxes stand 40 cm apart)
 		var to: Vector3 = spec[1] - p
 		if absf(to.y) > 2.5:
 			continue   # another level (the gallery runs under the service tunnel)
 		to.y = 0.0
-		if to.length() < 1.8 and facing.dot(to.normalized()) > 0.6:
-			return spec[0]
-	return ""
+		var d := facing.dot(to.normalized())
+		if to.length() < 1.8 and d > best_dot:
+			best = spec[0]
+			best_dot = d
+	return best
 
 
 ## Pier P2's concrete: the tunnel's old concrete, darkened and glossed by the water it stands in.
@@ -703,14 +715,14 @@ const COUNTER_OVER := 0.12      # metres past the stop the counterweight would c
 const POP_HZ := 5.0
 const POP_ZETA := 0.45
 ## How far out in front of each the arm's swivel stands to work it (metres, horizontally).
-const STAND := {"valve": 0.6, "junction": 0.55, "port": 0.5, "fuse": 0.55}
+const STAND := {"valve": 0.6, "junction": 0.55, "port": 0.5, "fuse": 0.55, "fuse_a": 0.55, "fuse_k": 0.55}
 var junction: Node3D
 var latches: Array = []         # VS-N1's hasps' joints: top, bottom
 var wheel_angle: float = 0.0
 var latch_angles: Array[float] = [0.0, 0.0]
 var cover_angle: float = 0.0
 var shutter_lift: float = 0.0
-var fuse_out: float = 0.0       # metres the fuse carrier is drawn out of its holder
+var fuse_outs := {"fuse_a": 0.0, "fuse_k": 0.0, "fuse": 0.0}   # metres each carrier is drawn out of its holder
 var _counter: Motion.Spring     # the shutter's counterweight, once the jaws let go
 var _shutter_free: bool = false # let go: the counterweight is taking it up
 var _pop_spring: Motion.Spring  # the cover popping out on its gasket
@@ -731,6 +743,8 @@ func _sim_says_done(fixture: String) -> bool:
 			return sim.world.is_flag("robot.inspection")
 		"fuse":
 			return sim.world.is_flag("k.cut")
+		"fuse_a", "fuse_k":
+			return sim.world.is_flag("fuse.out.sala_k_" + fixture)
 	return false
 
 
@@ -746,8 +760,8 @@ func _set_fixture(fixture: String, open: bool) -> void:
 		"port":
 			shutter_lift = SHUTTER_UP if open else 0.0
 			_shutter_free = false
-		"fuse":
-			fuse_out = FUSE_PULL if open else 0.0
+		"fuse", "fuse_a", "fuse_k":
+			fuse_outs[fixture] = FUSE_PULL if open else 0.0
 
 
 func _sync_fixtures(delta: float) -> void:
@@ -756,7 +770,7 @@ func _sync_fixtures(delta: float) -> void:
 		return
 	if robot and not robot.is_working() and not _shutter_free:
 		_working.clear()   # (work the arm gave up on)
-	for f in ["valve", "junction", "port", "fuse"]:
+	for f in ["valve", "junction", "port", "fuse", "fuse_a", "fuse_k"]:
 		var d := _sim_says_done(f)
 		if not _working.has(f) and _sim_done.has(f) and d != bool(_sim_done[f]):
 			_set_fixture(f, d)   # the Simulation changed it (a save loaded)
@@ -818,8 +832,9 @@ func _place_fixtures() -> void:
 		Console.drive_joint(junction_cover, cover_angle, 1.0, 1000.0)
 	if port_shutter:
 		port_shutter.position.y = PORT.y + shutter_lift
-	if _fuse_handle:
-		_fuse_handle.position.z = float(_fuse_handle.get_meta("rest_z")) + fuse_out * float(_fuse_handle.get_meta("unit"))
+	for f in _fuse_handles:
+		var h: Node3D = _fuse_handles[f]
+		h.position.z = float(h.get_meta("rest_z")) + float(fuse_outs[f]) * float(h.get_meta("unit"))
 
 
 ## Done, by the arm or the Simulation (the robot console hides its prompt).
@@ -832,8 +847,18 @@ func fixture_done(target: String) -> bool:
 		"inspection_port":
 			return shutter_lift >= SHUTTER_UP - 0.01 or _shutter_free
 		"sala_k_fuse":
-			return fuse_out >= FUSE_PULL - 0.005
-	return false
+			return float(fuse_outs["fuse"]) >= FUSE_PULL - 0.005
+	return false   # (a station fuse is never done: drawn, the robot puts it back)
+
+
+## A target the robot works both ways: drawn, E again puts it back (Sala K's station fuses).
+func toggles(target: String) -> bool:
+	return target in ["sala_k_fuse_a", "sala_k_fuse_k"]
+
+
+## A station fuse out of its holder.
+func fuse_is_out(target: String) -> bool:
+	return FUSE_TARGETS.has(target) and float(fuse_outs[FUSE_TARGETS[target]]) >= FUSE_PULL - 0.005
 
 
 ## Inside VS-N1 (the Meshy box is a shell: opened, the wall showed through it and the cover's
@@ -928,8 +953,8 @@ func target_point(id: String) -> Vector3:
 			return PORT
 		"sala_k_rack":
 			return K_RACK
-		"sala_k_fuse":   # the fuse box on Sala K's south wall (0.7–1.26 m), not the interaction point
-			return Vector3(K_FUSE.x, 0.98, -14.8)
+		"sala_k_fuse", "sala_k_fuse_a", "sala_k_fuse_k":   # the fuse box on Sala K's north wall (0.7–1.26 m), not the interaction point
+			return Vector3(float(FUSES[FUSE_TARGETS[id]][0]), 0.98, -14.8)
 		"k_duct_grate":
 			return GRATE_POINT
 		"k_ramp_gate":
@@ -957,8 +982,8 @@ func work(bot: RobotBody, target: String, done: Callable) -> void:
 			_work_junction(bot, done)
 		"inspection_port":
 			_work_port(bot, done)
-		"sala_k_fuse":
-			_work_fuse(bot, done)
+		"sala_k_fuse", "sala_k_fuse_a", "sala_k_fuse_k":
+			_work_fuse(bot, FUSE_TARGETS[target], done)
 		"lab_tape":   # the jaws take the master tape off the desk and keep it
 			bot.approach(at, func() -> void: bot.pick("tape", done, true))
 		_:
@@ -1076,27 +1101,34 @@ func _work_port(bot: RobotBody, done: Callable) -> void:
 			"let_go": func() -> void: _let_shutter_go(_finish.bind("port", done))}]))
 
 
-## Sala K's fuse: the jaws close on the carrier's handle and draw it out of its holder.
-func _work_fuse(bot: RobotBody, done: Callable) -> void:
-	var box := _fuse_handle.get_parent_node_3d()
+## Sala K's fuse: the jaws close on the carrier's handle and draw it out of its holder, or (a station
+## fuse already out) push it back home into its spring clips.
+func _work_fuse(bot: RobotBody, f: String, done: Callable) -> void:
+	var box := (_fuse_handles[f] as Node3D).get_parent_node_3d()
 	var out := box.global_basis.z.normalized()
-	_stand(bot, "fuse", fuse_point(FUSE_HANDLE.get_center()), out, func() -> void:
-		var start := fuse_out
+	_stand(bot, f, fuse_point(FUSE_HANDLE.get_center(), f), out, func() -> void:
+		var start := float(fuse_outs[f])
+		var goal := 0.0 if start >= FUSE_PULL - 0.005 else FUSE_PULL
 		# The jaws round the handle's outer part (its grip, clear of the holder's face).
-		var g0 := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3 + start))
+		var g0 := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3 + start), f)
+		var lo := minf(start, goal)
+		var hi := maxf(start, goal)
 		bot.drag([{"grip": g0, "from": out, "meshes": _meshes_of(box), "seconds": 1.0,
-			"path": func(k: float) -> Vector3: return g0 + out * (FUSE_PULL - start) * k,
+			"path": func(k: float) -> Vector3: return g0 + out * (goal - start) * k,
 			"follow": func(g: Vector3) -> void:
-				fuse_out = clampf(start + (g - g0).dot(out), start, FUSE_PULL)
+				fuse_outs[f] = clampf(start + (g - g0).dot(out), lo, hi)
 				_place_fixtures(),
-			"strain": 0.15, "jolt": 0.25, "catch": 0.1, "give_sound": ["click", -8.0, 0.6],   # out of its spring clips
-			"at_end": _finish.bind("fuse", done)}]))
+			# Out of its spring clips with a jolt; pushed home it only stiffens into them (a jolt there
+			# opened the jaws on the handle: inspetor, 17/10).
+			"strain": 0.15, "jolt": 0.25 if goal > start else 0.0, "catch": 0.1 if goal > start else 0.0,
+			"give_sound": ["click", -8.0, 0.6],
+			"at_end": _finish.bind(f, done)}]))
 
 
-## A point of the fuse box (FUSE_HANDLE's space: metres from the box's origin, as built) in the world.
+## A point of fuse box `f` (FUSE_HANDLE's space: metres from the box's origin, as built) in the world.
 ## (The model is scaled up on import: its own transform would scale the metres again.)
-func fuse_point(p: Vector3) -> Vector3:
-	var box := _fuse_handle.get_parent_node_3d()
+func fuse_point(p: Vector3, f: String = "fuse") -> Vector3:
+	var box := (_fuse_handles[f] as Node3D).get_parent_node_3d()
 	return box.get_parent_node_3d().global_transform * (box.position + p)
 
 

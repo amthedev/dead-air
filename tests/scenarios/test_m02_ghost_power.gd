@@ -28,6 +28,53 @@ func _k2() -> void:
 	sim.signals.discover("K2", sim.clock.time_s)
 
 
+## What tells the player which of Sala K's fuses is K's (Allan, 17/10: the plates are swapped).
+func _clues() -> void:
+	for id in ["K2", "K6", "K4"]:
+		sim.signals.discover(id, sim.clock.time_s)
+
+
+func test_no_fuse_is_pulled_blind() -> void:
+	_until("02:00")
+	for t in ["sala_k_fuse", "sala_k_fuse_a", "sala_k_fuse_k"]:
+		var r := sim.apply({"type": "robot.interact", "target": t})
+		assert_false(r.get("ok", false), t)
+		assert_eq(str(r.get("line", "")), "locks.sala_k_fuse.unsure", t)
+	sim.signals.discover("K2", sim.clock.time_s)
+	sim.signals.discover("K6", sim.clock.time_s)
+	assert_false(sim.apply({"type": "robot.interact", "target": "sala_k_fuse"}).get("ok", false), "K4 or K5 still missing")
+	sim.signals.discover("K5", sim.clock.time_s)
+	assert_true(sim.apply({"type": "robot.interact", "target": "sala_k_fuse"}).get("ok", false))
+
+
+func test_the_wrong_fuse_blacks_out_the_station_for_two_minutes() -> void:
+	_until("01:40")
+	_clues()
+	_do({"type": "robot.interact", "target": "sala_k_fuse_k"})
+	assert_false(sim.power.breaker_ok, "the plate said K: it was the station's")
+	assert_false(sim.power.is_powered("radio"))
+	assert_false(sim.world.is_flag("k.cut"))
+	sim.advance(600.0)
+	assert_false(sim.power.breaker_ok, "dark as long as it is out")
+	assert_false(sim.power.reset_breaker(), "nothing on the panel brings it back")
+	_do({"type": "robot.interact", "target": "sala_k_fuse_k"})   # the robot puts it back
+	sim.advance(110.0)
+	assert_false(sim.power.breaker_ok, "the relays hold off two minutes")
+	sim.advance(15.0)
+	assert_true(sim.power.breaker_ok, "then it comes back by itself")
+	assert_true(sim.power.is_powered("radio"))
+
+
+func test_the_fuse_marked_a_is_the_stations_too() -> void:
+	_until("01:40")
+	_clues()
+	_do({"type": "robot.interact", "target": "sala_k_fuse_a"})
+	assert_false(sim.power.breaker_ok)
+	var saved := sim.power.to_dict()
+	sim.power.from_dict(saved)
+	assert_true(sim.power.fuse_pulled, "a save keeps it out")
+
+
 func test_errands_wait_for_what_the_player_found() -> void:
 	assert_false(sim.task_available("follow_cable"), "nothing about the cable before the recorder shows it")
 	assert_false(sim.task_available("feeder_b_off"))
@@ -165,6 +212,7 @@ func test_generator_trap_costs_trust() -> void:
 func test_ending_cut() -> void:
 	_until("02:00")
 	_do({"type": "robot.interact", "target": "sala_k_rack"})
+	_clues()
 	_do({"type": "robot.interact", "target": "sala_k_fuse"})
 	assert_eq(sim.power.phantom_units, 0)
 	_until("03:51")

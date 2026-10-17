@@ -463,9 +463,17 @@ station.shelf_gap,Look behind the shelf,Olhar atrás da estante
 tunnel.k_rack,RETRANSMITTER K · CYCLE 4/7,RETRANSMISSOR K · CICLO 4/7
 tunnel.k_fuse,FUSE K,FUSÍVEL K
 robot.target.sala_k_rack,inspect the rack · patch the monitor line,examinar o rack · ligar a linha de monitoração
-robot.target.sala_k_fuse,pull fuse K,puxar o fusível K
+robot.target.sala_k_fuse,pull fuse "B",puxar o fusível "B"
+robot.target.sala_k_fuse.back,push fuse "B" back in,recolocar o fusível "B"
+robot.target.sala_k_fuse_a,pull fuse "A",puxar o fusível "A"
+robot.target.sala_k_fuse_a.back,push fuse "A" back in,recolocar o fusível "A"
+robot.target.sala_k_fuse_k,pull fuse "K",puxar o fusível "K"
+robot.target.sala_k_fuse_k.back,push fuse "K" back in,recolocar o fusível "K"
+tunnel.k_fuses,FUSES,FUSÍVEIS
+power.breaker_fuse,NO SUPPLY · STATION FUSE OUT,SEM ALIMENTAÇÃO · FUSÍVEL DA ESTAÇÃO FORA
+power.reset_fuse,LOCKED — FUSE OUT IN SALA K,BLOQUEADO — FUSÍVEL FORA NA SALA K
 tapes.k_loop,Line K — monitor (loop tape),Linha K — monitoração (fita em loop)
-tapes.k_loop_transcript,"""...RK-7, [static] speaking, to anyone on this band. Hellem, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7, aqui é [ruído], para quem estiver na faixa. Hellem, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
+tapes.k_loop_transcript,"""...RK-7, [static] speaking, to anyone on this band. Hellem, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. If you have to cut it, don't trust the plates in Sala K, they swapped them all: K is the one on the right, the one that says B. The one that says K takes the whole station down. Don't—"" [the loop starts again]","""...RK-7, aqui é [ruído], para quem estiver na faixa. Hellem, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Se tiver que cortar, não confie nas placas da Sala K, trocaram todas: o K é o da direita, o que diz B. O que diz K derruba a estação inteira. Não—"" [o loop recomeça]"
 tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: unidentified,LINHA K · gravação em loop · carimbo D5 04:12 · voz: não identificada
 end.prototype2,End of the second night. The station keeps listening.,Fim da segunda noite. A estação continua ouvindo.
 chapter.number,CHAPTER %d,CAPÍTULO %d
