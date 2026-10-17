@@ -12,7 +12,7 @@ config_version=5
 
 config/name="DEAD AIR"
 config/description="Systemic investigation thriller. Operate the last relay station of a silenced city."
-run/main_scene="res://scenes/main_menu.tscn"
+run/main_scene="res://scenes/license_gate.tscn"
 config/icon="res://assets/icon.png"
 config/windows_native_icon="res://assets/icon.ico"
 boot_splash/bg_color=Color(0, 0, 0, 1)
@@ -40,6 +40,7 @@ scene={
 
 [autoload]
 
+License="*res://scripts/autoload/license.gd"
 Settings="*res://scripts/autoload/settings.gd"
 InputHints="*res://scripts/autoload/input_hints.gd"
 AudioDirector="*res://scripts/autoload/audio_director.gd"
