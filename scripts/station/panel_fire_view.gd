@@ -62,7 +62,7 @@ func _ready() -> void:
 			add_child(tongue)
 			_tongues.append(tongue)
 	_scorch = Decal.new()
-	_scorch.size = Vector3(0.7, 0.3, 0.9)
+	_scorch.size = Vector3(0.7, 1.2, 0.9)
 	_scorch.rotation_degrees.x = 90.0   # (projected into the panel's face, -Z)
 	_scorch.position = Vector3(0, 0.25, 0.05)
 	_scorch.texture_albedo = _soot()
@@ -104,10 +104,11 @@ func _set_strength(s: float) -> void:
 	_licks.amount_ratio = clampf(0.3 + s, 0.0, 1.0)
 	_smoke.amount_ratio = clampf(0.35 + s, 0.0, 1.0)
 	if on:   # it eats the panel: the soot spreads and darkens the longer it burns, and stays after
-		_burnt = minf(1.0, _burnt + get_process_delta_time() / 60.0)
+		_burnt = minf(1.0, _burnt + get_process_delta_time() / 45.0)
 		_scorch.modulate.a = minf(1.0, maxf(_scorch.modulate.a, 0.75) + get_process_delta_time() * 0.08)
-		_scorch.size = Vector3(lerpf(0.7, 1.5, _burnt), 0.3, lerpf(0.9, 1.6, _burnt))
-		_scorch.position.y = lerpf(0.25, 0.45, _burnt)
+		# (it climbs over the dials and spreads as it burns: R8, it hid behind the flames)
+		_scorch.size = Vector3(lerpf(0.6, 1.3, _burnt), 1.2, lerpf(0.9, 1.5, _burnt))   # (deep enough to reach the panel's face behind the box)
+		_scorch.position.y = lerpf(0.5, 0.75, _burnt)
 		_spark_wait -= get_process_delta_time()
 		if _spark_wait <= 0.0:   # a short-circuit now and then: a burst of sparks and its crack
 			_spark_wait = randf_range(1.2, 3.5) / (0.5 + s)   # (fewer: R8, a confetti storm)
@@ -356,10 +357,12 @@ static func _soot() -> Texture2D:
 	for y in n:
 		for x in n:
 			var u := (float(x) / (n - 1) - 0.5) * 2.0
-			var v := float(y) / (n - 1)   # 0 top … 1 bottom
-			var r := sqrt(u * u * 0.8 + pow((v - 0.7) * 1.4, 2.0))
-			var a := clampf(1.0 - r + 0.35 * noise.get_noise_2d(x, y), 0.0, 1.0)
-			img.set_pixel(x, y, Color(0.02, 0.016, 0.012, minf(1.0, a * 1.3)))
+			var v := 1.0 - float(y) / (n - 1)   # 0 top … 1 bottom on the panel (the decal maps the image upside down: R8, the soot sat on the wall above)
+			# a plume of soot: narrow where the flames sit (low), spreading as it climbs, ragged
+			var spread := lerpf(0.45, 1.0, 1.0 - v)
+			var edge := absf(u) / spread
+			var a := clampf((1.0 - edge) * 1.6 + 0.45 * noise.get_noise_2d(x, y), 0.0, 1.0) * smoothstep(1.0, 0.75, v)
+			img.set_pixel(x, y, Color(0.015, 0.012, 0.01, minf(1.0, a * 1.4)))
 	_soot_tex = ImageTexture.create_from_image(img)
 	return _soot_tex
 
