@@ -49,16 +49,14 @@ body {
 .menu-btn { display:none; }
 
 /* ---------- hero ---------- */
-.hero { position:relative; min-height:94vh; display:flex; flex-direction:column; justify-content:center; padding:120px 0 60px; }
-/* texto gigante borrado no fundo */
-.ghost { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; overflow:hidden; z-index:0; }
-.ghost span { font-family:var(--display); font-weight:900; font-size:min(30vw,440px); line-height:.8; letter-spacing:-.03em; color:#fff;
-  filter:blur(11px); opacity:.16; white-space:nowrap; }
-/* a sala de rádio 3D por cima do texto borrado */
-#scene { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; }
+.hero { position:relative; min-height:96vh; display:flex; flex-direction:column; justify-content:flex-end; padding:120px 0 70px; overflow:hidden; }
+/* a arte-chave do jogo (a sala real da RK-7, com o vulto na porta) como fundo */
+.hero-bg { position:absolute; inset:0; z-index:0; background-image:url("img/hero.jpg"); background-size:cover; background-position:62% center;
+  transform:scale(1.04); animation:kenburns 26s ease-in-out infinite alternate; }
+@keyframes kenburns { from{ transform:scale(1.04) translateX(0); } to{ transform:scale(1.12) translateX(-2%); } }
 .hero-grad { position:absolute; inset:0; z-index:2; pointer-events:none;
-  background:linear-gradient(90deg, #000 6%, rgba(0,0,0,.72) 34%, transparent 62%),
-             radial-gradient(130% 100% at 70% 42%, transparent 34%, rgba(0,0,0,.5) 74%, #000 100%); }
+  background:linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.6) 38%, rgba(0,0,0,.15) 66%, transparent 100%),
+             linear-gradient(180deg, rgba(0,0,0,.4) 0%, transparent 24%, transparent 52%, rgba(0,0,0,.9) 100%); }
 .hero-inner { position:relative; z-index:3; pointer-events:none; max-width:760px; }
 .clock { font-family:var(--mono); color:var(--lime); font-size:13px; letter-spacing:.24em; margin:0 0 20px; text-transform:uppercase; }
 h1.title { font-family:var(--display); font-weight:900; letter-spacing:-.02em; font-size:clamp(64px,16vw,220px); line-height:.82; margin:0;
@@ -66,7 +64,6 @@ h1.title { font-family:var(--display); font-weight:900; letter-spacing:-.02em; f
 h1.title .air { background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .tag { font-family:var(--sans); font-weight:500; font-size:clamp(16px,2vw,20px); color:#cfcfcf; max-width:46ch; margin:26px 0 0; line-height:1.5; }
 .hero-cta { display:flex; gap:12px; flex-wrap:wrap; margin-top:34px; pointer-events:auto; }
-.hint { position:absolute; bottom:22px; left:0; right:0; text-align:center; z-index:3; font-family:var(--mono); font-size:11px; letter-spacing:.2em; color:var(--faint); text-transform:uppercase; pointer-events:none; }
 
 /* ---------- pílulas/botões ---------- */
 .pill-btn { display:inline-flex; align-items:center; gap:14px; width:auto; align-self:flex-start; white-space:nowrap; font-family:var(--sans); font-weight:700; font-size:15px; letter-spacing:.01em;
@@ -140,14 +137,13 @@ footer a:hover { color:var(--lime); }
   .night .n b { font-size:30px; }
   .section.light { border-radius:26px; margin:0 8px; }
   .hero { padding-top:100px; }
-  .ghost span { font-size:52vw; }
-  #scene { height:66%; top:auto; bottom:14%; }
-  .hero-grad { background:linear-gradient(180deg, #000 0%, rgba(0,0,0,.4) 20%, rgba(0,0,0,.4) 40%, rgba(0,0,0,.9) 68%, #000 100%); }
+  .hero-bg { background-position:68% center; }
+  .hero-grad { background:linear-gradient(180deg, rgba(0,0,0,.55) 0%, transparent 22%, transparent 42%, rgba(0,0,0,.92) 72%, #000 100%); }
   .hero-inner { max-width:100%; }
   .tag { margin-top:18px; font-size:17px; }
   .hero-cta { flex-direction:column; align-items:flex-start; }
 }
-@media (prefers-reduced-motion:reduce) { * { animation-duration:.001s !important; } .ghost span{ filter:blur(11px); } }
+@media (prefers-reduced-motion:reduce) { * { animation-duration:.001s !important; } .hero-bg{ animation:none; } }
 </style>
 </head>
 <body>
@@ -166,8 +162,7 @@ footer a:hover { color:var(--lime); }
 </div>
 
 <section class="hero">
-  <div class="ghost"><span>DEAD AIR</span></div>
-  <canvas id="scene"></canvas>
+  <div class="hero-bg"></div>
   <div class="hero-grad"></div>
   <div class="wrap hero-inner">
     <p class="clock">RK-7 · 04:00 · Ciclo 7/7</p>
@@ -178,7 +173,6 @@ footer a:hover { color:var(--lime); }
       <a href="#sobre" class="pill-btn outline">Como funciona <span class="arrow">↓</span></a>
     </div>
   </div>
-  <span class="hint" id="hint">arraste para olhar a sala</span>
 </section>
 
 <section class="section light" id="sobre">
@@ -261,128 +255,10 @@ footer a:hover { color:var(--lime); }
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script>
 document.getElementById('yr').textContent = '© ' + new Date().getFullYear();
 // placeholder wishlist link until the Steam App ID exists
-document.getElementById('wishlist').addEventListener('click', function(e){ e.preventDefault(); var a=this.querySelector('.arrow'); var old=this.childNodes[0].textContent; this.childNodes[0].textContent='Página da Steam em breve '; setTimeout(()=>{this.childNodes[0].textContent=old;}, 2200); });
-
-// ---------- interactive 3D radio room ----------
-(function(){
-  const canvas = document.getElementById('scene');
-  if (!window.THREE) { canvas.style.background='linear-gradient(180deg,#15181c,#0a0b0d)'; return; }
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
-  renderer.setClearColor(0x000000, 0);
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x000000, 0.05);
-  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
-  camera.position.set(0, 1.5, 4.2);
-
-  function size(){
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (canvas.width !== w || canvas.height !== h){ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
-  }
-
-  const room = new THREE.Group(); scene.add(room);
-  const mat = (c,r=0.85,m=0.0)=> new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:m});
-
-  // back wall + floor (concrete)
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(16,8), mat(0x1b1712,0.95));
-  wall.position.set(0,2,-2.2); room.add(wall);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,10), mat(0x14110d,0.98));
-  floor.rotation.x = -Math.PI/2; floor.position.set(0,-0.6,1); room.add(floor);
-
-  // the control desk / radio console
-  const desk = new THREE.Group(); room.add(desk);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2,1.6,0.7), mat(0x3c4047,0.7,0.2));
-  body.position.set(0,0.3,-1); desk.add(body);
-  const slope = new THREE.Mesh(new THREE.BoxGeometry(3.2,0.12,0.9), mat(0x2b2e33,0.6,0.3));
-  slope.position.set(0,1.12,-0.75); slope.rotation.x = -0.5; desk.add(slope);
-
-  // dials
-  const dialMat = mat(0xd8d2c4,0.5,0.1);
-  for(let i=0;i<6;i++){
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.05,20), dialMat);
-    d.rotation.x = Math.PI/2; d.position.set(-1.1 + i*0.44, 0.75, -0.66); desk.add(d);
-    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.015,0.1,0.01), mat(0x111111,1));
-    tick.position.set(-1.1 + i*0.44, 0.8, -0.63); tick.rotation.z = (Math.random()-0.5)*1.4; desk.add(tick);
-  }
-  // switches row
-  for(let i=0;i<8;i++){
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.14,0.05), mat(0x15181c,0.6,0.4));
-    s.position.set(-1.05 + i*0.3, 0.42, -0.64); s.rotation.x = (Math.random()-0.5)*0.6; desk.add(s);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.03,8,8), new THREE.MeshBasicMaterial({color:0xff8a3a}));
-    led.position.set(-1.05 + i*0.3, 0.52, -0.62); desk.add(led);
-  }
-
-  // CRT monitor with a glowing phosphor screen
-  const crt = new THREE.Group(); crt.position.set(1.95,0.85,-0.9); room.add(crt);
-  const case_ = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.86,0.7), mat(0xcdc6b6,0.7,0.1));
-  crt.add(case_);
-  // screen (emissive canvas texture, animated)
-  const scr = document.createElement('canvas'); scr.width=256; scr.height=200;
-  const sx = scr.getContext('2d');
-  const screenTex = new THREE.CanvasTexture(scr);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.78,0.6),
-    new THREE.MeshBasicMaterial({map:screenTex}));
-  screen.position.set(0,0.03,0.36); crt.add(screen);
-  const screenGlow = new THREE.PointLight(0x4fff8a, 1.2, 4); screenGlow.position.set(1.95,0.95,-0.4); room.add(screenGlow);
-
-  // desk lamp pool of light
-  const lamp = new THREE.PointLight(0xffb060, 2.4, 6, 2); lamp.position.set(-0.6,2.0,-0.2); room.add(lamp);
-  const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.07,10,10), new THREE.MeshBasicMaterial({color:0xffd9a0}));
-  lampBulb.position.copy(lamp.position); room.add(lampBulb);
-  scene.add(new THREE.AmbientLight(0x20242c, 0.6));
-  const edge = new THREE.PointLight(0xff5a3c, 0.5, 8); edge.position.set(-3,1,1); scene.add(edge);
-
-  // a hanging bare bulb, swaying
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,1.4,6), mat(0x222222,1));
-  cord.position.set(-2.2,3.0,-0.5); room.add(cord);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05,10,10), new THREE.MeshBasicMaterial({color:0x4a3320}));
-  bulb.position.set(-2.2,2.3,-0.5); room.add(bulb);
-
-  function drawScreen(t){
-    sx.fillStyle = '#071a0e'; sx.fillRect(0,0,256,200);
-    sx.fillStyle = 'rgba(79,255,138,0.9)'; sx.font = '13px monospace';
-    const lines = ['RK-7  MONITOR DE SINAL','','FREQ   147.30   OK','FREQ   151.10   ----','LINHA K   ** PULSO **','ECO EM   00:12:0'+(Math.floor(t)%10),'','> rastreando...'];
-    lines.forEach((l,i)=> sx.fillText(l, 12, 26 + i*22));
-    // scanline
-    const y = (t*40)%200; sx.fillStyle='rgba(255,255,255,0.06)'; sx.fillRect(0,y,256,3);
-    // flicker block
-    if(Math.random()<0.04){ sx.fillStyle='rgba(79,255,138,0.25)'; sx.fillRect(0, Math.random()*200, 256, 10); }
-    screenTex.needsUpdate = true;
-  }
-
-  // pointer drag to orbit
-  let targetYaw = 0, targetPitch = 0, yaw = 0, pitch = 0, dragging=false, px=0, py=0, auto=true;
-  function onDown(e){ dragging=true; auto=false; const p=e.touches?e.touches[0]:e; px=p.clientX; py=p.clientY; document.getElementById('hint').style.opacity=0; }
-  function onMove(e){ if(!dragging) return; const p=e.touches?e.touches[0]:e; targetYaw += (p.clientX-px)*0.005; targetPitch += (p.clientY-py)*0.004; targetPitch=Math.max(-0.3,Math.min(0.4,targetPitch)); targetYaw=Math.max(-0.7,Math.min(0.7,targetYaw)); px=p.clientX; py=p.clientY; }
-  function onUp(){ dragging=false; }
-  canvas.addEventListener('mousedown',onDown); window.addEventListener('mousemove',onMove); window.addEventListener('mouseup',onUp);
-  canvas.addEventListener('touchstart',onDown,{passive:true}); window.addEventListener('touchmove',onMove,{passive:true}); window.addEventListener('touchend',onUp);
-
-  const clock = new THREE.Clock();
-  let running = true;
-  const io = new IntersectionObserver((es)=>{ running = es[0].isIntersecting; }, {threshold:0.01});
-  io.observe(canvas);
-
-  function frame(){
-    requestAnimationFrame(frame);
-    if(!running) return;
-    size();
-    const t = clock.getElapsedTime();
-    if(auto && !reduce){ targetYaw = Math.sin(t*0.15)*0.28; targetPitch = Math.sin(t*0.1)*0.06; }
-    yaw += (targetYaw-yaw)*0.06; pitch += (targetPitch-pitch)*0.06;
-    camera.position.x = Math.sin(yaw)*4.2; camera.position.z = Math.cos(yaw)*4.2; camera.position.y = 1.5 + pitch*2;
-    camera.lookAt(0,0.7,-0.9);
-    // sway the bulb + flicker lamps
-    if(!reduce){ bulb.position.x = -2.2 + Math.sin(t*0.9)*0.12; cord.position.x = bulb.position.x*0.5 -1.1; lamp.intensity = 2.4 + Math.sin(t*7)*0.15; screenGlow.intensity = 1.2 + Math.sin(t*3)*0.25; }
-    drawScreen(t);
-    renderer.render(scene, camera);
-  }
-  frame();
-})();
+document.getElementById('wishlist').addEventListener('click', function(e){ e.preventDefault(); var old=this.childNodes[0].textContent; this.childNodes[0].textContent='Página da Steam em breve '; setTimeout(()=>{this.childNodes[0].textContent=old;}, 2200); });
 </script>
 </body>
 </html>
