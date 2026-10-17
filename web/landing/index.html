@@ -175,7 +175,7 @@ footer a:hover { color:var(--lime); }
       <a href="#sobre">o jogo</a>
       <a href="#noites">noites</a>
       <a href="#colaborar">colaborar</a>
-      <a href="/comprar" class="pill">Comprar demo</a>
+      <a href="#" class="pill buy-link">Comprar demo</a>
     </div>
   </nav>
 </div>
@@ -192,7 +192,7 @@ footer a:hover { color:var(--lime); }
   <div class="wrap hero-inner">
     <p class="clock">RK-7 · 04:00 · Ciclo 7/7</p>
     <div class="hero-cta">
-      <a href="/comprar" class="pill-btn primary">Comprar a demo <span class="arrow">→</span></a>
+      <a href="#" class="pill-btn primary buy-link">Comprar a demo <span class="arrow">→</span></a>
       <a href="#sobre" class="pill-btn outline">Como funciona <span class="arrow">↓</span></a>
     </div>
   </div>
@@ -268,6 +268,7 @@ footer a:hover { color:var(--lime); }
         <h3>Com uma doação</h3>
         <p>Qualquer valor por Pix ajuda a pagar as ferramentas e a seguir desenvolvendo. Copie a chave e doe o quanto puder.</p>
         <div class="pix-row"><code id="pixDonate">…</code><button class="pill-btn dark" id="pixCopy" type="button">Copiar</button></div>
+        <p id="pixName" style="color:#666;font-size:13px;margin:10px 0 0;"></p>
       </div>
 
       <!-- OUTROS JEITOS -->
@@ -301,7 +302,7 @@ footer a:hover { color:var(--lime); }
 <footer>
   <div class="wrap">
     <span>DEAD AIR — suspense de investigação por rádio</span>
-    <span><a href="/comprar">comprar demo</a> · <a href="#colaborar">colaborar</a> · <a href="/dublar">dublar</a> · <span id="yr"></span></span>
+    <span><a href="#" class="buy-link">comprar demo</a> · <a href="#colaborar">colaborar</a> · <a href="/dublar">dublar</a> · <span id="yr"></span></span>
   </div>
 </footer>
 
@@ -312,8 +313,19 @@ document.getElementById('wishlist').addEventListener('click', function(e){ e.pre
 
 // chave Pix para doação (vem da config pública)
 var _pix = '';
-fetch('/api/config').then(r=>r.json()).then(c=>{ _pix=c.pix_key||''; var el=document.getElementById('pixDonate');
-  if(el) el.textContent = _pix || '(chave Pix em breve)'; }).catch(()=>{});
+fetch('/api/config').then(r=>r.json()).then(function(c){
+  // botões de comprar -> loja (itch.io); sem link ainda, avisa "em breve"
+  var store = c.store_url || '';
+  document.querySelectorAll('.buy-link').forEach(function(a){
+    if(store){ a.setAttribute('href', store); a.setAttribute('target','_blank'); a.setAttribute('rel','noopener'); }
+    else { a.addEventListener('click', function(e){ e.preventDefault(); var n=a.querySelector('.arrow'); var t=a.childNodes[0]; var old=t.textContent; t.textContent='Em breve na loja '; setTimeout(function(){ t.textContent=old; },2000); }); }
+  });
+  // doação: chave Pix + nome do recebedor
+  _pix = c.pix_key||''; var el=document.getElementById('pixDonate');
+  if(el) el.textContent = _pix || '(chave Pix em breve)';
+  var nm=document.getElementById('pixName');
+  if(nm && (c.pix_name||c.contact)){ nm.textContent = (c.pix_name?('Recebedor: '+c.pix_name):'') + (c.contact?('  ·  Contato: '+c.contact):''); }
+}).catch(function(){});
 var pc=document.getElementById('pixCopy');
 if(pc) pc.addEventListener('click', function(){ if(!_pix) return; var t=this; navigator.clipboard.writeText(_pix).then(function(){ t.textContent='Copiado!'; setTimeout(function(){ t.textContent='Copiar'; },1500); }); });
 
