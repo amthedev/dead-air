@@ -31,6 +31,7 @@ const HOSE_SIDES := 12
 var player: Player
 var fire_at: Node3D        # the panel's fire (PanelFireView)
 var carried: bool = false
+var _home: Transform3D     # its own stand by the panel
 var _model: Node3D         # on the floor: the whole model; carried: only the stand stays here
 var _full_mesh: Mesh
 var _stand_mesh: Mesh
@@ -50,7 +51,8 @@ var _cloud: GPUParticles3D
 var _hose: MeshInstance3D
 var _hiss: AudioStreamPlayer
 var _spraying: bool = false
-var _rope := PackedVector3Array()
+var _rope := PackedVector3Array()   # his own eyes' hose's points (the first of _hoses)
+var _hoses: Array[Dictionary] = []
 var _prev := PackedVector3Array()
 var _t: float = 0.0
 var _shake: float = 0.0   # 0 … 1, eased: the horn bucks once the powder runs
@@ -58,6 +60,7 @@ static var _puff: Texture2D
 
 
 func _ready() -> void:
+	_home = global_transform
 	_model = Kit.place(self, MODEL, Vector3.ZERO)
 	var mi := _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_full_mesh = mi.mesh
@@ -147,9 +150,6 @@ func _take() -> void:
 	body.layers = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_held.add_child(body)
-	_outlet = Marker3D.new()
-	_outlet.position = OUTLET
-	_held.add_child(_outlet)
 	player.body.left_fist(true).add_child(_held)
 	_held.transform = hang
 	_held_others = Node3D.new()
@@ -175,17 +175,45 @@ func _take() -> void:
 	_nozzle_others.add_child(horn3)
 	_layer(horn3, PlayerBody.LAYER_THIRD_PERSON)
 	_place_nozzles()
-	_tail = Marker3D.new()
-	_tail.position = Vector3(0, 0, -NOZZLE_LEN)
-	_nozzle.add_child(_tail)
 	_mouth = Marker3D.new()   # (its -Z is out of the horn: the particles' default direction)
 	_mouth.position = Vector3(0, 0, NOZZLE_LEN)
 	_mouth.rotation.y = PI
 	_nozzle.add_child(_mouth)
 	_make_jet()
-	_make_hose()
-	_start_rope()
+	_make_hoses()
 	AudioDirector.play_sfx("clank", -12.0, 1.3)
+
+
+## Where it can be set down: on the floor near him, clear of furniture and walls (R3 review: set down
+## against a cabinet it dropped inside it, out of reach, and a later fire could never be put out);
+## nowhere free, back on its own stand.
+func _free_spot() -> Transform3D:
+	var space := player.get_world_3d().direct_space_state
+	var f := -player.global_basis.z
+	f.y = 0.0
+	f = f.normalized()
+	var r := f.cross(Vector3.UP)
+	var feet := Vector3(player.global_position.x, player.global_position.y, player.global_position.z)
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.15
+	cap.height = 0.62
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.exclude = [player.get_rid()]
+	for off: Vector3 in [f * 0.5, f * 0.5 + r * 0.35, f * 0.5 - r * 0.35, r * 0.55, -r * 0.55, f * 0.8, -f * 0.5]:
+		var at := feet + off
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.0, 0), at + Vector3(0, -1.5, 0), 0xFFFFFFFF, [player.get_rid()]))
+		if down.is_empty() or absf((down["position"] as Vector3).y - feet.y) > 0.25:
+			continue   # (only on the floor he stands on, not up on a table top)
+		at.y = (down["position"] as Vector3).y
+		q.transform = Transform3D(Basis(), at + Vector3(0, 0.33, 0))
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		var seen := space.intersect_ray(PhysicsRayQueryParameters3D.create(feet + Vector3(0, 0.4, 0), at + Vector3(0, 0.4, 0), 0xFFFFFFFF, [player.get_rid()]))
+		if not seen.is_empty():
+			continue   # (not through a wall or a cabinet's side)
+		return Transform3D(Basis(Vector3.UP, player.rotation.y), at)
+	return _home
 
 
 ## Each horn in its copy's right fist: gripped by its rear half, its mouth (+Z) turned from the
@@ -249,7 +277,10 @@ func _put_down() -> void:
 		f.queue_free()
 	_ferrules.clear()
 	player.body.carrying = false
-	for n in [_held, _nozzle, _hose, _jet, _cloud, _held_others, _nozzle_others]:
+	for h in _hoses:
+		(h["hose"] as Node).queue_free()
+	_hoses.clear()
+	for n in [_held, _nozzle, _jet, _cloud, _held_others, _nozzle_others]:
 		if n:
 			(n as Node).queue_free()
 	_held = null
@@ -260,7 +291,7 @@ func _put_down() -> void:
 	_jet = null
 	_cloud = null
 	(_model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh = _full_mesh
-	global_position = Vector3(player.global_position.x, 0.0, player.global_position.z) - player.global_basis.z * 0.5
+	global_transform = _free_spot()
 	_area.enabled = true
 	_area.visible = true
 	AudioDirector.play_sfx("thunk", -10.0, 1.2)
@@ -323,73 +354,134 @@ func _spray(on: bool) -> void:
 
 # ---------------------------------------------------------------- the hose
 
-func _make_hose() -> void:
-	_hose = MeshInstance3D.new()
-	_hose.name = "Hose"
-	_hose.top_level = true   # its points are world positions
-	_hose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_hose.material_override = StationBuilder.paint(Color(0.025, 0.025, 0.027), 0.55, 0.0)
-	add_child(_hose)
-
-
-func _start_rope() -> void:
-	var a := _outlet.global_position
-	var b := _tail.global_position
-	_rope.resize(ROPE_N)
-	_prev.resize(ROPE_N)
-	for i in ROPE_N:
-		var k := float(i) / float(ROPE_N - 1)
-		_rope[i] = a.lerp(b, k) + Vector3(0, -0.12 * sin(k * PI), 0)
-		_prev[i] = _rope[i]
+## One hose per copy of him (R3 review: a single hose, tied to the first-person horn the view moves
+## into sight, hung 20 cm off the horn the other cameras see): his own eyes' from the body in his left
+## fist to the horn in his raised fist, the others' between their copies. Each a chain of points
+## (verlet) pinned at the valve's outlet and the horn's rear, pushed out of his legs.
+func _make_hoses() -> void:
+	_hoses.clear()
+	for first_person in [true, false]:
+		var held: Node3D = _held if first_person else _held_others
+		var nozzle: Node3D = _nozzle if first_person else _nozzle_others
+		var outlet := Marker3D.new()
+		outlet.position = OUTLET
+		held.add_child(outlet)
+		var tail := Marker3D.new()
+		tail.position = Vector3(0, 0, -NOZZLE_LEN)
+		nozzle.add_child(tail)
+		var mouth := Marker3D.new()
+		mouth.position = Vector3(0, 0, NOZZLE_LEN)
+		nozzle.add_child(mouth)
+		var hose := MeshInstance3D.new()
+		hose.name = "Hose"
+		hose.top_level = true   # its points are world positions
+		hose.layers = 1 << ((PlayerBody.LAYER_FIRST_PERSON if first_person else PlayerBody.LAYER_THIRD_PERSON) - 1)
+		hose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if first_person else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		hose.material_override = StationBuilder.paint(Color(0.025, 0.025, 0.027), 0.55, 0.0)
+		add_child(hose)
+		var h := {"first_person": first_person, "held": held, "outlet": outlet, "tail": tail, "mouth": mouth,
+			"hose": hose, "ferrules": [], "rope": PackedVector3Array(), "prev": PackedVector3Array(),
+			"legs": player.body.leg_bones(first_person)}
+		var a := outlet.global_position
+		var bb := tail.global_position
+		var rope := PackedVector3Array()
+		rope.resize(ROPE_N)
+		for i in ROPE_N:
+			var k := float(i) / float(ROPE_N - 1)
+			rope[i] = a.lerp(bb, k) + Vector3(0, -0.12 * sin(k * PI), 0)
+		h["rope"] = rope
+		h["prev"] = rope.duplicate()
+		_hoses.append(h)
+	if not _hoses.is_empty():
+		_outlet = _hoses[0]["outlet"]
+		_tail = _hoses[0]["tail"]
+		_mouth = _mouth if _mouth else _hoses[0]["mouth"]
+		_hose = _hoses[0]["hose"]
+		_rope = _hoses[0]["rope"]
 
 
 func _step_rope(dt: float) -> void:
-	var a := _outlet.global_position
-	var b := _tail.global_position
+	for h in _hoses:
+		_step_hose(h, dt)
+	if not _hoses.is_empty():
+		_rope = _hoses[0]["rope"]
+
+
+const LEG_R := 0.11    # the hose kept this far off the middle of his thigh and shin bones (a thigh is ~9 cm thick at the top)
+
+
+func _step_hose(h: Dictionary, dt: float) -> void:
+	var rope: PackedVector3Array = h["rope"]
+	var prev: PackedVector3Array = h["prev"]
+	var a := (h["outlet"] as Node3D).global_position
+	var b := (h["tail"] as Node3D).global_position
 	var seg := ROPE_LEN / float(ROPE_N - 1)
 	for i in range(1, ROPE_N - 1):
-		var vel := (_rope[i] - _prev[i]) * 0.97
-		_prev[i] = _rope[i]
-		_rope[i] += vel + Vector3(0, -9.8, 0) * dt * dt
+		var vel := (rope[i] - prev[i]) * 0.97
+		prev[i] = rope[i]
+		rope[i] += vel + Vector3(0, -9.8, 0) * dt * dt
 	# The hose goes into the nozzle's rear along the nozzle, and leaves the valve along its outlet
 	# (Allan, 16/10: it met the nozzle side-on, as if not screwed in): the second and the
 	# second-to-last points are held on those axes too.
-	var into := (_tail.global_position - _mouth.global_position).normalized()   # (out of the nozzle's rear)
-	var out_dir := (_held.global_basis * Vector3(-1, 0, 0)).normalized()        # (out of the valve's side outlet, −X)
+	var into := (b - (h["mouth"] as Node3D).global_position).normalized()   # (out of the nozzle's rear)
+	var out_dir := ((h["held"] as Node3D).global_basis * Vector3(-1, 0, 0)).normalized()   # (out of the valve's side outlet, -X)
+	var legs: Array = h["legs"]
 	for it in 10:
-		_rope[0] = a
-		_rope[1] = a + out_dir * seg
-		_rope[ROPE_N - 1] = b
-		_rope[ROPE_N - 2] = b + into * seg
+		rope[0] = a
+		rope[1] = a + out_dir * seg
+		rope[ROPE_N - 1] = b
+		rope[ROPE_N - 2] = b + into * seg
 		for i in ROPE_N - 1:
-			var d := _rope[i + 1] - _rope[i]
+			var d := rope[i + 1] - rope[i]
 			var l := d.length()
 			if l < 0.00001:
 				continue
 			var fix := d * ((l - seg) / l)
 			if i == 0:
-				_rope[i + 1] -= fix
+				rope[i + 1] -= fix
 			elif i + 1 == ROPE_N - 1:
-				_rope[i] += fix
+				rope[i] += fix
 			else:
-				_rope[i] += fix * 0.5
-				_rope[i + 1] -= fix * 0.5
+				rope[i] += fix * 0.5
+				rope[i + 1] -= fix * 0.5
 		for i in range(2, ROPE_N - 2):   # a rubber hose does not fold: it pulls itself straight a little
-			_rope[i] = _rope[i].lerp((_rope[i - 1] + _rope[i + 1]) * 0.5, 0.06)
-	_rope[0] = a
-	_rope[1] = a + out_dir * seg
-	_rope[ROPE_N - 2] = b + into * seg
-	_rope[ROPE_N - 1] = b
-	_hose.global_transform = Transform3D.IDENTITY
-	_hose.mesh = _tube(_rope)
-	_couple(0, a, out_dir)
-	_couple(1, b, into)
+			rope[i] = rope[i].lerp((rope[i - 1] + rope[i + 1]) * 0.5, 0.06)
+		for i in range(2, ROPE_N - 2):   # never through his legs (R3 review: it ran through the left thigh)
+			for bone: Array in legs:
+				rope[i] = _off_segment(rope[i], (bone[0] as Callable).call(), (bone[1] as Callable).call(), LEG_R + HOSE_R)
+	rope[0] = a
+	rope[1] = a + out_dir * seg
+	rope[ROPE_N - 2] = b + into * seg
+	rope[ROPE_N - 1] = b
+	h["rope"] = rope
+	h["prev"] = prev
+	var hose := h["hose"] as MeshInstance3D
+	hose.global_transform = Transform3D.IDENTITY
+	hose.mesh = _tube(rope)
+	_couple(h, 0, a, out_dir)
+	_couple(h, 1, b, into)
+
+
+## `p` pushed out of the capsule round the segment from `s0` to `s1`, `r` in radius.
+static func _off_segment(p: Vector3, s0: Vector3, s1: Vector3, r: float) -> Vector3:
+	var d := s1 - s0
+	var t := clampf((p - s0).dot(d) / maxf(d.length_squared(), 1e-6), 0.0, 1.0)
+	var c := s0 + d * t
+	var away := p - c
+	var l := away.length()
+	if l >= r:
+		return p
+	if l < 1e-5:
+		away = Vector3.FORWARD
+		l = 1.0
+	return c + away / l * r
 
 
 ## A crimped brass coupling over each end of the hose, sleeved onto the valve's outlet and into the
 ## nozzle's rear (Allan, 16/10: the bare hose only touched them, it did not look fitted).
-func _couple(i: int, at: Vector3, along: Vector3) -> void:
-	while _ferrules.size() <= i:
+func _couple(h: Dictionary, i: int, at: Vector3, along: Vector3) -> void:
+	var ferrules: Array = h["ferrules"]
+	while ferrules.size() <= i:
 		var m := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = HOSE_R * 1.45
@@ -399,13 +491,15 @@ func _couple(i: int, at: Vector3, along: Vector3) -> void:
 		m.mesh = cyl
 		m.material_override = StationBuilder.paint(Color(0.55, 0.45, 0.25), 0.35, 0.9)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.layers = (h["hose"] as MeshInstance3D).layers
 		m.top_level = true
 		add_child(m)
+		ferrules.append(m)
 		_ferrules.append(m)
 	var y := along.normalized()
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
-	_ferrules[i].global_transform = Transform3D(Basis(x, y, x.cross(y)), at + y * 0.012)   # (half on the fitting, half on the hose)
-	_ferrules[i].visible = true
+	(ferrules[i] as MeshInstance3D).global_transform = Transform3D(Basis(x, y, x.cross(y)), at + y * 0.012)   # (half on the fitting, half on the hose)
+	(ferrules[i] as MeshInstance3D).visible = true
 
 
 func _tube(pts: PackedVector3Array) -> ArrayMesh:
@@ -445,7 +539,7 @@ func _tube(pts: PackedVector3Array) -> ArrayMesh:
 func _make_jet() -> void:
 	# a fast narrow jet out of the mouth that slows and opens into a cloud, over a slower haze that
 	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
-	_jet = _emitter(760, 1.1, 4.0, 4.5, 10.0, 2.5, 4.0, 0.15, Vector2(0.08, 0.08), 1.0, 7.0, 0.7)   # (a spread of speeds and a little turbulence: one steady stream)   # (dense: a real discharge is a white blast)
+	_jet = _emitter(1100, 1.1, 4.0, 4.5, 10.0, 2.5, 4.0, 0.15, Vector2(0.08, 0.08), 1.0, 4.5, 0.6)   # (a spread of speeds and a little turbulence: one steady stream)   # (dense: a real discharge is a white blast)
 	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.1, Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
 	_mouth.add_child(_jet)
 	_mouth.add_child(_cloud)
@@ -531,8 +625,8 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	draw.proximity_fade_enabled = true
 	draw.proximity_fade_distance = 0.18
 	draw.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	draw.distance_fade_min_distance = 0.25
-	draw.distance_fade_max_distance = 0.7
+	draw.distance_fade_min_distance = 0.06   # (faded only right at the eye: at 0.25-0.7 m the first 30 cm out of the horn never showed; R3)
+	draw.distance_fade_max_distance = 0.22
 	quad.material = draw
 	p.draw_pass_1 = quad
 	return p

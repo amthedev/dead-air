@@ -91,3 +91,23 @@ func test_g4_the_recloser_does_not_heat_the_panel() -> void:
 	s.apply({"type": "power.switch", "load": "robot_charger", "on": true})
 	s.advance(10.0)
 	assert_eq(s.fire.heat, 0.0)
+
+
+func test_r3_b1_her_sleep_holds_her_words_not_the_night() -> void:
+	var s := Simulation.create("m04")
+	var said: Array[String] = []
+	s.line_requested.connect(func(k: String, _h: bool) -> void:
+		if k.begins_with("m04.mara."):
+			said.append("%s:%s" % [k, s.mara_condition()]))
+	s.apply({"type": "power.switch", "load": "ventilation", "on": false})
+	_until(s, "03:40")
+	assert_eq(s.mara_condition(), "asleep")
+	s.world.set_flag("robot.has_tape", true)
+	s.robot.docked = true
+	s.advance(5.0)
+	assert_true(s.world.is_flag("lab.tape_home"), "the robot's tape is home though she sleeps (R3: the whole event waited)")
+	for line in said:
+		assert_false(line.ends_with(":asleep"), "spoke in her sleep: %s" % line)
+	s.apply({"type": "power.switch", "load": "ventilation", "on": true})
+	_until(s, "04:20")
+	assert_ne(s.outcome, "fora_de_alcance")

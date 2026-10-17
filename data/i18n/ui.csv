@@ -110,7 +110,7 @@ val.congelado,frozen,parada
 meta.frame_counter_frozen,Frame counter has not advanced since the connection opened.,O contador de quadros não avançou desde que a conexão abriu.
 meta.stamp_from_relay,"Timestamp inserted by relay R3, not by the camera.","Carimbo de hora inserido pelo relé R3, não pela câmera."
 meta.noise_with_pump,Technical note: readings are unreliable while the tunnel pump runs.,Nota técnica: leituras não confiáveis com a bomba do túnel ligada.
-meta.voice_match_operator,Voiceprint: a man's voice; no match in the open station register.,Impressão de voz: voz masculina; nenhuma correspondência no registro aberto da estação.
+meta.voice_match_operator,"Voiceprint: an adult voice, too broken up to say more; no match in the open station register.","Impressão de voz: voz adulta, picotada demais para dizer mais; nenhuma correspondência no registro aberto da estação."
 meta.stamp_ahead,Source stamp is 34 minutes ahead of the station clock.,O carimbo da fonte está 34 minutos adiantado em relação ao relógio da estação.
 map.title,OFFICIAL MAP · NORTH DISTRICT · REV. AUG 2048,MAPA OFICIAL · DISTRITO NORTE · REV. AGO/2048
 map.canal,RIBEIRA CANAL,CANAL RIBEIRA
@@ -225,7 +225,7 @@ end.ferida.title,INJURED,FERIDA
 end.ferida.body,"The bridge gave way. Forty seconds of dead air. Then her breathing. She crawled out of the canal and reached the station hurt, without her recorder.","A ponte cedeu. Quarenta segundos de silêncio no rádio. Depois, a respiração dela. Ela se arrastou para fora do canal e chegou à estação ferida, sem o gravador."
 end.silencio.title,SILENCE,SILÊNCIO
 end.silencio.body,"The Eco cut everything. When the signal returned, there was only static. Hellem did not answer until dawn.","O Eco cortou tudo. Quando o sinal voltou, só havia estática. Hellem não respondeu até o amanhecer."
-end.transmission,"04:12 — a transmission arrives with the Eco. A man's voice, too broken up to place. For a moment, almost familiar.","04:12 — uma transmissão chega com o Eco. Voz de homem, picotada demais para reconhecer. Por um instante, quase familiar."
+end.transmission,"04:12 — a transmission arrives with the Eco. A voice, too broken up to place. For a moment, almost familiar.","04:12 — uma transmissão chega com o Eco. Uma voz, picotada demais para reconhecer. Por um instante, quase familiar."
 end.tx_first,"""...Hellem... not the road... the walkway holds... don't trust the bridge camera.""","""...Hellem... não pela pista... a passarela aguenta... não confie na câmera da ponte."""
 end.tx_new,"""...if you are hearing this, it has already happened again.""","""...se você está ouvindo isto, já aconteceu de novo."""
 end.trust,Trust,Confiança
@@ -368,8 +368,8 @@ sig.K3.note,The plan shows two feeders; the recorder measures three. Feeder K wa
 sig.K4.short,Cable: 'LINE K — DO NOT SWITCH OFF — ord. 49/K',Cabo: 'LINHA K — NÃO DESLIGAR — ord. 49/K'
 sig.K5.short,A welded door behind the archive shelf,Porta soldada atrás da estante do arquivo
 sig.K6.short,Robot: a 'RETRANSMITTER K' set with a tape repeating,Robô: aparelho 'RETRANSMISSOR K' com fita repetindo
-sig.K7.short,"Repeating tape: a man's voice, day 5, 04:12","Fita repetindo: voz de homem, dia 5, 04:12"
-sig.K7.note,"A man's voice, reading tomorrow's log as if it had already happened. It ends: '...and tonight I let it keep running.'","Uma voz de homem lendo o registro de amanhã como se já tivesse acontecido. Termina: '...e esta noite eu deixei aquilo ligado.'"
+sig.K7.short,"Repeating tape: a voice, day 5, 04:12","Fita repetindo: uma voz, dia 5, 04:12"
+sig.K7.note,"A tired voice, reading tomorrow's log as if it had already happened. It ends: '...and tonight I let it keep running.'",Uma voz cansada lendo o registro de amanhã como se já tivesse acontecido. Termina: '...e esta noite eu deixei aquilo ligado.'
 sig.K8.short,B is off and camera 3 is still on the air,B desligado e a câmera 3 segue no ar
 fact.estacao.alimentadores,Station feeders,Alimentadores da estação
 fact.cam03.alimentacao,Where camera 3 gets its power,De onde vem a energia da câmera 3
@@ -427,6 +427,7 @@ radio.mara_holding_b,"Hellem: in the power room, holding feeder B open.","Hellem
 radio.mara_drowsy,Hellem: drowsy. The air is bad.,Hellem: sonolenta. O ar está ruim.
 radio.mara_asleep,Hellem: asleep. Turn the ventilation back on.,Hellem: dormindo. Religue a ventilação.
 radio.mara_gone,"Hellem: no answer on the portable radio, only static. She is not in the station.","Hellem: sem resposta no rádio portátil, só chiado. Ela não está na estação."
+walkie.teach,The portable radio on your vest: {walkie} calls Hellem from any room.,O rádio portátil no seu colete: {walkie} chama a Hellem de qualquer sala.
 radio.mara_busy,Hellem: %s (%d s),Hellem: %s (%d s)
 task.feeder_b_off,Go to feeder B's lever and wait for my word,Ir até a alavanca do alimentador B e esperar meu sinal
 task.feeder_b_on,Close feeder B again,Religar o alimentador B
@@ -469,7 +470,7 @@ end.prototype2,End of the second night. The station keeps listening.,Fim da segu
 chapter.number,CHAPTER %d,CAPÍTULO %d
 chapter.day,Day %d · %s,Dia %d · %s
 obj.m01.wait_call,The radio. Someone should call tonight.,O rádio. Alguém deve chamar esta noite.
-obj.m01.wait_call.full,Explore the station. Hellem should call on the radio around 03:02.,Explore a estação. A Hellem deve chamar no rádio por volta das 03:02.
+obj.m01.wait_call.full,Explore the station. Keep an ear on the radio: someone should call around 03:02.,Explore a estação. Fique de ouvido no rádio: alguém deve chamar por volta das 03:02.
 obj.m01.answer,A call on the radio. Someone out there.,Um chamado no rádio. Tem alguém lá fora.
 obj.m01.answer.full,"Hellem is calling: on the radio, tune 147.30 MHz and press ANSWER THE CALL.","A Hellem está chamando: no rádio, sintonize 147,30 MHz e aperte RESPONDER AO CHAMADO."
 obj.m01.route,She wants a way here. Which signal can I trust?,Ela quer um caminho até aqui. Em qual sinal dá pra confiar?
@@ -917,8 +918,8 @@ radio.ensaio,ANSWER THE ENSAIO,RESPONDER AO ENSAIO
 radio.ensaio_q,Which of its claims?,Qual das afirmações dele?
 radio.ensaio_evidence,%s — answer with:,%s — responder com:
 radio.hold,ENSAIO hold: %d / 5,Domínio do ENSAIO: %d / 5
-radio.hold_strong,strong enough to come back through cut wires,forte o bastante para voltar por fios cortados
-radio.hold_weak,too weak to come back through cut wires,fraco demais para voltar por fios cortados
+radio.hold_strong,strong enough to come back through cut wires and to cut off a broadcast,forte o bastante para voltar por fios cortados e cortar uma transmissão
+radio.hold_weak,too weak to come back through cut wires; a broadcast holds only at 2 or less,fraco demais para voltar por fios cortados; uma transmissão só se sustenta com 2 ou menos
 radio.broadcast,TRANSMIT THE TRUTH ON EVERY FREQUENCY,TRANSMITIR A VERDADE EM TODAS AS FREQUÊNCIAS
 radio.broadcast_need,(needs the antenna amplifier: 6 U),(precisa do amplificador de antena: 6 U)
 radio.broadcast_stop,STOP TRANSMITTING,PARAR DE TRANSMITIR
@@ -968,11 +969,11 @@ end.m05.hellem_left,"Hellem was out there, with Teo's people","A Hellem estava l
 end.m05.hellem_lost,Hellem stayed in line K,A Hellem ficou na Linha K
 end.m05.hold,ENSAIO hold at the end: %d / 5,Domínio do ENSAIO no fim: %d / 5
 end.m05.missing,Pieces of the week you did not keep: %s.,Peças da semana que você não guardou: %s.
-end.piece.recorder,Hellem's recorder (day 3),o gravador da Hellem (dia 3)
-end.piece.teo,Teo's voice on the radio (day 4),a voz do Teo no rádio (dia 4)
-end.piece.tape_k,the K tape (day 4),a fita K (dia 4)
-end.piece.drawer,drawer 214 (day 5),a gaveta 214 (dia 5)
-end.piece.lab,the lab's video or master tape (day 6),o vídeo ou a fita-mestra do laboratório (dia 6)
+end.piece.recorder,Hellem's recorder (day 3: she keeps it if she trusts you),o gravador da Hellem (dia 3: ela o guarda se confiar em você)
+end.piece.teo,Teo's voice on the radio (day 4: listen near 151),a voz do Teo no rádio (dia 4: escute perto de 151)
+end.piece.tape_k,the K tape (day 4: play it on the tape deck),a fita K (dia 4: toque-a no gravador de fita)
+end.piece.drawer,drawer 214 (day 5: find it and open it),a gaveta 214 (dia 5: ache-a e abra-a)
+end.piece.lab,the lab's video or master tape (day 6: record it or bring it home),o vídeo ou a fita-mestra do laboratório (dia 6: grave-o ou traga-a de volta)
 end.prototype5,End of DEAD AIR. Thank you for playing.,Fim de DEAD AIR. Obrigado por jogar.
 obj.m05.wait,It will talk. What do I have against it?,Ele vai falar. O que eu tenho contra ele?
 obj.m05.wait.full,Listen. It will talk. Answer its claims on the radio with evidence — and check where each piece came through.,Escute. Ele vai falar. Responda às afirmações dele no rádio com provas — e confira por onde cada prova veio.
@@ -1083,6 +1084,7 @@ end.no_ar.other,Cutting line K at all three points ends the rehearsal instead of
 end.operador.decided,Nothing interrupted the rehearsal.,Nada interrompeu o ensaio.
 end.operador.decided.held,"You cut line K in all three places, but the ENSAIO still held too much of you: it came back through each cut.","Você cortou a Linha K nos três pontos, mas o ENSAIO ainda tinha domínio demais sobre você: voltou por cada corte."
 end.operador.other,"Three ways out: cut line K at its three points, go on the air over the Echo with the ENSAIO weakened, or one more you will find.","Três saídas: cortar a Linha K nos três pontos, ir ao ar por cima do Eco com o ENSAIO enfraquecido, ou mais uma, que você vai descobrir."
+end.operador.other.held,For the Silence the cuts needed a weak ENSAIO: take at least two of its claims before the Echo.,"Para o Silêncio, os cortes precisavam de um ENSAIO fraco: derrube pelo menos duas afirmações dele antes do Eco."
 end.report,SHIFT REPORT,RELATÓRIO DO TURNO
 end.signals,Signals logged: %d of %d,Sinais registrados: %d de %d
 end.other_way,Another way:,Havia outro jeito.
@@ -1179,7 +1181,7 @@ action.walkie,Portable radio (Hellem),Rádio portátil (Hellem)
 mara.talk.walkie,"Portable radio, to Hellem:","Rádio portátil, para a Hellem:"
 station.extinguisher,Take the extinguisher,Pegar o extintor
 fire.ignited,"The power panel is on fire! Too many trips: the contacts overheated. Get the extinguisher.","O painel de energia pegou fogo! O disjuntor desarmou vezes demais e os contatos superaqueceram. Pegue o extintor."
-fire.hot,A burning smell from the panel: its contacts are hot. Another trip now could set it on fire.,Cheiro de queimado no painel: os contatos esquentaram. Outro desarme agora pode pôr fogo nele.
+fire.hot,A burning smell from the panel: its contacts are hot. Another trip in the next few minutes could set it on fire.,Cheiro de queimado no painel: os contatos esquentaram. Outro desarme nos próximos minutos pode pôr fogo nele.
 ext.how,Hold {interact} to spray at the fire · {focus_exit} put it down,Segure {interact} para espirrar no fogo · {focus_exit} largar
 fire.spread,The fire got into the wiring: smoke is filling the station.,O fogo pegou na fiação: a fumaça está tomando a estação.
 fire.out,The fire is out. The panel can be reset again.,O fogo apagou. O painel pode ser religado.

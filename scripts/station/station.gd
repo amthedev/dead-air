@@ -2131,6 +2131,11 @@ func _wire_fire() -> void:
 func _wire_hellem_talk() -> void:
 	var radio := consoles["radio"] as RadioConsole
 	add_child(HellemTalk.new(_mara, player, radio))
+	if not Sim.sim.world.is_flag("taught.walkie"):   # (the portable radio, told once: R2b/R3, nothing taught it)
+		get_tree().create_timer(20.0).timeout.connect(func() -> void:
+			if is_inside_tree() and Sim.sim and not Sim.sim.world.is_flag("taught.walkie"):
+				Sim.sim.world.set_flag("taught.walkie", true)
+				note(InputHints.format(tr("walkie.teach")), 7.0))
 	var near := func() -> bool: return HellemTalk.near(_mara, player)
 	_subtitles.mara_near = near
 	radio.mara_near = near

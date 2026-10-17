@@ -22,6 +22,10 @@ var player: Player
 var _veil: ColorRect
 var _battery: Label
 var _figure: Node3D
+var _figure_fade: float = 0.0   # 0 not there … 1 fully there
+var _fading_out: bool = false
+const FIGURE_FADE_IN := 1.2    # seconds to gather out of the dark
+const FIGURE_FADE_OUT := 0.5
 var _figure_left := 0.0
 var _looked := 0.0
 var _next_sound := 6.0
@@ -248,6 +252,8 @@ func _place_figure(stage: int) -> void:
 		if _lit(foot + Vector3(0, 1.0, 0)) or _near_someone(foot) or not _backlit(eye.origin, foot + Vector3(0, 1.2, 0)):
 			continue
 		_figure = FIGURE_SCENE.instantiate() as Node3D
+		_figure_fade = 0.0
+		_fading_out = false
 		station.add_child(_figure)
 		_figure.global_position = foot
 		_figure.look_at(Vector3(eye.origin.x, foot.y, eye.origin.z), Vector3.UP, true)
@@ -259,10 +265,12 @@ func _place_figure(stage: int) -> void:
 		var rim := Shader.new()
 		rim.code = """
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_disabled;
+render_mode cull_back, diffuse_lambert, specular_disabled, depth_draw_always;
+uniform float fade = 0.0;   // it gathers out of the dark and thins back into it (R3: it popped)
 void fragment() {
 	ALBEDO = vec3(0.006, 0.006, 0.008);
 	ROUGHNESS = 1.0;
+	ALPHA = fade;
 }
 """
 		dark.shader = rim
@@ -285,16 +293,33 @@ void fragment() {
 
 
 func _watch_figure(delta: float) -> void:
+	if _fading_out:
+		_figure_fade = maxf(0.0, _figure_fade - delta / FIGURE_FADE_OUT)
+		_set_figure_fade()
+		if _figure_fade <= 0.0:
+			_figure.queue_free()
+			_figure = null
+			_fading_out = false
+		return
+	_figure_fade = minf(1.0, _figure_fade + delta / FIGURE_FADE_IN)
+	_set_figure_fade()
 	_figure_left -= delta
 	var eye := player.camera.global_transform
 	var to := _figure.global_position + Vector3(0, 1.4, 0) - eye.origin
 	var looking := (-eye.basis.z).dot(to.normalized()) > cos(deg_to_rad(5.0))
 	_looked = _looked + delta if looking else 0.0
 	if _figure_left <= 0.0 or _looked >= LOOK_GONE or to.length() < 3.0 or not in_dark():
-		_vanish()
+		_fading_out = true
 
 
+## Gone at once (out of the dark's stage, the story's moments): no fade.
 func _vanish() -> void:
 	if _figure:
 		_figure.queue_free()
 		_figure = null
+	_fading_out = false
+
+
+func _set_figure_fade() -> void:
+	for mi in _figure.find_children("*", "MeshInstance3D", true, false):
+		((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fade", _figure_fade)

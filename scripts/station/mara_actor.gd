@@ -9,6 +9,8 @@ extends Node3D
 ## the corridor → the other door → the other spot.
 
 const WALK_SPEED := 1.1
+const GAIT_UP := 0.5        # seconds from a standstill to her full walking pace
+const GAIT_DOWN := 0.7      # metres from where she stops, she starts slowing
 const DROWSY_SPEED := 0.55
 const SPOTS := {
 	"home": {"pos": Vector3(1.9, 0, -4.0), "face": Vector3(-1, 0, -0.3)},
@@ -224,6 +226,7 @@ var _shaft := ""             # chapter 5 in the K-49 shaft: "" | in | turn | dow
 var _shaft_t: float = 0.0
 var _shaft_leg: int = 0
 var _dismount_y: float = 0.0
+var _gait: float = 0.0          # 0 standing … 1 at her walking pace (eased in)
 var _climb_speed: float = 0.27   # m/s up or down the ladder (the climb clip's own pace)
 var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
 var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
@@ -1588,6 +1591,14 @@ func _walk(delta: float, drowsy: bool) -> void:
 		and global_position.distance_to(SPOTS["archive"]["pos"]) < 3.5   # searching once in the archive
 	if slow_search:
 		speed = minf(speed, SEARCH_SPEED)
+	# She gets going over the first steps and slows into the last one, the clip at the same pace
+	# (R2 review: at full speed from the first frame of the blend out of standing, both feet slid
+	# ~1.2 m/s; she also stopped dead).
+	_gait = move_toward(_gait, 1.0, delta / GAIT_UP)
+	speed *= lerpf(0.25, 1.0, smoothstep(0.0, 1.0, _gait))
+	if _path.size() > 0:
+		var left := Vector2(_path[_path.size() - 1].x - global_position.x, _path[_path.size() - 1].z - global_position.z).length()
+		speed *= clampf(left / GAIT_DOWN, 0.4, 1.0)
 	var remaining := speed * delta
 	if _leg < _path.size() - 1:
 		_step_round(_path[_leg + 1])
@@ -1612,6 +1623,7 @@ func _walk(delta: float, drowsy: bool) -> void:
 		if _at == "home":
 			_arrivals += 1
 			_idle_time = 0.0
+		_gait = 0.0
 		_play("Idle")
 		return
 	var walk := "Injured_Walk" if drowsy else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman")

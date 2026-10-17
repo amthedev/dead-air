@@ -130,7 +130,10 @@ func test_tonight_alone_can_silence_it() -> void:
 	assert_eq(_hold(), 0)
 	sim.advance(1.0)
 	assert_true(lines.has("m05.ensaio.silent"))
-	assert_true(lines.has("m05.mara.quiet"))
+	if sim.mara_condition() == "asleep":   # (the deck needed the ventilation's units: she sleeps, her words wait)
+		assert_true(str(sim.world.flag("mara.held")).contains("m05.mara.quiet"))
+	else:
+		assert_true(lines.has("m05.mara.quiet"))
 
 
 func test_silence_cuts_line_k_everywhere() -> void:

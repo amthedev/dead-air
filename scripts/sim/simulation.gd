@@ -190,6 +190,8 @@ func advance(game_dt: float) -> void:
 		_update_accumulators(dt)
 		_update_meters(dt)
 		_update_task(dt)
+		_update_claims()
+		_release_her_words()
 		for ev in mara.update(dt, self):
 			_on_mara_event(ev)
 		for ev in group.update(dt, self):
@@ -584,12 +586,45 @@ func _robot_interact(target: String) -> Dictionary:
 
 # ---------------------------------------------------------------- effects
 
+## Hellem asleep in the station says nothing (R2b: she confessed in her sleep): her lines, and what
+## the player learns from them (the "discover" after them in the same effects), wait in the flag
+## "mara.held" and come, in order, once she wakes. Everything else in the event happens now (R3:
+## holding whole events lost night four's tape and night two's trap).
+var _holding_her_words := false
+
+
+func _she_sleeps() -> bool:
+	return world.is_flag("mara.in_station") and mara_condition() == "asleep"
+
+
+func _hold_for_her(effect: Dictionary) -> void:
+	var held: Array = world.flag("mara.held") if world.flag("mara.held") is Array else []
+	held.append(effect.duplicate(true))
+	world.set_flag("mara.held", held)
+
+
+func _release_her_words() -> void:
+	var held: Variant = world.flag("mara.held")
+	if not (held is Array) or (held as Array).is_empty() or _she_sleeps():
+		return
+	world.set_flag("mara.held", [])
+	run_effects(held)
+
+
 func run_effects(effects: Array) -> void:
+	var was_holding := _holding_her_words
 	for e in effects:
 		var effect := e as Dictionary
 		if effect.has("if"):
 			var branch := "then" if Condition.evaluate(effect["if"], self) else "else"
 			run_effects(effect.get(branch, []))
+			continue
+		if effect.has("mara_say") and _she_sleeps():
+			_hold_for_her(effect)
+			_holding_her_words = true
+			continue
+		if effect.has("discover") and _holding_her_words:
+			_hold_for_her(effect)
 			continue
 		for key in effect:
 			var value: Variant = effect[key]
@@ -655,6 +690,7 @@ func run_effects(effects: Array) -> void:
 					power.trip(float(value))
 				_:
 					push_error("Simulation: unknown effect %s" % key)
+	_holding_her_words = was_holding
 
 
 ## Every effect key run_effects understands; used by the data validation test.
@@ -1180,7 +1216,8 @@ func _counter(claim: String, evidence: String) -> Dictionary:
 	if world.is_flag("dodged.%s.%s" % [claim, evidence]):
 		return {"ok": false, "reason": "already_tried"}
 	world.set_flag("dodged.%s.%s" % [claim, evidence], true)
-	if world.is_flag("event.all_cut"):   # (cut off and dying, it no longer gains ground: R2b)
+	if world.is_flag("event.all_cut"):   # (cut off and dying, a wrong answer still costs, but never past 3: the Silence it lost stays lost; R2b, R3: guessing every card cost nothing)
+		world.set_flag("ensaio.hold", mini(3, int(world.flag("ensaio.hold")) + int(debate.get("dodge_cost", 1))))
 		run_effects([{"ensaio_say": str(rule.get("dodge_line", debate.get("dodge_line", "")))}])
 		return {"ok": true, "result": "dodged"}
 	world.set_flag("ensaio.hold", mini(int(debate.get("hold_start", 5)), int(world.flag("ensaio.hold")) + int(debate.get("dodge_cost", 1))))
@@ -1197,6 +1234,29 @@ func _through_k(evidence: String, debate: Dictionary) -> bool:
 
 
 ## The claims the ENSAIO has made and not lost yet.
+## The open claims he holds a piece of evidence for (one it accepts, discovered and not burned): only
+## those keep the night from settling and the clock from hurrying (R3c review: a claim he had no
+## evidence for, after a weak campaign, held the night open: no "wait for the Echo", the clock never
+## hurried, half an hour of nothing). Kept as the flag "claims.answerable" for the mission's data.
+func _update_claims() -> void:
+	if (_mission.get("debate", {}) as Dictionary).is_empty():
+		return
+	var n := float(answerable_claims().size())   # (a float: as a save's JSON gives it back)
+	if world.flag("claims.answerable") == null or float(world.flag("claims.answerable")) != n:
+		world.set_flag("claims.answerable", n)
+
+
+func answerable_claims() -> Array[String]:
+	var out: Array[String] = []
+	var claims: Dictionary = (_mission.get("debate", {}) as Dictionary).get("claims", {})
+	for id in open_claims():
+		for ev in (claims[id] as Dictionary).get("accept", []):
+			if signals.is_discovered(str(ev)) and not world.is_flag("burned.%s" % ev):
+				out.append(id)
+				break
+	return out
+
+
 func open_claims() -> Array[String]:
 	var out: Array[String] = []
 	for id in (_mission.get("debate", {}) as Dictionary).get("claims", {}):

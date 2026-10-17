@@ -242,6 +242,22 @@ func fist(first_person: bool) -> Transform3D:
 	return Transform3D(Basis.looking_at(along, Vector3.UP if absf(along.y) < 0.99 else Vector3.FORWARD), model.global_transform * _grip)
 
 
+## His legs as segments (thigh, shin, each side), for what must not go through them (the extinguisher's
+## hose): pairs of callables giving each end's world position now. `first_person`: his own eyes' copy.
+func leg_bones(first_person: bool) -> Array:
+	var body := _visible_body if first_person else _shadow_body
+	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var out: Array = []
+	for pair in [["LeftUpLeg", "LeftLeg"], ["LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg"], ["RightLeg", "RightFoot"]]:
+		var b0 := sk.find_bone(pair[0])
+		var b1 := sk.find_bone(pair[1])
+		if b0 < 0 or b1 < 0:
+			continue
+		out.append([func() -> Vector3: return sk.global_transform * sk.get_bone_global_pose(b0).origin,
+			func() -> Vector3: return sk.global_transform * sk.get_bone_global_pose(b1).origin])
+	return out
+
+
 ## A node in the left fist (first person, or the others' copy), for what the left hand carries: its
 ## origin in the middle of the fist, +X across the palm along the thumb's side (through the fist's
 ## hole), +Y back up the hand towards the wrist (hanging at his side: up).

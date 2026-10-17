@@ -19,7 +19,12 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
   - **Mecânicas:** noite 5 não fica "resolvida" com afirmação aberta ou por vir; a Hellem não fala dormindo; não "dorme" lá embaixo na Linha K; soltar o B e o religador não esquentam o painel; rádio portátil depois que ela vai embora; "não rearma"; ENSAIO morrendo não ganha força; religar a K desfaz o corte; replay esfria o painel; aviso de painel quente; como usar o extintor.
   - **Design:** objetivos completos de volta no modo "Completas" e na noite 1; o fim da noite 5 lista as peças que faltaram; o rádio diz se o domínio do ENSAIO é forte para voltar pelos cortes; inglês toca a voz em português com legenda; 24 falas que faltavam agora têm voz; dia certo no cartão do fim e na presença da Steam.
 - Falta: noite 5 jogada por um humano (o Allan), texto e preço da página (proposta no `R3b_design.md` §3), a pose de beber da Hellem e o pé dela deslizando (médios).
-- Próximo passo: 3ª rodada dos revisores.
+- **3ª rodada (17/10):** relatórios `docs/revisao/R3_visual.md`, `R3_mecanicas.md` e `R3c_design.md` (os três disseram NÃO). Corrigido depois:
+  - **Bloqueador:** a Hellem dormindo agora segura só as falas dela (e as provas que vêm delas), não o evento inteiro; a fita da noite 4 chegava a não voltar.
+  - **Noite 5:** só a afirmação que o jogador pode provar segura o fim da noite; depois dos cortes, errar ainda sobe o domínio, até 3; uma fala de erro própria para cada afirmação (com voz).
+  - **Visual:** uma mangueira por cópia (1ª e 3ª pessoa), sem atravessar as pernas; fogo com 9 chamas encostadas no painel, fuligem desde o começo e luz que se apaga devagar; pó mais contínuo, visível já na boca do bico e na frente das chamas; olhando para baixo, a lanterna desce para o lado e o facho sai da lente; o vulto surge e some aos poucos; cartão do quadro em inglês.
+  - **Mecânicas e textos:** o extintor largado nunca cai dentro de um móvel; caixa desligada não tapa a mira; o rádio portátil é ensinado uma vez; a Hellem acelera e freia ao andar; textos sem "voz de homem"; peças da semana dizem como guardar; capa da loja sem a silhueta (dev/out/store, aprovação do Allan).
+- Próximo passo: 4ª rodada dos revisores.
 
 ## Próxima tarefa
 

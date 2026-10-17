@@ -132,8 +132,9 @@ func _build_ui() -> void:
 	_cards.size = Vector2(BOARD_RES)
 	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (its cards and buttons still take their clicks)
 	_root.add_child(_cards)
-	_empty = _paper(Vector2(60, 230), Vector2(760, 96), Color(0.96, 0.94, 0.86), -1.2, _cards)   # an index card
-	var empty_text := _ink_label(_empty, tr("board.empty"), 26, INK, Vector2(28, 14), 704.0)   # (wrapped on the card: it ran off it; R1/R2)
+	_empty = _paper(Vector2(60, 230), Vector2(760, 118), Color(0.96, 0.94, 0.86), -1.2, _cards)   # an index card
+	var empty_text := _ink_label(_empty, tr("board.empty"), 24, INK, Vector2(28, 12), 704.0)   # (wrapped on the card: it ran off it; R1/R2; three lines in English, R3)
+	empty_text.size.y = 94.0
 	empty_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_conflicts = Control.new()
 	_conflicts.size = Vector2(BOARD_RES)

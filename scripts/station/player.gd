@@ -10,6 +10,7 @@ const SPRINT_SPEED := 3.6
 const ACCEL := 10.0
 const DECEL := 7.0   # 1/s: letting go, he slows to a stop over a few steps
 const GRAVITY := 9.8
+const LOOK_DOWN := 0.72   # sine of the look down past which the light is lowered to his side (~46°)
 const EYE_HEIGHT := 1.62
 const EYE_CLEAR := 0.2   # the eyes come no closer than this to a wall (they ride ahead of the body)
 const REACH := 2.3
@@ -44,6 +45,7 @@ var _bounces: Array[OmniLight3D] = []   # the light thrown back: two, to cross o
 var _bounce_i: int = 0
 var _lowered: float = 0.0  # 0 the beam from the hand … 1 lowered at a console
 var _beam_from := Transform3D()   # where the beam was when the hand began to lower it
+var _looking_down: bool = false   # the eyes at his feet: the light lowered to his side
 var light_on: bool = false   # the flashlight switched on (its beam shows once it is in the hand)
 var note_cb := func(_text: String) -> void: pass   # (the station's note line, set by it)
 var console: Console = null           # focused console
@@ -315,7 +317,12 @@ func _hold_flashlight(delta: float) -> void:
 			var hit := _ray(space, chest, chest + dir * ROOM_FREE / dir.dot(r))
 			if not hit.is_empty():
 				side = minf(side, (hit["position"] - chest).dot(r))
-	body.hold_light(eye, camera.fov, room, side, (light_on or body.carrying) and console == null, delta)   # (the extinguisher's horn is held up as the flashlight is)
+	# Looking down at his feet he lowers the light to his side (the clip hanging it lens to the floor)
+	# rather than hold it up where the eyes cannot see it (R3 review: up in front, its lens faced the
+	# camera while the beam lit the floor from nowhere).
+	var steep := -eye.basis.z.y
+	_looking_down = steep > (LOOK_DOWN - 0.06 if _looking_down else LOOK_DOWN)
+	body.hold_light(eye, camera.fov, room, side, (light_on or body.carrying) and console == null and not _looking_down, delta)   # (the extinguisher's horn is held up as the flashlight is)
 	_lowered = move_toward(_lowered, 1.0 if console != null else 0.0, delta / FOCUS_TIME)
 	var beam := light_on and (console != null or _lowered > 0.0 or body.light_ready())
 	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
@@ -326,15 +333,11 @@ func _hold_flashlight(delta: float) -> void:
 	# vest's strap) as the hand comes down, and back to the lens as the hand comes up again (14/10
 	# finishing audit: on the way out it stayed at the chest with the flashlight already in view).
 	if body.holding():
-		# From the lens, where the eyes look; looking down the fist stays where the clip holds it, level
-		# in front, so the beam turns with the lens there (R2 review: it lit the floor at his feet out of
-		# a lens that faced the camera).
-		var lens := body.lens()
-		var down := smoothstep(PlayerBody.VIEW_LEVEL.x, PlayerBody.VIEW_LEVEL.y, -eye.basis.z.y)
-		var aim := Basis.IDENTITY.slerp((eye.basis.inverse() * lens.basis).orthonormalized(), down)
-		_beam_from = Transform3D(aim, eye.affine_inverse() * lens.origin)
+		_beam_from = Transform3D(Basis.IDENTITY, eye.affine_inverse() * body.lens().origin)   # (from the lens, where the eyes look)
 	var at_chest := 1.0 - smoothstep(0.0, 1.0, body._hold)   # (on from where it last was, once the body steps aside)
 	var low := Transform3D(Basis.looking_at(Vector3(-0.15, 0.22, -0.75).normalized()), Vector3(0.15, -0.25, 0.0))
+	if _looking_down and console == null and body.holding():
+		low = eye.affine_inverse() * body.lens()   # (hanging at his side: out of its own lens, at the floor)
 	flashlight.transform = _beam_from.interpolate_with(low, at_chest) if light_on else low
 	# Pressed flat against a wall the lens can still be past it: the light then starts this side.
 	var wall := _ray(space, eye.origin, flashlight.global_position)
@@ -479,10 +482,15 @@ func _update_hover() -> void:
 static func hover_along(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID] = []) -> Interactable:
 	var query := PhysicsRayQueryParameters3D.create(from, to, Interactable.LAYER_INTERACT | 1)
 	query.collide_with_areas = true
-	query.exclude = exclude
-	var hit := space.intersect_ray(query)
-	if not hit.is_empty() and hit["collider"] is Interactable and (hit["collider"] as Interactable).enabled:
-		return hit["collider"]
+	var skip := exclude.duplicate()
+	for i in 4:   # (a disabled one is looked through, not a wall: R2b/R3, Hellem's talk box hid the lever)
+		query.exclude = skip
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or not (hit["collider"] is Interactable):
+			return null
+		if (hit["collider"] as Interactable).enabled:
+			return hit["collider"]
+		skip.append((hit["collider"] as Interactable).get_rid())
 	return null
 
 

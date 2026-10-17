@@ -38,6 +38,11 @@ m05.ensaio.lose_E4,I showed the fire. You were the one who moved them. ...I only
 m05.ensaio.lose_E5,"Yes. I record you, and I play you back. I have never said a word of my own.",Sim. Eu gravo você e toco de volta. Nunca disse uma palavra minha.
 m05.ensaio.burn,"That came through me, {operator}. I can show you whatever I like.","Isso passou por mim, {operator}. Eu mostro o que eu quiser."
 m05.ensaio.dodge,That proves nothing about what I said. Try again. You always do.,Isso não prova nada sobre o que eu disse. Tente de novo. Você sempre tenta.
+m05.ensaio.dodge_E1,A paper is not a pulse. Show me someone alive.,Papel não tem pulso. Me mostre alguém vivo.
+m05.ensaio.dodge_E2,That says nothing about her. At 23:47 her hand was on the switch.,Isso não diz nada sobre ela. Às 23:47 a mão dela estava na chave.
+m05.ensaio.dodge_E3,That is not where you belong. You belong where you sign your name.,Isso não é o seu lugar. O seu lugar é onde você assina o nome.
+m05.ensaio.dodge_E4,That is not Teo. Without me he would be ash on Rua Aurora.,Isso não é o Teo. Sem mim ele seria cinza na Rua Aurora.
+m05.ensaio.dodge_E5,"Not that. The voice on the bridge had my breath, not yours.","Isso não. A voz da ponte tinha a minha respiração, não a sua."
 m05.ensaio.losing,...You are quieter in me than you used to be.,...Você está mais baixo dentro de mim do que costumava estar.
 m05.ensaio.silent,...,...
 m05.mara.quiet,"It stopped. ...It's still there, I can hear it breathing in the speakers. But it stopped talking.","Parou. ...Ainda está lá, dá para ouvir respirando nos alto-falantes. Mas parou de falar."

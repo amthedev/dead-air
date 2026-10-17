@@ -67,5 +67,5 @@ void fragment() {
 	float depth = textureLod(depth_tex, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	behind.xyz /= behind.w;
-	ALPHA *= clamp(1.0 - smoothstep(behind.z + 0.04, behind.z, VERTEX.z), 0.0, 1.0);   // (4 cm: at 12 it faded the flames standing 7 cm off the panel into a blur)
+	ALPHA *= clamp(1.0 - smoothstep(behind.z + 0.025, behind.z, VERTEX.z), 0.0, 1.0);   // (4 cm: at 12 it faded the flames standing 7 cm off the panel into a blur)
 }

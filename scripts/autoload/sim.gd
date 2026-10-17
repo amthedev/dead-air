@@ -149,7 +149,7 @@ func _update_nudges(delta: float) -> void:
 func pace() -> float:
 	if live_moment():
 		return 1.0
-	if skip_to_eco and not presenting and not ClockPacer.idle(sim) and sim.open_claims().is_empty():   # (never past a claim he can still answer: R2b)
+	if skip_to_eco and not presenting and not ClockPacer.idle(sim) and sim.answerable_claims().is_empty():   # (never past a claim he can still answer: R2b)
 		return SKIP_SPEEDUP
 	var speed := TRAVEL_SPEEDUP if traveling else 1.0
 	if fast_forward or hurry_after_eco:
