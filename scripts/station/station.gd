@@ -2486,6 +2486,11 @@ func _apply_dev_args() -> void:
 				if parts[1] == "cam02_d3":
 					deck._show_set(deck._yard_set)
 					deck._set_mode.call_deferred("yard")
+			"grab":   # dev: pick up the extinguisher (its nozzle in the right fist) 1 s in
+				if parts[1] == "extinguisher":
+					get_tree().create_timer(1.0).timeout.connect(func() -> void:
+						if _extinguisher:
+							_extinguisher._take())
 			"orbit":   # dev: external camera at x,y,z looking at the player (checks the body and shadow)
 				var v := parts[1].split_floats(",")
 				var cam := Camera3D.new()
@@ -2494,6 +2499,13 @@ func _apply_dev_args() -> void:
 				cam.global_position = Vector3(v[0], v[1], v[2])
 				cam.look_at.call_deferred(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 				cam.make_current.call_deferred()
+				if v.size() > 3 and v[3] > 0.0:   # dev: a fill light at the camera, to read the body in the dark
+					var fill := OmniLight3D.new()
+					fill.light_energy = v[3]
+					fill.omni_range = 6.0
+					fill.set_meta("qa", "skip")
+					add_child(fill)
+					fill.global_position = Vector3(v[0], v[1], v[2])
 
 			"cam":   # dev: fixed camera at x,y,z looking at tx,ty,tz (the mouse cannot turn it)
 				var v := parts[1].split_floats(",")
