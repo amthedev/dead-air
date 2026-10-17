@@ -128,3 +128,7 @@ Fonte: [polyhaven.com](https://polyhaven.com), licença CC0 1.0.
 ## Efeitos (CC0)
 
 - **Fogo filmado** (`assets/textures/fx/fire_flipbook.png`): recorte do flipbook "Large Campfire Loop – No Smoke" (6×6), de [CGHEVEN](https://cgheven.com/assets/large-campfire-loop-no-smoke-flipbooks-6x6-8x8), licença CC0 1.0. Usado no incêndio do painel de energia e no bonde da Rua Aurora. Crédito: CGHEVEN.
+
+## Em memória
+
+O homem que às vezes aparece no escuro da estação, sentado ao rádio ou parado num canto, é uma homenagem do Allan ao pai dele.

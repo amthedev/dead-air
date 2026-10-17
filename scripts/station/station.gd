@@ -767,7 +767,7 @@ func _build_k_world() -> void:
 	# The chair, behind Hellem's spot by the map table (she sits there when there is nothing to do).
 	var face := (MaraActor.SPOTS["home"]["face"] as Vector3).normalized()
 	var seat := (MaraActor.SPOTS["home"]["pos"] as Vector3) - face * MaraActor.SEAT_BACK
-	Kit.place(self, "SchoolChair_01", seat, rad_to_deg(atan2(face.x, face.z)))
+	Kit.place(self, "SchoolChair_01", seat, rad_to_deg(atan2(face.x, face.z))).name = "MapChair"   # (MindEffects: a seat for the man in the dark)
 	StationBuilder.box(self, Vector3(0.44, 0.5, 0.44), seat + face * 0.07 + Vector3(0, 0.25, 0), StationBuilder.surface("furniture"), true).visible = false
 	# An old drum at the chair's left (a small one: its lid at 0.76 m, under her hand where the
 	# drink clip takes her mug and puts it back).

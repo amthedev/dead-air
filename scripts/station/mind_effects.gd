@@ -12,16 +12,27 @@ extends CanvasLayer
 ##   robot, no Hellem ever does). Light (the station's, or the flashlight) brings him back.
 ## - The flashlight's battery, shown while it is on and low, or charging.
 
-const FIGURE_SCENE := preload("res://assets/models/characters/operator.glb")
+## The figure: an older man, not the operator (Allan, 17/10: a reference to his late father, for
+## those who know his story). Never explained; standing still and breathing, or sitting in one of
+## the station's chairs as if he had always been there. Meshy (elder-man): Idle, Idle_4,
+## Chair_Sit_Idle_M, Dozing_Elderly.
+const FIGURE_SCENE := preload("res://assets/models/characters/elder.glb")
+const STAND_CLIPS := ["Idle", "Idle_4"]
+const SIT_CLIPS := ["Chair_Sit_Idle_M", "Dozing_Elderly"]
+const SEATS := ["RadioChair", "MapChair"]   # station.gd
+const SEAT_BACK := -0.33   # the sitting clips' root this far ahead of the seat's middle: their hips sit 33 cm behind it (Hellem's are 31.5)
+const SIT_CHANCE := 0.45
 const SOUND_GAP := Vector2(7.0, 18.0)     # seconds between imagined sounds (random)
 const FIGURE_GAP := Vector2(14.0, 30.0)   # and between sightings
-const LOOK_GONE := 0.45                   # seconds of looking straight at it before it is gone
+const LOOK_GONE := 1.5                    # seconds of looking straight at him before he is gone (standing)
+const LOOK_GONE_SEATED := 4.0            # sitting, he stays to be seen a while (Allan, 17/10)
 
 var station: Station
 var player: Player
 var _veil: ColorRect
 var _battery: Label
 var _figure: Node3D
+var _look_gone := LOOK_GONE
 var _figure_fade: float = 0.0   # 0 not there … 1 fully there
 var _fading_out: bool = false
 const FIGURE_FADE_IN := 1.2    # seconds to gather out of the dark
@@ -219,6 +230,9 @@ func _near_someone(at: Vector3) -> bool:
 ## A figure in the dark ahead, off to one side of where he looks, on the floor, in plain sight
 ## (nothing between), never inside the light.
 func _place_figure(stage: int) -> void:
+	if randf() < SIT_CHANCE and _place_seated():
+		return
+	_look_gone = LOOK_GONE
 	var eye := player.camera.global_transform
 	var space := player.get_world_3d().direct_space_state
 	var fwd := Vector3(-eye.basis.z.x, 0, -eye.basis.z.z).normalized()
@@ -251,45 +265,122 @@ func _place_figure(stage: int) -> void:
 		foot.y = (down["position"] as Vector3).y
 		if _lit(foot + Vector3(0, 1.0, 0)) or _near_someone(foot) or not _backlit(eye.origin, foot + Vector3(0, 1.2, 0)):
 			continue
-		_figure = FIGURE_SCENE.instantiate() as Node3D
-		_figure_fade = 0.0
-		_fading_out = false
-		station.add_child(_figure)
-		_figure.global_position = foot
-		_figure.look_at(Vector3(eye.origin.x, foot.y, eye.origin.z), Vector3.UP, true)
-		# A shape darker than the dark around it: lit like anything else (no glow of its own), it
-		# swallows the emergency light and the beam, so it reads only as a cut-out against walls
-		# that are a little brighter (the pale rim it used to have looked like a computer effect in
-		# total black; R1 review, 17/10).
-		var dark := ShaderMaterial.new()
-		var rim := Shader.new()
-		rim.code = """
-shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_disabled, depth_draw_always;
-uniform float fade = 0.0;   // it gathers out of the dark and thins back into it (R3: it popped)
-void fragment() {
-	ALBEDO = vec3(0.006, 0.006, 0.008);
-	ROUGHNESS = 1.0;
-	ALPHA = fade;
-}
-"""
-		dark.shader = rim
-		for mi in _figure.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_override = dark
-			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			(mi as MeshInstance3D).layers = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)   # (his eyes only)
-		var ap := _figure.find_children("*", "AnimationPlayer", true, false)
-		if not ap.is_empty():   # (standing, still: arms down, barely breathing)
-			var anim := ap[0] as AnimationPlayer
-			anim.get_animation(PlayerBody.IDLE).loop_mode = Animation.LOOP_LINEAR
-			anim.play(PlayerBody.IDLE)
-			anim.seek(randf() * 3.0, true)
-			anim.speed_scale = 0.25
+		_spawn_figure(Transform3D(Basis(), foot), Vector3(eye.origin.x, foot.y, eye.origin.z), STAND_CLIPS[randi() % STAND_CLIPS.size()])
 		_figure_left = randf_range(6.0, 12.0)
 		_looked = 0.0
 		if stage >= 3 and not bool(Settings.get_value("access/reduce_effects")):
 			AudioDirector.play_sfx("slam", -16.0, 0.6)
 		return
+
+
+## In one of the station's chairs, facing out of it: a chair he can see, not in the light, not
+## Hellem's while she is near it.
+func _place_seated() -> bool:
+	var eye := player.camera.global_transform
+	var space := player.get_world_3d().direct_space_state
+	var seats := SEATS.duplicate()
+	seats.shuffle()
+	for name in seats:
+		var chair := station.get_node_or_null(name) as Node3D
+		if chair == null or not chair.is_visible_in_tree():
+			continue
+		var at := chair.global_position
+		var to := at - eye.origin
+		var dist := Vector2(to.x, to.z).length()
+		if dist < 3.0 or dist > 9.0 or (-eye.basis.z).dot(to.normalized()) < cos(deg_to_rad(40.0)):
+			continue
+		var q := PhysicsRayQueryParameters3D.create(eye.origin, at + Vector3(0, 1.1, 0))
+		q.exclude = [player.get_rid()]
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(at + Vector3(0, 1.1, 0)) > 0.6:
+			continue
+		if _lit(at + Vector3(0, 1.0, 0)) or _near_someone(at):
+			continue
+		var seat := _seat_of(chair)   # [seat centre on the floor, the way out of the seat away from the backrest]
+		var facing: Vector3 = seat[1]
+		var spot: Vector3 = seat[0] - facing * SEAT_BACK
+		_spawn_figure(Transform3D(Basis(), spot), spot + facing, SIT_CLIPS[randi() % SIT_CLIPS.size()])
+		_figure_left = randf_range(10.0, 16.0)
+		_looked = 0.0
+		_look_gone = LOOK_GONE_SEATED
+		return true
+	return false
+
+
+## A chair's seat measured on its mesh: the middle of what is under 0.6 m (on the floor), and the
+## way a sitter faces, away from the backrest (what stands above 0.6 m). The models' origins and
+## fronts differ, so neither is assumed.
+func _seat_of(chair: Node3D) -> Array:
+	var low := Vector3.ZERO
+	var high := Vector3.ZERO
+	var nl := 0
+	var nh := 0
+	for mi: MeshInstance3D in chair.find_children("*", "MeshInstance3D", true, false):
+		var xf := mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			for i in range(0, verts.size(), 7):
+				var w := xf * verts[i]
+				var h := w.y - chair.global_position.y
+				if h > 0.62:
+					high += w
+					nh += 1
+				elif h > 0.3:
+					low += w
+					nl += 1
+	if nl == 0 or nh == 0:
+		var f := -chair.global_basis.z
+		return [chair.global_position, Vector3(f.x, 0, f.z).normalized()]
+	low /= nl
+	high /= nh
+	var out := Vector3(low.x - high.x, 0, low.z - high.z).normalized()
+	return [Vector3(low.x, chair.global_position.y, low.z), out]
+
+
+## The man at `at`, facing `look` (a point at his height), in `clip`: dark, for the player's eyes
+## only, living at his own pace (Allan, 17/10: "muito estático").
+func _spawn_figure(at: Transform3D, look: Vector3, clip: String) -> void:
+	_figure = FIGURE_SCENE.instantiate() as Node3D
+	_figure_fade = 0.0
+	_fading_out = false
+	station.add_child(_figure)
+	_figure.global_transform = at
+	_figure.look_at(Vector3(look.x, at.origin.y, look.z), Vector3.UP, true)
+	# A man in the half-dark, not a black cut-out: his own colours (grey hair, a blue work shirt), dimmed,
+	# lit only by what light there is, no glow of his own; faded in and out (Allan, 17/10: someone
+	# those who know his story will recognise).
+	for mi in _figure.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var src := m.get_active_material(0) as BaseMaterial3D
+		var dim := StandardMaterial3D.new()
+		if src:
+			dim.albedo_texture = src.albedo_texture
+			dim.normal_enabled = src.normal_enabled
+			dim.normal_texture = src.normal_texture
+		dim.albedo_color = Color(0.5, 0.5, 0.52, 0.0)
+		dim.roughness = 0.9
+		dim.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		m.material_override = dim
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.layers = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)   # (his eyes only)
+	# A faint glow on him alone, from in front and above, as a radio's screen or a lamp left on would
+	# light someone (its cull mask is his layer: the room does not change). Dark, he was not there.
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.75, 0.82, 0.8)
+	glow.light_energy = 1.1
+	glow.omni_range = 2.6
+	glow.light_cull_mask = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)
+	glow.shadow_enabled = false
+	glow.position = Vector3(0, 2.1, 0.2)   # (over his head, a little ahead: hair and shoulders show from any side)
+	_figure.add_child(glow)
+	var ap := _figure.find_children("*", "AnimationPlayer", true, false)
+	if not ap.is_empty():   # (alive, at his own pace: breathing, shifting, dozing)
+		var anim := ap[0] as AnimationPlayer
+		if anim.has_animation(clip):
+			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			anim.play(clip)
+			anim.seek(randf() * anim.get_animation(clip).length, true)
+		anim.speed_scale = 0.9
 
 
 func _watch_figure(delta: float) -> void:
@@ -308,7 +399,7 @@ func _watch_figure(delta: float) -> void:
 	var to := _figure.global_position + Vector3(0, 1.4, 0) - eye.origin
 	var looking := (-eye.basis.z).dot(to.normalized()) > cos(deg_to_rad(5.0))
 	_looked = _looked + delta if looking else 0.0
-	if _figure_left <= 0.0 or _looked >= LOOK_GONE or to.length() < 3.0 or not in_dark():
+	if _figure_left <= 0.0 or _looked >= _look_gone or to.length() < 2.0 or not in_dark():
 		_fading_out = true
 
 
@@ -322,4 +413,8 @@ func _vanish() -> void:
 
 func _set_figure_fade() -> void:
 	for mi in _figure.find_children("*", "MeshInstance3D", true, false):
-		((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fade", _figure_fade)
+		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
+		if m:
+			m.albedo_color.a = _figure_fade
+	for l in _figure.find_children("*", "OmniLight3D", true, false):
+		(l as OmniLight3D).light_energy = 1.1 * _figure_fade
