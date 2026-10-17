@@ -414,6 +414,21 @@ func test_low_battery_after_the_cells_just_says_turn_back() -> void:
 	_to_gallery()
 	sim.world.set_flag("k.fed", true)
 	sim.robot.battery = 29.0
+	sim.advance(1.0)
+	assert_true(lines.has("m04.mara.battery"))
+	assert_false(lines.has("m04.mara.battery_cells"))
+
+
+func test_the_way_home_names_the_cells_when_the_battery_is_low() -> void:
+	_to_gallery()
+	sim.world.set_flag("lab.reached", true)
+	sim.signals.discover("L2", sim.clock.time_s)
+	sim.robot.battery = 60.0
+	assert_eq(_objective(), "obj.m04.home")
+	sim.robot.battery = 40.0
+	assert_eq(_objective(), "obj.m04.home_cells")
+	sim.world.set_flag("k.fed", true)
+	assert_eq(_objective(), "obj.m04.home", "once used, no more")
 
 
 ## Allan 17/10: the shelf is never pulled out for you on night four; until the operator finds the
@@ -453,21 +468,6 @@ func test_the_lab_needs_the_antenna() -> void:
 	fresh.world.set_flag("k.antenna", true)
 	var video_min := float(fresh.mission_data()["k_network"]["video"]["min_signal"])
 	assert_gt(_best_at_lab(fresh), video_min, "with it a chain of three carries even the video")
-	sim.advance(1.0)
-	assert_true(lines.has("m04.mara.battery"))
-	assert_false(lines.has("m04.mara.battery_cells"))
-
-
-func test_the_way_home_names_the_cells_when_the_battery_is_low() -> void:
-	_to_gallery()
-	sim.world.set_flag("lab.reached", true)
-	sim.signals.discover("L2", sim.clock.time_s)
-	sim.robot.battery = 60.0
-	assert_eq(_objective(), "obj.m04.home")
-	sim.robot.battery = 40.0
-	assert_eq(_objective(), "obj.m04.home_cells")
-	sim.world.set_flag("k.fed", true)
-	assert_eq(_objective(), "obj.m04.home", "once used, no more")
 
 
 ## Allan 17/10: after the door he did not know what to do, and the robot "drove itself". Hellem
