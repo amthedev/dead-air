@@ -506,3 +506,13 @@ Capturas em `dev/out/playtest03/n4/` (pasta ignorada pelo git). As capturas da i
 - `fa9342a`: o alvo do projetor no carrinho, a variante "bateria" do relatório de "Fora de alcance" (com teste novo), "Havia outro jeito." e o estado do robô no `human_play`.
 
 **Testes:** numa cópia limpa do `origin` (`de22d92`) com as minhas mudanças, `tools/run_tests.sh` deu 440 de 440. Depois de rebasear sobre o `2aa9f8f` (sessão do robô: "a simulação só fica sabendo do trabalho do braço no quadro em que ele acontece"), os testes da noite 4 e do relatório do fim passam. Esse commit pode já ter resolvido o "projetor liga antes do toque"; não conferi na tela.
+
+
+## Noite 5 de ponta a ponta, sem tela (17/10, revisão R4)
+
+Rodada pelo `dev/dead_time_nights.gd` com outra campanha e outro plano (testes em `tests/scenarios/test_dead_time.gd`):
+
+- **Campanha fraca vencível** (a Hellem cortou a K-49 na noite 4 e foi embora; Teo perdido; nada guardado): cortes às 03:03, gaveta 214 contra a E3, a fita K nova contra a E5 → **Silêncio** (domínio 3).
+- **Cortes sem debate** (mesma campanha): **Operador**, relatório "held".
+- **Parado a noite inteira**: **Operador**.
+- **Campanha mais fraca** (sem a K-49 cortada): o poço continua soldado e nenhum final bom é possível; decisão de design pendente com o Allan.

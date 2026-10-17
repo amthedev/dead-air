@@ -597,18 +597,37 @@ func _she_sleeps() -> bool:
 	return world.is_flag("mara.in_station") and mara_condition() == "asleep"
 
 
+const HELD_STALE := 600.0   # game seconds after which a line that only reacted is no longer said
+
+
 func _hold_for_her(effect: Dictionary) -> void:
 	var held: Array = world.flag("mara.held") if world.flag("mara.held") is Array else []
-	held.append(effect.duplicate(true))
+	var e := effect.duplicate(true)
+	e["_at"] = clock.time_s
+	held.append(e)
 	world.set_flag("mara.held", held)
 
 
+## Once she wakes: what she learned to tell (a line followed by what it reveals) comes in full;
+## a line that only reacted to the moment comes only if the moment is not long gone (R4 review:
+## woken, she said the fake call's "not me" and her confession in one breath, half an hour late).
 func _release_her_words() -> void:
 	var held: Variant = world.flag("mara.held")
 	if not (held is Array) or (held as Array).is_empty() or _she_sleeps():
 		return
 	world.set_flag("mara.held", [])
-	run_effects(held)
+	var list := held as Array
+	var out: Array = []
+	for i in list.size():
+		var e: Dictionary = (list[i] as Dictionary).duplicate()
+		var at := float(e.get("_at", clock.time_s))
+		e.erase("_at")
+		if e.has("mara_say"):
+			var reveals := i + 1 < list.size() and (list[i + 1] as Dictionary).has("discover")
+			if not reveals and clock.time_s - at > HELD_STALE:
+				continue
+		out.append(e)
+	run_effects(out)
 
 
 func run_effects(effects: Array) -> void:
@@ -702,6 +721,9 @@ static func known_effects() -> Array[String]:
 
 
 func _say(key: String) -> void:
+	if key.contains(".mara.") and _she_sleeps():   # (asleep, even her own replies wait: R4, "let go" and "busy" in her sleep)
+		_hold_for_her({"mara_say": key})
+		return
 	# Inside the station Mara answers on the intercom (battery bus): heard even in a blackout.
 	line_requested.emit(key, can_talk() or world.is_flag("mara.in_station"))
 
@@ -1251,10 +1273,26 @@ func answerable_claims() -> Array[String]:
 	var claims: Dictionary = (_mission.get("debate", {}) as Dictionary).get("claims", {})
 	for id in open_claims():
 		for ev in (claims[id] as Dictionary).get("accept", []):
-			if signals.is_discovered(str(ev)) and not world.is_flag("burned.%s" % ev):
+			if world.is_flag("burned.%s" % ev):
+				continue
+			if signals.is_discovered(str(ev)) or _still_findable(str(ev)):
 				out.append(id)
 				break
 	return out
+
+
+## Tonight's own evidence (F…) not found yet but still there to find: the drawer not opened, the new
+## tape not played; Hellem's only while she is in the station (R4 review: a claim answered by the
+## drawer did not hold the clock while he walked to it, and the Echo came first).
+func _still_findable(id: String) -> bool:
+	if not id.begins_with("F") or not signals.is_defined(id) or eco_active:
+		return false
+	match str(signals.definition(id).get("source", "")):
+		"mara":   # (she is here and awake to tell it: R4, asleep or gone it held the night for good)
+			return world.is_flag("mara.in_station") and mara_condition() != "asleep"
+		"teo":   # (only if Teo lived to call: the group lost on night three never does)
+			return str(world.flag("carry.m03")) != "perdidos" and not world.is_flag("teo.contacted")
+	return true
 
 
 func open_claims() -> Array[String]:

@@ -9,7 +9,7 @@ _O que já está pronto no jogo, o que só o Allan pode fazer no Steamworks e os
 | Versões **Windows 64** e **Linux 64** (Steam Deck roda a de Linux) | `export_presets.cfg`, saída em `builds/` | Exportam sem erro. Pacote de dados com 1,52 GB. |
 | **GodotSteam 4.23.1** (GDExtension) | `addons/godotsteam` | Carrega no editor e nas versões exportadas. |
 | **Conquistas** (14) | `data/steam.json`, `scripts/autoload/steam_service.gd` | Destravam ao fim de cada noite. As regras têm testes. |
-| **Status para amigos** ("Noite 3 · 03:12") | `SteamService.presence_text()` | Atualiza a cada 30 s. |
+| **Status para amigos** ("Dia 5 · 03:12") | `SteamService.presence_text()` | Atualiza a cada 30 s. |
 | **Teclado na tela do Steam Deck** | nome do operador, no menu | Abre o teclado flutuante da Steam. |
 | **Controle** | todas as ações e os menus | Cursor virtual nos consoles; os menus têm foco. Testado a 1280×800. |
 | **Ícone** e abertura em preto | `assets/icon.png`, `project.godot` | |
@@ -44,13 +44,13 @@ A Steam só é usada no jogo exportado (marca `steam`). O editor e os testes nun
 
 | API | PT | EN | Como ganha |
 |---|---|---|---|
-| `NIGHT1_CROSSING` | Travessia | The Crossing | Na 1ª noite, a Hellem atravessa a ponte antes do Eco. |
-| `NIGHT1_LONG_WAY` | O Caminho Longo | The Long Way | Na 1ª noite, a Hellem chega pela rota longa. |
-| `NIGHT2_CUT` | Corte | The Cut | Na 2ª noite, a Linha K é cortada. |
+| `NIGHT1_CROSSING` | Travessia | The Crossing | No Dia 3 (1ª noite), a Hellem atravessa a ponte antes do Eco. |
+| `NIGHT1_LONG_WAY` | O Caminho Longo | The Long Way | No Dia 3 (1ª noite), a Hellem chega pela rota longa. |
+| `NIGHT2_CUT` | Corte | The Cut | No Dia 4 (2ª noite), a Linha K é cortada. |
 | `NIGHT3_AURORA` | Rua Aurora | Aurora Street | O grupo do Teo sai pela Rua Aurora. |
-| `NIGHT3_ALIVE` | Ninguém Ficou Para Trás | No One Left Behind | O grupo do Teo sobrevive à 3ª noite (Aurora, Viaduto ou Ficaram). |
+| `NIGHT3_ALIVE` | Ninguém Ficou Para Trás | No One Left Behind | O grupo do Teo sobrevive ao Dia 5 (3ª noite) (Aurora, Viaduto ou Ficaram). |
 | `NIGHT4_MASTER_TAPE` | Fita-Mestra | Master Tape | A fita-mestra volta do laboratório 49/K. |
-| `NIGHT4_ROBOT_HOME` | De Volta à Doca | Back to the Dock | O robô volta da Linha K na 4ª noite. |
+| `NIGHT4_ROBOT_HOME` | De Volta à Doca | Back to the Dock | O robô volta da Linha K no Dia 6 (4ª noite). |
 | `ENSAIO_SILENCED` | Sem Domínio | No Hold | O domínio do ENSAIO chega a zero. |
 | `ENDING_SILENCE` | Silêncio | Silence | Final: a Linha K cortada nos três pontos. |
 | `ENDING_ON_AIR` | No Ar | On Air | Final: a transmissão fica no ar durante o Eco. |
@@ -61,7 +61,7 @@ A Steam só é usada no jogo exportado (marca `steam`). O editor e os testes nun
 
 ## 4. Artes da loja (`dev/out/store/`)
 
-Renderizadas do próprio jogo: a sala de rádio às 4 da manhã, com a silhueta na porta, e o logo na fonte do título (Barlow Condensed, licença OFL).
+Renderizadas do próprio jogo: a sala de rádio às 4 da manhã, sem ninguém na porta (a silhueta saiu em 17/10: vendia o jogo como um FNAF; as versões com ela ficaram em `old_figure/`), e o logo na fonte do título (Barlow Condensed, licença OFL).
 
 | Arte | Tamanho | Arquivo |
 |---|---|---|
@@ -83,33 +83,37 @@ Para refazer as artes:
 
 ## 5. Textos
 
-### Descrição curta (até 300 caracteres)
+_Proposta da revisão R3b (17/10), sem spoiler da noite 4 e sem prometer o que não existe: **aguarda a aprovação do Allan** (texto, preço e data são dele). A versão anterior dizia "a voz que responde no rádio é a sua" e "você não sai da sala"._
 
-**PT:** São quatro da manhã na RK-7, a última estação de retransmissão de uma cidade que se calou. Você não sai da sala: escuta, liga cabos, cruza câmeras e gravações para levar alguém a salvo até o próximo Eco. E a voz que responde no rádio é a sua.
+### Descrição curta (até 300 caracteres; PT 249, EN 246)
 
-**EN:** It is four in the morning at RK-7, the last relay station of a city gone silent. You never leave the room: you listen, patch cables and cross-check cameras and tapes to bring someone safely through to the next Echo. And the voice answering on the radio is yours.
+**PT:** Quatro da manhã na RK-7, a última estação de retransmissão de uma cidade que se calou. Cruze rádio, câmeras, sensores e fitas para descobrir qual sinal mente e guiar quem ainda está lá fora até o próximo Eco. Só que uma das fitas foi gravada amanhã.
+
+**EN:** Four in the morning at RK-7, the last relay station of a city gone silent. Cross-check radio, cameras, sensors and tapes to find which signal is lying, and guide the people still out there to the next Echo. One of the tapes was recorded tomorrow.
 
 ### Descrição longa (PT)
 
-DEAD AIR é um suspense de investigação em primeira pessoa, sem armas e sem sustos baratos. Por cinco noites você opera a RK-7: rádio, energia, câmeras de rua em visão noturna, fitas antigas e um robô de manutenção que desce aonde você não pode ir.
+DEAD AIR é um suspense de investigação em primeira pessoa, sem combate e sem sustos de pular da cadeira. Durante cinco noites, do terceiro ao sétimo dia, você opera a RK-7: o rádio, a energia, as câmeras de rua, as fitas antigas e um robô de manutenção que desce aonde ninguém aguenta respirar.
 
-- **Tudo é um sinal, e todo sinal tem origem.** Duas telas que concordam podem estar mentindo pela mesma linha.
-- **A energia é curta.** Ligar uma câmera pode apagar outra; o amplificador só funciona com a estação no escuro.
-- **As pessoas lá fora dependem de você:** a Hellem, que atravessa a cidade com um rádio, e o grupo do Teo, preso no hospital.
-- **Cada noite pesa na seguinte.** No fim, o que você guardou é o que você pode usar.
+- **Todo sinal tem uma origem.** Duas telas que concordam podem estar repetindo a mesma mentira. O Quadro de Sinais mostra quem viu, quem copiou e o que não bate.
+- **A energia é curta.** Ligar uma câmera pode apagar outra; o que você deixa no escuro também conta.
+- **Gente de verdade do outro lado.** A Hellem atravessa a cidade com um rádio e decide se confia em você. O grupo do Teo está preso no hospital.
+- **Uma regra nova por noite:** uma ponte que pode cair, uma energia que não está na planta, uma câmera que mostra duas versões da mesma rua, um túnel que a planta esconde e, por fim, uma voz que discute com você.
+- **Quatro finais, um deles escondido.** O que você descobre ao longo da semana muda o que você consegue fazer no fim.
 
-Quatro finais. Nenhum deles é um menu.
+Cerca de 3 a 4 horas para a primeira semana. Vozes em português do Brasil; em inglês, textos e legendas.
 
 ### Long description (EN)
 
-DEAD AIR is a first-person investigation thriller with no weapons and no cheap scares. For five nights you run RK-7: the radio, the power, night-vision street cameras, old tapes, and a maintenance robot that goes down where you cannot.
+DEAD AIR is a first-person investigation thriller with no combat and no jump scares. For five nights, from the third day to the seventh, you run RK-7: the radio, the power, the street cameras, the old tapes, and a maintenance robot that goes where no one can breathe.
 
-- **Everything is a signal, and every signal comes from somewhere.** Two screens that agree may be lying down the same line.
-- **Power is short.** Turning one camera on may turn another off; the amplifier only works with the station in the dark.
-- **People out there depend on you:** Hellem, crossing the city with a radio, and Teo's group, trapped in the hospital.
-- **Every night weighs on the next.** In the end, what you kept is what you can use.
+- **Every signal comes from somewhere.** Two screens that agree may be repeating the same lie. The Signal Board shows who saw it, who copied it, and what doesn't add up.
+- **Power is short.** Turning one camera on may turn another off; what you leave in the dark counts too.
+- **Real people on the other end.** Hellem crosses the city with a radio and decides whether to trust you. Teo's group is trapped in the hospital.
+- **A new rule every night:** a bridge that may fall, a power line that is not on the plans, a camera showing two versions of the same street, a tunnel the map hides, and, at last, a voice that argues with you.
+- **Four endings, one of them hidden.** What you uncover during the week changes what you can do at the end.
 
-Four endings. None of them is a menu.
+About 3–4 hours for a first week. Voices in Brazilian Portuguese; English text and subtitles.
 
 ### Divulgação de IA (questionário de conteúdo da Steam)
 
@@ -141,4 +145,6 @@ Four endings. None of them is a menu.
 
 ### Tags sugeridas
 
-Psychological Horror, Investigation, Mystery, Atmospheric, First-Person, Story Rich, Detective, Simulation, Singleplayer, Dark, Multiple Endings, Free to Play.
+Psychological Horror, Investigation, Mystery, Detective, Story Rich, Atmospheric, First-Person, Multiple Endings, Choices Matter, Sci-fi, Thriller, Puzzle, Dark, Singleplayer, Short.
+
+(Sem "Simulation", que atrai quem quer simulador; "Free to Play" só se o Allan decidir lançar grátis. Proposta da revisão R3b.)

@@ -26,3 +26,53 @@ func test_night_4_after_the_tape_is_home() -> void:
 
 func test_night_5_between_the_claims() -> void:
 	_check("m05", "silencio_real", 150.0)
+
+
+## Night five end to end with a weak week behind it (R3c/R4 reviews): Hellem gone, nothing kept,
+## Teo lost. Tonight's own evidence (Teo live, the drawer, the new K tape) still takes it down far
+## enough for the Silence; the night never stands still for long on the way.
+const WEAK := {
+	"m01": {"outcome": "silencio", "trust": 40, "recorder": false},
+	"m02": {"outcome": "ignorado", "trust": 45, "teo_heard": 0, "tape_k": false},
+	"m03": {"outcome": "perdidos", "trust": 45, "drawer_214": false, "montage": false},
+	"m04": {"outcome": "cego", "trust": 40, "robot_lost": false, "hellem_left": true, "confessed": false, "video": false, "tape_home": false, "scar": true},
+}   # (she cut door K-49 on night four before she left: without that, and her gone, the shaft stays welded)
+
+
+func _weak_silence_plan() -> Array:
+	return [
+		{"at": "03:03", "do": Nights._intents([{"type": "signal.observe", "id": "F2"}, {"type": "power.k_tie", "on": false}, {"type": "act", "id": "cut_riser"},
+			{"type": "robot.interact", "target": "lab_breaker"}])},
+		{"ready": func(sim: Simulation) -> bool: return not sim.power.breaker_ok and sim.power.lockout_left <= 0.0,
+			"do": Nights._intents([{"type": "power.reset_breaker"}])},
+		{"ready": func(sim: Simulation) -> bool: return str(sim.world.flag("claim.E3")) == "open",
+			"do": Nights._intents([{"type": "debate.counter", "claim": "E3", "evidence": "F2"}])},
+		{"at": "03:46", "do": Nights._intents([{"type": "power.switch", "load": "cam02", "on": false}, {"type": "power.switch", "load": "tape_deck", "on": true},
+			{"type": "tape.play", "tape": "k_loop_d7"}])},
+		{"ready": func(sim: Simulation) -> bool: return str(sim.world.flag("claim.E5")) == "open" and sim.signals.is_discovered("F3"),
+			"do": Nights._intents([{"type": "debate.counter", "claim": "E5", "evidence": "F3"}])},
+	]
+
+
+func test_night_5_weak_week_still_reaches_the_silence() -> void:
+	var r: Dictionary = Nights.run("m05", Nights.AFTER, WEAK, _weak_silence_plan())
+	print("dead_time m05 weak silence: ", r)
+	assert_eq(r["outcome"], "silencio_real")
+	assert_lt(float(r["longest"]), 60.0, "no long stretch of nothing")
+
+
+func test_night_5_cuts_without_the_debate_end_held() -> void:
+	var plan := [{"at": "03:00", "do": Nights._intents([{"type": "power.k_tie", "on": false}, {"type": "act", "id": "cut_riser"},
+		{"type": "robot.interact", "target": "lab_breaker"}])},
+		{"ready": func(sim: Simulation) -> bool: return not sim.power.breaker_ok and sim.power.lockout_left <= 0.0,
+			"do": Nights._intents([{"type": "power.reset_breaker"}])}]
+	var r: Dictionary = Nights.run("m05", Nights.AFTER, WEAK, plan)
+	print("dead_time m05 weak cuts only: ", r)
+	assert_eq(r["outcome"], "operador")
+	assert_lt(float(r["longest"]), 60.0)
+
+
+func test_night_5_doing_nothing_ends_the_operator() -> void:
+	var r: Dictionary = Nights.run("m05", Nights.AFTER, WEAK, [{"at": "02:41", "do": Nights._intents([])}])
+	print("dead_time m05 weak idle: ", r)
+	assert_eq(r["outcome"], "operador")

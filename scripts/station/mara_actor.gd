@@ -10,6 +10,7 @@ extends Node3D
 
 const WALK_SPEED := 1.1
 const GAIT_UP := 0.5        # seconds from a standstill to her full walking pace
+const TURN_FIRST := 1.0      # radians (~57°): facing further than this from her way, she turns first
 const GAIT_DOWN := 0.7      # metres from where she stops, she starts slowing
 const DROWSY_SPEED := 0.55
 const SPOTS := {
@@ -226,6 +227,7 @@ var _shaft := ""             # chapter 5 in the K-49 shaft: "" | in | turn | dow
 var _shaft_t: float = 0.0
 var _shaft_leg: int = 0
 var _dismount_y: float = 0.0
+var _turn_first := false        # turning on the spot before she sets off
 var _gait: float = 0.0          # 0 standing … 1 at her walking pace (eased in)
 var _climb_speed: float = 0.27   # m/s up or down the ladder (the climb clip's own pace)
 var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
@@ -1097,7 +1099,7 @@ func _process(delta: float) -> void:
 		return
 	var off := angle_difference(rotation.y, _yaw_goal)
 	_turning = _path.is_empty() and absf(off) > 0.12
-	rotation.y = rotate_toward(rotation.y, _yaw_goal, (STAND_TURN if _path.is_empty() else YAW_RATE) * delta)
+	rotation.y = rotate_toward(rotation.y, _yaw_goal, (STAND_TURN if _path.is_empty() or _turn_first else YAW_RATE) * delta)
 	_footfalls(delta)
 	if _scar == null and sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
@@ -1599,6 +1601,18 @@ func _walk(delta: float, drowsy: bool) -> void:
 	if _path.size() > 0:
 		var left := Vector2(_path[_path.size() - 1].x - global_position.x, _path[_path.size() - 1].z - global_position.z).length()
 		speed *= clampf(left / GAIT_DOWN, 0.4, 1.0)
+	# Facing well away from where she sets off, she first turns on the spot (her own step-round
+	# clips), then walks (R4 review: she spun 180° in place in the walk's first steps, feet sliding).
+	if _leg < _path.size() - 1 and _gait < 0.2:
+		var to0 := _path[_leg + 1] - global_position
+		var off := angle_difference(rotation.y, atan2(to0.x, to0.z))
+		if absf(off) > TURN_FIRST:
+			_turn_first = true
+			_face(to0)
+			_gait = 0.0
+			_play("z/Idle_Turn_Left" if off > 0.0 else "z/Idle_Turn_Right")
+			return
+	_turn_first = false
 	var remaining := speed * delta
 	if _leg < _path.size() - 1:
 		_step_round(_path[_leg + 1])
@@ -1615,6 +1629,13 @@ func _walk(delta: float, drowsy: bool) -> void:
 			global_position += to / dist * remaining
 			remaining = 0.0
 			_face(to)
+			# Her last steps turn her the way she will stand, not after she has stopped (R4).
+			var end := _path[_path.size() - 1]
+			var to_end := Vector2(end.x - global_position.x, end.z - global_position.z).length()
+			if _leg + 1 == _path.size() - 1 and to_end < GAIT_DOWN and SPOTS.has(_going):
+				var k := 1.0 - to_end / GAIT_DOWN
+				var final: Vector3 = SPOTS[_going]["face"]
+				_face(to.normalized().lerp(Vector3(final.x, 0, final.z).normalized(), k))
 	if _leg >= _path.size() - 1:
 		_path = PackedVector3Array()
 		_at = _going

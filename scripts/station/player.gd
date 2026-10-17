@@ -320,7 +320,7 @@ func _hold_flashlight(delta: float) -> void:
 	# Looking down at his feet he lowers the light to his side (the clip hanging it lens to the floor)
 	# rather than hold it up where the eyes cannot see it (R3 review: up in front, its lens faced the
 	# camera while the beam lit the floor from nowhere).
-	var steep := -eye.basis.z.y
+	var steep := eye.basis.z.y   # (the eyes' forward is -Z: looking down, +Z points up; R4: the sign was turned)
 	_looking_down = steep > (LOOK_DOWN - 0.06 if _looking_down else LOOK_DOWN)
 	body.hold_light(eye, camera.fov, room, side, (light_on or body.carrying) and console == null and not _looking_down, delta)   # (the extinguisher's horn is held up as the flashlight is)
 	_lowered = move_toward(_lowered, 1.0 if console != null else 0.0, delta / FOCUS_TIME)

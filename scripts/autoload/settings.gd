@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"game/pause_clock_in_dialogue": false,
 	"game/objective": true,
 	"game/hints": 1,   # Hellem's hints: 0 off, 1 subtle (her first line on a stalled step only), 2 full (R3 review, 17/10)   # (on by default; its notes hint, they do not solve: Allan, 15/10)
-	 "game/asked_objective": false, "player/name": "",
+	 "game/asked_objective": false, "game/taught_walkie": false, "player/name": "",
 	"access/reduce_effects": false,
 	"video/fullscreen": false, "video/vsync": true, "video/fov": 62.0, "video/render_scale": 1.0,
 	"video/quality": "medium",

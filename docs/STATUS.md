@@ -24,7 +24,9 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
   - **Noite 5:** só a afirmação que o jogador pode provar segura o fim da noite; depois dos cortes, errar ainda sobe o domínio, até 3; uma fala de erro própria para cada afirmação (com voz).
   - **Visual:** uma mangueira por cópia (1ª e 3ª pessoa), sem atravessar as pernas; fogo com 9 chamas encostadas no painel, fuligem desde o começo e luz que se apaga devagar; pó mais contínuo, visível já na boca do bico e na frente das chamas; olhando para baixo, a lanterna desce para o lado e o facho sai da lente; o vulto surge e some aos poucos; cartão do quadro em inglês.
   - **Mecânicas e textos:** o extintor largado nunca cai dentro de um móvel; caixa desligada não tapa a mira; o rádio portátil é ensinado uma vez; a Hellem acelera e freia ao andar; textos sem "voz de homem"; peças da semana dizem como guardar; capa da loja sem a silhueta (dev/out/store, aprovação do Allan).
-- Próximo passo: 4ª rodada dos revisores.
+- **4ª rodada (17/10):** relatórios `docs/revisao/R4_visual.md`, `R4_mecanicas.md` e `R4_design.md` (NÃO, mas sem bloqueador de mecânica). Corrigido depois: lanterna olhando para baixo (o sinal estava invertido; teste novo); prova ainda por achar segura o relógio da noite 5 (a da Hellem só com ela acordada, a do Teo só se ele chamar); a Hellem dormindo não ouve a fita da noite 4; falas seguradas que só reagiam somem depois de 10 min; respostas diretas dela também esperam; fogo em pares de chamas fixas na face do painel; corneta com a mangueira entrando por trás do punho; mangueira de 1,3 m; a Hellem vira no lugar antes de andar e se vira para o destino ao chegar; rádio portátil ensinado uma vez por jogador; textos da fita K e do "fogo apagou"; 5 screenshots novas em inglês (dev/out/store/screenshot_*.png); STEAM.md com a proposta de texto (aguarda o Allan).
+- **Decisão do Allan:** numa campanha muito fraca (Hellem foi embora sem cortar a K-49, Teo perdido) a noite 5 não tem final bom possível. Intencional ("cada noite pesa") ou dar uma saída (ex.: o robô corta as soldas)?
+- Próximo passo: 5ª rodada dos revisores.
 
 ## Próxima tarefa
 

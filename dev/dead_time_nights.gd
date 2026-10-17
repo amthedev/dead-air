@@ -28,9 +28,14 @@ const ROBOT_SPEED := 1.4   # metres per real second (RobotBody.SPEED)
 ##              walks' 4x and chapter 1's skip; "after" must have none in dead time);
 ##   hurried_ids    which, and at what pace;
 ##   jumped     of those, the ones passed by more than one Simulation step in that frame.
-static func run(night: String, mode: int) -> Dictionary:
+## `campaign` / `plan`: another week behind night five, another way through the night (empty: the
+## full campaign and plan_for's winning intents).
+static func run(night: String, mode: int, campaign: Dictionary = {}, custom_plan: Array = []) -> Dictionary:
 	var sim := Simulation.create(night)
-	if night == "m05":   # the last night weighs a whole campaign (tests/scenarios/test_m05_dead_air.gd FULL)
+	if night == "m05" and not campaign.is_empty():
+		sim.apply_carry(campaign.get("m04", {}))
+		sim.apply_carry_all(campaign)
+	elif night == "m05":   # the last night weighs a whole campaign (tests/scenarios/test_m05_dead_air.gd FULL)
 		var full := {
 			"m01": {"outcome": "travessia", "trust": 70, "recorder": true},
 			"m02": {"outcome": "isolado", "trust": 70, "teo_heard": 3, "tape_k": true},
@@ -39,7 +44,7 @@ static func run(night: String, mode: int) -> Dictionary:
 		}
 		sim.apply_carry(full["m04"])
 		sim.apply_carry_all(full)
-	var plan: Array = plan_for(night)
+	var plan: Array = custom_plan if not custom_plan.is_empty() else plan_for(night)
 	var pacer := ClockPacer.new()
 	pacer.watch(sim)
 	var state := {"hold": 0.0, "beat": false}

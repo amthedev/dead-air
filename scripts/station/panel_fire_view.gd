@@ -27,36 +27,39 @@ func _ready() -> void:
 	var spots := [[-0.17, 0.75, 0.055], [-0.1, 0.45, 0.07], [-0.05, 1.1, 0.06], [0.0, 0.55, 0.08], [0.06, 0.9, 0.055],
 		[0.11, 0.4, 0.075], [0.16, 0.7, 0.06], [-0.13, 0.35, 0.05], [0.13, 0.3, 0.05]]   # x, height, z
 	for i in spots.size():
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.12 + 0.1 * float(spots[i][1]), 0.55)
-		quad.center_offset = Vector3(0, 0.275, 0)   # (it grows up from its root)
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mat.render_priority = -1   # (behind the extinguisher's powder, which smothers it: R3, they showed through it)
-		mat.set_shader_parameter("seed", float(i) * 1.37)
-		mat.set_shader_parameter("speed", 0.8 + 0.15 * float(i % 3))
-		var tongue := MeshInstance3D.new()
-		tongue.mesh = quad
-		tongue.material_override = mat
-		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		tongue.position = Vector3(spots[i][0], -0.1 + 0.04 * float(i % 3), spots[i][2])
-		tongue.set_meta("height", spots[i][1])
-		tongue.sorting_offset = 0.01 * float(i)
-		add_child(tongue)
-		_tongues.append(tongue)
+		for cross in [-1.0, 1.0]:   # (two fixed quads crossed at ±35°: seen from the side they still sit on the face, R4)
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.12 + 0.1 * float(spots[i][1]), 0.55)
+			quad.center_offset = Vector3(0, 0.275, 0)   # (it grows up from its root)
+			var mat := ShaderMaterial.new()
+			mat.shader = shader
+			mat.render_priority = -1   # (behind the extinguisher's powder, which smothers it: R3)
+			mat.set_shader_parameter("billboard", false)
+			mat.set_shader_parameter("seed", float(i) * 1.37 + (0.5 if cross > 0.0 else 0.0))
+			mat.set_shader_parameter("speed", 0.8 + 0.15 * float(i % 3))
+			var tongue := MeshInstance3D.new()
+			tongue.mesh = quad
+			tongue.material_override = mat
+			tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tongue.position = Vector3(spots[i][0], -0.1 + 0.04 * float(i % 3), 0.09)
+			tongue.rotation.y = deg_to_rad(35.0) * cross
+			tongue.set_meta("height", spots[i][1])
+			tongue.sorting_offset = 0.01 * float(i)
+			add_child(tongue)
+			_tongues.append(tongue)
 	_scorch = Decal.new()
 	_scorch.size = Vector3(0.7, 0.3, 0.9)
 	_scorch.rotation_degrees.x = 90.0   # (projected into the panel's face, -Z)
 	_scorch.position = Vector3(0, 0.25, 0.05)
 	_scorch.texture_albedo = _soot()
 	_scorch.modulate = Color(1, 1, 1, 0.0)
-	_scorch.cull_mask = 1
+	_scorch.cull_mask = 0xFFFFF & ~((1 << (PlayerBody.LAYER_FIRST_PERSON - 1)) | (1 << (PlayerBody.LAYER_THIRD_PERSON - 1)))   # (the panel, whatever layer it is on; not his body)
 	add_child(_scorch)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.55, 0.2)
 	_light.omni_range = 5.0
 	_light.shadow_enabled = true
-	_light.light_size = 0.25   # (a fire is no point: the switches' shadows were hard black stars)
+	_light.light_size = 0.6   # (a fire is no point: the switches' shadows were hard black stars)
 	_light.shadow_blur = 1.5
 	_light.position = Vector3(0, 0.3, 0.35)
 	add_child(_light)
@@ -87,7 +90,7 @@ func _set_strength(s: float) -> void:
 	# (dimmer than it was: the panel lit as bright as the flames hid them.) Put out, its light dies
 	# over half a second, not in one frame (R3 review).
 	_glow = move_toward(_glow, s if on else 0.0, get_process_delta_time() * (4.0 if on else 2.0))
-	_light.light_energy = (0.6 + 2.4 * _glow) * flicker * minf(1.0, _glow * 4.0)
+	_light.light_energy = (0.4 + 1.6 * _glow) * flicker * minf(1.0, _glow * 4.0)
 	_light.visible = _glow > 0.001
 	_sound.volume_db = linear_to_db(maxf(0.0001, 0.3 + 0.7 * s)) if on else -80.0
 

@@ -7,6 +7,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform float seed = 0.0;
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
+uniform bool billboard = true;   // false: a fixed quad (crossed pairs on the panel, R4)
 uniform float speed = 0.9;   // (slow, broad shapes: a temporal upscaler smears fast fine noise into a blur)
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
 
@@ -33,17 +34,18 @@ float fbm(vec2 p) {
 }
 
 void vertex() {
-	// Y-billboard, keeping the node's scale.
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
-		vec4(normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz)), 0.0),
-		vec4(0.0, 1.0, 0.0, 0.0),
-		vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, vec3(0.0, 1.0, 0.0))), 0.0),
-		MODEL_MATRIX[3]);
-	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(
-		vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
-		vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
-		vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
-		vec4(0.0, 0.0, 0.0, 1.0));
+	if (billboard) {   // Y-billboard, keeping the node's scale
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
+			vec4(normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz)), 0.0),
+			vec4(0.0, 1.0, 0.0, 0.0),
+			vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, vec3(0.0, 1.0, 0.0))), 0.0),
+			MODEL_MATRIX[3]);
+		MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(
+			vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
+			vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+			vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
+			vec4(0.0, 0.0, 0.0, 1.0));
+	}
 }
 
 void fragment() {
@@ -63,7 +65,7 @@ void fragment() {
 	vec3 c = mix(vec3(0.45, 0.03, 0.0), vec3(1.0, 0.22, 0.0), smoothstep(0.05, 0.45, heat));   // (deeper than real: the station grades saturation down)
 	c = mix(c, vec3(1.0, 0.5, 0.08), smoothstep(0.6, 1.0, heat));
 	ALBEDO = c * (0.4 + 0.5 * heat);   // (kept under 1: the station's AgX tonemapper bleaches a bright orange to cream)
-	ALPHA = smoothstep(0.0, 0.3, f) * 0.9 * strength;
+	ALPHA = smoothstep(0.0, 0.3, f) * mix(0.85, 1.0, heat) * strength;   // (its hot core opaque)
 	float depth = textureLod(depth_tex, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	behind.xyz /= behind.w;

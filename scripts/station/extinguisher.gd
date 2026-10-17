@@ -12,6 +12,7 @@ const NOZZLE := preload("res://assets/models/props/extinguisher_nozzle.glb")
 const REACH := 3.2          # metres from the eyes to the fire it reaches
 const AIM := 0.8            # how straight at the fire (cos of the angle) the nozzle has to point
 const HANDLE_DOWN := 0.06    # the carrying handle, this far under the top of the valve
+const TAIL_OUT := 0.075   # the horn's rear end this far behind the middle of the fist
 const NOZZLE_LEN := 0.1177  # from its middle to the hose end behind and to the mouth ahead (model scaled on import)
 
 ## The model's own geometry (metres, model space): the stand under y STAND_TOP, the hose strapped to the
@@ -24,7 +25,7 @@ const OUTLET := Vector3(-0.113, 0.54, 0.0305)
 ## The hose is a chain of points (verlet): pinned at the valve outlet and at the horn's rear end,
 ## it hangs and swings with the hands as the view moves.
 const ROPE_N := 16
-const ROPE_LEN := 0.95    # (from the body at his hip up to the horn in his raised fist)
+const ROPE_LEN := 1.3     # (from the body at his hip up to the horn in his raised fist, with slack: at 0.95 it pulled taut and kinked; R4)
 const HOSE_R := 0.0148
 const HOSE_SIDES := 12
 
@@ -128,6 +129,9 @@ func _take() -> void:
 	if carried or player == null:
 		return
 	carried = true
+	var subs := get_tree().get_first_node_in_group(Subtitles.GROUP) as Subtitles
+	if subs:   # ("Get the extinguisher" is done: R3/R4, it stayed up with it in his hands)
+		subs.drop_note(tr("fire.ignited"))
 	if player.note_cb.is_valid():   # (how to use it: R2b, "o extintor não ensina nada")
 		player.note_cb.call(InputHints.format(tr("ext.how")))
 	player.light_on = false   # (his hands are on the extinguisher's body and its nozzle: R2 review)
@@ -228,7 +232,7 @@ func _place_nozzles() -> void:
 		var fist: Transform3D = player.body.fist(bool(pair[1]))
 		var dir := (target - fist.origin).normalized() if bool(pair[1]) else -fist.basis.z
 		var basis := Basis.looking_at(-dir, Vector3.UP)
-		node.global_transform = Transform3D(basis, fist.origin + dir * NOZZLE_LEN * 0.55)
+		node.global_transform = Transform3D(basis, fist.origin + dir * (NOZZLE_LEN - TAIL_OUT))   # (its rear out behind the fist, the hose into it there, not into the glove: R4)
 
 
 func _layer(n: Node, layer: int) -> void:

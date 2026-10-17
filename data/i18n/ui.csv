@@ -465,7 +465,7 @@ robot.target.sala_k_rack,inspect the rack · patch the monitor line,examinar o r
 robot.target.sala_k_fuse,pull fuse K,puxar o fusível K
 tapes.k_loop,Line K — monitor (loop tape),Linha K — monitoração (fita em loop)
 tapes.k_loop_transcript,"""...RK-7, [static] speaking, to anyone on this band. Hellem, if you are hearing this: it's not the bridge, it was never the bridge. It's the line. It feeds on what we say. Don't—"" [the loop starts again]","""...RK-7, aqui é [ruído], para quem estiver na faixa. Hellem, se você está ouvindo isto: não é a ponte, nunca foi a ponte. É a linha. Ela se alimenta do que a gente diz. Não—"" [o loop recomeça]"
-tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: unidentified (male),LINHA K · gravação em loop · carimbo D5 04:12 · voz: não identificada (masculina)
+tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: unidentified,LINHA K · gravação em loop · carimbo D5 04:12 · voz: não identificada
 end.prototype2,End of the second night. The station keeps listening.,Fim da segunda noite. A estação continua ouvindo.
 chapter.number,CHAPTER %d,CAPÍTULO %d
 chapter.day,Day %d · %s,Dia %d · %s
@@ -1184,7 +1184,7 @@ fire.ignited,"The power panel is on fire! Too many trips: the contacts overheate
 fire.hot,A burning smell from the panel: its contacts are hot. Another trip in the next few minutes could set it on fire.,Cheiro de queimado no painel: os contatos esquentaram. Outro desarme nos próximos minutos pode pôr fogo nele.
 ext.how,Hold {interact} to spray at the fire · {focus_exit} put it down,Segure {interact} para espirrar no fogo · {focus_exit} largar
 fire.spread,The fire got into the wiring: smoke is filling the station.,O fogo pegou na fiação: a fumaça está tomando a estação.
-fire.out,The fire is out. The panel can be reset again.,O fogo apagou. O painel pode ser religado.
+fire.out,The fire is out. {focus_exit} puts the extinguisher down; the panel can be reset again.,O fogo apagou. {focus_exit} larga o extintor; o painel pode ser religado.
 fire.reset_refused,The panel is on fire: put it out first.,O painel está pegando fogo: apague antes.
 anomaly.note,A note,Um bilhete
 anomaly.note.m04,Check the tape again.,Confira a fita de novo.

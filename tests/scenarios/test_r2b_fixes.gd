@@ -111,3 +111,11 @@ func test_r3_b1_her_sleep_holds_her_words_not_the_night() -> void:
 	s.apply({"type": "power.switch", "load": "ventilation", "on": true})
 	_until(s, "04:20")
 	assert_ne(s.outcome, "fora_de_alcance")
+
+
+func test_r4_a1_evidence_still_to_find_holds_the_clock() -> void:
+	var s := Simulation.create("m05")
+	_until(s, "03:21")
+	assert_eq(str(s.world.flag("claim.E3")), "open")
+	assert_false(s.signals.is_discovered("F2"), "drawer 214 not opened yet")
+	assert_true(s.answerable_claims().has("E3"), "the drawer is still there to open: E3 holds the clock")

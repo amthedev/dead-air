@@ -2125,16 +2125,16 @@ func _wire_fire() -> void:
 		note(tr("fire.ignited"), 5.0)
 		jolt(0.3, _fire_view.global_position))
 	Sim.sim.fire.spread.connect(func() -> void: note(tr("fire.spread"), 5.0))
-	Sim.sim.fire.put_out.connect(func() -> void: note(tr("fire.out"), 4.0))
+	Sim.sim.fire.put_out.connect(func() -> void: note(InputHints.format(tr("fire.out")), 5.0))
 
 
 func _wire_hellem_talk() -> void:
 	var radio := consoles["radio"] as RadioConsole
 	add_child(HellemTalk.new(_mara, player, radio))
-	if not Sim.sim.world.is_flag("taught.walkie"):   # (the portable radio, told once: R2b/R3, nothing taught it)
-		get_tree().create_timer(20.0).timeout.connect(func() -> void:
-			if is_inside_tree() and Sim.sim and not Sim.sim.world.is_flag("taught.walkie"):
-				Sim.sim.world.set_flag("taught.walkie", true)
+	if not bool(Settings.get_value("game/taught_walkie")):   # (the portable radio, told once for good: R2b/R3/R4)
+		get_tree().create_timer(20.0, false).timeout.connect(func() -> void:   # (not while paused)
+			if is_inside_tree() and not bool(Settings.get_value("game/taught_walkie")):
+				Settings.set_value("game/taught_walkie", true)
 				note(InputHints.format(tr("walkie.teach")), 7.0))
 	var near := func() -> bool: return HellemTalk.near(_mara, player)
 	_subtitles.mara_near = near
