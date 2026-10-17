@@ -8,6 +8,7 @@ m02.mara.no,No.,Não.
 m02.mara.b_off,Feeder B is off. Cameras should be dark now. What do you see?,Alimentador B desligado. As câmeras devem ter apagado. O que você tá vendo?
 m02.mara.b_on,B is back on.,B religado.
 m02.mara.breaker,Breaker reset. Lights are back.,Disjuntor rearmado. Voltou a luz.
+m02.mara.breaker_wont,"It won't reset. The lever springs right back.","Não rearma. A alavanca volta sozinha."
 m02.mara.meter,Ammeter says nine. The switches on the panel add up to eight. Something's drinking one unit.,O amperímetro marca nove. As chaves do painel somam oito. Tem alguma coisa bebendo uma unidade.
 m02.mara.do_it_yourself,You want a reading? Come read it yourself.,Quer leitura? Vem ler você.
 m02.mara.found_door,"I followed it to the archive. It disappears behind the last shelf... there's something back there, I can't see it properly. Come and look.","Segui até o arquivo. Ele some atrás da última estante... tem alguma coisa ali atrás, não dá pra ver direito. Vem ver você."

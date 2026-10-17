@@ -5,7 +5,9 @@ extends Node3D
 ## the room, smoke rolling up to the ceiling, the crackle; nothing while it does not burn.
 ## Placed at the front of the panel's box (PowerConsole), +Z out into the room.
 
-var _flames: GPUParticles3D
+var _flames: GPUParticles3D   # embers: a few sparks thrown up off the burning box
+var _tongues: Array[MeshInstance3D] = []   # the flames themselves (flame.gdshader)
+var _scorch: Decal            # the burnt patch on the panel: stays once the fire has been
 var _smoke: GPUParticles3D
 var _light: OmniLight3D
 var _sound: AudioStreamPlayer3D
@@ -15,10 +17,42 @@ var _t := 0.0
 func _ready() -> void:
 	_flames = _particles(true)
 	_smoke = _particles(false)
+	# The flames: overlapping tongues along the box's face, each its own seed, height and pace
+	# (R2 review: particle tongues still read as an orange haze, with no flame and no burning spot).
+	var shader := preload("res://assets/shaders/flame.gdshader")
+	# Apart, each narrower than the gap: five wide ones overlapped into one creamy sheet (R2 review).
+	var spots := [[-0.16, 0.8, 0.12], [-0.05, 1.15, 0.15], [0.07, 0.95, 0.12], [0.17, 0.7, 0.14]]   # x, height, z
+	for i in spots.size():
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.2, 0.55)
+		quad.center_offset = Vector3(0, 0.275, 0)   # (it grows up from its root)
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("seed", float(i) * 1.37)
+		mat.set_shader_parameter("speed", 0.8 + 0.15 * float(i % 3))
+		var tongue := MeshInstance3D.new()
+		tongue.mesh = quad
+		tongue.material_override = mat
+		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tongue.position = Vector3(spots[i][0], -0.08, spots[i][2])
+		tongue.set_meta("height", spots[i][1])
+		tongue.sorting_offset = 0.01 * float(i)
+		add_child(tongue)
+		_tongues.append(tongue)
+	_scorch = Decal.new()
+	_scorch.size = Vector3(0.7, 0.3, 0.9)
+	_scorch.rotation_degrees.x = 90.0   # (projected into the panel's face, -Z)
+	_scorch.position = Vector3(0, 0.25, 0.05)
+	_scorch.texture_albedo = _soot()
+	_scorch.modulate = Color(1, 1, 1, 0.0)
+	_scorch.cull_mask = 1
+	add_child(_scorch)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.55, 0.2)
 	_light.omni_range = 5.0
 	_light.shadow_enabled = true
+	_light.light_size = 0.25   # (a fire is no point: the switches' shadows were hard black stars)
+	_light.shadow_blur = 1.5
 	_light.position = Vector3(0, 0.3, 0.35)
 	add_child(_light)
 	_sound = AudioDirector.loop_3d("fire", self, "SFX", -80.0)
@@ -37,9 +71,15 @@ func _set_strength(s: float) -> void:
 	_flames.emitting = on
 	_smoke.emitting = on or _smoke.emitting and _t < 0.0
 	_flames.amount_ratio = clampf(0.25 + s, 0.0, 1.0)
-	_flames.scale = Vector3.ONE * lerpf(0.5, 1.4, s)
+	for tongue in _tongues:
+		tongue.visible = on
+		var h := float(tongue.get_meta("height")) * lerpf(0.45, 1.3, s)
+		tongue.scale = Vector3(lerpf(0.7, 1.1, s), h, 1.0)
+		(tongue.material_override as ShaderMaterial).set_shader_parameter("strength", clampf(s * 2.5, 0.0, 1.0))
+	if on:   # the soot builds while it burns and stays after
+		_scorch.modulate.a = minf(1.0, _scorch.modulate.a + get_process_delta_time() * 0.08)
 	var flicker := 0.75 + 0.25 * sin(_t * 23.0) * sin(_t * 7.3 + 1.0)
-	_light.light_energy = (1.0 + 4.0 * s) * flicker if on else 0.0
+	_light.light_energy = (0.6 + 2.4 * s) * flicker if on else 0.0   # (the panel lit as bright as the flames hid them)
 	_light.visible = on
 	_sound.volume_db = linear_to_db(maxf(0.0001, 0.3 + 0.7 * s)) if on else -80.0
 
@@ -51,16 +91,16 @@ func _set_strength(s: float) -> void:
 ## of light, then a white "popcorn" pile, its smoke cut by the panel's mesh).
 func _particles(flame: bool) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = 55 if flame else 36
-	p.lifetime = 0.55 if flame else 4.5
+	p.amount = 16 if flame else 36
+	p.lifetime = 1.3 if flame else 4.5
 	p.emitting = false
 	var mat := ParticleProcessMaterial.new()
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	mat.emission_box_extents = Vector3(0.2, 0.1, 0.03) if flame else Vector3(0.15, 0.05, 0.05)
 	mat.direction = Vector3.UP
-	mat.spread = 8.0 if flame else 18.0
-	mat.initial_velocity_min = 0.5 if flame else 0.25
-	mat.initial_velocity_max = 0.9 if flame else 0.45
+	mat.spread = 28.0 if flame else 18.0
+	mat.initial_velocity_min = 0.7 if flame else 0.25
+	mat.initial_velocity_max = 1.5 if flame else 0.45
 	mat.gravity = Vector3(0, 0.9 if flame else 0.12, 0.05)
 	mat.damping_min = 0.2
 	mat.damping_max = 0.5
@@ -77,8 +117,8 @@ func _particles(flame: bool) -> GPUParticles3D:
 	var fade := Gradient.new()
 	if flame:
 		fade.offsets = PackedFloat32Array([0.0, 0.1, 0.45, 1.0])
-		fade.colors = PackedColorArray([Color(1.0, 0.7, 0.3, 0.0), Color(0.95, 0.55, 0.18, 0.32),
-				Color(0.85, 0.26, 0.05, 0.25), Color(0.3, 0.04, 0.0, 0.0)])
+		fade.colors = PackedColorArray([Color(1.0, 0.75, 0.35, 1.0), Color(1.0, 0.6, 0.2, 1.0),
+				Color(0.9, 0.3, 0.05, 0.8), Color(0.4, 0.05, 0.0, 0.0)])
 	else:
 		fade.offsets = PackedFloat32Array([0.0, 0.15, 0.7, 1.0])
 		fade.colors = PackedColorArray([Color(0.06, 0.05, 0.05, 0.0), Color(0.07, 0.065, 0.06, 0.6),
@@ -99,8 +139,7 @@ func _particles(flame: bool) -> GPUParticles3D:
 	mat.scale_curve = grow_tex
 	p.process_material = mat
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.13, 0.3) if flame else Vector2(0.55, 0.55)
-	quad.center_offset = Vector3(0, 0.12, 0) if flame else Vector3.ZERO   # (a tongue grows up from its root)
+	quad.size = Vector2(0.012, 0.012) if flame else Vector2(0.55, 0.55)   # (embers)
 	var draw := StandardMaterial3D.new()
 	draw.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	draw.vertex_color_use_as_albedo = true
@@ -109,9 +148,9 @@ func _particles(flame: bool) -> GPUParticles3D:
 	if flame:
 		draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		draw.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		draw.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y   # (tongues stand up, whatever the camera)
-		draw.billboard_keep_scale = true
-		draw.albedo_texture = _tongue()
+		draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		draw.albedo_texture = _soft_dot()
+		draw.proximity_fade_enabled = false
 	else:
 		draw.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 		draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -123,6 +162,28 @@ func _particles(flame: bool) -> GPUParticles3D:
 	p.position = Vector3(0, 0.0, 0.08) if flame else Vector3(0, 0.4, 0.14)
 	add_child(p)
 	return p
+
+
+static var _soot_tex: Texture2D
+
+
+## A patch of soot: dark, densest low where the flames sat, fading out irregularly.
+static func _soot() -> Texture2D:
+	if _soot_tex:
+		return _soot_tex
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.09
+	for y in n:
+		for x in n:
+			var u := (float(x) / (n - 1) - 0.5) * 2.0
+			var v := float(y) / (n - 1)   # 0 top … 1 bottom
+			var r := sqrt(u * u * 0.8 + pow((v - 0.7) * 1.4, 2.0))
+			var a := clampf(1.0 - r + 0.35 * noise.get_noise_2d(x, y), 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.03, 0.025, 0.02, a * a * 0.9))
+	_soot_tex = ImageTexture.create_from_image(img)
+	return _soot_tex
 
 
 static var _tongue_tex: Texture2D

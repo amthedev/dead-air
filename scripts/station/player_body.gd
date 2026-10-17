@@ -107,6 +107,12 @@ var _gloves: Array = []          # per copy: [skeleton, finger bone ids] (HandRi
 var _glass: Array[MeshInstance3D] = []   # the lens glass, lit while the beam is on
 var _room_last: float = -1.0
 var _closing: float = 0.0
+## Carrying the extinguisher (R2 review: its body and horn floated, no hand on either): the same
+## Meshy clips as the flashlight's, the right fist up in front holding the horn where the flashlight
+## would be (the flashlight put away), the left arm down at his side carrying the body by its handle.
+var carrying: bool = false
+var _grip := Vector3.ZERO        # where the barrel runs through the right fist, in the flashlight's own space
+var _left_hands: Array[BoneAttachment3D] = []   # first person, others
 
 
 func _ready() -> void:
@@ -148,6 +154,7 @@ func _arm_hold(body: Node3D, first_person: bool) -> void:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if first_person else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	lamp.visible = false
 	_lamps.append(lamp)
+	_grip = shape["grip"]
 	_lens = shape["lens_at"]
 	_lens_dir = model_lens
 	# Its glass: a lit disc just inside the rim, facing out of the lens.
@@ -183,8 +190,8 @@ func hold_light(cam: Transform3D, fov: float, room: float, _side_room: float, on
 	_hold = move_toward(_hold, 1.0 if _lit else 0.0, delta / POSE_BLEND)
 	_frame_arm(cam, fov, delta)
 	for i in _lamps.size():
-		_lamps[i].visible = _visible_body.visible
-		_glass[i].visible = on and _hold >= 1.0
+		_lamps[i].visible = _visible_body.visible and not carrying
+		_glass[i].visible = on and _hold >= 1.0 and not carrying
 
 
 ## The first-person right arm, as games show it: its own copy of the body with only the right arm's
@@ -224,6 +231,38 @@ func holding() -> bool:
 ## The arm is up and the flashlight in front: the beam can come on.
 func light_ready() -> bool:
 	return (_hold >= 1.0 or not _lit) and _visible_body.visible
+
+
+## The right fist holding something up in front, as the flashlight is held: the middle of the fist
+## (origin) with -Z the way the knuckles face (where the lens would point). `first_person`: the view
+## arm's fist (moved into the view), else the others' copy's.
+func fist(first_person: bool) -> Transform3D:
+	var model := _lamps[0 if first_person else 1]
+	var along := (model.global_basis * _lens_dir).normalized()
+	return Transform3D(Basis.looking_at(along, Vector3.UP if absf(along.y) < 0.99 else Vector3.FORWARD), model.global_transform * _grip)
+
+
+## A node in the left fist (first person, or the others' copy), for what the left hand carries: its
+## origin in the middle of the fist, +X across the palm along the thumb's side (through the fist's
+## hole), +Y back up the hand towards the wrist (hanging at his side: up).
+func left_fist(first_person: bool) -> Node3D:
+	if _left_hands.is_empty():
+		for body: Node3D in [_visible_body, _shadow_body]:
+			var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+			var attach := BoneAttachment3D.new()
+			attach.bone_name = "LeftHand"
+			sk.add_child(attach)
+			var unit := 1.0 / sk.global_transform.basis.get_scale().x
+			var ax := HandRig.axes(sk, "Left")
+			var f: Vector3 = ax[0]
+			var palm: Vector3 = ax[1]
+			var thumb: Vector3 = ax[2]
+			var at := (thumb * FIST.x + f * FIST.y + palm * FIST.z)   # (the right fist's middle, mirrored by the hand's own axes)
+			var spot := Node3D.new()
+			spot.transform = Transform3D(Basis(thumb, -f, thumb.cross(-f)).orthonormalized().scaled(Vector3.ONE * unit), at)
+			attach.add_child(spot)
+			_left_hands.append(attach)
+	return _left_hands[0 if first_person else 1].get_child(0) as Node3D
 
 
 ## The beam's place and direction: out of the lens of the flashlight in the first-person hand.

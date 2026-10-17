@@ -138,24 +138,24 @@ func test_the_objective_ticks_its_steps() -> void:
 	Sim.intent({"type": "signal.observe", "id": "K1"})
 	var lines := hint.current().split("\n")
 	assert_eq(lines.size(), 4, "the question and its three steps")
-	assert_eq(lines[0], "▸ " + tr("obj.m02.feeders"))
+	assert_eq(lines[0], "▸ " + ObjectiveHint.line("obj.m02.feeders"))
 	for i in 3:
 		assert_string_contains(lines[i + 1], ObjectiveHint.STEP_TODO, "nothing done yet")
-	assert_string_contains(lines[1], tr("obj.m02.step.recorder"))
+	assert_string_contains(lines[1], ObjectiveHint.line("obj.m02.step.recorder"))
 	Sim.intent({"type": "signal.observe", "id": "K0"})
 	lines = hint.current().split("\n")
-	assert_string_contains(lines[1], ObjectiveHint.STEP_TODO + "  " + tr("obj.m02.step.recorder"))
-	assert_string_contains(lines[2], ObjectiveHint.STEP_DONE + "  " + tr("obj.m02.step.plan"), "the plan, read")
+	assert_string_contains(lines[1], ObjectiveHint.STEP_TODO + "  " + ObjectiveHint.line("obj.m02.step.recorder"))
+	assert_string_contains(lines[2], ObjectiveHint.STEP_DONE + "  " + ObjectiveHint.line("obj.m02.step.plan"), "the plan, read")
 	Sim.intent({"type": "signal.observe", "id": "K2"})
 	lines = hint.current().split("\n")
-	assert_string_contains(lines[1], ObjectiveHint.STEP_DONE + "  " + tr("obj.m02.step.recorder"), "the jump, seen")
-	assert_string_contains(lines[3], ObjectiveHint.STEP_TODO + "  " + tr("obj.m02.step.analyze"), "the analysis is next")
+	assert_string_contains(lines[1], ObjectiveHint.STEP_DONE + "  " + ObjectiveHint.line("obj.m02.step.recorder"), "the jump, seen")
+	assert_string_contains(lines[3], ObjectiveHint.STEP_TODO + "  " + ObjectiveHint.line("obj.m02.step.analyze"), "the analysis is next")
 	Sim.intent({"type": "signal.analyze", "fact": "estacao.alimentadores"})
 	lines = hint.current().split("\n")
-	assert_eq(lines[0], "▸ " + tr("obj.m02.feeders"), "the finished list stays a moment")
-	assert_string_contains(lines[3], ObjectiveHint.STEP_DONE + "  " + tr("obj.m02.step.analyze"), "its last box ticked")
+	assert_eq(lines[0], "▸ " + ObjectiveHint.line("obj.m02.feeders"), "the finished list stays a moment")
+	assert_string_contains(lines[3], ObjectiveHint.STEP_DONE + "  " + ObjectiveHint.line("obj.m02.step.analyze"), "its last box ticked")
 	hint._held_until_ms = 0   # three seconds later
-	assert_true(hint.current().begins_with("▸ " + tr("obj.m02.experiment")), "on to the experiment")
+	assert_true(hint.current().begins_with("▸ " + ObjectiveHint.line("obj.m02.experiment")), "on to the experiment")
 
 
 ## Every step of every chapter has its text in both languages, and each fits on one line of the

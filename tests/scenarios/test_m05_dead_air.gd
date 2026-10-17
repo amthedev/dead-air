@@ -235,6 +235,16 @@ func test_the_hidden_frame_needs_every_piece_kept() -> void:
 	assert_false(sim.act_available("send_d1"), "the drawer of night five was never opened")
 
 
+func test_the_card_names_the_pieces_not_kept() -> void:
+	var missing := FULL.duplicate(true)
+	missing["m03"]["drawer_214"] = false
+	_campaign(missing)
+	assert_eq(EndingCard.missing_pieces(sim), [str(TranslationServer.translate("end.piece.drawer"))] as Array[String])
+	sim = Simulation.create("m05")
+	_campaign(FULL)
+	assert_eq(EndingCard.missing_pieces(sim), [] as Array[String], "all kept")
+
+
 func test_operator_is_what_happens_if_nothing_does() -> void:
 	_until("04:16")
 	assert_eq(sim.outcome, "operador")

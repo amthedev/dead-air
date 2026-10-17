@@ -219,7 +219,9 @@ func update(dt: float) -> void:
 	for f in reclose_left.keys():
 		reclose_left[f] = float(reclose_left[f]) - dt
 		if float(reclose_left[f]) <= 0.0:
+			external_trip = true   # (the recloser's doing, not the player's: no heat on the panel; R2b)
 			set_feeder(str(f), true)
+			external_trip = false
 	if breaker_ok and generator_on:
 		energy_used += demand() * dt
 	for id in _state:

@@ -13,7 +13,7 @@ var _docked: Node3D   # the flashlight standing in the cradle while it charges (
 
 func _ready() -> void:
 	var b := StationBuilder
-	b.box(self, Vector3(0.16, 0.06, 0.1), Vector3(0, 0.03, 0), b.paint(Color(0.12, 0.13, 0.12), 0.6, 0.3))
+	b.box(self, Vector3(0.16, 0.06, 0.1), Vector3(0, 0.03, 0), b.surface("plate"))   # (worn steel, not a flat grey box: R2)
 	b.box(self, Vector3(0.072, 0.035, 0.072), Vector3(-0.03, 0.075, 0), b.paint(Color(0.05, 0.05, 0.05), 0.5, 0.2))   # the cradle
 	_lamp_mat = StationBuilder.emissive(Color(1, 0.2, 0.15), 0.0)
 	_lamp = b.box(self, Vector3(0.012, 0.008, 0.012), Vector3(0.055, 0.062, 0.03), _lamp_mat)

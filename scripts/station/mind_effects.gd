@@ -176,7 +176,8 @@ func _sound() -> void:
 func _lit(at: Vector3) -> bool:
 	for l: Node in station.find_children("*", "Light3D", true, false):
 		var light := l as Light3D
-		if not light.is_visible_in_tree() or light.light_energy < 1.5 or light is DirectionalLight3D:
+		if not light.is_visible_in_tree() or light.light_energy < 1.5 or light is DirectionalLight3D \
+				or light.get_world_3d() != player.get_world_3d():   # (the CCTV feeds' cities are other worlds: R2)
 			continue
 		var reach := (light as OmniLight3D).omni_range if light is OmniLight3D else (light as SpotLight3D).spot_range
 		var to := at - light.global_position
@@ -185,6 +186,23 @@ func _lit(at: Vector3) -> bool:
 		if light is SpotLight3D and rad_to_deg((-light.global_basis.z).angle_to(to)) > (light as SpotLight3D).spot_angle:
 			continue
 		return true
+	return false
+
+
+## Something lit behind that spot, as seen from the eye (a wall an emergency lamp reaches): dark
+## against dark the figure was not there at all (R2 review); against a little light it is a shape.
+func _backlit(eye: Vector3, at: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(at, at + (at - eye).normalized() * 12.0)
+	q.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var wall: Vector3 = hit["position"]
+	for l: Node in station.find_children("*", "OmniLight3D", true, false):
+		var light := l as OmniLight3D
+		if light.is_visible_in_tree() and light.light_energy > 0.2 and light.get_world_3d() == player.get_world_3d() \
+				and light.global_position.distance_to(wall) < light.omni_range * 0.75:
+			return true
 	return false
 
 
@@ -227,7 +245,7 @@ func _place_figure(stage: int) -> void:
 		if down.is_empty():
 			continue
 		foot.y = (down["position"] as Vector3).y
-		if _lit(foot + Vector3(0, 1.0, 0)) or _near_someone(foot):
+		if _lit(foot + Vector3(0, 1.0, 0)) or _near_someone(foot) or not _backlit(eye.origin, foot + Vector3(0, 1.2, 0)):
 			continue
 		_figure = FIGURE_SCENE.instantiate() as Node3D
 		station.add_child(_figure)

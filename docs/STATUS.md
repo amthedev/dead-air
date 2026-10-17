@@ -14,7 +14,12 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 - Relatórios da 1ª rodada em `docs/revisao/` (R1 visual, R2 mecânicas, R3 design). Corrigido nesta rodada: pó do extintor, bico aberto e mangueira; fogo do painel em línguas de chama; luz de emergência no apagão; vulto como silhueta escura, longe da luz e da Hellem; sons imaginários que não imitam pistas; "reduzir efeitos" no véu e no susto; extintor sem lanterna na mesma mão e sem apagar através da parede; extintores decorativos removidos; lanterna visível no carregador; caneca com café; loops da Hellem sem emenda; quadro de sinais sem texto vazando; "(interfone)" com ela na mesma sala; final Silêncio exige o debate (domínio ≤ 3); afirmações no ritmo do jogador; slide do protocolo de ciclo; coda do final oculto; a outra Hellem na CAM-01 às 03:25; divulgação de IA corrigida (`docs/STEAM.md`) e origem das vozes (`docs/VOZES_ORIGEM.md`).
 - Falta a decisão do Allan: texto da página da Steam (hoje entrega a virada da noite 4 e diz "você não sai da sala"), preço, vozes em inglês.
-- Próximo passo: 2ª rodada dos revisores.
+- **2ª rodada (17/10):** relatórios `docs/revisao/R2_visual.md`, `R2b_mecanicas.md` e `R3b_design.md` (os três disseram NÃO). Corrigido depois:
+  - **Visual:** fogo em shader (línguas de chama) com fuligem e sombra suave; extintor nas mãos (cilindro na mão esquerda pela alça, bico no punho direito, nas mesmas poses do Meshy da lanterna); jato contínuo; facho da lanterna segue a lente olhando para baixo; texto do quadro quebrando dentro do cartão; vulto só contra fundo com alguma luz.
+  - **Mecânicas:** noite 5 não fica "resolvida" com afirmação aberta ou por vir; a Hellem não fala dormindo; não "dorme" lá embaixo na Linha K; soltar o B e o religador não esquentam o painel; rádio portátil depois que ela vai embora; "não rearma"; ENSAIO morrendo não ganha força; religar a K desfaz o corte; replay esfria o painel; aviso de painel quente; como usar o extintor.
+  - **Design:** objetivos completos de volta no modo "Completas" e na noite 1; o fim da noite 5 lista as peças que faltaram; o rádio diz se o domínio do ENSAIO é forte para voltar pelos cortes; inglês toca a voz em português com legenda; 24 falas que faltavam agora têm voz; dia certo no cartão do fim e na presença da Steam.
+- Falta: noite 5 jogada por um humano (o Allan), texto e preço da página (proposta no `R3b_design.md` §3), a pose de beber da Hellem e o pé dela deslizando (médios).
+- Próximo passo: 3ª rodada dos revisores.
 
 ## Próxima tarefa
 

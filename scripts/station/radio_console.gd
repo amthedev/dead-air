@@ -961,7 +961,8 @@ func _teo_menu() -> void:
 ## its own (the frozen D1 frame, when everything was kept, goes at the end of the list: _root_menu).
 func _ensaio_menu() -> void:
 	var sim := Sim.sim
-	_add(_status(tr("radio.hold") % int(sim.world.flag("ensaio.hold")), 1))
+	var hold := int(sim.world.flag("ensaio.hold"))   # (and whether line K's cuts would hold against it: R3b)
+	_add(_status("%s · %s" % [tr("radio.hold") % hold, tr("radio.hold_strong" if hold > 3 else "radio.hold_weak")], 1))
 	var answer := _button(tr("radio.ensaio"), func() -> void: _menu_state = "ensaio")
 	answer.disabled = sim.open_claims().is_empty() or sim.eco_active
 	if sim.world.is_flag("broadcast.on"):
@@ -1047,6 +1048,8 @@ func _root_menu() -> void:
 func _available_tasks() -> Array[String]:
 	var sim := Sim.sim
 	var out: Array[String] = []
+	if not sim.world.is_flag("mara.in_station"):
+		return out
 	for id in sim.mission_data().get("tasks", {}):
 		if not sim.task_available(str(id)):
 			continue
@@ -1075,6 +1078,8 @@ func _task_seconds_left() -> int:
 
 func _mara_status() -> String:
 	var sim := Sim.sim
+	if not sim.world.is_flag("mara.in_station"):   # (she left: the set says so, not "by the map table"; R2b)
+		return tr("radio.mara_gone")
 	var cond := sim.mara_condition()
 	if cond == "asleep":
 		return tr("radio.mara_asleep")

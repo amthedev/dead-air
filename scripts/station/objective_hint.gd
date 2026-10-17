@@ -142,7 +142,7 @@ func current() -> String:
 ## The rule's line, with its steps under it; at a console only its headline and how many steps
 ## are done, then the next one ("Siga a linha K (1/3) — As estantes do Arquivo").
 func _text_of(rule: Dictionary) -> String:
-	var head := InputHints.format(tr(str(rule["text"])))
+	var head := InputHints.format(line(str(rule["text"])))
 	var steps: Array = rule.get("steps", [])
 	if _compact:
 		if steps.is_empty():
@@ -153,15 +153,26 @@ func _text_of(rule: Dictionary) -> String:
 			if _done(step):
 				done += 1
 			elif next == "":
-				next = InputHints.format(tr(str(step["text"])))
+				next = InputHints.format(line(str(step["text"])))
 		var line := "▸ %s (%d/%d)" % [head.trim_suffix(":"), done, steps.size()]
 		return line + (" — " + next if next != "" else "")
 	var text := "▸ " + head
 	if Nudges.hint_level() < 2:   # (the step-by-step checklist only with full hints: it walked the player through)
 		return text
 	for step in steps:
-		text += "\n      %s  %s" % [STEP_DONE if _done(step) else STEP_TODO, InputHints.format(tr(str(step["text"])))]
+		text += "\n      %s  %s" % [STEP_DONE if _done(step) else STEP_TODO, InputHints.format(line(str(step["text"])))]
 	return text
+
+
+## An objective's words: with full hints, and on night one (it teaches the game: how to answer the
+## radio falls inside the first minutes), the plain instruction ("<key>.full") where there is one; with
+## subtle hints, the line that only points (R3b review: "full" had lost what the playtests had added).
+static func line(key: String) -> String:
+	var full := key + ".full"
+	var plain := Nudges.hint_level() >= 2 or (Nudges.hint_level() >= 1 and Sim.sim != null and Sim.sim.mission_id == "m01")
+	if plain and TranslationServer.translate(full) != full:
+		return TranslationServer.translate(full)
+	return TranslationServer.translate(key)
 
 
 func _done(step: Dictionary) -> bool:

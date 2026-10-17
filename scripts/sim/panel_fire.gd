@@ -15,7 +15,8 @@ signal spread          # left burning: its smoke fills the station (the Simulati
 signal put_out
 
 const TRIP_HEAT := 0.55      # one trip heats the contacts this much (1.0: they catch fire)
-const COOL_PER_S := 1.0 / 300.0   # and they cool this much a second: two of his trips within ~2 min burn
+const COOL_PER_S := 1.0 / 1200.0  # and they cool this much a second: two of his trips within 2 min burn
+# (at 1/300 it was within 30 s, too quick to heed the warning that follows the first: R2b)
 # (the relays' own lockout is 30 s, so "within 18 s" could never happen; R2 review, 17/10)
 const SPREAD_AFTER := 75.0   # seconds burning before it reaches the generator's feed
 const SPRAY_TO_OUT := 3.0    # seconds of spraying that put out a full fire

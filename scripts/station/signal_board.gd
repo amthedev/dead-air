@@ -133,9 +133,7 @@ func _build_ui() -> void:
 	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (its cards and buttons still take their clicks)
 	_root.add_child(_cards)
 	_empty = _paper(Vector2(60, 230), Vector2(760, 96), Color(0.96, 0.94, 0.86), -1.2, _cards)   # an index card
-	var empty_text := _ink_label(_empty, tr("board.empty"), 26, INK, Vector2(28, 18))
-	empty_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (it ran off the card; R1 review)
-	empty_text.size = Vector2(704, 64)
+	var empty_text := _ink_label(_empty, tr("board.empty"), 26, INK, Vector2(28, 14), 704.0)   # (wrapped on the card: it ran off it; R1/R2)
 	empty_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_conflicts = Control.new()
 	_conflicts.size = Vector2(BOARD_RES)
@@ -230,8 +228,14 @@ func _paper(pos: Vector2, size: Vector2, color: Color, tilt_deg: float, parent: 
 	return p
 
 
-func _ink_label(parent: Control, text: String, size: int, color: Color, pos: Vector2) -> Label:
+## `width` > 0: the text wraps at that width (set before the text and before it is in the tree: set
+## after, the label had already grown to the whole line's width and stayed there).
+func _ink_label(parent: Control, text: String, size: int, color: Color, pos: Vector2, width: float = 0.0) -> Label:
 	var l := Label.new()
+	if width > 0.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(width, 0)
+		l.size = Vector2(width, 0)
 	l.text = text
 	l.position = pos
 	l.add_theme_font_override("font", load("res://assets/fonts/IBMPlexMono-SemiBold.ttf"))

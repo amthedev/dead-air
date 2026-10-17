@@ -94,7 +94,10 @@ func _open() -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.custom_minimum_size.x = 420
 	_list.add_child(title)
-	for id in radio._available_tasks():
+	var gone := not Sim.sim.world.is_flag("mara.in_station")
+	if gone:   # (only static answers: no errands for someone who is not here)
+		AudioDirector.play_sfx("static", -12.0, 1.0)
+	for id in ([] if gone else radio._available_tasks()):
 		var task_id: String = id
 		var b := Button.new()
 		b.text = tr("task.%s" % task_id)

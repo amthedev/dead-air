@@ -617,7 +617,10 @@ func _note_trip(sim: Simulation) -> void:
 	if sim.power.breaker_ok:
 		return
 	if sim.power.demand() > sim.power.capacity:
-		note(tr("note.breaker") % [sim.power.demand(), sim.power.capacity])
+		var text := tr("note.breaker") % [sim.power.demand(), sim.power.capacity]
+		if sim.fire.heat > 0.0 and not sim.fire.burning():   # (the warning before the fire: R2b, it came out of nowhere)
+			text += "\n" + tr("fire.hot")
+		note(text, 6.0 if sim.fire.heat > 0.0 else 3.0)
 	else:
 		note(tr("note.breaker_locked") % PowerConsole.mmss(sim.power.lockout_left), 5.0)
 
@@ -2210,7 +2213,7 @@ func _update_lights(sim: Simulation, delta: float) -> void:
 	# what is in his hand readable (pure black read as a broken screen; R1 review, 17/10). The
 	# flashlight is still what lets him see anything properly.
 	_blackout = move_toward(_blackout, 0.0 if lit else 1.0, delta * 2.0) if delta > 0.0 else (0.0 if lit else 1.0)
-	_env.ambient_light_energy = lerpf(0.02, 0.11, _blackout) * epilogue_light
+	_env.ambient_light_energy = lerpf(0.02, 0.15, _blackout) * epilogue_light
 	for e in _emergency_lights:
 		if not e.has_meta("base_energy"):
 			e.set_meta("base_energy", e.light_energy)
@@ -2270,6 +2273,10 @@ func _follow_fog_history(switched: bool, delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("walkie") and _mara == null and Sim.sim.world.is_flag("hellem.left") and player.console == null:
+		AudioDirector.play_sfx("static", -12.0, 1.0)   # (she took her radio with her: R2b, the [V] did nothing at all)
+		note(tr("radio.mara_gone"))
+		return
 	if event.is_action_pressed("quick_save"):
 		if SaveSystem.save(SaveSystem.QUICK):
 			_subtitles.show_note(tr("ui.saved"))

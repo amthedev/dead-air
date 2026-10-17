@@ -296,7 +296,17 @@ func apply(intent: Dictionary) -> Dictionary:
 		"power.feeder":
 			return {"ok": true, "result": power.set_feeder(str(intent["feeder"]), bool(intent["on"]))}
 		"power.k_tie":
-			power.k_on_bus = bool(intent["on"])
+			var tie := bool(intent["on"])
+			power.k_on_bus = tie
+			# Tied back after the cut, the cut is undone (R2b: night five still ended "silence" with K on
+			# the bus); cut again, it counts again (its event only fires once).
+			if tie and world.is_flag("k.cut.station"):
+				world.set_flag("k.cut.station", false)
+				world.set_flag("k.retied", true)
+			elif not tie and world.is_flag("k.retied"):
+				world.set_flag("k.cut.station", true)
+			if tie and power.breaker_ok and power.demand() > power.capacity:   # (its load back on the bus: R2b)
+				power._trip()
 			emitted.emit("k_tie")
 			return {"ok": true}
 		"power.generator":
@@ -772,6 +782,8 @@ func _update_meters(dt: float) -> void:
 
 ## Mara's state inside the station from the CO2 meter: "ok" | "drowsy" | "asleep".
 func mara_condition() -> String:
+	if mara_away():   # (down line K or wherever an errand takes her, the control room's air is not hers: R2b)
+		return "ok"
 	var co2 := float(meters.get("co2", 0.0))
 	var limits: Dictionary = _mission.get("co2_limits", {"drowsy": 900, "asleep": 1500})
 	if co2 >= float(limits["asleep"]):
@@ -779,6 +791,11 @@ func mara_condition() -> String:
 	if co2 >= float(limits["drowsy"]):
 		return "drowsy"
 	return "ok"
+
+
+## On an errand that takes her out of the station (a task marked "away" in mission.json).
+func mara_away() -> bool:
+	return not task.is_empty() and bool((_tasks.get(task["id"], {}) as Dictionary).get("away", false))
 
 
 func _start_task(id: String) -> Dictionary:
@@ -838,7 +855,9 @@ func _update_hold(dt: float) -> void:
 		var left := float(world.flag(key)) - dt
 		world.set_flag(key, left)
 		if left <= 0.0 and not bool(power.feeder_on.get(f, true)):
+			power.external_trip = true   # (she let go: a trip from that is not the player's overload; R2b)
 			power.set_feeder(f, true, true)
+			power.external_trip = false
 			_say("m02.mara.let_go")
 		# (she stays at the lever for another try; "Religar o B" or another errand sends her away)
 	var holding_b := world.flag("hold.B") != null and float(world.flag("hold.B")) > 0.0
@@ -858,7 +877,10 @@ func _update_task(dt: float) -> void:
 	world.set_flag("task.%s.done" % task["id"], true)
 	task = {}
 	run_effects(def.get("do", []))
-	if def.has("done_line"):
+	var resets := (def.get("do", []) as Array).any(func(e: Variant) -> bool: return e is Dictionary and (e as Dictionary).has("reset_breaker"))
+	if resets and not power.breaker_ok:   # (locked out, or the panel on fire: she says it would not hold; R2b)
+		_say("m02.mara.breaker_wont")
+	elif def.has("done_line"):
 		_say(str(def["done_line"]))
 	emitted.emit("task_done")
 
@@ -1158,6 +1180,9 @@ func _counter(claim: String, evidence: String) -> Dictionary:
 	if world.is_flag("dodged.%s.%s" % [claim, evidence]):
 		return {"ok": false, "reason": "already_tried"}
 	world.set_flag("dodged.%s.%s" % [claim, evidence], true)
+	if world.is_flag("event.all_cut"):   # (cut off and dying, it no longer gains ground: R2b)
+		run_effects([{"ensaio_say": str(rule.get("dodge_line", debate.get("dodge_line", "")))}])
+		return {"ok": true, "result": "dodged"}
 	world.set_flag("ensaio.hold", mini(int(debate.get("hold_start", 5)), int(world.flag("ensaio.hold")) + int(debate.get("dodge_cost", 1))))
 	run_effects([{"ensaio_say": str(rule.get("dodge_line", debate.get("dodge_line", "")))}])
 	return {"ok": true, "result": "dodged"}

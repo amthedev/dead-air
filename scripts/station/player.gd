@@ -315,7 +315,7 @@ func _hold_flashlight(delta: float) -> void:
 			var hit := _ray(space, chest, chest + dir * ROOM_FREE / dir.dot(r))
 			if not hit.is_empty():
 				side = minf(side, (hit["position"] - chest).dot(r))
-	body.hold_light(eye, camera.fov, room, side, light_on and console == null, delta)
+	body.hold_light(eye, camera.fov, room, side, (light_on or body.carrying) and console == null, delta)   # (the extinguisher's horn is held up as the flashlight is)
 	_lowered = move_toward(_lowered, 1.0 if console != null else 0.0, delta / FOCUS_TIME)
 	var beam := light_on and (console != null or _lowered > 0.0 or body.light_ready())
 	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
@@ -326,7 +326,13 @@ func _hold_flashlight(delta: float) -> void:
 	# vest's strap) as the hand comes down, and back to the lens as the hand comes up again (14/10
 	# finishing audit: on the way out it stayed at the chest with the flashlight already in view).
 	if body.holding():
-		_beam_from = Transform3D(Basis.IDENTITY, eye.affine_inverse() * body.lens().origin)   # (from the lens, where the eyes look)
+		# From the lens, where the eyes look; looking down the fist stays where the clip holds it, level
+		# in front, so the beam turns with the lens there (R2 review: it lit the floor at his feet out of
+		# a lens that faced the camera).
+		var lens := body.lens()
+		var down := smoothstep(PlayerBody.VIEW_LEVEL.x, PlayerBody.VIEW_LEVEL.y, -eye.basis.z.y)
+		var aim := Basis.IDENTITY.slerp((eye.basis.inverse() * lens.basis).orthonormalized(), down)
+		_beam_from = Transform3D(aim, eye.affine_inverse() * lens.origin)
 	var at_chest := 1.0 - smoothstep(0.0, 1.0, body._hold)   # (on from where it last was, once the body steps aside)
 	var low := Transform3D(Basis.looking_at(Vector3(-0.15, 0.22, -0.75).normalized()), Vector3(0.15, -0.25, 0.0))
 	flashlight.transform = _beam_from.interpolate_with(low, at_chest) if light_on else low

@@ -38,9 +38,9 @@ func _screen(size: Vector2i) -> void:
 
 func test_objective_line_is_on_by_default_and_follows_the_mission() -> void:
 	assert_true(bool(Settings.DEFAULTS["game/objective"]), "on by default: its notes hint, they do not solve (Allan, 15/10)")
-	assert_eq(station.hint.current(), "▸ " + InputHints.format(tr("obj.m01.wait_call")))
+	assert_eq(station.hint.current(), "▸ " + InputHints.format(ObjectiveHint.line("obj.m01.wait_call")))
 	Sim.sim.advance(Sim.sim.time_until("03:02:30"))
-	assert_eq(station.hint.current(), "▸ " + InputHints.format(tr("obj.m01.answer")))
+	assert_eq(station.hint.current(), "▸ " + InputHints.format(ObjectiveHint.line("obj.m01.answer")))
 
 
 func test_manual_pages_turn_and_close() -> void:

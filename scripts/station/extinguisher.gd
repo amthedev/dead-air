@@ -1,9 +1,9 @@
 class_name Extinguisher
 extends Node3D
 ## The power room's fire extinguisher, the one way to put out the panel (PanelFire). [E] on it takes
-## it off its stand into the right hand (seen low in the view); the discharge hose comes off the
-## body and its nozzle is held out in the left hand, hands not shown: the view has the body low on
-## the right, the hose hanging between and the horn forward. Holding [E] sprays powder out of the
+## it off its stand: the body hangs from his left fist by its carrying handle, the discharge hose
+## runs from it up to the horn in his right fist, held up in front as the flashlight is (PlayerBody
+## .carrying: the same Meshy clips, the flashlight put away). Holding [E] sprays powder out of the
 ## horn, and with the fire within reach and in front it puts it out (Simulation intent
 ## "fire.spray"). [Q] sets it down where you stand (its hose back on the body).
 
@@ -11,10 +11,7 @@ const MODEL := "korean_fire_extinguisher_01"
 const NOZZLE := preload("res://assets/models/props/extinguisher_nozzle.glb")
 const REACH := 3.2          # metres from the eyes to the fire it reaches
 const AIM := 0.8            # how straight at the fire (cos of the angle) the nozzle has to point
-const IN_HAND := Vector3(0.2, -0.76, -0.55)   # in the camera's space: the body low on the right
-const BODY_YAW := 20.0      # degrees: its outlet side to the left, the lever side a little to the camera
-const BODY_PITCH := -8.0
-const NOZZLE_AT := Vector3(-0.07, -0.14, -0.66)   # the horn held in the left hand
+const HANDLE_DOWN := 0.06    # the carrying handle, this far under the top of the valve
 const NOZZLE_LEN := 0.1177  # from its middle to the hose end behind and to the mouth ahead (model scaled on import)
 
 ## The model's own geometry (metres, model space): the stand under y STAND_TOP, the hose strapped to the
@@ -27,7 +24,7 @@ const OUTLET := Vector3(-0.113, 0.54, 0.0305)
 ## The hose is a chain of points (verlet): pinned at the valve outlet and at the horn's rear end,
 ## it hangs and swings with the hands as the view moves.
 const ROPE_N := 16
-const ROPE_LEN := 0.31
+const ROPE_LEN := 0.95    # (from the body at his hip up to the horn in his raised fist)
 const HOSE_R := 0.0148
 const HOSE_SIDES := 12
 
@@ -37,7 +34,9 @@ var carried: bool = false
 var _model: Node3D         # on the floor: the whole model; carried: only the stand stays here
 var _full_mesh: Mesh
 var _stand_mesh: Mesh
-var _held: Node3D          # in the camera: body without stand or hose
+var _held: Node3D          # in his left fist (his own eyes' copy): body without stand or hose
+var _held_others: Node3D   # the same, in the others' copy of his left fist
+var _nozzle_others: Node3D # the horn in the others' copy of his right fist
 var _outlet: Marker3D
 var _nozzle: Node3D
 var _tail: Marker3D
@@ -126,29 +125,56 @@ func _take() -> void:
 	if carried or player == null:
 		return
 	carried = true
+	if player.note_cb.is_valid():   # (how to use it: R2b, "o extintor não ensina nada")
+		player.note_cb.call(InputHints.format(tr("ext.how")))
 	player.light_on = false   # (his hands are on the extinguisher's body and its nozzle: R2 review)
 	add_to_group("held_tool")   # (while it is in hand [E] sprays and touches nothing: Player)
 	_area.enabled = false
 	_area.visible = false
 	(_model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh = _stand_mesh   # the stand stays
+	player.body.carrying = true
+	# In his hands (R2 review: body and horn floated, no hand on either): the body hangs from the left
+	# fist by its carrying handle, the horn is in the right fist held up in front. One copy for his own
+	# eyes, one for every other camera (and the shadows), each in that copy's hands.
+	var body_mesh := _filtered(_full_mesh, _is_body)
+	var top := body_mesh.get_aabb().end.y
+	var turn := Basis(Vector3.UP, PI)   # (its outlet ahead, the way his thumb points)
+	var hang := Transform3D(turn, turn * -Vector3(AXIS.x, top - HANDLE_DOWN, AXIS.y))   # (its handle in the fist)
 	_held = Node3D.new()
 	_held.name = "HeldExtinguisher"
 	var body := MeshInstance3D.new()
-	body.mesh = _filtered(_full_mesh, _is_body)
+	body.mesh = body_mesh
+	body.layers = 1 << (PlayerBody.LAYER_FIRST_PERSON - 1)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_held.add_child(body)
 	_outlet = Marker3D.new()
 	_outlet.position = OUTLET
 	_held.add_child(_outlet)
-	player.camera.add_child(_held)
-	_held.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(BODY_YAW)) * Basis(Vector3.RIGHT, deg_to_rad(BODY_PITCH)), IN_HAND)
-	# the horn, its mouth ahead and a little in; its rear (the hose's end) towards the body
+	player.body.left_fist(true).add_child(_held)
+	_held.transform = hang
+	_held_others = Node3D.new()
+	var body3 := MeshInstance3D.new()
+	body3.mesh = body_mesh
+	body3.layers = 1 << (PlayerBody.LAYER_THIRD_PERSON - 1)
+	_held_others.add_child(body3)
+	player.body.left_fist(false).add_child(_held_others)
+	_held_others.transform = hang
+	# the horn: in the right fist, its mouth ahead; its rear (the hose's end) towards the body
 	_nozzle = Node3D.new()
 	_nozzle.name = "HeldNozzle"
-	player.camera.add_child(_nozzle)
-	_nozzle.transform = Transform3D(_nozzle_basis(), NOZZLE_AT)
+	_nozzle.top_level = true
+	add_child(_nozzle)
 	var horn := NOZZLE.instantiate() as Node3D
 	_nozzle.add_child(horn)
 	_open_mouth(horn)
+	_layer(horn, PlayerBody.LAYER_FIRST_PERSON)
+	_nozzle_others = Node3D.new()
+	_nozzle_others.top_level = true
+	add_child(_nozzle_others)
+	var horn3 := NOZZLE.instantiate() as Node3D
+	_nozzle_others.add_child(horn3)
+	_layer(horn3, PlayerBody.LAYER_THIRD_PERSON)
+	_place_nozzles()
 	_tail = Marker3D.new()
 	_tail.position = Vector3(0, 0, -NOZZLE_LEN)
 	_nozzle.add_child(_tail)
@@ -162,11 +188,25 @@ func _take() -> void:
 	AudioDirector.play_sfx("clank", -12.0, 1.3)
 
 
-## The horn's mouth (its +Z) at the point the crosshair looks at, 3 m ahead (so the powder goes where
-## the view does, not off to the side).
-func _nozzle_basis() -> Basis:
-	var aim := (Vector3(0, 0, -3.0) - NOZZLE_AT).normalized()
-	return Basis.looking_at(-aim, Vector3.UP)
+## Each horn in its copy's right fist: gripped by its rear half, its mouth (+Z) turned from the
+## knuckles' way towards where the crosshair looks, 3 m ahead (the powder goes where the view does).
+func _place_nozzles() -> void:
+	var eye := player.camera.global_transform
+	var target := eye * Vector3(0, 0, -3.0)
+	for pair in [[_nozzle, true], [_nozzle_others, false]]:
+		var node := pair[0] as Node3D
+		if node == null:
+			continue
+		var fist: Transform3D = player.body.fist(bool(pair[1]))
+		var dir := (target - fist.origin).normalized() if bool(pair[1]) else -fist.basis.z
+		var basis := Basis.looking_at(-dir, Vector3.UP)
+		node.global_transform = Transform3D(basis, fist.origin + dir * NOZZLE_LEN * 0.55)
+
+
+func _layer(n: Node, layer: int) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.layers = 1 << (layer - 1)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if layer == PlayerBody.LAYER_THIRD_PERSON else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## The horn's model has a solid disc across its mouth: the powder came out of a closed cone
@@ -208,10 +248,13 @@ func _put_down() -> void:
 	for f in _ferrules:
 		f.queue_free()
 	_ferrules.clear()
-	for n in [_held, _nozzle, _hose, _jet, _cloud]:
+	player.body.carrying = false
+	for n in [_held, _nozzle, _hose, _jet, _cloud, _held_others, _nozzle_others]:
 		if n:
 			(n as Node).queue_free()
 	_held = null
+	_held_others = null
+	_nozzle_others = null
 	_nozzle = null
 	_hose = null
 	_jet = null
@@ -238,14 +281,16 @@ func _process(delta: float) -> void:
 		_put_down()
 		return
 	else:
-		on = Input.is_action_pressed("interact")
+		# (not while a menu has the pointer: a click on the portable radio's list also sprayed; R2b)
+		on = Input.is_action_pressed("interact") and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE
 		_spray(on)
 		if on and reaches_fire():
 			Sim.intent({"type": "fire.spray", "dt": delta})
 	# the horn bucks a little under the powder's push, and settles when it stops
 	_shake = move_toward(_shake, 1.0 if _spraying else 0.0, delta * (6.0 if _spraying else 3.0))
 	var jitter := Vector3(sin(_t * 53.0), cos(_t * 41.0), sin(_t * 29.0)) * 0.0016 * _shake
-	_nozzle.transform = Transform3D(_nozzle_basis() * Basis(Vector3.RIGHT, 0.012 * sin(_t * 37.0) * _shake), NOZZLE_AT + jitter)
+	_place_nozzles()
+	_nozzle.global_transform = Transform3D(_nozzle.global_basis * Basis(Vector3.RIGHT, 0.012 * sin(_t * 37.0) * _shake), _nozzle.global_position + _nozzle.global_basis * jitter)
 	_step_rope(minf(delta, 1.0 / 30.0))
 
 
@@ -400,7 +445,7 @@ func _tube(pts: PackedVector3Array) -> ArrayMesh:
 func _make_jet() -> void:
 	# a fast narrow jet out of the mouth that slows and opens into a cloud, over a slower haze that
 	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
-	_jet = _emitter(420, 1.1, 3.0, 7.0, 10.0, 2.5, 4.0, 0.0, Vector2(0.08, 0.08), 1.0, 7.0, 0.7)   # (dense: a real discharge is a white blast)
+	_jet = _emitter(760, 1.1, 4.0, 4.5, 10.0, 2.5, 4.0, 0.15, Vector2(0.08, 0.08), 1.0, 7.0, 0.7)   # (a spread of speeds and a little turbulence: one steady stream)   # (dense: a real discharge is a white blast)
 	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.1, Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
 	_mouth.add_child(_jet)
 	_mouth.add_child(_cloud)
@@ -422,6 +467,9 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	p.emitting = false
 	p.local_coords = false
 	p.draw_order = GPUParticles3D.DRAW_ORDER_VIEW_DEPTH
+	p.fixed_fps = 0          # (stepped at a fixed 30 a second, each step's puffs left together: a string of beads; R2)
+	p.fract_delta = true
+	p.interpolate = false
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-4, -3, -6), Vector3(8, 6, 8))
 	var mat := ParticleProcessMaterial.new()
@@ -449,7 +497,7 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 		mat.turbulence_influence_min = 0.05
 		mat.turbulence_influence_max = 0.3
 	var grow := Curve.new()
-	grow.add_point(Vector2(0, grow0 * 0.08))   # (born small at the mouth: a big puff hid the nozzle)
+	grow.add_point(Vector2(0, grow0 * 0.35))   # (born the mouth's width: at 6 mm nothing showed leaving it; R2. Bigger hid the nozzle)
 	grow.add_point(Vector2(0.35, grow0 * 0.4 + grow1 * 0.25))
 	grow.add_point(Vector2(1, grow1))
 	grow.max_value = grow1
@@ -458,7 +506,7 @@ func _emitter(amount: int, life: float, spread: float, v0: float, v1: float, dam
 	mat.scale_curve = grow_tex
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.05, 1.0])   # (dense from the mouth: it only showed 1.6 m out; R1)
-	fade.colors = PackedColorArray([Color(0.86, 0.86, 0.84, alpha * 0.8), Color(0.84, 0.84, 0.82, alpha), Color(0.8, 0.8, 0.8, 0.0)])
+	fade.colors = PackedColorArray([Color(0.92, 0.9, 0.85, alpha * 0.8), Color(0.9, 0.88, 0.83, alpha), Color(0.85, 0.83, 0.8, 0.0)])   # (warm white: cool grey read as a lilac beam)
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	mat.color_ramp = ramp

@@ -4,8 +4,8 @@
 	"day": 7,
 	"start": "02:40",
 	"eco_at": "04:12",
-	"settled_when": {"any": [{"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}, {"flag": "ensaio.hold", "lte": 3}]}, {"all": [{"flag": "broadcast.on"}, {"power_on": "amplifier"}]}]},
-	"idle_when": {"all": [{"any": [{"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}, {"flag": "ensaio.hold", "lte": 3}]}, {"all": [{"flag": "broadcast.on"}, {"power_on": "amplifier"}]}]}, {"not": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}}, {"not": {"any": [{"flag": "claim.E1", "eq": "open"}, {"flag": "claim.E2", "eq": "open"}, {"flag": "claim.E3", "eq": "open"}, {"flag": "claim.E4", "eq": "open"}, {"flag": "claim.E5", "eq": "open"}]}}]},
+	"settled_when": {"all": [{"any": [{"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}, {"flag": "ensaio.hold", "lte": 3}]}, {"all": [{"flag": "broadcast.on"}, {"power_on": "amplifier"}, {"flag": "ensaio.hold", "lte": 2}]}]}, {"flag": "event.claim_E5"}, {"not": {"any": [{"flag": "claim.E1", "eq": "open"}, {"flag": "claim.E2", "eq": "open"}, {"flag": "claim.E3", "eq": "open"}, {"flag": "claim.E4", "eq": "open"}, {"flag": "claim.E5", "eq": "open"}]}}]},
+	"idle_when": {"all": [{"any": [{"all": [{"flag": "k.cut.station"}, {"flag": "k.cut.riser"}, {"flag": "k.cut.lab"}, {"flag": "ensaio.hold", "lte": 3}]}, {"all": [{"flag": "broadcast.on"}, {"power_on": "amplifier"}, {"flag": "ensaio.hold", "lte": 2}]}]}, {"not": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}}, {"not": {"any": [{"flag": "claim.E1", "eq": "open"}, {"flag": "claim.E2", "eq": "open"}, {"flag": "claim.E3", "eq": "open"}, {"flag": "claim.E4", "eq": "open"}, {"flag": "claim.E5", "eq": "open"}]}}]},
 	"end_after_eco_seconds": 180,
 	"time_scale": 2.0,
 	"trust_start": 60,
@@ -386,6 +386,7 @@
 		},
 		"descend_k": {
 			"seconds": 1500,
+			"away": true,
 			"once": true,
 			"requires": {
 				"all": [

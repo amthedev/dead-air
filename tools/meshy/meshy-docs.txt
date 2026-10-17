@@ -167,7 +167,7 @@ Exceeding limits returns `429 Too Many Requests`.
 - On Text to 3D, Image to 3D and Multi-Image to 3D the newest model is `"meshy-7.1"`; on Retexture it is `"meshy-7"` (Retexture rejects `"meshy-7.1"`).
 - Use `"meshy-6"` for the previous generation.
 - Use `"meshy-6-lite"` for the cheapest mesh (5 credits, `2k` texture only).
-- For clean triangle topology at a face count you choose (game-ready low-poly), use `model_type: "smart-topology"` with `ai_model: "meshy-t2"` and `target_polycount` (100–15,000). Preview costs 5 credits; output is triangles only, so do not combine it with `topology: "quad"`.
+- For clean triangle topology at a face count you choose (game-ready low-poly), use `model_type: "smart-topology"` with `ai_model: "meshy-t2"` and `target_polycount` (100–15,000), or `ai_model: "meshy-t2.5"` for sharper detail for game assets (`target_polycount` 100–30,000). Preview costs 5 credits; output is triangles only, so do not combine it with `topology: "quad"`.
 - For the finest geometry detail, add `geometry_resolution: "2k"` or `"4k"` to a Text to 3D or Image to 3D preview on `meshy-7.1` / `latest` (+5 credits; `4k` is not available on Multi-Image to 3D).
 - `model_type: "lowpoly"` is deprecated and retires on October 30, 2026; use `smart-topology` + `meshy-t2` instead.
 
@@ -176,7 +176,7 @@ Exceeding limits returns `429 Too Many Requests`.
 | Goal | Endpoint(s) | Key parameters | Credits |
 |---|---|---|---|
 | Cheapest untextured mesh from text | `POST /openapi/v2/text-to-3d` (`mode: preview`) | `ai_model: meshy-6-lite` or `model_type: smart-topology` + `meshy-t2` | 5 |
-| Clean low-poly mesh at a given face count | `POST /openapi/v2/text-to-3d` or `POST /openapi/v1/image-to-3d` | `model_type: smart-topology`, `ai_model: meshy-t2`, `target_polycount` | 5 (+10 with 2K textures on Image to 3D) |
+| Clean low-poly mesh at a given face count | `POST /openapi/v2/text-to-3d` or `POST /openapi/v1/image-to-3d` | `model_type: smart-topology`, `ai_model: meshy-t2` or `meshy-t2.5`, `target_polycount` | 5 (+10 with 2K textures on Image to 3D) |
 | Highest geometry detail | `POST /openapi/v2/text-to-3d` preview or `POST /openapi/v1/image-to-3d` | `ai_model: meshy-7.1`, `geometry_resolution: "4k"` | 20 + 5 (Image to 3D textures by default: 30 + 5, or 20 + 5 with `should_texture: false`) |
 | Textured model from text | `POST /openapi/v2/text-to-3d` preview, then `mode: refine` with `preview_task_id` | `enable_pbr` for PBR maps | 20 + 10 |
 | Textured model from one photo | `POST /openapi/v1/image-to-3d` | `should_texture: true`, `enable_pbr: true` | 30 |
@@ -1070,18 +1070,18 @@ Prices are listed in credits per request unless otherwise noted. A dash (—) in
 
 The prices below include the selected texture option. Add the Ultra geometry surcharge when applicable.
 
-| API | Configuration | `meshy-7.1` (`latest`) | `meshy-6` | `meshy-6-lite` | `meshy-t2` |
-| --- | --- | --- | --- | --- | --- |
-| [Text to 3D (Preview)](/api/text-to-3d#create-a-text-to-3d-preview-task) | Mesh only | 20 | 20 | 5 | 5 |
-| [Image to 3D](/api/image-to-3d) | Mesh only | 20 | 20 | 5 | 5 |
-| | Mesh with 2K textures | 30 | 30 | 15 | 15 |
-| | Mesh with 4K textures | 30 | 30 | — | 15 |
-| | Mesh with 8K textures | 35 | 35 | — | 20 |
-| [Multi-Image to 3D](/api/multi-image-to-3d) | Mesh only | 20 | 20 | 5 | — |
-| | Mesh with 2K textures | 30 | 30 | 15 | — |
-| | Mesh with 4K textures | 30 | 30 | — | — |
-| | Mesh with 8K textures | 35 | 35 | — | — |
-| Ultra geometry surcharge | `geometry_resolution: "2k"` or `"4k"` | +5 | — | — | — |
+| API | Configuration | `meshy-7.1` (`latest`) | `meshy-6` | `meshy-6-lite` | `meshy-t2` | `meshy-t2.5` |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Text to 3D (Preview)](/api/text-to-3d#create-a-text-to-3d-preview-task) | Mesh only | 20 | 20 | 5 | 5 | 5 |
+| [Image to 3D](/api/image-to-3d) | Mesh only | 20 | 20 | 5 | 5 | 5 |
+| | Mesh with 2K textures | 30 | 30 | 15 | 15 | 15 |
+| | Mesh with 4K textures | 30 | 30 | — | 15 | 15 |
+| | Mesh with 8K textures | 35 | 35 | — | 20 | 20 |
+| [Multi-Image to 3D](/api/multi-image-to-3d) | Mesh only | 20 | 20 | 5 | — | — |
+| | Mesh with 2K textures | 30 | 30 | 15 | — | — |
+| | Mesh with 4K textures | 30 | 30 | — | — | — |
+| | Mesh with 8K textures | 35 | 35 | — | — | — |
+| Ultra geometry surcharge | `geometry_resolution: "2k"` or `"4k"` | +5 | — | — | — | — |
 
 *Legacy models: `meshy-7` uses `meshy-7.1` pricing; `model_type: "lowpoly"` uses `meshy-6` pricing until it is retired on October 30, 2026.*
 
@@ -1150,64 +1150,59 @@ For APIs with separate Prototype and Build stages, each stage is billed separate
 # Rate Limits
 Source: https://docs.meshy.ai/api/rate-limits
 
-# Rate Limits
+# Rate limits
 
-Rate limits are restrictions that our API imposes on the number of times a user or client can access our services within a specified period of time.
-
----
-
-## Why Limits
-We've put rate limits in place on our API to help create the best experience for everyone. Here's why they're important:
-
-- To keep our service safe and sound! Think of rate limits as friendly bouncers - they make sure nobody can overwhelm our API with too many requests at once. This helps protect our service from potential misuse and keeps everything running smoothly.
-
-- To make sure everyone gets their fair share. Just like sharing toys in a playground, we want to make sure all our users have equal access to the API. By gently limiting how many requests each user can make, we ensure nobody has to wait too long for their turn.
-
-- To keep performance zippy and reliable. By managing the overall flow of requests, we can maintain fast response times and stable service for all our wonderful users. It's like making sure a highway doesn't get too crowded - traffic flows better when we prevent congestion!
+Check how many requests and tasks your plan allows, and what to do when you reach a limit.
 
 ---
 
-## How Limits Work
+## Limits by plan
+To keep the API fast and available for everyone, Meshy limits each account in two ways:
 
-Rate limits are measured in 2 ways:
+- Requests per second: how many API requests you can send each second.
+- Queue tasks: how many of your tasks can be `PENDING` or `IN_PROGRESS` at the same time.
 
-- **Requests per Second**: This is the number of network requests your can make per second.
-- **Queue Tasks**: This is the number of concurrent generation tasks your can run in queue at any given time.
+The limits depend on your plan:
 
-Queue tasks are the tasks on your account that are `PENDING` or `IN_PROGRESS`. Every endpoint that creates a task (for example Text to 3D, Image to 3D, Multi-Image to 3D, Retexture, Remesh, Rigging, Animation, Text to Image, the 3D printing endpoints and Creative Lab) checks this limit before accepting a new task. Requests that do not create a task, such as Balance, Usage, and retrieving, listing or streaming tasks, do not count toward this limit, though they still count toward requests per second.
-
-The limits are applied per account, so they are shared across all of your API keys and the Playground. Tasks you start in the Meshy web app also count toward your queue tasks.
-
-Besides rate limits, task processing priority will also affect the speed of your tasks.
-
-Each user tier has specific rate limits and priority levels designed to match their needs. Here are the current limits by tier:
-
-| User Tier | Requests per Second | Queue Tasks | Priority Level |
+| Plan | Requests per second | Queue tasks | Priority |
 | --- | --- | --- | --- |
 | Pro | 20 | 10 | Default |
 | Premium | 20 | 30 | Higher than Pro |
 | Ultra | 20 | 100 | Highest |
 | Studio | 20 | 20 | Higher than Pro |
-| Enterprise | 100 | Default to 100, can be customized | Highest |
+| Enterprise | 100 | 100 by default, can be customized | Highest |
 
-If you exceed these limits, you'll receive a `429 Too Many Requests` response from our API. There are two types of hits that can trigger this, each with a different response:
+Priority isn't a limit. When the queue is busy, Meshy starts the tasks with a higher priority first.
 
-- **Request Hit**: This happens when you make too many requests per second. You'll receive a `429 Too Many Requests` response with a `Rate limit exceeded` message.
-- **Queue Hit**: This happens when you have too many concurrent generation tasks running. You'll receive a `429 Too Many Requests` response with a `NoMorePendingTasks` (or, when your credits run out, `NoMoreConcurrentTasks`) message. This `429` has no `Retry-After`: wait for one of your tasks to finish before creating another.
+### What counts toward each limit
+
+Every API request counts toward requests per second.
+
+The queue tasks limit counts tasks, not requests. Every endpoint that creates a task checks this limit before it creates one, for example Text to 3D, Image to 3D, Multi-Image to 3D, Retexture, Remesh, Rigging, Animation, Text to Image, the 3D printing endpoints, and Creative Lab. Requests that don't create a task don't count toward it, for example Balance, Usage, and requests that retrieve, list, or stream tasks.
+
+Both limits apply per account, so all your API keys and the Playground share them. Tasks you start in the Meshy web app also count toward your queue tasks.
 
 ---
 
-## Rate Limit Headers
-API responses carry these headers so you can pace your requests:
+## When you reach a limit
+When you go over a limit, the API returns `429 Too Many Requests`. The message tells you which limit you reached:
+
+- Too many requests per second: the message is `Rate limit exceeded`. Wait the number of seconds in the `Retry-After` header, then retry.
+- Too many queue tasks: the message starts with `NoMorePendingTasks`. On an unlimited plan with no credits left, it starts with `NoMoreConcurrentTasks`. This `429` has no `Retry-After` header. Wait for one of your tasks to finish, then create the next one.
+
+---
+
+## Rate limit headers
+API responses include these headers to help you pace your requests:
 
 | Header | Description |
 | --- | --- |
-| `X-RateLimit-Limit` | Requests allowed per second on your tier. |
+| `X-RateLimit-Limit` | Requests allowed per second on your plan. |
 | `X-RateLimit-Remaining` | Requests left in the current second. |
 | `X-RateLimit-Reset` | Seconds until your budget is full again. |
-| `Retry-After` | Seconds to wait before your next request. Sent with a Request Hit `429`, and when you retrieve a task that is still `PENDING` or `IN_PROGRESS`. |
+| `Retry-After` | Seconds to wait before your next request. Sent with a `429` for too many requests per second, and when you retrieve a task that is still `PENDING` or `IN_PROGRESS`. |
 
-When `Retry-After` is present, wait that many seconds before sending the next request.
+When `Retry-After` is present, wait that many seconds before you send the next request.
 
 ---
 
@@ -1710,6 +1705,10 @@ Prefer a live feed? The latest entries also show up on the [Developer Platform](
 ---
 
 ## October 2026
+### `Oct 15`
+
+- Added `ai_model: "meshy-t2.5"` to the [Image to 3D](/api/image-to-3d#create-an-image-to-3d-task) and [Text to 3D](/api/text-to-3d#create-a-text-to-3d-preview-task) APIs: the newest Smart Topology model, with sharper detail for game assets. Use it with `model_type: "smart-topology"`; output is triangle-only, and `target_polycount` accepts 100 to 30,000 (default 15,000). Pricing is the same as `meshy-t2`; see [Pricing](/api/pricing). It is now the default when `model_type: "smart-topology"` is set without `ai_model`; set `ai_model: "meshy-t2"` to keep using Meshy T2. Multi-Image to 3D does not support `meshy-t2.5`.
+
 ### `Oct 14`
 
 - `model_url` now accepts files up to 400 MB, up from 100 MB, when it is an `http` or `https` URL, on [Retexture](/api/retexture#create-a-retexture-task), [Remesh](/api/remesh#create-a-remesh-task), [Rigging](/api/rigging#create-a-rigging-task), [Convert](/api/convert#create-a-convert-task), [Resize](/api/resize#create-a-resize-task), [UV Unwrap](/api/uv-unwrap#create-an-uv-unwrap-task), [Multi-Color Print](/api/multi-color-print#create-a-multi-color-3d-print-task), [Analyze Printability](/api/analyze-printability#create-an-analyze-printability-task) and [Repair Printability](/api/repair-printability#create-a-repair-printability-task). A `data:` URI stays at 100 MB. A GLB, glTF, FBX or OBJ file over 100 MB can have at most 10,000,000 faces (8,000,000 for Multi-Color Print), counted as triangles; a file with more returns `400`. Over 100 MB, an FBX file must be binary FBX 7.1 or newer, and a GLB or glTF file must not use Draco compression. The file is downloaded before the create request returns, so allow up to 120 seconds for a large one (see [Task Lifecycle](/api/task-lifecycle#how-long-to-wait)). Files of 100 MB or less behave as before, and pricing is unchanged.
@@ -2268,12 +2267,12 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Available values:
   * `standard`: Regular high-detail 3D mesh generation.
-  * `smart-topology`: Choose the Smart Topology model with `ai_model` (`meshy-t2`).
-  * `lowpoly` (deprecated, retiring on **October 30, 2026**): Generates low-poly mesh optimized for cleaner polygons. We recommend Meshy T2 instead: `smart-topology` with `meshy-t2`.
+  * `smart-topology`: Choose a Smart Topology model with `ai_model` (`meshy-t2` or `meshy-t2.5`).
+  * `lowpoly` (deprecated, retiring on **October 30, 2026**): Generates low-poly mesh optimized for cleaner polygons. We recommend Meshy T2.5 instead: `smart-topology` with `meshy-t2.5`.
 
   > **Note:** When `smart-topology` is selected, `should_remesh` and `decimation_mode` are ignored, and only `topology: triangle` is accepted.
 
-  > **Deprecated:** `lowpoly` will be retired on **October 30, 2026**. After that date, requests with `model_type: "lowpoly"` will return an error. We recommend switching to Meshy T2 (`model_type: "smart-topology"` with `ai_model: "meshy-t2"`). When `lowpoly` is selected, `ai_model`, `topology`, `target_polycount`, and `should_remesh` are ignored.
+  > **Deprecated:** `lowpoly` will be retired on **October 30, 2026**. After that date, requests with `model_type: "lowpoly"` will return an error. We recommend switching to Meshy T2.5 (`model_type: "smart-topology"` with `ai_model: "meshy-t2.5"`). When `lowpoly` is selected, `ai_model`, `topology`, `target_polycount`, and `should_remesh` are ignored.
 
   - `ai_model` · *string* · default: `latest`
 
@@ -2284,7 +2283,8 @@ The task runs in the background. For how long it usually takes, see [Processing 
   * `meshy-7` (deprecated): use `meshy-7.1` instead.
 
   Smart Topology generation (`model_type: smart-topology`):
-  * `meshy-t2` (default): the Smart Topology model — cleaner topology, natively separated parts, triangle output, and a face count you can set with `target_polycount`.
+  * `meshy-t2`: the Smart Topology model — cleaner topology, natively separated parts, triangle output, and a face count you can set with `target_polycount`.
+  * `meshy-t2.5` (default): Sharper detail for game assets. Triangle output, and a face count you can set with `target_polycount`.
 
   - `geometry_resolution` · *string* · default: `standard`
 
@@ -2312,7 +2312,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
   * `quad`: Generate a quad-dominant mesh.
   * `triangle`: Generate a decimated triangle mesh.
 
-  > **Note:** Smart Topology output is triangle-only. Requesting `quad` together with `ai_model: meshy-t2` returns an error.
+  > **Note:** Smart Topology output is triangle-only. Requesting `quad` together with `ai_model` `meshy-t2` or `meshy-t2.5` returns an error.
 
   - `decimation_mode` · *integer*
 
@@ -2330,7 +2330,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   `target_polycount` takes effect in two independent cases:
   * **Remesh** — with `should_remesh: true` on a `standard` model. The mesh is remeshed (decimated) to approximately this count. Range 100 to 300,000, default 30,000. If `decimation_mode` is set, it takes priority and `target_polycount` is ignored.
-  * **Smart Topology** — with `model_type: smart-topology` and `ai_model: meshy-t2`. The model is generated directly at this face count; no remesh runs and `should_remesh` is not required. Range 100 to 15,000, default 4,000.
+  * **Smart Topology** — with `model_type: smart-topology` and `ai_model` `meshy-t2` or `meshy-t2.5`. The model is generated directly at this face count; no remesh runs and `should_remesh` is not required. For `meshy-t2`: range 100 to 15,000, default 4,000. For `meshy-t2.5`: range 100 to 30,000, default 15,000.
 
   - `symmetry_mode` · *string* · default: `auto` · **deprecated**
 
@@ -3490,12 +3490,12 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   Available values:
   * `standard`: Regular high-detail 3D mesh generation.
-  * `smart-topology`: Choose a Smart Topology model with `ai_model` (`meshy-t2`).
-  * `lowpoly` (deprecated, retiring on **October 30, 2026**): Generates low-poly mesh optimized for cleaner polygons. We recommend Meshy T2 instead: `smart-topology` with `meshy-t2`.
+  * `smart-topology`: Choose a Smart Topology model with `ai_model` (`meshy-t2` or `meshy-t2.5`).
+  * `lowpoly` (deprecated, retiring on **October 30, 2026**): Generates low-poly mesh optimized for cleaner polygons. We recommend Meshy T2.5 instead: `smart-topology` with `meshy-t2.5`.
 
   > **Note:** When `smart-topology` is selected, `should_remesh`, `save_pre_remeshed_model`, and `decimation_mode` are ignored, and only `topology: triangle` is accepted.
 
-  > **Deprecated:** `lowpoly` will be retired on **October 30, 2026**. After that date, requests with `model_type: "lowpoly"` will return an error. We recommend switching to Meshy T2 (`model_type: "smart-topology"` with `ai_model: "meshy-t2"`). When `lowpoly` is selected, `ai_model`, `topology`, `target_polycount`, `should_remesh`, and `save_pre_remeshed_model` are ignored.
+  > **Deprecated:** `lowpoly` will be retired on **October 30, 2026**. After that date, requests with `model_type: "lowpoly"` will return an error. We recommend switching to Meshy T2.5 (`model_type: "smart-topology"` with `ai_model: "meshy-t2.5"`). When `lowpoly` is selected, `ai_model`, `topology`, `target_polycount`, `should_remesh`, and `save_pre_remeshed_model` are ignored.
 
   - `ai_model` · *string* · default: `latest`
 
@@ -3506,7 +3506,8 @@ The task runs in the background. For how long it usually takes, see [Processing 
   * `meshy-7` (deprecated): use `meshy-7.1` instead.
 
   Smart Topology generation (`model_type: smart-topology`):
-  * `meshy-t2` (default): the Smart Topology model — cleaner topology, natively separated parts, triangle output, and a face count you can set with `target_polycount`.
+  * `meshy-t2`: the Smart Topology model — cleaner topology, natively separated parts, triangle output, and a face count you can set with `target_polycount`.
+  * `meshy-t2.5` (default): Sharper detail for game assets. Triangle output, and a face count you can set with `target_polycount`.
 
   - `geometry_resolution` · *string* · default: `standard`
 
@@ -3570,7 +3571,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
   * `quad`: Generate a quad-dominant mesh.
   * `triangle`: Generate a decimated triangle mesh.
 
-  > **Note:** Smart Topology output is triangle-only. Requesting `quad` together with `ai_model: meshy-t2` returns an error.
+  > **Note:** Smart Topology output is triangle-only. Requesting `quad` together with `ai_model` `meshy-t2` or `meshy-t2.5` returns an error.
 
   - `decimation_mode` · *integer*
 
@@ -3592,7 +3593,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   `target_polycount` takes effect in two independent cases:
   * **Remesh** — with `should_remesh: true` on a `standard` model. The mesh is remeshed (decimated) to approximately this count. Range 100 to 300,000, default 30,000. If `decimation_mode` is set, it takes priority and `target_polycount` is ignored.
-  * **Smart Topology** — with `model_type: smart-topology` and `ai_model: meshy-t2`. The model is generated directly at this face count; no remesh runs and `should_remesh` is not required. Range 100 to 15,000, default 4,000.
+  * **Smart Topology** — with `model_type: smart-topology` and `ai_model` `meshy-t2` or `meshy-t2.5`. The model is generated directly at this face count; no remesh runs and `should_remesh` is not required. For `meshy-t2`: range 100 to 15,000, default 4,000. For `meshy-t2.5`: range 100 to 30,000, default 15,000.
 
   - `symmetry_mode` · *string* · default: `auto` · **deprecated**
 
@@ -14441,7 +14442,7 @@ The task runs in the background. For how long it usually takes, see [Processing 
 
   - `input_task_id` · *string* · **required**
 
-  The ID of a succeeded task whose model to split. Supported task types: [Image to 3D](/api/image-to-3d), [Multi-Image to 3D](/api/multi-image-to-3d#create-a-multi-image-to-3d-task), [Text to 3D](/api/text-to-3d) (preview), [Remesh](/api/remesh), [Convert](/api/convert), and [Resize](/api/resize). The task must have a status of `SUCCEEDED`, and its model must be generated with Meshy 6 or Meshy 7 (`ai_model` `meshy-6`, `meshy-7`, `meshy-7.1`, or `latest`). Low-poly and Smart Topology (`meshy-t2`) models are not supported. A textured model is accepted, and its texture is not carried into the result.
+  The ID of a succeeded task whose model to split. Supported task types: [Image to 3D](/api/image-to-3d), [Multi-Image to 3D](/api/multi-image-to-3d#create-a-multi-image-to-3d-task), [Text to 3D](/api/text-to-3d) (preview), [Remesh](/api/remesh), [Convert](/api/convert), and [Resize](/api/resize). The task must have a status of `SUCCEEDED`, and its model must be generated with Meshy 6 or Meshy 7 (`ai_model` `meshy-6`, `meshy-7`, `meshy-7.1`, or `latest`). Low-poly and Smart Topology (`meshy-t2`, `meshy-t2.5`) models are not supported. A textured model is accepted, and its texture is not carried into the result.
 
   - `mode` · *string* · default: `auto`
 
@@ -15102,7 +15103,7 @@ An Auto Split task carries only the properties below. The generation-prompt fiel
 
   - `task_error` · *object*
 
-  Error details for failed tasks. See [Errors](/api/errors#task-errors) for the full `task_error` object reference.
+  Error details for failed tasks. See [Errors](/api/errors#task-errors) for the full `task_error` object reference. If the model provider's safety check declines the input model, the task fails with `task_error.type` `invalid_input` and `code` `provider_content_refused`. See [Errors](/api/errors#invalid-input).
 
   - `consumed_credits` · *integer*
 
