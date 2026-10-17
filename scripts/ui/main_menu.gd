@@ -309,6 +309,19 @@ func _leave(then: Callable) -> void:
 	t.tween_property(_fade, "color:a", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
 	t.tween_callback(func() -> void:
 		AudioDirector.stop_all_loops()
+		# Said on the black before the station is built: building it and readying its look holds
+		# the screen (the first time on a machine, a minute), and a black screen read as a crash.
+		var wait := Label.new()
+		wait.text = tr("menu.loading")
+		wait.add_theme_font_override("font", UiTheme.mono())
+		wait.add_theme_font_size_override("font_size", 18)
+		wait.add_theme_color_override("font_color", Color(MenuTheme.DIM, 0.8))
+		wait.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		wait.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		wait.position.y -= 80.0
+		_fade.add_child(wait)
+		await RenderingServer.frame_post_draw   # (it has to be on the screen before the hold)
+		await RenderingServer.frame_post_draw
 		then.call())
 
 

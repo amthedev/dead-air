@@ -274,6 +274,7 @@ func _process(_delta: float) -> void:
 	var f := get_node("Flicker") as OmniLight3D
 	f.visible = randf() > 0.08
 	_sync_fixtures(_delta)
+	_mirrors_near_robot()
 	if line_k and Sim.sim:
 		line_k.sync(Sim.sim)
 	if _k_light and Sim.sim:
@@ -1132,6 +1133,18 @@ func fuse_point(p: Vector3, f: String = "fuse") -> Vector3:
 	return box.get_parent_node_3d().global_transform * (box.position + p)
 
 
+## The flooded water's mirrors follow the robot's lamp only while it is near one (MIRROR_NEAR).
+const MIRROR_NEAR := 9.0
+func _mirrors_near_robot() -> void:
+	for n in get_tree().get_nodes_in_group("flood_mirror"):
+		var probe := n as ReflectionProbe
+		var near := robot != null and robot.is_inside_tree() \
+				and robot.global_position.distance_to(probe.global_position) < MIRROR_NEAR
+		var mode := ReflectionProbe.UPDATE_ALWAYS if near else ReflectionProbe.UPDATE_ONCE
+		if probe.update_mode != mode:
+			probe.update_mode = mode   # (to ONCE: one last picture, where the lamp left it)
+
+
 ## A moving part's mesh bounds in its joint's own space.
 static func _part_box(pivot: Node3D) -> AABB:
 	var box := AABB()
@@ -1211,7 +1224,11 @@ static func flood_pool(parent: Node3D, at: Vector3, size: Vector2, shores: Vecto
 	probe.origin_offset = Vector3(0, -0.6, 0)   # (it looks from about the robot camera's height)
 	probe.position = at + Vector3(0, 1.2, 0)
 	probe.box_projection = true
-	probe.update_mode = ReflectionProbe.UPDATE_ALWAYS   # (the robot's lamp is most of the light here)
+	# Redrawn every frame only while the robot is near it (its lamp is most of the light here);
+	# otherwise caught once and left (it cost six extra renders a frame on every night, the player
+	# up in the station: _mirrors_near_robot).
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.add_to_group("flood_mirror")
 	probe.intensity = 1.0
 	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	parent.add_child(probe)

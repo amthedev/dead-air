@@ -189,6 +189,9 @@ func _on_activated(message: String) -> void:
 
 
 func _on_signed_in(_user_name: String) -> void:
+	_show(tr("menu.loading"), UiTheme.PHOSPHOR)   # (the menu's 3D room holds the screen while it readies)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 

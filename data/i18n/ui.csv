@@ -236,6 +236,7 @@ end.again,Play again,Jogar de novo
 end.menu,Main menu,Menu principal
 menu.subtitle,Chapters 1 to 5,Capítulos 1 a 5
 menu.continue,Continue,Continuar
+menu.loading,"Loading… (the first time on this computer it can take a minute)","Carregando… (na primeira vez neste computador pode levar um minuto)"
 menu.new,New game,Novo jogo
 menu.settings,Settings,Configurações
 menu.quit,Quit,Sair
