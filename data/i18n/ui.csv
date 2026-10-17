@@ -110,7 +110,7 @@ val.congelado,frozen,parada
 meta.frame_counter_frozen,Frame counter has not advanced since the connection opened.,O contador de quadros não avançou desde que a conexão abriu.
 meta.stamp_from_relay,"Timestamp inserted by relay R3, not by the camera.","Carimbo de hora inserido pelo relé R3, não pela câmera."
 meta.noise_with_pump,Technical note: readings are unreliable while the tunnel pump runs.,Nota técnica: leituras não confiáveis com a bomba do túnel ligada.
-meta.voice_match_operator,"Voiceprint: compared with the station register... one file will not open ('RK-7 OPERATOR', locked by order 49/K).","Impressão de voz: comparada com o registro da estação... um arquivo não abre ('OPERADOR RK-7', bloqueado pela ordem 49/K)."
+meta.voice_match_operator,Voiceprint: a man's voice; no match in the open station register.,Impressão de voz: voz masculina; nenhuma correspondência no registro aberto da estação.
 meta.stamp_ahead,Source stamp is 34 minutes ahead of the station clock.,O carimbo da fonte está 34 minutos adiantado em relação ao relógio da estação.
 map.title,OFFICIAL MAP · NORTH DISTRICT · REV. AUG 2048,MAPA OFICIAL · DISTRITO NORTE · REV. AGO/2048
 map.canal,RIBEIRA CANAL,CANAL RIBEIRA
@@ -172,7 +172,7 @@ tapes.unstable,Unstable image — adjust tracking (A/D),Imagem instável — aju
 tapes.recovered,Recovered.,Recuperada.
 tapes.playing,PLAYBACK,REPRODUÇÃO
 tapes.eject,EJECT,EJETAR
-tapes.tx_meta,Recorded D4 03:40 · received D2 04:12 (during the Eco),Gravado D4 03:40 · recebido D2 04:12 (durante o Eco)
+tapes.tx_meta,Recorded D7 04:12 · received D2 04:12 (during the Eco),Gravado D7 04:12 · recebido D2 04:12 (durante o Eco)
 tapes.tx_transcript,"[static]... Hellem... not the road... [static]... the walkway... the walkway holds... [static]... the tunnel... [static]... if you hear this, don't trust the bridge camera.","[ruído]... Hellem... não pela pista... [ruído]... a passarela... a passarela aguenta... [ruído]... o túnel... [ruído]... se você ouvir isto, não confie na câmera da ponte."
 robot.title,ROBOT M-3,ROBÔ M-3
 robot.battery,BAT,BAT
@@ -630,7 +630,7 @@ sig.T2.note,"After the fire, the other version's Hellem walks back to the hospit
 sig.T3.short,MONTAGE: camera 4 mixes two versions of tonight,MONTAGEM: a câmera 4 mistura duas versões desta noite
 sig.T3.note,"Tonight's street and another version of the same night arrive on the same feed, frame by frame. The other one is not the past.","A rua desta noite e outra versão da mesma noite chegam no mesmo feed, quadro a quadro. A outra não é o passado."
 sig.G214.short,"Drawer: 213 shift notes, all the same","Gaveta: 213 anotações de turno, todas iguais"
-sig.G214.note,"Hundreds of identical shift notes, numbered 001 to 213, all in one hand, the signature smudged on every one. The newest on top is yesterday's.","Centenas de anotações de turno iguais, numeradas de 001 a 213, todas com a mesma letra, a assinatura borrada em cada uma. A de cima, a mais nova, é de ontem."
+sig.G214.note,"Hundreds of identical shift notes, numbered 001 to 213, all in one hand, the signature smudged on every one. The one on top is dated Day 3, like all the others.","Centenas de anotações de turno iguais, numeradas de 001 a 213, todas com a mesma letra, a assinatura borrada em todas. A de cima está datada Dia 3, como todas as outras."
 power.cam04,Camera CAM-04,Câmera CAM-04
 power.relay_se07,Trip substation SE-07,Desarmar subestação SE-07
 power.relay_se03,Trip substation SE-03,Desarmar subestação SE-03
@@ -931,7 +931,7 @@ robot.gone,NO ROBOT — lost in line K last night,SEM ROBÔ — perdido na Linha
 station.k49_welded,Door K-49 is welded shut. Someone with a torch could open it.,A porta K-49 está soldada. Alguém com um maçarico conseguiria abrir.
 menu.tagline,Someone is still listening.,Alguém ainda está ouvindo.
 menu.new_shift,New shift,Novo turno
-menu.night,Night %d — %s,Noite %d — %s
+menu.night,Day %d — %s,Dia %d — %s
 menu.resume_where,where you left it,de onde você parou
 menu.confirm_title,Start a new shift?,Começar um novo turno?
 menu.confirm_body,This week's shifts and everything the station recorded will be erased.,Os turnos desta semana e tudo o que a estação registrou serão apagados.
@@ -942,8 +942,8 @@ menu.readout,RK-7 · 147.30 MHz · NO CARRIER,"RK-7 · 147,30 MHz · SEM PORTADO
 menu.crt.0,"147.30 MHz
 NO CARRIER","147,30 MHz
 SEM PORTADORA"
-menu.crt.1,"SHIFT 214
-LOG OPEN","TURNO 214
+menu.crt.1,"147.30 MHz
+LOG OPEN","147,30 MHz
 REGISTRO ABERTO"
 menu.crt.2,"{operator}?","{operator}?"
 menu.crt.3,"ARE YOU
@@ -1137,3 +1137,7 @@ torch.charger,Put the flashlight in the charger,Pôr a lanterna para carregar
 torch.charger_take,Take the flashlight,Pegar a lanterna
 torch.put_in,The flashlight is charging.,A lanterna está carregando.
 torch.taken,Flashlight: %d%%.,Lanterna: %d%%.
+settings.hints,Hellem's hints,Dicas da Hellem
+settings.hints.off,Off,Desligadas
+settings.hints.subtle,Subtle,Sutis
+settings.hints.full,Full,Completas

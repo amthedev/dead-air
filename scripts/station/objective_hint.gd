@@ -157,6 +157,8 @@ func _text_of(rule: Dictionary) -> String:
 		var line := "▸ %s (%d/%d)" % [head.trim_suffix(":"), done, steps.size()]
 		return line + (" — " + next if next != "" else "")
 	var text := "▸ " + head
+	if Nudges.hint_level() < 2:   # (the step-by-step checklist only with full hints: it walked the player through)
+		return text
 	for step in steps:
 		text += "\n      %s  %s" % [STEP_DONE if _done(step) else STEP_TODO, InputHints.format(tr(str(step["text"])))]
 	return text

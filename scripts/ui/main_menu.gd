@@ -220,7 +220,8 @@ func _night_line(resume: Dictionary) -> String:
 	var n := SaveSystem.CHAPTERS.find(mission) + 1
 	if n <= 0:
 		return ""
-	var line := tr("menu.night") % [n, tr("%s.title" % mission)]
+	var day := int((JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s/mission.json" % mission)) as Dictionary).get("day", n + 2))
+	var line := tr("menu.night") % [day, tr("%s.title" % mission)]   # (the day, as the chapter card and the clocks say it: "Noite 3" next to "Dia 5" did not add up)
 	# "where you left it" on a line of its own: on one line it ran over the console in the room
 	# behind the menu (playtest 15/10, 1280×720).
 	return line + "\n" + tr("menu.resume_where") if from_save else line

@@ -14,7 +14,8 @@ const DEFAULTS := {
 	"controls/mouse_sensitivity": 0.0025, "controls/invert_y": false, "controls/stick_sensitivity": 2.6,
 	"game/language": "", "game/subtitles": true, "game/subtitle_size": 1, "game/subtitle_background": true,
 	"game/pause_clock_in_dialogue": false,
-	"game/objective": true,   # (on by default; its notes hint, they do not solve: Allan, 15/10)
+	"game/objective": true,
+	"game/hints": 1,   # Hellem's hints: 0 off, 1 subtle (her first line on a stalled step only), 2 full (R3 review, 17/10)   # (on by default; its notes hint, they do not solve: Allan, 15/10)
 	 "game/asked_objective": false, "player/name": "",
 	"access/reduce_effects": false,
 	"video/fullscreen": false, "video/vsync": true, "video/fov": 62.0, "video/render_scale": 1.0,

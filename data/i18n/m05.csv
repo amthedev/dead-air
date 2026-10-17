@@ -4,11 +4,11 @@ m05.intro,"Day seven. The recorder's K line shows a seventh step. At 04:12 the r
 m05.mara.start,"Last night. Whatever happens at four-twelve, I'm here. ...Are you?","Última noite. Aconteça o que acontecer às quatro e doze, eu estou aqui. ...E você?"
 m05.mara.voice,"That's... your voice. {operator}, that's you. On every speaker.","Isso é... a sua voz. {operator}, é você. Em todos os alto-falantes."
 m05.ensaio.open,"Night seven, {operator}. I know what you did. You knew too, the other times.","Noite sete, {operator}. Eu sei o que você fez. Você também sabia, das outras vezes."
-m05.ensaio.m01_travessia,On the first night she made it across. You thought it was luck.,Na primeira noite ela atravessou. Você achou que tinha sido sorte.
-m05.ensaio.m01_rota_longa,"On the first night you sent her through the yard, and someone walked behind her. It was her.","Na primeira noite você a mandou pelo pátio, e alguém andou atrás dela. Era ela."
-m05.ensaio.m01_ferida,On the first night the bridge fell with her on it. Forty seconds of dead air. Mine.,Na primeira noite a ponte caiu com ela em cima. Quarenta segundos de silêncio. Os meus.
-m05.ensaio.m01_silencio,On the first night you lost her in the Eco. She came back anyway. She always comes back.,Na primeira noite você a perdeu no Eco. Ela voltou mesmo assim. Ela sempre volta.
-m05.ensaio.m01_none,"On the first night you saved someone, or you didn't. You always forget which.","Na primeira noite você salvou alguém, ou não. Você sempre esquece qual."
+m05.ensaio.m01_travessia,On the third night she made it across. You thought it was luck.,Na terceira noite ela atravessou. Você achou que tinha sido sorte.
+m05.ensaio.m01_rota_longa,"On the third night you sent her through the yard, and someone walked behind her. It was her.","Na terceira noite você a mandou pelo pátio, e alguém andou atrás dela. Era ela."
+m05.ensaio.m01_ferida,On the third night the bridge fell with her on it. Forty seconds of dead air. Mine.,Na terceira noite a ponte caiu com ela em cima. Quarenta segundos de silêncio. Os meus.
+m05.ensaio.m01_silencio,On the third night you lost her in the Eco. She came back anyway. She always comes back.,Na terceira noite você a perdeu no Eco. Ela voltou mesmo assim. Ela sempre volta.
+m05.ensaio.m01_none,"On the third night you saved someone, or you didn't. You always forget which.","Na terceira noite você salvou alguém, ou não. Você sempre esquece qual."
 m05.ensaio.m02_corte,On the fourth you pulled my fuse. I have others.,Na quarta você puxou o meu fusível. Eu tenho outros.
 m05.ensaio.m02_isolado,On the fourth you isolated me. I kept recording you.,Na quarta você me isolou. Eu continuei gravando você.
 m05.ensaio.m02_ignorado,On the fourth you fed me all night. Thank you.,Na quarta você me alimentou a noite inteira. Obrigado.
