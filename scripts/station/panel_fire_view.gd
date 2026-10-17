@@ -5,8 +5,9 @@ extends Node3D
 ## the room, smoke rolling up to the ceiling, the crackle; nothing while it does not burn.
 ## Placed at the front of the panel's box (PowerConsole), +Z out into the room.
 
-const FLAME_TEX := preload("res://assets/shaders/flame_tex.gdshader")
-const ATLAS := preload("res://assets/textures/fx/fire_tongues.png")
+const FLAME_TEX := preload("res://assets/shaders/flame_flipbook.gdshader")
+const ATLAS := preload("res://assets/textures/fx/fire_flipbook.png")
+const LICK_ATLAS := preload("res://assets/textures/fx/fire_tongues.png")
 
 var _flames: GPUParticles3D   # embers: a few sparks thrown up off the burning box
 var _tongues: Array[MeshInstance3D] = []   # the flames themselves (flame_tex.gdshader)
@@ -46,8 +47,8 @@ func _ready() -> void:
 			mat.render_priority = -1   # (behind the extinguisher's powder, which smothers it: R3)
 			mat.set_shader_parameter("atlas", ATLAS)
 			mat.set_shader_parameter("seed", float(i) * 1.37 + (0.5 if cross > 0.0 else 0.0))
-			mat.set_shader_parameter("speed", 0.9 + 0.2 * float(i % 3))
-			mat.set_shader_parameter("brightness", 0.9)
+			mat.set_shader_parameter("flip", cross > 0.0)
+			mat.set_shader_parameter("brightness", 1.1)
 			var tongue := MeshInstance3D.new()
 			tongue.mesh = quad
 			tongue.material_override = mat
@@ -109,7 +110,7 @@ func _set_strength(s: float) -> void:
 		_scorch.position.y = lerpf(0.25, 0.45, _burnt)
 		_spark_wait -= get_process_delta_time()
 		if _spark_wait <= 0.0:   # a short-circuit now and then: a burst of sparks and its crack
-			_spark_wait = randf_range(0.4, 1.8) / (0.5 + s)
+			_spark_wait = randf_range(1.2, 3.5) / (0.5 + s)   # (fewer: R8, a confetti storm)
 			_sparks.restart()
 			_sparks.emitting = true
 			AudioDirector.play_at("relay", global_position, get_parent(), -10.0, randf_range(1.6, 2.2))
@@ -125,7 +126,7 @@ func _set_strength(s: float) -> void:
 ## Sparks: a short-circuit's burst, thrown out of the box and falling, white-hot to red streaks.
 func _make_sparks() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = 48
+	p.amount = 18
 	p.lifetime = 0.9
 	p.one_shot = true
 	p.explosiveness = 0.85
@@ -151,7 +152,7 @@ func _make_sparks() -> GPUParticles3D:
 	mat.color_ramp = ramp
 	p.process_material = mat
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.006, 0.05)
+	quad.size = Vector2(0.003, 0.035)
 	var draw := StandardMaterial3D.new()
 	draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	draw.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -170,8 +171,8 @@ func _make_sparks() -> GPUParticles3D:
 ## going up, its tips licking higher (Allan, 17/10). Frames of the same photographic atlas.
 func _make_licks() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = 22
-	p.lifetime = 0.75
+	p.amount = 14
+	p.lifetime = 0.35   # (short: at 0.75 s they floated a metre over the panel; R8)
 	p.emitting = false
 	p.local_coords = false
 	var mat := ParticleProcessMaterial.new()
@@ -179,9 +180,9 @@ func _make_licks() -> GPUParticles3D:
 	mat.emission_box_extents = Vector3(0.2, 0.05, 0.03)
 	mat.direction = Vector3.UP
 	mat.spread = 10.0
-	mat.initial_velocity_min = 0.6
-	mat.initial_velocity_max = 1.2
-	mat.gravity = Vector3(0, 1.2, 0)
+	mat.initial_velocity_min = 0.4
+	mat.initial_velocity_max = 0.8
+	mat.gravity = Vector3(0, 0.6, 0)
 	mat.anim_offset_min = 0.0
 	mat.anim_offset_max = 1.0
 	mat.angle_min = -10.0
@@ -206,7 +207,7 @@ func _make_licks() -> GPUParticles3D:
 	draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	draw.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	draw.vertex_color_use_as_albedo = true
-	draw.albedo_texture = ATLAS
+	draw.albedo_texture = LICK_ATLAS
 	draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	draw.particles_anim_h_frames = 4
 	draw.particles_anim_v_frames = 1
@@ -214,7 +215,7 @@ func _make_licks() -> GPUParticles3D:
 	quad.material = draw
 	p.draw_pass_1 = quad
 	p.visibility_aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 4, 3))
-	p.position = Vector3(0, 0.25, 0.13)
+	p.position = Vector3(0, 0.45, 0.13)
 	add_child(p)
 	return p
 
@@ -223,9 +224,9 @@ func _make_licks() -> GPUParticles3D:
 ## a ray straight up), more of it and darker the bigger the fire.
 func _thick_smoke() -> void:
 	var mat := _smoke.process_material as ParticleProcessMaterial
-	mat.initial_velocity_min = 0.4
-	mat.initial_velocity_max = 0.8
-	mat.gravity = Vector3(0, 0.35, 0.05)
+	mat.initial_velocity_min = 0.8
+	mat.initial_velocity_max = 1.4
+	mat.gravity = Vector3(0, 0.6, 0.05)
 	mat.turbulence_enabled = true
 	mat.turbulence_noise_strength = 0.8
 	mat.turbulence_noise_scale = 3.0
@@ -296,9 +297,9 @@ func _particles(flame: bool) -> GPUParticles3D:
 		fade.colors = PackedColorArray([Color(1.0, 0.75, 0.35, 1.0), Color(1.0, 0.6, 0.2, 1.0),
 				Color(0.9, 0.3, 0.05, 0.8), Color(0.4, 0.05, 0.0, 0.0)])
 	else:
-		fade.offsets = PackedFloat32Array([0.0, 0.15, 0.7, 1.0])
-		fade.colors = PackedColorArray([Color(0.14, 0.12, 0.11, 0.0), Color(0.16, 0.14, 0.13, 0.95),
-				Color(0.2, 0.2, 0.2, 0.8), Color(0.22, 0.22, 0.22, 0.0)])   # (dark grey: pure black vanished in the dark room, lit only by the fire it reads)   # (thick and black, as burning plastic and cable: Allan, 17/10)
+		fade.offsets = PackedFloat32Array([0.0, 0.08, 0.85, 1.0])
+		fade.colors = PackedColorArray([Color(0.05, 0.045, 0.04, 0.0), Color(0.05, 0.045, 0.04, 0.97),
+				Color(0.045, 0.045, 0.045, 0.9), Color(0.05, 0.05, 0.05, 0.0)])   # (black and thick, as Allan's photos of burning trains; lit by the fire it still reads: R8)
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	mat.color_ramp = ramp

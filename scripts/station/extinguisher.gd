@@ -546,8 +546,9 @@ func _tube(pts: PackedVector3Array) -> ArrayMesh:
 func _make_jet() -> void:
 	# a fast narrow jet out of the mouth that slows and opens into a cloud, over a slower haze that
 	# billows and drifts; both are left in the world as the horn moves (not carried with the camera)
-	_jet = _emitter(1100, 1.1, 4.0, 4.5, 10.0, 2.5, 4.0, 0.15, Vector2(0.08, 0.08), 1.0, 4.5, 0.6)   # (a spread of speeds and a little turbulence: one steady stream)   # (dense: a real discharge is a white blast)
-	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.1, Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
+	_jet = _emitter(1100, 1.1, 4.0, 4.5, 10.0, 2.5, 4.0, 0.0, Vector2(0.08, 0.08), 1.0, 4.5, 0.6)   # (a spread of speeds and a little turbulence: one steady stream)   # (dense: a real discharge is a white blast)
+	_cloud = _emitter(150, 2.6, 15.0, 2.0, 4.0, 1.2, 1.8, 0.02,   # (no wind in the jet: its turbulence carried it off the fire up close; R8)
+		 Vector2(0.2, 0.2), 0.8, 4.5, 0.17)
 	# The jet as streaks along its flight (R2-R5 reviews: round puffs, from the side a string of cotton
 	# balls): each quad stands along its own velocity, long and thin, turned to the eye about it.
 	_jet.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY

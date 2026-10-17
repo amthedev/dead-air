@@ -124,3 +124,7 @@ Fonte: [polyhaven.com](https://polyhaven.com), licença CC0 1.0.
 - `assets/audio/sfx/*.ogg` (19 sons: passos, fogo, extintor, batidas, ambiente, gerador, ventilação, goteira, dobradiça, metal, baque, arrasto, relé, disjuntor, porta blindada, motor, chiado de rádio, chocalho, cadeira): gerados localmente com **Stable Audio Open 1.0** (Stability AI, Stability AI Community License: uso comercial livre até US$ 1 milhão de receita anual; acima disso, licença paga em stability.ai/license).
 - **Teo, operador/ENSAIO e voz desconhecida** (85 falas): Chatterbox com o timbre do Allan (gravação de referência feita e autorizada por ele, 16/10/2026).
 - **Hellem, 52 falas das noites 1 e 2** (`m01.mara.*`, `m02.mara.*` listadas no estúdio): gravadas por pessoas no estúdio de dublagem (amthedev/dead-air-dublagem) e escolhidas pelo Allan; silêncio das pontas cortado, filtro de 70 Hz e volume igualado. Substituem as versões feitas por IA dessas falas.
+
+## Efeitos (CC0)
+
+- **Fogo filmado** (`assets/textures/fx/fire_flipbook.png`): recorte do flipbook "Large Campfire Loop – No Smoke" (6×6), de [CGHEVEN](https://cgheven.com/assets/large-campfire-loop-no-smoke-flipbooks-6x6-8x8), licença CC0 1.0. Usado no incêndio do painel de energia e no bonde da Rua Aurora. Crédito: CGHEVEN.

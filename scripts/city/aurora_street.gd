@@ -19,8 +19,8 @@ const CAST: Array[PackedScene] = [TEO, SURVIVORS[0], SURVIVORS[1], SURVIVORS[2],
 ## imported models (scale 1.1 and 1.45 in data/asset_fixes.json).
 const TRAM_MODEL := preload("res://assets/models/articulated/tram_12.scn")
 const SMOKE_SHADER := preload("res://assets/shaders/smoke.gdshader")
-const FLAME_TEX := preload("res://assets/shaders/flame_tex.gdshader")
-const FLAME_ATLAS := preload("res://assets/textures/fx/fire_tongues.png")
+const FLAME_TEX := preload("res://assets/shaders/flame_flipbook.gdshader")
+const FLAME_ATLAS := preload("res://assets/textures/fx/fire_flipbook.png")
 const METRO_MODEL := preload("res://assets/models/city/metro_aurora.glb")
 const TRAM_SHIFT := -0.2         # the model's doors line up with NEAR_DOOR / FAR_DOOR
 const PANTOGRAPH_Z := 2.55       # the pan head, along the car from its centre (towards the hospital)
@@ -414,8 +414,8 @@ func _photo_flame(base: Vector3, size: Vector2, seed: float) -> MeshInstance3D:
 	m.set_shader_parameter("atlas", FLAME_ATLAS)
 	m.set_shader_parameter("billboard", true)
 	m.set_shader_parameter("seed", seed)
-	m.set_shader_parameter("speed", 0.8 + 0.3 * fmod(seed, 1.0))
-	m.set_shader_parameter("brightness", 1.3)
+	m.set_shader_parameter("flip", fmod(seed, 2.0) > 1.0)
+	m.set_shader_parameter("brightness", 1.4)
 	sheet.material_override = m
 	sheet.visible = false
 	add_child(sheet)
