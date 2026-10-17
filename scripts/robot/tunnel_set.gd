@@ -11,6 +11,8 @@ const JUNCTION := Vector3(12.0, 1.0, -41.4)
 const PORT := Vector3(22.0, 1.2, -41.45)
 const WATER_X := 26.0
 const BEND := Vector3(0, 0, -40.0)
+## How high standing water lies over the floor where a tunnel floods.
+const FLOOD_LEVEL := 0.008   # (just over the floor: its surface, not a slab on stilts)
 
 var robot: RobotBody
 ## Meshy (realistic) with their moving parts cut out (Auto Split + dev/articulate): the valve's
@@ -66,6 +68,12 @@ func _ready() -> void:
 	env.fog_density = 0.022
 	env.fog_light_color = Color(0.2, 0.22, 0.22)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Screen-space reflections: the flooded water mirrors the robot's lamp and the walls (flood_pool).
+	env.ssr_enabled = true
+	env.ssr_max_steps = 40
+	env.ssr_fade_in = 0.1
+	env.ssr_fade_out = 2.0
+	env.ssr_depth_tolerance = 0.4
 	environment = env
 	if not embedded:
 		var we := WorldEnvironment.new()
@@ -74,11 +82,13 @@ func _ready() -> void:
 	var b := StationBuilder
 	var wet := b.surface("floor_oily")
 	var wall := b.surface("concrete_old")
-	# Segment A along −Z (x −1.5..1.5), segment B along +X (z −41.5..−38.5).
-	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, -0.1, -20.0), wet, true)
+	# Segment A along −Z (x −1.5..1.5), segment B along +X (z −41.5..−38.5). A's floor, ceiling and
+	# west wall run on to B's far wall (z −41.5): they stopped half a metre short and the bend's outer
+	# corner showed the void through the floor, the ceiling and the corner itself (Allan, 17/10).
+	b.box(self, Vector3(3.0, 0.2, 42.5), Vector3(0, -0.1, -20.25), wet, true)
 	# Ceiling, open over the dock for the lift shaft that comes down from the workshop.
 	var h := SHAFT * 0.5
-	b.box(self, Vector3(3.0, 0.2, 41.0 + DOCK.z - h), Vector3(0, 2.6, (-41.0 + DOCK.z - h) * 0.5), wall, true)
+	b.box(self, Vector3(3.0, 0.2, 41.5 + DOCK.z - h), Vector3(0, 2.6, (-41.5 + DOCK.z - h) * 0.5), wall, true)
 	b.box(self, Vector3(3.0, 0.2, 1.0 - (DOCK.z + h)), Vector3(0, 2.6, (1.0 + DOCK.z + h) * 0.5), wall, true)
 	for side in [-1.0, 1.0]:
 		var w := 1.5 - h
@@ -86,7 +96,7 @@ func _ready() -> void:
 	b.box(self, Vector3(0.2, 2.6, 38.5), Vector3(1.6, 1.3, -19.25), wall, true)
 	if _has_sala_k():   # Sala K behind the K duct's grate in the west wall, every night (data/locks.json)
 		b.box(self, Vector3(0.2, 2.6, 12.45), Vector3(-1.6, 1.3, -5.225), wall, true)
-		b.box(self, Vector3(0.2, 2.6, 28.45), Vector3(-1.6, 1.3, -26.775), wall, true)
+		b.box(self, Vector3(0.2, 2.6, 29.15), Vector3(-1.6, 1.3, -27.125), wall, true)
 		b.box(self, Vector3(0.2, 1.3, 1.1), Vector3(-1.6, 1.95, K_DUCT_Z), wall, true)
 		_build_sala_k()
 		KCable.build(self)   # line K's cable from the hatch to the duct, to follow with the lamp (playtest 03)
@@ -97,7 +107,7 @@ func _ready() -> void:
 			line_k.setup(k)
 			add_child(line_k)
 	else:
-		b.box(self, Vector3(0.2, 2.6, 42.0), Vector3(-1.6, 1.3, -20.0), wall, true)
+		b.box(self, Vector3(0.2, 2.6, 42.7), Vector3(-1.6, 1.3, -20.35), wall, true)
 	b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(0, 1.3, 0.1), wall, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, -0.1, -40.0), wet, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, 2.6, -40.0), wall, true)
@@ -237,9 +247,8 @@ func _ready() -> void:
 	# Its name stencilled on the plate between two ribs (on the wall over the window, the raised plate
 	# hid it).
 	b.stencil(port_shutter, "tunnel.port", Vector3(0, 0.125, 0.0165), Vector3(0, 0, 1), 30).set_meta("qa_float_ok", true)
-	# Flooded end.
-	var water := b.paint(Color(0.04, 0.07, 0.07), 0.05, 0.3)
-	b.box(self, Vector3(6.0, 0.05, 3.0), Vector3(WATER_X + 3.0, 0.25, -40.0), water)
+	# Flooded end: standing water from WATER_X to the end wall, shallow at its shore (flood_pool).
+	flood_pool(self, Vector3(WATER_X + 2.75, FLOOD_LEVEL, -40.0), Vector2(6.5, 3.0), Vector4(1, 0, 0, 0))   # (its ragged shore reaches back half a metre)
 	b.stencil(self, "tunnel.flooded", Vector3(WATER_X - 0.5, 1.6, -38.55), Vector3(0, 0, -1), 36)
 	# A dead bulb every ten metres, one still flickering.
 	var flicker := OmniLight3D.new()
@@ -1139,3 +1148,39 @@ func cover_latch(angle: float, offset: Vector3 = Vector3.ZERO) -> Vector3:
 ## The middle of the shutter's handle bar with the shutter lifted `lift` (world).
 func shutter_handle(lift: float) -> Vector3:
 	return to_global(PORT + Vector3(0, lift, SHUTTER_Z) + HANDLE)
+
+
+## Standing water (assets/shaders/flood_water.gdshader) on `parent`: a plane `size` metres (x, z)
+## centred on `at`, its shores the ends flagged in `shores` (−x, +x, −z, +z), where it thins to
+## nothing over the wet floor. Its edges run into the walls. Allan, 17/10: it was a flat blue slab
+## floating over the floor, the floor seen under it.
+static func flood_pool(parent: Node3D, at: Vector3, size: Vector2, shores: Vector4) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = size
+	plane.subdivide_width = 0
+	plane.subdivide_depth = 0
+	var mi := MeshInstance3D.new()
+	mi.name = "FloodWater"
+	mi.mesh = plane
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/shaders/flood_water.gdshader")
+	m.set_shader_parameter("shores", shores)
+	m.set_shader_parameter("size", size)
+	mi.material_override = m
+	mi.set_meta("qa_float_ok", true)   # (a water surface over the floor, not a thing on it)
+	parent.add_child(mi)
+	# What it mirrors: the tunnel round it, caught once (the screen-space reflections add what moves,
+	# the robot's lamp on the walls). Without it the water read as bare dark floor.
+	var probe := ReflectionProbe.new()
+	probe.name = "FloodMirror"
+	probe.size = Vector3(size.x + 0.4, 2.8, size.y + 0.4)
+	probe.origin_offset = Vector3(0, -0.6, 0)   # (it looks from about the robot camera's height)
+	probe.position = at + Vector3(0, 1.2, 0)
+	probe.box_projection = true
+	probe.update_mode = ReflectionProbe.UPDATE_ALWAYS   # (the robot's lamp is most of the light here)
+	probe.intensity = 1.0
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	parent.add_child(probe)
+	return mi

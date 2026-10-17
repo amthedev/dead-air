@@ -131,11 +131,11 @@ func _corridor(e: Dictionary) -> void:
 	if not _water.is_empty() and _on_segment(_water["a"], pa, pb) and _on_segment(_water["b"], pa, pb):
 		var wa: Vector2 = _water["a"]
 		var wb: Vector2 = _water["b"]
-		var water := b.paint(Color(0.03, 0.05, 0.05), 0.04, 0.35)
 		var mid := (wa + wb) * 0.5
-		var size := Vector3(w, 0.05, wa.distance_to(wb)) if absf(dir.y) > 0.5 else Vector3(wa.distance_to(wb), 0.05, w)
-		var pool := b.box(self, size, Vector3(mid.x, level + 0.13, mid.y), water)
-		pool.set_meta("qa_float_ok", true)
+		var along_z := absf(dir.y) > 0.5
+		var size := Vector2(w, wa.distance_to(wb)) if along_z else Vector2(wa.distance_to(wb), w)
+		var shores := Vector4(0, 0, 1, 1) if along_z else Vector4(1, 1, 0, 0)   # (shallow at both ends of the stretch)
+		TunnelSet.flood_pool(self, Vector3(mid.x, level + TunnelSet.FLOOD_LEVEL, mid.y), size, shores)
 		b.stencil(self, "tunnel.flooded", _v3(wa - dir * 1.0 + side * (w * 0.5 - 0.02), level + 1.6), Vector3(side.x, 0, side.y) * -1.0, 32)
 
 
