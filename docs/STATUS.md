@@ -2,6 +2,22 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## Junção das sessões + builds (17/10)
+
+**main = f63ca11.** Juntei o trabalho de todas as sessões paralelas sobre a base play-merge (já testada) e fiz fast-forward de `origin/main` (b49c741 → f63ca11). Suíte **592/592 passando** headless. O que entrou e as incompatibilidades resolvidas:
+- **Gerador manual:** desligar no painel exige ir ao gerador e ligar à mão (`start_generator_by_hand`), aí 4 s de recarga antes de voltar a energia (`power_grid.generator_live`, `generator_ready`/`generator_warm`). `SAVE_VERSION` 4→5.
+- **Fusíveis caem no chão** com física quando o robô os tira; o robô pega do chão e recoloca (`tunnel_set`).
+- **Vozes pelo servidor:** `VoiceSync` baixa as vozes escolhidas pra `user://voice/` depois do login; `voice_lines` lê o `user://` primeiro; menu avisa de atualização (`/api/update`). Autoload `VoiceSync`, `config/version="1.0"`.
+- **Nome:** DEAD AIR: LAST TRANSMISSION (menu, trava, créditos, export_presets, project).
+- **Créditos de dublagem:** Lucas Gabriel (operador), Virgília (Hellem), VT (Teo), Allan Matheus (voz desconhecida).
+- **Aperto de tempo** (Allan): relógio m02 2.0→2.4, m03→2.3, m05→2.2; robot_charger 1→2U em m02/m03. Testes do gravador e do lockout atualizados pro relógio 2.4 (valores derivados da escala).
+
+**Builds gerados** em `/Users/allanmatheus/jogo-play/builds/` (fora do git): Windows (`DeadAir.exe` + `.pck` 1,5 G), Linux (`DeadAir.x86_64` + `.pck`), macOS (`DeadAir.app` 1,7 G). O `.app` do Mac abre e chega ao menu sem erro de script. Templates de export 4.6.2 instalados; presets em `export_presets.cfg`.
+
+**Controle do servidor por API** (Allan, 17/10): `~/dead-air-dublagem/admin_cli.py` controla tudo com a `ADMIN_KEY` (overview, lines, choose, publish, licenses, new-keys). Ver memória `server-admin`.
+
+**Falta (decisão/ação do Allan):** jogar a campanha nos builds; aprovar texto/preço da página do itch; trocar a `ADMIN_KEY` (ficou exposta no chat). Assinatura e publicação no itch são só do Allan.
+
 ## Fase atual
 
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
