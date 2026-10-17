@@ -43,6 +43,7 @@ var _nozzle: Node3D
 var _tail: Marker3D
 var _mouth: Marker3D
 var _floor: GPUParticlesCollisionHeightField3D
+var _was_at_console := false
 var _ferrules: Array[MeshInstance3D] = []   # brass couplings at both ends of the hose
 var _area: Interactable
 var _jet: GPUParticles3D
@@ -125,6 +126,7 @@ func _take() -> void:
 	if carried or player == null:
 		return
 	carried = true
+	add_to_group("held_tool")   # (while it is in hand [E] sprays and touches nothing: Player)
 	_area.enabled = false
 	_area.visible = false
 	(_model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh = _stand_mesh   # the stand stays
@@ -167,6 +169,7 @@ func _nozzle_basis() -> Basis:
 
 func _put_down() -> void:
 	carried = false
+	remove_from_group("held_tool")
 	_spray(false)
 	for f in _ferrules:
 		f.queue_free()
@@ -191,8 +194,12 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var on := false
-	if player.console != null or get_tree().paused:
+	var at_console := player.console != null
+	if at_console or get_tree().paused:
 		_spray(false)
+		_was_at_console = true
+	elif _was_at_console:   # (the [Q] that left the console does not also drop the extinguisher)
+		_was_at_console = Input.is_action_pressed("focus_exit")
 	elif Input.is_action_just_pressed("focus_exit"):
 		_put_down()
 		return

@@ -1054,8 +1054,8 @@ func _available_tasks() -> Array[String]:
 			"feeder_b_off":
 				if not sim.power.feeder_on["B"] or sim.world.is_flag("mara.at_lever"):
 					continue
-			"feeder_b_on":
-				if sim.power.feeder_on["B"]:
+			"feeder_b_on":   # (also how she is sent away from the lever: she stood there all night; R2 review)
+				if sim.power.feeder_on["B"] and not sim.world.is_flag("mara.at_lever"):
 					continue
 			"reset_breaker":
 				if sim.power.breaker_ok:

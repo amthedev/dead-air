@@ -27,13 +27,13 @@ var battery: float = 100.0
 var charging: bool = false
 
 
-func update(dt: float, in_dark: bool, torch_on: bool, co2: float) -> void:
+func update(dt: float, in_dark: bool, torch_on: bool, co2: float, powered: bool = true) -> void:
 	air = clampf((co2 - AIR_FROM) / (AIR_TO - AIR_FROM), 0.0, 1.0)
 	if in_dark:
 		dread = minf(1.0, dread + DREAD_UP * (1.0 + air) * dt)
 	else:
 		dread = maxf(0.0, dread - DREAD_DOWN * dt)
-	if charging:
+	if charging and powered:
 		battery = minf(100.0, battery + CHARGE * dt)
 	elif torch_on:
 		battery = maxf(0.0, battery - DRAIN * dt)

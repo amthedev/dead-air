@@ -1122,7 +1122,7 @@ action.walkie,Portable radio (Hellem),Rádio portátil (Hellem)
 mara.talk.walkie,"Portable radio, to Hellem:","Rádio portátil, para a Hellem:"
 station.extinguisher,Take the extinguisher,Pegar o extintor
 fire.ignited,"The power panel is on fire! Too many trips: the contacts overheated. Get the extinguisher.","O painel de energia pegou fogo! O disjuntor desarmou vezes demais e os contatos superaqueceram. Pegue o extintor."
-fire.spread,The fire reached the generator's feed: the generator is down.,O fogo chegou à alimentação do gerador: o gerador parou.
+fire.spread,The fire got into the wiring: smoke is filling the station.,O fogo pegou na fiação: a fumaça está tomando a estação.
 fire.out,The fire is out. The panel can be reset again.,O fogo apagou. O painel pode ser religado.
 fire.reset_refused,The panel is on fire: put it out first.,O painel está pegando fogo: apague antes.
 anomaly.note,A note,Um bilhete

@@ -2109,6 +2109,11 @@ func _build_props() -> void:
 
 ## Hellem asked in person when she is near, and her lines as plain speech there (HellemTalk).
 ## The extinguisher in the player's hand knows where the fire is; the fire says so when it starts.
+func _fire_tick(delta: float) -> void:   # (real seconds: see PanelFire)
+	if Sim.sim and not get_tree().paused:
+		Sim.sim.fire.update(delta, Sim.sim.power)
+
+
 func _wire_fire() -> void:
 	if _extinguisher:
 		_extinguisher.player = player
@@ -2130,6 +2135,7 @@ func _wire_hellem_talk() -> void:
 
 
 func _process(delta: float) -> void:
+	_fire_tick(delta)
 	if not _perf.is_empty():
 		_perf["t"] = float(_perf["t"]) + delta
 		if float(_perf["t"]) > 1.5:

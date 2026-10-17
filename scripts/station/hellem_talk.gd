@@ -90,6 +90,7 @@ func _open() -> void:
 		var task_id: String = id
 		var b := Button.new()
 		b.text = tr("task.%s" % task_id)
+		b.disabled = not Sim.sim.task.is_empty() or Sim.sim.mara_condition() == "asleep"   # (as the big radio's: busy or asleep)
 		b.pressed.connect(func() -> void:
 			Sim.intent({"type": "mara.task", "task": task_id})
 			_close())

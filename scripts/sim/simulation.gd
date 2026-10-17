@@ -76,8 +76,12 @@ func setup(data: MissionData) -> void:
 	assert(data.errors.is_empty(), "mission data errors: %s" % [data.errors])
 	_mission = data.mission
 	mission_id = str(_mission["id"])
+	fire._power = power
 	if not power.breaker_tripped.is_connected(fire.on_trip):
 		power.breaker_tripped.connect(fire.on_trip)
+		fire.spread.connect(func() -> void:   # (left burning, its smoke fills the station: the air turns foul)
+			if meters.has("co2"):
+				meters["co2"] = maxf(float(meters["co2"]), 1200.0))
 	clock.time_s = MissionClock.parse(str(_mission["start"]))
 	clock.scale = float(_mission.get("time_scale", 2.0))
 	world.facts = (_mission["facts"] as Dictionary).duplicate(true)
@@ -179,7 +183,6 @@ func advance(game_dt: float) -> void:
 		var from_t := clock.time_s
 		clock.time_s += dt
 		power.update(dt)
-		fire.update(dt, power)
 		_update_hold(dt)
 		robot.drain_scale = float(_k.get("drain_scale", 1.0)) if robot_in_k else 1.0
 		robot.update(dt, power.is_powered("robot_charger"))
@@ -611,7 +614,8 @@ func run_effects(effects: Array) -> void:
 					for f in value:
 						power.set_feeder(str(f), bool(value[f]), true)
 				"reset_breaker":
-					power.reset_breaker()
+					if not fire.burning():   # (nobody resets a panel on fire, Hellem included)
+						power.reset_breaker()
 				"radio_say":
 					line_requested.emit(str(value), power.is_powered("radio") and not eco_active)
 				"add_flag":
@@ -790,6 +794,8 @@ func _start_task(id: String) -> Dictionary:
 	var def: Dictionary = _tasks[id]
 	if not task_available(id):
 		return {"ok": false, "reason": "unavailable"}
+	if world.is_flag("mara.at_lever") and id not in ["b_now", "feeder_b_off"]:
+		world.set_flag("mara.at_lever", false)   # (another errand takes her off B's lever)
 	if mara_condition() == "asleep":
 		return {"ok": false, "reason": "asleep"}
 	if def.has("refuse_when") and Condition.evaluate(def["refuse_when"], self):
@@ -834,12 +840,16 @@ func _update_hold(dt: float) -> void:
 		if left <= 0.0 and not bool(power.feeder_on.get(f, true)):
 			power.set_feeder(f, true, true)
 			_say("m02.mara.let_go")
-	if not bool(power.feeder_on.get("B", true)) and RecorderWatch.pulsing(power.clock_time):
-		world.set_flag("k.pulse_with_b_open", true)
+		# (she stays at the lever for another try; "Religar o B" or another errand sends her away)
+	var holding_b := world.flag("hold.B") != null and float(world.flag("hold.B")) > 0.0
+	if holding_b and not bool(power.feeder_on.get("B", true)) and RecorderWatch.pulsing(power.clock_time):
+		world.set_flag("k.pulse_with_b_open", true)   # (only her timed hold proves it: R2 review)
 
 
 func _update_task(dt: float) -> void:
 	if task.is_empty():
+		return
+	if mara_condition() == "asleep":   # (asleep in the foul air, her errand waits for her: R2 review)
 		return
 	task["left"] = float(task["left"]) - dt
 	if float(task["left"]) > 0.0:

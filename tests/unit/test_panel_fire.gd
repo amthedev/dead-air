@@ -27,7 +27,8 @@ func test_burning_blocks_the_reset_and_spreads_left_alone() -> void:
 	sim.power._trip()
 	assert_false(bool(sim.apply({"type": "power.reset_breaker"})["ok"]), "no reset while it burns")
 	sim.fire.update(PanelFire.SPREAD_AFTER + 1.0, sim.power)
-	assert_false(sim.power.generator_on, "left alone it takes the generator down")
+	assert_true(sim.power.generator_on, "the generator runs on (it used to go down: no way back on night 1)")
+	assert_true(sim.fire.spread_done)
 
 
 func test_the_extinguisher_puts_it_out() -> void:
@@ -49,3 +50,31 @@ func test_a_save_keeps_the_fire() -> void:
 	var copy := Simulation.create("m01")
 	copy.from_dict(JSON.parse_string(JSON.stringify(sim.to_dict())))
 	assert_true(copy.fire.burning())
+
+
+## A trip the night makes itself (the phantom load, the ENSAIO) never heats the panel (R2 review).
+func test_the_nights_own_trips_do_not_set_it_on_fire() -> void:
+	var sim := Simulation.create("m02")
+	for i in 4:
+		sim.power.breaker_ok = true
+		sim.power.trip()
+	assert_eq(sim.fire.heat, 0.0)
+	assert_false(sim.fire.burning())
+
+
+## Left burning, its smoke fouls the air where there is air to foul.
+func test_spreading_fills_the_station_with_smoke() -> void:
+	var sim := Simulation.create("m02")
+	sim.fire.heat = 0.9
+	sim.power._trip()
+	sim.fire.update(PanelFire.SPREAD_AFTER + 1.0, sim.power)
+	assert_gte(float(sim.meters["co2"]), 1200.0)
+
+
+## Hellem's reset does not bring the power back over a burning panel.
+func test_hellem_does_not_reset_a_burning_panel() -> void:
+	var sim := Simulation.create("m02")
+	sim.fire.heat = 0.9
+	sim.power._trip()
+	sim.run_effects([{"reset_breaker": true}])
+	assert_false(sim.power.breaker_ok)

@@ -6,14 +6,17 @@ extends RefCounted
 ## again before they have cooled (forcing loads back on, resetting into an overload) and the panel
 ## catches fire. A burning panel cannot be reset, and left alone it takes the generator with it.
 ## Put out with the extinguisher (spray on it until it is gone); the panel then works again, its
-## contacts cold. No timer and no dice: only what the player does sets it off.
+## contacts cold. No timer and no dice: only what the player does sets it off. Updated in real
+## seconds by the station (not the mission clock: it ran 45x after the night settled and the fire
+## spread in a blink).
 
 signal ignited
-signal spread          # left burning: it took the generator down
+signal spread          # left burning: its smoke fills the station (the Simulation fouls the air)
 signal put_out
 
 const TRIP_HEAT := 0.55      # one trip heats the contacts this much (1.0: they catch fire)
-const COOL_PER_S := 1.0 / 120.0   # and they cool this much a second (two trips within ~18 s burn)
+const COOL_PER_S := 1.0 / 300.0   # and they cool this much a second: two of his trips within ~2 min burn
+# (the relays' own lockout is 30 s, so "within 18 s" could never happen; R2 review, 17/10)
 const SPREAD_AFTER := 75.0   # seconds burning before it reaches the generator's feed
 const SPRAY_TO_OUT := 3.0    # seconds of spraying that put out a full fire
 const REKINDLE_PER_S := 0.08 # an unfinished fire grows back this much a second
@@ -24,15 +27,17 @@ var strength: float = 0.0    # 0 … 1 while burning: how big it is
 var burning_for: float = 0.0
 var spread_done: bool = false
 var _sprayed: bool = false
+var _power: PowerGrid
 
 
 func burning() -> bool:
 	return state == "burning"
 
 
-## The main breaker tripped.
+## The main breaker tripped. Only the player's overloads heat it: a trip the night itself makes
+## (the phantom load stepping up, the ENSAIO) never sets the panel on fire behind his back.
 func on_trip() -> void:
-	if burning():
+	if burning() or (_power and _power.external_trip):
 		return
 	heat += TRIP_HEAT
 	if heat >= 1.0:
@@ -51,9 +56,12 @@ func update(dt: float, power: PowerGrid) -> void:
 	if not _sprayed:
 		strength = minf(1.0, strength + REKINDLE_PER_S * dt)
 	_sprayed = false
+	_power = power
+	# Left burning it takes the panel's own wiring: the breaker cannot be reset (it stays tripped)
+	# until it is out. It used to switch the generator off, which on nights without the generator's
+	# switch left the station dark for good and set off the night-2 generator trap (R2 review).
 	if burning_for >= SPREAD_AFTER and not spread_done:
 		spread_done = true
-		power.generator_on = false
 		spread.emit()
 
 

@@ -112,7 +112,7 @@ func arrive(route: String, injured: bool) -> void:
 		if _anim and _anim.has_animation(clip):
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	if route == "tunnel":
-		_mara.position = HATCH + Vector3(-0.6, 0, -0.4)
+		_mara.position = HATCH + Vector3(0.45, 0, -0.5)   # (beside the manhole on the side away from the lift's rail)
 		_mara.rotation_degrees.y = 200.0
 		_play("Short_Breathe_and_Look_Around")
 		# The cover is knocked loose from below, then dragged aside over the concrete: it gets going

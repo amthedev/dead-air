@@ -5,7 +5,12 @@ extends GutTest
 var station: Station
 
 
+var _hints_was: Variant
+
+
 func before_each() -> void:
+	_hints_was = Settings._cfg.get_value("game", "hints", null)
+	Settings._cfg.set_value("game", "hints", 2)   # (these tests are about the full hints)
 	Sim.new_game("m02")
 	station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
@@ -13,6 +18,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	if _hints_was == null:
+		if Settings._cfg.has_section_key("game", "hints"):
+			Settings._cfg.erase_section_key("game", "hints")
+	else:
+		Settings._cfg.set_value("game", "hints", _hints_was)
 	get_tree().paused = false
 	Sim.fast_forward = false
 

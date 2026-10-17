@@ -98,6 +98,15 @@ func _knock_at(pos: Vector3) -> void:
 			AudioDirector.play_at("knock", pos, station, -4.0, randf_range(0.95, 1.03)))
 
 
+## Leaving the night mid-silence (a load, the menu, the end): the room tone back as it was (it
+## stayed muted until the game was closed; R2 review).
+func _exit_tree() -> void:
+	if _knocks_done and _ambience_db != 0.0 or _knocks_done:
+		var bus := AudioServer.get_bus_index("Ambience")
+		if bus >= 0:
+			AudioServer.set_bus_volume_db(bus, _ambience_db)
+
+
 func _fade_ambience(to_db: float, seconds: float, delay: float) -> void:
 	var bus := AudioServer.get_bus_index("Ambience")
 	if bus < 0:

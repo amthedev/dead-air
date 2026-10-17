@@ -1,8 +1,26 @@
 {
 	"_doc": "Things in the station that are not as they were, night by night, never explained (Allan, 15/10). Each night lists what is changed when it starts and the one sound event of the night (knocks behind the walls, with the room going silent first). 'at' is seconds of real play after the night starts; the knocks wait until then and until the player is not at a console, with nothing burning.",
 	"m01": {},
-	"m02": {"chair_turn": 115.0, "knocks": {"at": 240.0}},
-	"m03": {"stopped_clock": "23:47", "knocks": {"at": 300.0}},
-	"m04": {"chair_turn": -70.0, "note": "anomaly.note.m04", "knocks": {"at": 200.0}},
-	"m05": {"stopped_clock": "23:47", "note": "anomaly.note.m05"}
+	"m02": {
+		"chair_turn": 115.0,
+		"knocks": {
+			"at": 240.0
+		}
+	},
+	"m03": {
+		"stopped_clock": "23:47",
+		"knocks": {
+			"at": 300.0
+		}
+	},
+	"m04": {
+		"chair_turn": -70.0,
+		"note": "anomaly.note.m04",
+		"knocks": {
+			"at": 200.0
+		}
+	},
+	"m05": {
+		"note": "anomaly.note.m05"
+	}
 }

@@ -16,6 +16,7 @@ signal pulse_finished(id: String)
 
 var capacity: int = 0
 var breaker_ok: bool = true
+var external_trip: bool = false   # true while a trip not caused by the player goes out (PanelFire ignores it)
 var lockout_seconds: float = 0.0   # after a trip the breaker cannot be reset for this long
 var lockout_left: float = 0.0
 var energy_used: float = 0.0       # unit·seconds drawn this mission (campaign result)
@@ -141,7 +142,9 @@ func set_feeder(name: String, on: bool, held: bool = false) -> String:
 func set_phantom(units_now: int) -> void:
 	phantom_units = units_now
 	if breaker_ok and generator_on and k_on_bus and demand() > capacity:
+		external_trip = true   # (the night's own load did it, not the player: PanelFire does not count it)
 		_trip()
+		external_trip = false
 
 
 func free_units() -> int:
@@ -276,7 +279,9 @@ func _auto_restart(id: String) -> void:
 ## is set before "breaker_tripped" goes out, so whoever hears the trip reads the real lockout.
 func trip(lockout: float = 0.0) -> void:
 	if breaker_ok:
+		external_trip = true
 		_trip(lockout)
+		external_trip = false
 	lockout_left = maxf(lockout_left, lockout)
 
 

@@ -176,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _look_grace <= 0.0:
 		var sens := float(Settings.get_value("controls/mouse_sensitivity"))
 		_look(-event.relative.x * sens, -event.relative.y * sens)
-	elif event.is_action_pressed("interact") and _hover:
+	elif event.is_action_pressed("interact") and _hover and get_tree().get_nodes_in_group("held_tool").is_empty():   # (the extinguisher's trigger is not a hand on a lever)
 		_hover.use(self)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("flashlight"):
@@ -455,6 +455,10 @@ func _look(yaw: float, pitch: float) -> void:
 
 
 func _update_hover() -> void:
+	if not get_tree().get_nodes_in_group("held_tool").is_empty():   # (hands full: no prompts)
+		_hover = null
+		_prompt.text = ""
+		return
 	var from := camera.global_position
 	var to := from - camera.global_transform.basis.z * REACH
 	var found := hover_along(get_world_3d().direct_space_state, from, to, [get_rid()])

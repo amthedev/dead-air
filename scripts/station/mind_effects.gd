@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var mind := Sim.sim.mind
-	mind.update(delta, in_dark() and player.console == null, player.light_on, float(Sim.sim.meters.get("co2", 0.0)))
+	mind.update(delta, in_dark() and player.console == null, player.light_on, float(Sim.sim.meters.get("co2", 0.0)), Sim.sim.power.breaker_ok and Sim.sim.power.generator_on)   # (the charger is on the station's mains)
 	var pulse := 0.5 + 0.5 * sin(_t * TAU / (3.2 - 1.2 * mind.air))
 	var show_veil := mind.air > 0.01 or mind.dread > 0.3
 	_veil.visible = show_veil
@@ -136,7 +136,8 @@ func _show_battery(mind: PlayerMind) -> void:
 
 ## The things that are not there.
 func _imagine(delta: float, mind: PlayerMind) -> void:
-	var stage := mind.stage() if player.console == null else 0
+	var story := Sim.sim.eco_active or Sim.sim.ended or station.epilogue != null
+	var stage := mind.stage() if player.console == null and not story else 0   # (never over the story's own moments)
 	if stage == 0 or not in_dark():
 		_vanish()
 		return

@@ -22,7 +22,7 @@ const DEFAULTS := {
 	"wait_time": [KEY_T, {"joy_button": JOY_BUTTON_X}],
 	"robot_light": [KEY_L, {"joy_button": JOY_BUTTON_RIGHT_SHOULDER}],
 	"robot_return": [KEY_R, {"joy_button": JOY_BUTTON_LEFT_SHOULDER}],
-	"walkie": [KEY_V, {"joy_button": JOY_BUTTON_DPAD_UP}],   # the portable radio: ask Hellem from anywhere
+	"walkie": [KEY_V, {"joy_button": JOY_BUTTON_BACK}],   # (not the d-pad: it moves through the menus)   # the portable radio: ask Hellem from anywhere
 	"robot_repeater": [KEY_G, {"joy_button": JOY_BUTTON_DPAD_DOWN}],
 	"pause": [KEY_ESCAPE, {"joy_button": JOY_BUTTON_START}],
 	"quick_save": [KEY_F5],
