@@ -1129,3 +1129,11 @@ anomaly.note,A note,Um bilhete
 anomaly.note.m04,Check the tape again.,Confira a fita de novo.
 anomaly.note.m05,Don't sit down.,Não se sente.
 task.b_now,Now! Pull B open,Agora! Abre o B
+torch.dead,The flashlight is flat. Its charger is on the workshop cart.,A lanterna está sem bateria. O carregador fica no carrinho da oficina.
+torch.charging,The flashlight is in its charger.,A lanterna está no carregador.
+torch.battery,FLASHLIGHT %d%%,LANTERNA %d%%
+torch.battery_charging,FLASHLIGHT CHARGING %d%%,LANTERNA CARREGANDO %d%%
+torch.charger,Put the flashlight in the charger,Pôr a lanterna para carregar
+torch.charger_take,Take the flashlight,Pegar a lanterna
+torch.put_in,The flashlight is charging.,A lanterna está carregando.
+torch.taken,Flashlight: %d%%.,Lanterna: %d%%.

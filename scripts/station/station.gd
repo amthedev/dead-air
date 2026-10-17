@@ -223,6 +223,13 @@ func _ready() -> void:
 		drip.position = Vector3(spot.x, 0.0, spot.z)
 		add_child(drip)
 	add_child(Anomalies.new(self))   # (small wrong things, night by night: data/anomalies.json)
+	add_child(MindEffects.new(self, player))   # (the dark and the air on the operator: PlayerMind)
+	player.note_cb = func(text: String) -> void: note(text, 3.0)
+	var charger := TorchCharger.new()   # (the flashlight's charger, on the workshop cart)
+	charger.name = "TorchCharger"
+	charger.player = player
+	charger.position = Vector3(6.55, 1.292, 6.85)
+	add_child(charger)
 
 
 func _build_environment() -> void:

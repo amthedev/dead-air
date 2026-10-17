@@ -254,9 +254,16 @@ func _step_rope(dt: float) -> void:
 		var vel := (_rope[i] - _prev[i]) * 0.97
 		_prev[i] = _rope[i]
 		_rope[i] += vel + Vector3(0, -9.8, 0) * dt * dt
+	# The hose goes into the nozzle's rear along the nozzle, and leaves the valve along its outlet
+	# (Allan, 16/10: it met the nozzle side-on, as if not screwed in): the second and the
+	# second-to-last points are held on those axes too.
+	var into := (_tail.global_position - _mouth.global_position).normalized()   # (out of the nozzle's rear)
+	var out_dir := (_held.global_basis * Vector3(-1, 0, 0)).normalized()        # (out of the valve's side outlet, −X)
 	for it in 10:
 		_rope[0] = a
+		_rope[1] = a + out_dir * seg
 		_rope[ROPE_N - 1] = b
+		_rope[ROPE_N - 2] = b + into * seg
 		for i in ROPE_N - 1:
 			var d := _rope[i + 1] - _rope[i]
 			var l := d.length()
@@ -270,9 +277,11 @@ func _step_rope(dt: float) -> void:
 			else:
 				_rope[i] += fix * 0.5
 				_rope[i + 1] -= fix * 0.5
-		for i in range(1, ROPE_N - 1):   # a rubber hose does not fold: it pulls itself straight a little
+		for i in range(2, ROPE_N - 2):   # a rubber hose does not fold: it pulls itself straight a little
 			_rope[i] = _rope[i].lerp((_rope[i - 1] + _rope[i + 1]) * 0.5, 0.06)
 	_rope[0] = a
+	_rope[1] = a + out_dir * seg
+	_rope[ROPE_N - 2] = b + into * seg
 	_rope[ROPE_N - 1] = b
 	_hose.global_transform = Transform3D.IDENTITY
 	_hose.mesh = _tube(_rope)

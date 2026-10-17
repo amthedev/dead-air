@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 2   # 2: the panel fire (PanelFire)
+const SAVE_VERSION := 3   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind)
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -24,6 +24,7 @@ var clock := MissionClock.new()
 var world := WorldState.new()
 var power := PowerGrid.new()
 var fire := PanelFire.new()   # the power panel, overloaded: PanelFire
+var mind := PlayerMind.new()   # the dark, the air and the flashlight's battery, on the operator
 var signals := SignalGraph.new()
 var mara := MaraAgent.new()
 var robot := RobotModel.new()
@@ -1231,6 +1232,7 @@ func to_dict() -> Dictionary:
 		"world": world.to_dict(),
 		"power": power.to_dict(),
 		"fire": fire.to_dict(),
+		"mind": mind.to_dict(),
 		"signals": signals.to_dict(),
 		"mara": mara.to_dict(),
 		"robot": robot.to_dict(),
@@ -1257,6 +1259,7 @@ func from_dict(d: Dictionary) -> void:
 	world.from_dict(d["world"])
 	power.from_dict(d["power"])
 	fire.from_dict(d.get("fire", {}))
+	mind.from_dict(d.get("mind", {}))
 	signals.from_dict(d["signals"])
 	mara.from_dict(d["mara"])
 	robot.from_dict(d["robot"])

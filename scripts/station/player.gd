@@ -45,6 +45,7 @@ var _bounce_i: int = 0
 var _lowered: float = 0.0  # 0 the beam from the hand … 1 lowered at a console
 var _beam_from := Transform3D()   # where the beam was when the hand began to lower it
 var light_on: bool = false   # the flashlight switched on (its beam shows once it is in the hand)
+var note_cb := func(_text: String) -> void: pass   # (the station's note line, set by it)
 var console: Console = null           # focused console
 var _hover: Interactable = null
 var _pitch: float = 0.0
@@ -179,7 +180,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover.use(self)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("flashlight"):
-		light_on = not light_on
+		if Sim.sim and (Sim.sim.mind.charging or Sim.sim.mind.flashlight_dead()) and not light_on:
+			AudioDirector.play_sfx("click", -8.0, 0.8)   # (the switch, and nothing: in its charger, or flat)
+			note_cb.call(tr("torch.charging") if Sim.sim.mind.charging else tr("torch.dead"))
+		else:
+			light_on = not light_on
 
 
 func _input(event: InputEvent) -> void:
@@ -257,6 +262,8 @@ func _physics_process(delta: float) -> void:
 			var s := float(Settings.get_value("controls/stick_sensitivity")) * delta
 			_look(-stick.x * s, -stick.y * s)
 	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
+	if Sim.sim:   # (foul air: heavy legs, no running)
+		speed = lerpf(speed, WALK_SPEED * 0.55, Sim.sim.mind.air)
 	var dir := (global_transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	var target := dir * speed
 	var rate := ACCEL if input.length() > 0.1 else DECEL   # (he slows over half a second, not on the spot)
@@ -328,7 +335,12 @@ func _hold_flashlight(delta: float) -> void:
 		flashlight.global_position = eye.origin + (stop - eye.origin) * maxf(1.0 - 0.03 / maxf(eye.origin.distance_to(stop), 0.03), 0.0)
 	var k := minf(smoothstep(0.0, 1.0, _lowered), at_chest)
 	var how := BEAM.lerp(BEAM_AT_CONSOLE, k)
-	flashlight.light_energy = how.x
+	# The battery (PlayerMind): low, the beam dims and flickers; flat, it goes out.
+	var cell: float = Sim.sim.mind.beam_strength(Time.get_ticks_msec() / 1000.0) if Sim.sim else 1.0
+	if Sim.sim and light_on and Sim.sim.mind.flashlight_dead():
+		light_on = false
+		note_cb.call(tr("torch.dead"))
+	flashlight.light_energy = how.x * cell
 	flashlight.spot_angle = how.y
 	flashlight.spot_angle_attenuation = how.z
 	_throw_back(beam, 1.0 - k, delta)
