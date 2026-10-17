@@ -336,10 +336,13 @@ func _build_platform() -> void:
 		if not players.is_empty():
 			var anim := players[0] as AnimationPlayer
 			AuroraStreet._borrow_clips(model, anim)
-			const CLIP := "Long_Breathe_and_Look_Around"
-			anim.get_animation(CLIP).loop_mode = Animation.LOOP_LINEAR
-			anim.play(CLIP)
-			anim.seek(anim.get_animation(CLIP).length * (0.15 + 0.3 * i), true)
+			# Standing about, breathing (the operator's own Meshy idle: its old "Long_Breathe" clip went
+			# with the Meshy poses, and they stood in their bind pose; autoplay 17/10).
+			const CLIP := "Idle_9"
+			if anim.has_animation(CLIP):
+				anim.get_animation(CLIP).loop_mode = Animation.LOOP_LINEAR
+				anim.play(CLIP)
+				anim.seek(anim.get_animation(CLIP).length * (0.15 + 0.3 * i), true)
 
 
 ## Lab 49/K: a concrete room under the city, lit and recently used. A second RK-7 console (the
