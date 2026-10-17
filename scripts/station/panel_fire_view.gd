@@ -29,8 +29,8 @@ func _ready() -> void:
 	for i in spots.size():
 		for cross in [-1.0, 1.0]:   # (two fixed quads crossed at ±35°: seen from the side they still sit on the face, R4)
 			var quad := QuadMesh.new()
-			quad.size = Vector2(0.12 + 0.1 * float(spots[i][1]), 0.55)
-			quad.center_offset = Vector3(0, 0.275, 0)   # (it grows up from its root)
+			quad.size = Vector2(0.16 + 0.12 * float(spots[i][1]), 0.8)   # (R6: ~15 cm drops read as paper; a panel fire stands half a metre)
+			quad.center_offset = Vector3(0, 0.4, 0)   # (it grows up from its root)
 			var mat := ShaderMaterial.new()
 			mat.shader = shader
 			mat.render_priority = -1   # (behind the extinguisher's powder, which smothers it: R3)
@@ -41,8 +41,10 @@ func _ready() -> void:
 			tongue.mesh = quad
 			tongue.material_override = mat
 			tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			tongue.position = Vector3(spots[i][0], -0.1 + 0.04 * float(i % 3), 0.09)
-			tongue.rotation.y = deg_to_rad(35.0) * cross
+			# 7 cm off the mesh's face (at z 0.08 here) and turned only ±20°: crossed at ±35° a cm off it,
+			# half of each quad sank into the panel and faded to streaks (R6).
+			tongue.position = Vector3(spots[i][0], -0.1 + 0.04 * float(i % 3), 0.15)
+			tongue.rotation.y = deg_to_rad(20.0) * cross
 			tongue.set_meta("height", spots[i][1])
 			tongue.sorting_offset = 0.01 * float(i)
 			add_child(tongue)
@@ -61,7 +63,7 @@ func _ready() -> void:
 	_light.shadow_enabled = true
 	_light.light_size = 0.6   # (a fire is no point: the switches' shadows were hard black stars)
 	_light.shadow_blur = 1.5
-	_light.position = Vector3(0, 0.3, 0.35)
+	_light.position = Vector3(0, 0.35, 0.65)   # (further out: close, it lit the panel as pale as the flames, which vanished into it; R6)
 	add_child(_light)
 	_sound = AudioDirector.loop_3d("fire", self, "SFX", -80.0)
 	_set_strength(0.0)
@@ -81,8 +83,10 @@ func _set_strength(s: float) -> void:
 	_flames.amount_ratio = clampf(0.25 + s, 0.0, 1.0)
 	for tongue in _tongues:
 		tongue.visible = on
-		var h := float(tongue.get_meta("height")) * lerpf(0.45, 1.3, s)
-		tongue.scale = Vector3(lerpf(0.7, 1.1, s), h, 1.0)
+		# (kept near the shape it was drawn for, about 1 wide to 2 tall: stretched to 1:4 its noise ran
+		# into vertical streaks, the "paper strips" of R6)
+		var h := float(tongue.get_meta("height")) * lerpf(0.4, 0.75, s)
+		tongue.scale = Vector3(lerpf(0.75, 1.1, s), h, 1.0)
 		(tongue.material_override as ShaderMaterial).set_shader_parameter("strength", clampf(s * 2.5, 0.0, 1.0))
 	if on:   # the soot shows at once and builds while it burns, and stays after
 		_scorch.modulate.a = minf(1.0, maxf(_scorch.modulate.a, 0.75) + get_process_delta_time() * 0.08)
@@ -90,7 +94,7 @@ func _set_strength(s: float) -> void:
 	# (dimmer than it was: the panel lit as bright as the flames hid them.) Put out, its light dies
 	# over half a second, not in one frame (R3 review).
 	_glow = move_toward(_glow, s if on else 0.0, get_process_delta_time() * (4.0 if on else 2.0))
-	_light.light_energy = (0.4 + 1.6 * _glow) * flicker * minf(1.0, _glow * 4.0)
+	_light.light_energy = (0.3 + 1.3 * _glow) * flicker * minf(1.0, _glow * 4.0)
 	_light.visible = _glow > 0.001
 	_sound.volume_db = linear_to_db(maxf(0.0001, 0.3 + 0.7 * s)) if on else -80.0
 

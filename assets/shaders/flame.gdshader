@@ -51,21 +51,24 @@ void vertex() {
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);   // 0 at the root, 1 at the tip
 	float t = TIME * speed + seed * 17.0;
-	// The tongue sways and licks: its middle line wanders more the higher it goes.
-	float sway = (fbm(vec2(uv.y * 2.5 - t * 0.9, seed * 3.0)) - 0.5) * 0.35 * uv.y;
-	float x = uv.x - 0.5 - sway;
-	float width = 0.42 * pow(max(1.0 - uv.y, 0.0), 0.5) * (0.55 + 0.45 * smoothstep(0.0, 0.3, uv.y));   // (a rounded root)
-	float edge = 1.0 - smoothstep(0.25, 1.0, abs(x) / max(width, 0.001));
-	float n = fbm(vec2(x * 3.0 + seed, uv.y * 2.2 - t));
-	float licks = fbm(vec2(x * 4.5 - seed, uv.y * 3.2 - t * 1.4));
-	// Fuel at the root, thinning as it rises; the noise tears the upper part into licks.
-	float f = edge * (0.35 + 0.9 * n) * pow(max(1.0 - uv.y, 0.0), 0.6) - uv.y * licks * 0.55 - 0.22;
-	f *= smoothstep(0.0, 0.18, uv.y);
-	float heat = clamp(f * 1.8, 0.0, 1.0);
-	vec3 c = mix(vec3(0.45, 0.03, 0.0), vec3(1.0, 0.22, 0.0), smoothstep(0.05, 0.45, heat));   // (deeper than real: the station grades saturation down)
-	c = mix(c, vec3(1.0, 0.5, 0.08), smoothstep(0.6, 1.0, heat));
-	ALBEDO = c * (0.4 + 0.5 * heat);   // (kept under 1: the station's AgX tonemapper bleaches a bright orange to cream)
-	ALPHA = smoothstep(0.0, 0.3, f) * mix(0.85, 1.0, heat) * strength;   // (its hot core opaque)
+	// The body sways and the noise warps it: the higher, the more it wanders and tears (R6 review:
+	// round-bottomed drops like paper cut-outs, no embers at the root, no ragged tips).
+	float sway = (fbm(vec2(uv.y * 2.0 - t * 0.8, seed * 3.0)) - 0.5) * 0.3 * uv.y;
+	float warp = fbm(vec2(uv.x * 3.0 + seed, uv.y * 2.4 - t * 1.2));
+	float x = uv.x - 0.5 - sway + (warp - 0.5) * 0.3 * uv.y;
+	float width = 0.47 * pow(max(1.0 - uv.y, 0.0), 0.35);   // (broad on the burning edge, no rounded bottom)
+	float edge = 1.0 - smoothstep(0.15, 1.0, abs(x) / max(width, 0.001));
+	float n = fbm(vec2(x * 5.0 + seed, uv.y * 3.5 - t * 1.6));
+	float tear = fbm(vec2(x * 9.0 - seed, uv.y * 6.0 - t * 2.2));
+	float f = edge * (0.5 + 0.8 * n) - pow(uv.y, 1.3) * (0.5 + 0.9 * tear);
+	f *= smoothstep(0.0, 0.07, uv.y + (n - 0.5) * 0.08);   // (a ragged root, not a ruled line)
+	float ember = smoothstep(0.14, 0.0, uv.y) * edge;   // (the glowing bed it rises from)
+	float heat = clamp(f * 1.4 * (0.55 + 0.7 * n), 0.0, 1.0) * (1.1 - 0.55 * uv.y) + ember * 0.3;   // (it varies inside: one flat body read as a paper cut-out)
+	vec3 c = mix(vec3(0.35, 0.02, 0.0), vec3(0.95, 0.17, 0.0), smoothstep(0.02, 0.35, heat));   // (deeper than real: the station grades saturation down)
+	c = mix(c, vec3(0.95, 0.36, 0.03), smoothstep(0.35, 0.7, heat));
+	c = mix(c, vec3(0.9, 0.55, 0.12), smoothstep(0.75, 1.0, heat) * (1.0 - uv.y));
+	ALBEDO = c * (0.5 + 0.4 * clamp(heat, 0.0, 1.0));   // (kept near 1: the station's AgX tonemapper bleaches a bright orange to cream)
+	ALPHA = clamp(smoothstep(0.0, 0.3, f) * (0.7 + 0.3 * heat) + ember * 0.5, 0.0, 1.0) * strength;
 	float depth = textureLod(depth_tex, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	behind.xyz /= behind.w;

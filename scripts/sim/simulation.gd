@@ -263,9 +263,9 @@ func apply(intent: Dictionary) -> Dictionary:
 	# A held spray comes every frame: one log entry for the whole burst (its dt summed), not one per
 	# frame (R3-R5: a save carried thousands).
 	var last: Dictionary = intent_log[-1] if not intent_log.is_empty() else {}
-	if str(intent.get("type", "")) == "fire.spray" and str((last.get("intent", {}) as Dictionary).get("type", "")) == "fire.spray" and clock.time_s - float(last["t"]) < 1.0:
+	if str(intent.get("type", "")) == "fire.spray" and str((last.get("intent", {}) as Dictionary).get("type", "")) == "fire.spray" and clock.time_s - float(last.get("until", last["t"])) < 1.0:
 		last["intent"]["dt"] = float(last["intent"].get("dt", 0.0)) + float(intent.get("dt", 0.0))
-		last["t"] = clock.time_s
+		last["until"] = clock.time_s   # (it keeps the burst's first moment as "t": a replay sprays then, before the fire regrows; R6)
 	else:
 		intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
 	match str(intent.get("type", "")):

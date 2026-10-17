@@ -2128,6 +2128,34 @@ func _wire_fire() -> void:
 	Sim.sim.fire.put_out.connect(func() -> void: note(InputHints.format(tr("fire.out")), 5.0))
 
 
+## Night five: a claim he holds evidence for, left unanswered two real minutes, is pointed out once
+## (R4-R6: otherwise the night ran on for forty minutes with nothing to say why).
+var _claim_wait := 0.0
+var _claims_told := {}
+
+
+func _claim_waiting(delta: float) -> void:
+	if Sim.sim == null or Sim.sim.ended or Sim.sim.eco_active:
+		return
+	var open := Sim.sim.open_claims().filter(func(id: String) -> bool: return not _claims_told.has(id) and _held_evidence(id))
+	if open.is_empty():
+		_claim_wait = 0.0
+		return
+	_claim_wait += delta
+	if _claim_wait >= 120.0:
+		_claim_wait = 0.0
+		for id in open:
+			_claims_told[id] = true
+		note(tr("note.claim_waiting"), 6.0)
+
+
+func _held_evidence(claim: String) -> bool:
+	for ev in Sim.sim.mission_data()["debate"]["claims"][claim].get("accept", []):
+		if Sim.sim.signals.is_discovered(str(ev)) and not Sim.sim.world.is_flag("burned.%s" % ev):
+			return true
+	return false
+
+
 func _wire_hellem_talk() -> void:
 	var radio := consoles["radio"] as RadioConsole
 	add_child(HellemTalk.new(_mara, player, radio))
@@ -2144,6 +2172,7 @@ func _wire_hellem_talk() -> void:
 
 func _process(delta: float) -> void:
 	_fire_tick(delta)
+	_claim_waiting(delta)
 	if not _perf.is_empty():
 		_perf["t"] = float(_perf["t"]) + delta
 		if float(_perf["t"]) > 1.5:
