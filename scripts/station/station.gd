@@ -2158,6 +2158,13 @@ func _build_props() -> void:
 	add_child(SectorMap.new())
 	_dress_cc0()
 	_build_k_world()
+	# Chapter 3: the archive cabinet's key, dropped on the floor by the cabinet. Hellem finds it with
+	# her flashlight (task find_plan → flag cabinet_key.spotted); it stays hidden until then, and
+	# picking it up (flag found.cabinet_key) unlocks the cabinet. Only this night has it.
+	if Sim.sim and Sim.sim.mission_id == "m03":
+		var key := KeyProp.new()
+		key.position = Vector3(-6.18, 0.021, -2.46)   # at the cabinet's foot, where her light falls
+		add_child(key)
 
 
 ## Hellem asked in person when she is near, and her lines as plain speech there (HellemTalk).
@@ -2526,6 +2533,16 @@ func _apply_dev_args() -> void:
 				if parts[1] == "cam02_d3":
 					deck._show_set(deck._yard_set)
 					deck._set_mode.call_deferred("yard")
+			"grab":   # dev: pick up the extinguisher (its nozzle in the right fist) 1 s in
+				if parts[1] == "extinguisher" or parts[1] == "spray":
+					get_tree().create_timer(1.0).timeout.connect(func() -> void:
+						if _extinguisher:
+							_extinguisher._take())
+					if parts[1] == "spray":   # dev: and hold the trigger (see the powder jet)
+						get_tree().create_timer(1.5).timeout.connect(func() -> void:
+							if _extinguisher: _extinguisher.dev_spray = true)
+				elif parts[1] == "torch":   # dev: switch the flashlight on (the hand that holds it, to compare)
+					get_tree().create_timer(0.5).timeout.connect(func() -> void: player.light_on = true)
 			"orbit":   # dev: external camera at x,y,z looking at the player (checks the body and shadow)
 				var v := parts[1].split_floats(",")
 				var cam := Camera3D.new()
@@ -2534,6 +2551,13 @@ func _apply_dev_args() -> void:
 				cam.global_position = Vector3(v[0], v[1], v[2])
 				cam.look_at.call_deferred(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 				cam.make_current.call_deferred()
+				if v.size() > 3 and v[3] > 0.0:   # dev: a fill light at the camera, to read the body in the dark
+					var fill := OmniLight3D.new()
+					fill.light_energy = v[3]
+					fill.omni_range = 6.0
+					fill.set_meta("qa", "skip")
+					add_child(fill)
+					fill.global_position = Vector3(v[0], v[1], v[2])
 
 			"cam":   # dev: fixed camera at x,y,z looking at tx,ty,tz (the mouse cannot turn it)
 				var v := parts[1].split_floats(",")

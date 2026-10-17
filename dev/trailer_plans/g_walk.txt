@@ -1,0 +1,8 @@
+# Gameplay: the corridor with the lights off, only the flashlight.
+wait 0.3
+key f
+wait 0.6
+walk 2.2 w
+turn -20 -4
+walk 1.6 w
+wait 0.4

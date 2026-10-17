@@ -1,0 +1,11 @@
+# Gameplay: at the robot console, drive it down the tunnel; the lamp goes over to night vision.
+wait 0.3
+do station.player.enter_focus(station.consoles["robot"])
+wait 1.0
+do station.player.refocus(Transform3D(Basis(), station.consoles["robot"].screens[0].global_position + station.consoles["robot"].screens[0].global_transform.basis.z * 0.36).looking_at(station.consoles["robot"].screens[0].global_position, Vector3(0, 1, 0)))
+wait 0.7
+walk 2.4 w
+key l
+walk 2.6 w
+walk 0.8 wd
+wait 0.4

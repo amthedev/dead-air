@@ -25,6 +25,11 @@ func button(id: String) -> Button:
 func refresh(power: PowerGrid) -> void:
 	if _buttons.is_empty():
 		_build(power)
+	# The name column as wide as the longest name (in this language): "Quadro + mapa + sensores"
+	# ran past a fixed 22 and pushed its units out of line.
+	var col := 0
+	for id in _ids:
+		col = maxi(col, tr(str(power.definition(id).get("label_key", id))).length())
 	for id in _ids:
 		var row: Button = _buttons[id]
 		var def := power.definition(id)
@@ -42,7 +47,7 @@ func refresh(power: PowerGrid) -> void:
 		else:
 			_armed.erase(id)
 			row.modulate = Color.WHITE
-		row.text = "%s %-22s %dU  %s" % ["[■]" if power.is_switched(id) else "[ ]", tr(str(def.get("label_key", id))), int(def["units"]), note]
+		row.text = "%s %s %dU  %s" % ["[■]" if power.is_switched(id) else "[ ]", tr(str(def.get("label_key", id))).rpad(col), int(def["units"]), note]
 
 
 func _build(power: PowerGrid) -> void:

@@ -106,7 +106,10 @@ func test_field_controls_list_the_substations() -> void:
 	assert_null(field._load_rows.button("cam01"))
 
 
-func test_hellem_walks_to_the_cabinet_and_opens_the_drawer() -> void:
+## Chapter 3: Hellem searches for the cabinet key with her flashlight; finding it only reveals the
+## key (cabinet_key.spotted), not the plans. The operator picks up the key and unlocks the cabinet;
+## only then are the traction plans (A0) and the jammed drawer (G214) found, and the drawer opens.
+func test_hellem_finds_the_key_and_the_cabinet_opens_once_it_is_used() -> void:
 	var radio := station.consoles["radio"] as RadioConsole
 	radio._menu_state = "tasks"
 	radio._refresh(0.1)
@@ -121,13 +124,20 @@ func test_hellem_walks_to_the_cabinet_and_opens_the_drawer() -> void:
 	assert_true(mara._lamp.visible and not mara._lamp_strap.visible, "the flashlight in her hand")
 	assert_gt(mara.global_position.distance_to(start), 1.5, "she is on her way to the archive")
 	Sim.sim.advance(61.0)
-	assert_true(Sim.sim.signals.is_discovered("G214"))
+	# She found the key, not the plans: it is only spotted now, nothing read yet.
+	assert_true(Sim.sim.world.is_flag("cabinet_key.spotted"), "her light turned up the key")
+	assert_false(Sim.sim.signals.is_discovered("G214"), "the drawer is not found until it is opened")
 	var cabinet := station.consoles["cabinet"] as ArchiveCabinet
-	cabinet._refresh(0.1)
-	assert_eq(cabinet._drawer, "waiting", "the drawer waits for her hand")
-	for i in 90:
+	assert_eq(Sim.sim.locks.state("archive_cabinet"), Locks.LOCKED, "still locked without the key in hand")
+	# The operator picks up the key and unlocks the cabinet.
+	Sim.sim.world.set_flag("found.cabinet_key", true)
+	assert_eq(Sim.sim.locks.state("archive_cabinet"), Locks.OPEN, "the key unlocks it")
+	cabinet._on_used(station.player)
+	assert_true(Sim.sim.signals.is_discovered("A0"), "the traction plans")
+	assert_true(Sim.sim.signals.is_discovered("G214"), "and the jammed drawer")
+	for i in 120:   # the drawer gives with a jolt and runs out
 		cabinet._refresh(0.1)
-	assert_true(cabinet._opened, "the forced drawer stands open")
+	assert_true(cabinet._opened, "the jammed drawer stands open")
 
 
 ## At a console in focus, the camera already where the glide ends.

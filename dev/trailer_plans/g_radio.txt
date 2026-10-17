@@ -1,0 +1,10 @@
+# Gameplay: the radio room at night, over to the camera bank, CAM-02 up close.
+wait 0.7
+turn -35 2
+wait 0.2
+goto -2.4 -5.4
+face -3.5 -5.4
+do station.player.enter_focus(station.consoles["cameras"])
+wait 1.3
+do station.consoles["cameras"]._toggle_zoom(1)
+wait 2.6

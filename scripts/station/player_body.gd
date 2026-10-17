@@ -70,6 +70,8 @@ const ALL_LAYERS := 0xFFFFF
 const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight_angle.glb")   # (an angle head: the fists hold up with the thumb up)
 ## LENS_AHEAD: the lens, ahead of the fist along the barrel.
 const LENS_AHEAD := 0.15
+## How far the wrist tips the flashlight beyond the turn about its barrel to aim the lens.
+const TILT_MAX := deg_to_rad(24.0)
 ## The right glove's fingers and thumb (HandRig, measured on the operator's rest pose, cm in the hand
 ## bone's space): knuckles 14.8 cm out, the fingers' middle joint 3.4 cm on, the thumb standing off
 ## the palm's side; closed round the flashlight's barrel (2.4 cm radius, a thick glove).
@@ -102,6 +104,7 @@ var _running: bool = false
 var _view_shift := Vector3.ZERO   # the first-person body's move to bring the fist into the view (this node's space, eased)
 var _lamp_base: Array[Transform3D] = []   # each flashlight in its fist as the grip set it
 var _lamp_turn: Array[float] = []          # and how far it is turned about its barrel now
+var _lamp_tilt: Array = []                   # and how far the wrist tips it beyond that (Quaternion)
 var _lamps: Array[Node3D] = []   # the flashlight in each copy's right hand (first person, others)
 var _lens := Vector3.ZERO        # the lens on the model, in its own space (the beam starts here)
 var _lens_dir := Vector3.FORWARD  # and the way it faces
@@ -158,6 +161,7 @@ func _arm_hold(body: Node3D, first_person: bool) -> void:
 	_lamps.append(lamp)
 	_lamp_base.append(lamp.transform)
 	_lamp_turn.append(0.0)
+	_lamp_tilt.append(Quaternion.IDENTITY)
 	_grip = shape["grip"]
 	_lens = shape["lens_at"]
 	_lens_dir = model_lens
@@ -197,6 +201,11 @@ func hold_light(cam: Transform3D, fov: float, room: float, _side_room: float, on
 	for i in _lamps.size():
 		_lamps[i].visible = _visible_body.visible and not carrying
 		_glass[i].visible = on and _hold >= 1.0 and not carrying
+	# Carrying the extinguisher, his arm is not drawn in his own view — only the horn shows, the way
+	# only the flashlight's light shows (Allan: "melhor deixar sem a mão aparecer"). The shadow and
+	# the other cameras still see the whole body with the extinguisher in its hands.
+	if _visible_body.visible:
+		_view_arm.visible = not carrying
 
 
 ## The first-person right arm, as games show it: its own copy of the body with only the right arm's
@@ -259,7 +268,20 @@ func _turn_lenses(cam: Transform3D, delta: float) -> void:
 		_lamp_turn[i] = lerp_angle(float(_lamp_turn[i]), want, 1.0 - exp(-8.0 * delta))
 		var pivot := base * _grip   # (about the barrel through the fist, not about the lamp's foot)
 		var turn := Transform3D(Basis(base.basis.y.normalized(), float(_lamp_turn[i])), Vector3.ZERO)
-		lamp.transform = Transform3D(Basis(), pivot) * turn * Transform3D(Basis(), -pivot) * base
+		# What the turn about the barrel cannot reach (the fist is held tilted: 19° left over, Allan
+		# 17/10 "a luz não sai do bico"), the wrist tips the lamp the rest of the way, up to TILT_MAX,
+		# so the lens faces where the beam goes.
+		var want_tilt := Quaternion.IDENTITY
+		if _lit and parent:
+			var to_local := parent.global_basis.orthonormalized().inverse()
+			var look_l := (to_local * look).normalized()
+			var lens_now := (turn.basis * base.basis.orthonormalized() * _lens_dir).normalized()
+			var ax2 := lens_now.cross(look_l)
+			if ax2.length() > 0.001:
+				want_tilt = Quaternion(ax2.normalized(), minf(lens_now.angle_to(look_l), TILT_MAX))
+		_lamp_tilt[i] = (_lamp_tilt[i] as Quaternion).slerp(want_tilt, 1.0 - exp(-8.0 * delta))
+		var tilt := Transform3D(Basis(_lamp_tilt[i] as Quaternion), Vector3.ZERO)
+		lamp.transform = Transform3D(Basis(), pivot) * tilt * turn * Transform3D(Basis(), -pivot) * base
 
 
 ## The right fist holding something up in front, as the flashlight is held: the middle of the fist
@@ -269,6 +291,21 @@ func fist(first_person: bool) -> Transform3D:
 	var model := _lamps[0 if first_person else 1]
 	var along := (model.global_basis * _lens_dir).normalized()
 	return Transform3D(Basis.looking_at(along, Vector3.UP if absf(along.y) < 0.99 else Vector3.FORWARD), model.global_transform * _grip)
+
+
+## The real pose of the closed right fist as it holds the flashlight: its origin at the grip, and
+## its basis the hand's own — the barrel runs along -Z (the way the lens faces), the thumb up +Y.
+## Anything else held in that fist (the extinguisher's horn) orients by this, so it sits in the hand
+## exactly as the flashlight does, not rolled to some other up.
+func fist_pose(first_person: bool) -> Transform3D:
+	var model := _lamps[0 if first_person else 1]
+	var along := (model.global_basis * _lens_dir).normalized()   # the barrel / lens way (−Z of the pose)
+	# the thumb's side, from the hand bone itself (not a world up): this is what keeps the grip right
+	var sk := (_visible_body if first_person else _shadow_body).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var hand := sk.global_transform.basis * sk.get_bone_global_pose(sk.find_bone("RightHand")).basis
+	var thumb := (hand * HandRig.axes(sk, "Right")[2]).normalized()
+	var up := (thumb - along * thumb.dot(along)).normalized()   # thumb made square to the barrel
+	return Transform3D(Basis.looking_at(along, up), model.global_transform * _grip)
 
 
 ## His legs as segments (thigh, shin, each side), for what must not go through them (the extinguisher's

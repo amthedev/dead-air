@@ -1223,3 +1223,6 @@ obj.m04.open_door,A welded door in the archive.,Uma porta soldada no arquivo.
 obj.m04.open_door.full,Ask Hellem to open door K-49 with the torch (intercom).,Peça à Hellem para abrir a porta K-49 com o maçarico (interfone).
 obj.m04.antenna,Sala K's rack won't carry the signal down there.,O rack da Sala K não leva o sinal lá embaixo.
 obj.m04.antenna.full,Ask Hellem to lower the antenna down the K-49 shaft; without it no repeater holds the chain.,"Peça à Hellem para descer a antena pelo poço da K-49; sem ela, nenhum repetidor segura a corrente."
+robot.dials_plate_signal_up,↑ SIGNAL · BATTERY ↓,↑ SINAL · BATERIA ↓
+robot.dials_plate_battery_up,↑ BATTERY · SIGNAL ↓,↑ BATERIA · SINAL ↓
+station.take_key,Take the key,Pegar a chave

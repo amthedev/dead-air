@@ -7,7 +7,9 @@ extends Node
 ## it keeps looking at); the game runs underneath with its real systems. The station's own dev
 ## arguments set the rest (--mission, --flag, --hellem, --robot ...), passed after --shot.
 ## With a fixed --cam: --dolly=dx,dy,dz moves it that far over the shot, --fill=x,y,z,energy lights
-## the subject (the robot in the dark gallery).
+## the subject (the robot in the dark gallery). --speed=S runs the shot (and its sound) S times
+## faster, slowed back down after recording (tools/trailer_speed.sh); --mute-voices keeps every voice
+## and recorded line off.
 
 const SHOTS := {
 	"corridor": {"seconds": 8.0, "from": [-11.2, 1.55, 0.2, -90, -2], "to": [-6.6, 1.55, 0.1, -90, -1]},
@@ -51,9 +53,15 @@ var _dolly_from: Vector3
 
 
 func _ready() -> void:
+	var mute_voices := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			_name = arg.trim_prefix("--shot=")
+		elif arg.begins_with("--speed="):
+			Engine.time_scale = float(arg.trim_prefix("--speed="))
+			AudioServer.playback_speed_scale = Engine.time_scale
+		elif arg == "--mute-voices":
+			mute_voices = true
 	_shot = SHOTS[_name]
 	Sim.new_game()
 	if not _shot.get("chapter", false) and not _shot.get("station", false):
@@ -72,6 +80,10 @@ func _ready() -> void:
 		RenderingServer.frame_pre_draw.disconnect(subs._follow_pause)
 	subs.visible = false
 	_station.hint.visible = false             # nor the optional objective line
+	if mute_voices:
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Voice"), true)
+		for c in _station._subtitles.line_started.get_connections():   # (the radio plays the recorded lines)
+			_station._subtitles.line_started.disconnect(c["callable"])
 	if _shot.get("station", false):
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--dolly="):

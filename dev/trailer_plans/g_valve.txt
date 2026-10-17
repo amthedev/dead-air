@@ -1,0 +1,8 @@
+# Gameplay: the robot at valve V-3: E, and its jaws turn the wheel.
+wait 0.3
+do station.player.enter_focus(station.consoles["robot"])
+wait 1.0
+do station.player.refocus(Transform3D(Basis(), station.consoles["robot"].screens[0].global_position + station.consoles["robot"].screens[0].global_transform.basis.z * 0.36).looking_at(station.consoles["robot"].screens[0].global_position, Vector3(0, 1, 0)))
+wait 0.8
+key e
+wait 9.0

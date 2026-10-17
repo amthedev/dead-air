@@ -44,8 +44,8 @@
 		}
 	},
 	"tasks": {
-		"find_plan": {"seconds": 60, "once": true, "start_line": "m03.mara.archive_go",
-			"do": [{"discover": "A0"}, {"discover": "G214"}, {"set_flag": {"found.drawer214": true}}], "done_line": "m03.mara.drawer"},
+		"find_plan": {"seconds": 60, "once": true, "start_line": "m03.mara.key_go",
+			"do": [{"set_flag": {"cabinet_key.spotted": true}}], "done_line": "m03.mara.key_found"},
 		"look_cam04": {"seconds": 30, "once": true, "requires": {"discovered": "R5"}, "start_line": "m03.mara.look_go",
 			"do": [{"set_flag": {"hellem.saw_double": true}}, {"trust": 5}], "done_line": "m03.mara.double"}
 	},

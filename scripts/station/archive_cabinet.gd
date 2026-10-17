@@ -92,11 +92,10 @@ func _build() -> void:
 
 func _refresh(delta: float) -> void:
 	if _drawer == "" and Sim.sim.locks.state("cabinet_drawer") == Locks.DONE:
-		if not _seen:   # forced on an earlier night, or in a loaded save: it already stands out
+		if not _seen:   # opened on an earlier night, or in a loaded save: it already stands out
 			_pose_open()
-		else:   # forced tonight: it waits for her hand on it
-			_drawer = "waiting"
-			_wait_t = 0.0
+		else:   # the key unlocked the cabinet this night: the jammed drawer gives with it, right away
+			_begin_forcing()
 	_seen = true
 	_step_forced(delta)
 	_step_rattle(delta)
@@ -107,25 +106,19 @@ func _refresh(delta: float) -> void:
 ## The forced drawer, moved by what moves it: her hand on it (or, after Station.TOUCH_WAIT, the
 ## night going on without that pose), the strain, the jolt free of the dent (clank), the run out on
 ## its runners (a scrape) braked by their friction, and the knock on its stop.
+## The jammed bottom drawer gives as the cabinet is unlocked: it strains against its dent, then
+## jolts free with a clank and runs out on its runners (no hand waits on it — the key did it).
+func _begin_forcing() -> void:
+	_drawer = "forcing"
+	_force = Motion.Breakaway.new(FORCE_HOLD, FORCE_JOLT, FORCE_CATCH, 0.6)
+	_force.gave.connect(func() -> void:
+		AudioDirector.play_at("clank", to_global(Vector3(0, 0.25, DRAWER_FRONT)), get_parent(), -6.0, 1.35))
+	_force.start()
+	AudioDirector.play_at("creak", to_global(Vector3(0, 0.25, DRAWER_FRONT)), get_parent(), -14.0, 1.6)   # bent steel under strain
+
+
 func _step_forced(delta: float) -> void:
 	match _drawer:
-		"waiting":
-			_wait_t += delta
-			var station := _station()
-			var gap := INF
-			if station and station.hellem():
-				var her := to_local(station.hellem().global_position)
-				gap = Vector2(maxf(absf(her.x) - DRAWER_HALF_W, 0.0), maxf(her.z - DRAWER_FRONT, 0.0)).length()
-			if _wait_t >= Station.TOUCH_WAIT and station and station.unseen(_marks(), self):
-				_pose_open()   # nobody came to it: found forced the next time the operator looks
-				return
-			if station and station.hellem_touches("drawer", gap):
-				_drawer = "forcing"
-				_force = Motion.Breakaway.new(FORCE_HOLD, FORCE_JOLT, FORCE_CATCH, 0.6)
-				_force.gave.connect(func() -> void:
-					AudioDirector.play_at("clank", to_global(Vector3(0, 0.25, DRAWER_FRONT)), get_parent(), -6.0, 1.35))
-				_force.start()
-				AudioDirector.play_at("creak", to_global(Vector3(0, 0.25, DRAWER_FRONT)), get_parent(), -14.0, 1.6)   # bent steel under strain
 		"forcing":
 			var r := _force.step(delta)
 			_run_x = float(r["offset"])
@@ -284,12 +277,19 @@ func _station() -> Station:
 
 func _on_used(_player: Node) -> void:
 	var sim := Sim.sim
-	if sim.locks.state("archive_cabinet") == Locks.LOCKED:   # nights one and two: locked, no key
+	if sim.locks.state("archive_cabinet") == Locks.LOCKED:   # locked until the key is found (chapter 3) and picked up
 		yank()   # (its knocks sound as they happen: _on_rattle_hit)
 		var station := _station()
 		if station:
 			station.try_lock("archive_cabinet", to_global(Vector3(0, 0.25, DRAWER_FRONT)), false)
 		return
+	# Chapter 3: the first time it is unlocked with the key, the top drawer gives up the traction
+	# plans and the jammed bottom drawer comes open with them (G214); Hellem reads it out.
+	if not sim.world.is_flag("found.drawer214") and sim.signals.is_defined("G214"):
+		sim.signals.discover("A0", sim.clock.time_s)
+		sim.signals.discover("G214", sim.clock.time_s)
+		sim.world.set_flag("found.drawer214", true)
+		sim.run_effects([{"mara_say": "m03.mara.drawer"}])   # she reads out the plans and the drawer
 	if sim.signals.is_defined("A0"):
 		Sim.intent({"type": "signal.observe", "id": "A0"})
 	var drawer_signal := str(sim.mission_data().get("cabinet_signal", ""))
