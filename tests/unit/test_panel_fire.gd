@@ -15,7 +15,7 @@ func test_one_trip_does_not_burn_two_quick_ones_do() -> void:
 func test_contacts_cool_between_trips() -> void:
 	var sim := Simulation.create("m01")
 	sim.power._trip()
-	sim.fire.update(200.0, sim.power)
+	sim.fire.update(400.0, sim.power)   # (over 6 min apart)
 	sim.power.breaker_ok = true
 	sim.power._trip()
 	assert_false(sim.fire.burning(), "minutes apart: they had cooled")

@@ -532,6 +532,12 @@ func _world_aabb(vi: VisualInstance3D) -> AABB:
 ##   medium — no SDFGI, soft-filtered shadows, SSIL
 ##   low    — no SDFGI/SSIL, cheaper shadows and fog: the Steam Deck / weak-laptop target
 func apply_quality(level: String) -> void:
+	# An older AMD card (a player's RX 550, 2 GB, 18/10/2026: black blocks and lag even on "low") gets
+	# a lighter "low" whatever is chosen: no volumetric fog, SSAO or SSR, and a small shadow atlas,
+	# so the picture fits its video memory.
+	var weak := Settings.older_amd()
+	if weak:
+		level = "low"
 	var high := level == "high"
 	var low := level == "low"
 	# SDFGI (iluminação global dinâmica) é o efeito mais caro do "alto". No Mac (Metal/Apple Silicon)
@@ -540,13 +546,13 @@ func apply_quality(level: String) -> void:
 	var sdfgi_ok := high and not OS.has_feature("macos")
 	_env.sdfgi_enabled = sdfgi_ok
 	_env.ssil_enabled = high
-	_env.ssr_enabled = not low
+	_env.ssr_enabled = not low and not Settings.older_amd()   # (black blocks on a player's RX 550)
 	_env.ssr_max_steps = 64 if high else 40
 	_env.ssr_fade_in = 0.15
 	_env.ssr_fade_out = 2.0
 	_env.ssr_depth_tolerance = 0.25
-	_env.ssao_enabled = true
-	_env.volumetric_fog_enabled = true
+	_env.ssao_enabled = not weak
+	_env.volumetric_fog_enabled = not weak
 	# Measured (playtest 1, 1080p-equivalent on the M4): SSAO ~5 ms and volumetric fog ~3.5 ms were
 	# the biggest costs; medium/low use half-resolution, cheaper versions of both.
 	RenderingServer.environment_set_ssao_quality(
@@ -560,7 +566,7 @@ func apply_quality(level: String) -> void:
 	# 8192 on medium/high: with a dozen shadowed lamps, the wide pendants (72° cones) landed in small
 	# atlas tiles and drew blocky shadows (found with dev/probe_shadow_light; +150 MB, no measurable
 	# frame cost on the M4).
-	get_viewport().positional_shadow_atlas_size = 8192 if not low else 4096
+	get_viewport().positional_shadow_atlas_size = 2048 if weak else (8192 if not low else 4096)
 	var vp := get_viewport()
 	vp.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1   # the nearest lamp: a whole quadrant
 	vp.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4

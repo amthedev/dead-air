@@ -32,10 +32,29 @@ func _ready() -> void:
 	_cfg.load(PATH)   # missing file is fine: defaults apply
 	if OS.has_feature("template") and not _cfg.has_section_key("video", "fullscreen"):
 		_cfg.set_value("video", "fullscreen", true)   # a player's first start fills the screen; dev runs stay windowed
+	if older_amd() and not _cfg.has_section_key("video", "smooth_aa"):
+		_cfg.set_value("video", "smooth_aa", false)   # (TAA spread black blocks there: see older_amd)
+	if older_amd() and not _cfg.has_section_key("video", "render_scale"):
+		_cfg.set_value("video", "render_scale", 0.75)   # (a 2 GB card: 3D drawn at 3/4 and scaled up)
 	_load_remaps()
 	apply_all()
 	get_tree().root.size_changed.connect(_fit_ui)
 	_fit_ui()
+
+
+## An older AMD card (GCN: Radeon RX 400/500, Vega, R7/R9, HD; a player's RX 550, 18/10/2026): in
+## Godot's Forward+ its screen-space reflections and TAA turned stray invalid pixels into black
+## blocks that spread over the picture. There the game starts without TAA, and the station leaves
+## its screen-space reflections off whatever the quality.
+static func older_amd() -> bool:
+	if OS.get_environment("DEAD_AIR_WEAK_GPU") == "1":   # (to try this profile on any machine)
+		return true
+	var vendor := RenderingServer.get_video_adapter_vendor().to_lower()
+	if not (vendor.contains("amd") or vendor.contains("ati") or vendor.contains("advanced micro")):
+		return false
+	var name := RenderingServer.get_video_adapter_name().to_lower()
+	var re := RegEx.create_from_string("rx ?[45]\\d\\d|vega|\\br[579] |\\bhd ?[5-8]\\d{3}|radeon\\(tm\\) graphics|polaris")
+	return re.search(name) != null
 
 
 func get_value(key: String) -> Variant:
