@@ -1111,4 +1111,3 @@ chapter.skip,any key: skip,qualquer tecla: pular
 ui.zoom_in_screen,click the screen: lean in,clique na tela: aproximar
 robot.dials_plate_signal_up,↑ SIGNAL · BATTERY ↓,↑ SINAL · BATERIA ↓
 robot.dials_plate_battery_up,↑ BATTERY · SIGNAL ↓,↑ BATERIA · SINAL ↓
-station.take_key,Take the key,Pegar a chave

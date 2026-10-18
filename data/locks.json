@@ -83,9 +83,8 @@
 		},
 		"archive_cabinet": {
 			"initial": "locked",
-			"unlock": {"any": [{"flag": "found.cabinet_key"}, {"mission_gte": "m04"}]},
-			"use_when_locked": {"line": "locks.archive_cabinet.locked", "sfx": "rattle"},
-			"persist": ["flag:found.cabinet_key"]
+			"unlock": {"mission_gte": "m03"},
+			"use_when_locked": {"line": "locks.archive_cabinet.locked", "sfx": "rattle"}
 		},
 		"cabinet_drawer": {
 			"initial": "locked",

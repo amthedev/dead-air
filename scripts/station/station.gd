@@ -57,15 +57,11 @@ const KIT_TORCH_AXIS := Vector3(0.24, 0.0, -0.97)      # it lies along the way h
 const KIT_REGULATOR := Vector3(-0.1, 0.6, 0.16)        # the hose's start on the kit (its own space)
 
 var player: Player
-var _extinguisher: Extinguisher
-var _fire_view: PanelFireView
 var consoles: Dictionary = {}       # name -> Console
 var _room_lights: Array[Light3D] = []
 var _lights_on: bool = true
 var _lights_known: bool = false   # the first frame takes the lights as they are
 var _env: Environment
-var _emergency_lights: Array[OmniLight3D] = []   # battery boxes: brighter once the mains drop
-var _blackout := 0.0   # 0 lit … 1 the rooms dark (eased, for the emergency boxes and the ambient)
 var _flicker: float = 0.0
 var _subtitles: Subtitles
 var _post: ShaderMaterial
@@ -112,6 +108,7 @@ var _shelf_e: float = 0.0
 var _shelf_scrape: float = 0.0   # seconds to the next scrape of its feet
 var _shelf_len: float = 1.0      # its path's length, metres (SHELF_LEN_SAMPLES along _shelf_pose)
 var _vent: AudioStreamPlayer3D
+var _drip_timer: float = 2.0
 var _k_sparks: GPUParticles3D
 var _k_flash: OmniLight3D
 var _k49_open: bool = false
@@ -219,19 +216,6 @@ func _ready() -> void:
 	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty() \
 			and DisplayServer.get_name() != "headless":   # no card in dev captures and tests
 		_chapter_card()
-	_wire_fire.call_deferred()
-	for spot: Vector3 in DRIP_SPOTS:   # (a leak over each: the drop seen falling, heard as it lands)
-		var drip := DripSpot.new()
-		drip.position = Vector3(spot.x, 0.0, spot.z)
-		add_child(drip)
-	add_child(Anomalies.new(self))   # (small wrong things, night by night: data/anomalies.json)
-	add_child(MindEffects.new(self, player))   # (the dark and the air on the operator: PlayerMind)
-	player.note_cb = func(text: String) -> void: note(text, 3.0)
-	var charger := TorchCharger.new()   # (the flashlight's charger, on the workshop cart)
-	charger.name = "TorchCharger"
-	charger.player = player
-	charger.position = Vector3(6.55, 1.292, 6.85)
-	add_child(charger)
 
 
 func _build_environment() -> void:
@@ -355,10 +339,12 @@ func _build_lights() -> void:
 	tube2.light_energy = 1.6
 	tube2.omni_range = 7.0
 	_room_lights.append(tube2)
-	for e: Array in [[Vector3(0, 2.52, -1.36), Vector3(0, 0, -1), 0.35], [Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4],
-			[Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45], [Vector3(-4.62, 2.3, 6.0), Vector3(-1, 0, 0), 0.35],
-			[Vector3(10.88, 2.3, 6.5), Vector3(-1, 0, 0), 0.35], [Vector3(-10.88, 2.3, -3.0), Vector3(1, 0, 0), 0.3]]:
-		_emergency_lights.append(b.emergency(self, e[0], e[1], e[2]))
+	b.emergency(self, Vector3(0, 2.52, -1.36), Vector3(0, 0, -1), 0.35)
+	b.emergency(self, Vector3(-11.88, 2.2, 0), Vector3(1, 0, 0), 0.4)
+	b.emergency(self, Vector3(11.88, 2.5, 0.0), Vector3(-1, 0, 0), 0.45)
+	b.emergency(self, Vector3(-4.62, 2.3, 6.0), Vector3(-1, 0, 0), 0.35)
+	b.emergency(self, Vector3(10.88, 2.3, 6.5), Vector3(-1, 0, 0), 0.35)
+	b.emergency(self, Vector3(-10.88, 2.3, -3.0), Vector3(1, 0, 0), 0.3)
 
 
 ## Set dressing (playtest 1: "generic walls"): pilasters, beams, pipes, cable runs, steel door
@@ -416,7 +402,6 @@ func _dress() -> void:
 	for spec in [[Vector3(1.5, 0.004, 0.08), Vector3(0, 0, -0.69)], [Vector3(1.5, 0.004, 0.08), Vector3(0, 0, 0.69)],
 			[Vector3(0.08, 0.004, 1.3), Vector3(-0.69, 0, 0)], [Vector3(0.08, 0.004, 1.3), Vector3(0.69, 0, 0)]]:
 		b.box(self, spec[0], DOCK + spec[1] + Vector3(0, 0.003, 0), b.surface("hazard"))
-	_build_lift_guard()
 	b.pipe(self, Vector3(10.85, 2.6, 1.25), Vector3(10.85, 2.6, 7.5), 0.06)
 	b.pipe(self, Vector3(10.85, 2.6, 6.8), Vector3(10.85, 0.3, 6.8), 0.06)
 	b.grime(self, Vector3(9.6, 0.5, 7.39), Vector3(0, 0, -1), Vector2(2.4, 1.2))
@@ -435,10 +420,6 @@ func _build_consoles() -> void:
 	# Consoles with a CRT on a cabinet stand clear of their wall: the tube's back bulges 35 cm (QA).
 	_add_console("field", FieldControl.new(), Vector3(-3.54, 0, -2.6), 90.0)
 	_add_console("power", PowerConsole.new(), Vector3(-10.54, 0, 3.6), 90.0)
-	_fire_view = PanelFireView.new()   # the panel's fire (PanelFire), out of its breaker box
-	_fire_view.name = "PanelFire"
-	consoles["power"].add_child(_fire_view)
-	_fire_view.position = Vector3(0.12, 1.05, 0.04)   # (on the mesh's face, z ~0.12 with the flames' own 9 cm: at 0.3, measured on the collision box, they floated 27 cm out; R5)
 	(consoles["power"] as PowerConsole).breaker_landed.connect(func(ok: bool) -> void:
 		_update_lights(Sim.sim, 0.0)   # the rooms go dark / light up on the frame the handle lands
 		if not ok:   # the handle slams down: the station shakes with it, then the note says why
@@ -532,11 +513,7 @@ func _world_aabb(vi: VisualInstance3D) -> AABB:
 func apply_quality(level: String) -> void:
 	var high := level == "high"
 	var low := level == "low"
-	# SDFGI (iluminação global dinâmica) é o efeito mais caro do "alto". No Mac (Metal/Apple Silicon)
-	# ele derruba o frame rate numa sala fechada onde o ganho visual é sutil, então fica só fora do Mac
-	# (no Windows o "alto" leva tudo no talo). Allan, 17/10/2026.
-	var sdfgi_ok := high and not OS.has_feature("macos")
-	_env.sdfgi_enabled = sdfgi_ok
+	_env.sdfgi_enabled = high
 	_env.ssil_enabled = high
 	_env.ssr_enabled = not low
 	_env.ssr_max_steps = 64 if high else 40
@@ -621,10 +598,7 @@ func _note_trip(sim: Simulation) -> void:
 	if sim.power.breaker_ok:
 		return
 	if sim.power.demand() > sim.power.capacity:
-		var text := tr("note.breaker") % [sim.power.demand(), sim.power.capacity]
-		if sim.fire.heat > 0.0 and not sim.fire.burning():   # (the warning before the fire: R2b, it came out of nowhere)
-			text += "\n" + tr("fire.hot")
-		note(text, 6.0 if sim.fire.heat > 0.0 else 3.0)
+		note(tr("note.breaker") % [sim.power.demand(), sim.power.capacity])
 	else:
 		note(tr("note.breaker_locked") % PowerConsole.mmss(sim.power.lockout_left), 5.0)
 
@@ -668,7 +642,6 @@ func _dress_cc0() -> void:
 	# measured from the mesh, a block over the legs' footprint up to the seat (0.5 m) and the back
 	# as a slab; both stay under eye-to-worktop lines, so the radio and the notes still answer.
 	var chair := Kit.place(self, "SchoolChair_01", Vector3(0.1, 0, -6.85), 172.0)
-	chair.name = "RadioChair"
 	var chair_body := StaticBody3D.new()
 	for spec in [[Vector3(0.56, 0.5, 0.66), Vector3(0, 0.25, -0.01)], [Vector3(0.46, 0.5, 0.07), Vector3(0, 0.75, -0.22)]]:
 		var chair_shape := CollisionShape3D.new()
@@ -680,8 +653,7 @@ func _dress_cc0() -> void:
 	chair.add_child(chair_body)
 	_place_on_wall("wall_clock", Vector3(-1.15, 2.05, -8.38), 0.0)
 	_freq_card(Vector3(-0.95, 1.32, -8.398))
-	# (no extinguisher here: a decorative one drew the player away from the real one while the
-	# panel burned; R2 review, 17/10. The only one is in the power room.)
+	Kit.place(self, "korean_fire_extinguisher_01", Vector3(3.62, 0, -7.95), -30.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.55, 0, -1.65), 8.0)
 	Kit.place(self, "cardboard_box_01", Vector3(-3.5, 0.34, -1.7), -14.0)
 	Kit.place(self, "security_camera_01", Vector3(3.6, 2.45, -1.585), -135.0).position.y = 2.45   # mount flush on the wall
@@ -694,6 +666,7 @@ func _dress_cc0() -> void:
 	_stock_shelf(logs, 23)
 	StationBuilder.box(logs, Vector3(0.5, 2.1, 1.1), Vector3(0, 1.05, 0), StationBuilder.surface("furniture"), true).visible = false
 	# --- Corridor
+	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-1.75, 0, 1.0), 180.0)
 	_place_on_wall("wall_clock", Vector3(-6.1, 2.05, -1.12), 0.0)
 	Kit.place(self, "old_military_crate", Vector3(5.6, 0, 0.82), 0.0)   # against the wall, out of Mara's way to the door
 	Kit.place(self, "cardboard_box_01", Vector3(9.9, 0, -0.85), 20.0)   # clear of the blast door leaf, which swings open over x 10.6–12 against this wall
@@ -729,11 +702,7 @@ func _dress_cc0() -> void:
 	Kit.place(self, "Barrel_01", Vector3(-10.45, 0, 6.95), 0.0)
 	Kit.place(self, "Barrel_01", Vector3(-10.4, 0, 6.3), 40.0)
 	Kit.place(self, "metal_jerrycan_green", Vector3(-6.9, 0, 7.15), 12.0)
-	var extinguisher := Extinguisher.new()   # (the one that puts out the panel: PanelFire)
-	extinguisher.name = "Extinguisher"
-	extinguisher.position = Vector3(-7.0, 0, 1.55)
-	add_child(extinguisher)
-	_extinguisher = extinguisher
+	Kit.place(self, "korean_fire_extinguisher_01", Vector3(-7.0, 0, 1.55), 0.0)
 	for spec in [[Vector3(-4.85, 0.7, 3.8), Vector3(0.95, 1.4, 2.0)], [Vector3(-5.35, 0.6, 6.3), Vector3(0.7, 1.2, 1.7)], [Vector3(-10.42, 0.45, 6.6), Vector3(0.6, 0.9, 1.3)]]:
 		StationBuilder.box(self, spec[1], spec[0], StationBuilder.surface("furniture"), true).visible = false
 	# --- Workshop
@@ -771,7 +740,7 @@ func _build_k_world() -> void:
 	# The chair, behind Hellem's spot by the map table (she sits there when there is nothing to do).
 	var face := (MaraActor.SPOTS["home"]["face"] as Vector3).normalized()
 	var seat := (MaraActor.SPOTS["home"]["pos"] as Vector3) - face * MaraActor.SEAT_BACK
-	Kit.place(self, "SchoolChair_01", seat, rad_to_deg(atan2(face.x, face.z))).name = "MapChair"   # (MindEffects: a seat for the man in the dark)
+	Kit.place(self, "SchoolChair_01", seat, rad_to_deg(atan2(face.x, face.z)))
 	StationBuilder.box(self, Vector3(0.44, 0.5, 0.44), seat + face * 0.07 + Vector3(0, 0.25, 0), StationBuilder.surface("furniture"), true).visible = false
 	# An old drum at the chair's left (a small one: its lid at 0.76 m, under her hand where the
 	# drink clip takes her mug and puts it back).
@@ -784,7 +753,6 @@ func _build_k_world() -> void:
 		if _mara.has_signal("touched"):   # her hand on what she moves (the drawer, the shelf)
 			_mara.connect("touched", func(target: Variant) -> void: _touches[str(target)] = true)
 		_mara.set_mug_rest(Transform3D(Basis(), MUG_REST))
-		_wire_hellem_talk.call_deferred()
 	# Cable K: down the power room, through the corridor ceiling, along the archive to the wall.
 	var run := [Vector3(-9.3, 2.66, 6.4), Vector3(-9.3, 2.66, -1.6), Vector3(-10.85, 2.66, -1.6),
 		Vector3(-10.85, 2.66, -2.55), Vector3(-10.85, 2.2, -2.55)]
@@ -1726,53 +1694,6 @@ func _build_robot() -> void:
 		rc.attach(tunnel, lift)
 
 
-## The robot's lift is cargo only (Allan, 15/10: it made no sense to ride the robot's lift down and
-## fit in the tunnel and do nothing there): a waist-high yellow guard rail all round the shaft (the
-## robot never leaves the deck up here), and on it the plate that says why: the service tunnel's air
-## is foul, no one goes down. Trying the rail says so. It stays while the deck is down: no way in.
-func _build_lift_guard() -> void:
-	var b := StationBuilder
-	var yellow := b.paint(Color(0.85, 0.66, 0.12), 0.55, 0.3)
-	var r := TunnelSet.SHAFT * 0.5 + 0.14   # just outside the hazard border
-	for c in [Vector3(-r, 0, -r), Vector3(r, 0, -r), Vector3(r, 0, r), Vector3(-r, 0, r), Vector3(0, 0, -r), Vector3(0, 0, r), Vector3(-r, 0, 0), Vector3(r, 0, 0)]:
-		b.cylinder(self, 0.025, 1.05, DOCK + c + Vector3(0, 0.525, 0), Vector3.ZERO, yellow)
-	for y in [0.5, 1.02]:   # two rails all round
-		for z in [-r, r]:
-			b.cylinder(self, 0.022, 2 * r, DOCK + Vector3(0, y, z), Vector3(0, 0, 90), yellow)
-		for x in [-r, r]:
-			b.cylinder(self, 0.022, 2 * r, DOCK + Vector3(x, y, 0), Vector3(90, 0, 0), yellow)
-	var guard := StaticBody3D.new()
-	guard.name = "LiftGuard"
-	add_child(guard)
-	for spec in [[Vector3(2 * r + 0.05, 1.1, 0.06), Vector3(0, 0.55, -r)], [Vector3(2 * r + 0.05, 1.1, 0.06), Vector3(0, 0.55, r)],
-			[Vector3(0.06, 1.1, 2 * r), Vector3(-r, 0.55, 0)], [Vector3(0.06, 1.1, 2 * r), Vector3(r, 0.55, 0)]]:
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = spec[0]
-		shape.shape = box
-		shape.position = DOCK + (spec[1] as Vector3)
-		guard.add_child(shape)
-	# The plate, on the rail facing the workshop's door side (−X).
-	var plate := b.box(self, Vector3(0.012, 0.3, 0.5), DOCK + Vector3(-r - 0.03, 0.78, 0), b.paint(Color(0.86, 0.84, 0.78), 0.7))
-	plate.name = "LiftSign"
-	var text := Label3D.new()
-	text.text = tr("station.lift.sign")
-	text.font_size = 34
-	text.pixel_size = 0.0011
-	text.modulate = Color(0.12, 0.1, 0.08)
-	text.outline_size = 0
-	text.width = 420.0
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text.position = DOCK + Vector3(-r - 0.038, 0.78, 0)
-	text.rotation_degrees.y = -90.0
-	add_child(text)
-	var note := Interactable.new("station.lift", Vector3(2 * r, 1.1, 2 * r))
-	note.position = DOCK + Vector3(0, 0.55, 0)
-	add_child(note)
-	note.used.connect(func(_p: Node) -> void: _subtitles.show_note(tr("station.lift.note")))
-
-
 ## Wall-hung CC0 model: `pos` is where its back touches the wall; yaw turns its face.
 func _place_on_wall(id: String, pos: Vector3, yaw: float) -> void:
 	var node := Kit.scene(id).instantiate() as Node3D
@@ -1838,12 +1759,6 @@ func _update_clocks(sim: Simulation) -> void:
 	var t := fmod(clock_override if clock_override >= 0.0 else sim.clock.time_s, 43200.0)
 	var second := _second_hand(t)
 	for c in _clocks:
-		if c.has("stopped"):   # (Anomalies: one clock stopped at a time of its own, no second hand moving)
-			var at: float = c["stopped"]
-			for part: String in ["second", "minute", "hours"]:
-				var p := c[part] as Node3D
-				p.rotation.z = float(p.get_meta("rest")) - TAU * {"second": 0.0, "minute": fmod(at, 3600.0) / 3600.0, "hours": fmod(at, 43200.0) / 43200.0}[part]
-			continue
 		for part: String in c:
 			var turn: float = {"second": second, "minute": fmod(t, 3600.0) / 3600.0, "hours": t / 43200.0}[part]
 			var pivot := c[part] as Node3D
@@ -2030,15 +1945,16 @@ func try_lock(id: String, at: Vector3, sound: bool = true) -> bool:
 	return false
 
 
-## A lock's sound at `at` (data/locks.json "sfx"): the AudioDirector sound of that name. "cloth"
-## (a dust sheet slapped over a cabinet) and "cork" (a cork board knocked on its battens) are its
-## own low, soft knocks now, so they play at their own level, not a pitched-down thunk.
-const LOCK_LEVELS := {"cloth": -14.0, "cork": -11.0}
+## A lock's sound at `at` (data/locks.json "sfx"): an AudioDirector sound, or one of these, for what
+## the hand meets: "cloth", a dust sheet slapped over a cabinet (a dull, low knock, no creak);
+## "cork", bare cork board on its battens (a short, soft, low knock).
+const LOCK_SOUNDS := {"cloth": ["thunk", -16.0, 0.55], "cork": ["thunk", -13.0, 0.75]}
 
 
 func lock_sound(sfx: String, at: Vector3, locked: bool = true) -> void:
-	if LOCK_LEVELS.has(sfx):
-		AudioDirector.play_at(sfx, at, self, float(LOCK_LEVELS[sfx]), 1.0)
+	if LOCK_SOUNDS.has(sfx):
+		var spec: Array = LOCK_SOUNDS[sfx]
+		AudioDirector.play_at(str(spec[0]), at, self, float(spec[1]), float(spec[2]))
 		return
 	AudioDirector.play_at(sfx, at, self, -6.0, 1.25 if locked else 1.0)
 
@@ -2111,78 +2027,9 @@ func _build_props() -> void:
 	add_child(SectorMap.new())
 	_dress_cc0()
 	_build_k_world()
-	# Chapter 3: the archive cabinet's key, dropped on the floor by the cabinet. Hellem finds it with
-	# her flashlight (task find_plan → flag cabinet_key.spotted); it stays hidden until then, and
-	# picking it up (flag found.cabinet_key) unlocks the cabinet. Only this night has it.
-	if Sim.sim and Sim.sim.mission_id == "m03":
-		var key := KeyProp.new()
-		key.position = Vector3(-6.18, 0.021, -2.46)   # at the cabinet's foot, where her light falls
-		add_child(key)
-
-
-## Hellem asked in person when she is near, and her lines as plain speech there (HellemTalk).
-## The extinguisher in the player's hand knows where the fire is; the fire says so when it starts.
-func _fire_tick(delta: float) -> void:   # (real seconds: see PanelFire)
-	if Sim.sim and not get_tree().paused:
-		Sim.sim.fire.update(delta, Sim.sim.power)
-
-
-func _wire_fire() -> void:
-	if _extinguisher:
-		_extinguisher.player = player
-		_extinguisher.fire_at = _fire_view
-	Sim.sim.fire.ignited.connect(func() -> void:
-		note(tr("fire.ignited"), 5.0)
-		jolt(0.3, _fire_view.global_position))
-	Sim.sim.fire.spread.connect(func() -> void: note(tr("fire.spread"), 5.0))
-	Sim.sim.fire.put_out.connect(func() -> void: note(InputHints.format(tr("fire.out")), 5.0))
-
-
-## Night five: a claim he holds evidence for, left unanswered two real minutes, is pointed out once
-## (R4-R6: otherwise the night ran on for forty minutes with nothing to say why).
-var _claim_wait := 0.0
-var _claims_told := {}
-
-
-func _claim_waiting(delta: float) -> void:
-	if Sim.sim == null or Sim.sim.ended or Sim.sim.eco_active:
-		return
-	var open := Sim.sim.open_claims().filter(func(id: String) -> bool: return not _claims_told.has(id) and _held_evidence(id))
-	if open.is_empty():
-		_claim_wait = 0.0
-		return
-	_claim_wait += delta
-	if _claim_wait >= 120.0:
-		_claim_wait = 0.0
-		for id in open:
-			_claims_told[id] = true
-		note(tr("note.claim_waiting"), 6.0)
-
-
-func _held_evidence(claim: String) -> bool:
-	for ev in Sim.sim.mission_data()["debate"]["claims"][claim].get("accept", []):
-		if Sim.sim.signals.is_discovered(str(ev)) and not Sim.sim.world.is_flag("burned.%s" % ev):
-			return true
-	return false
-
-
-func _wire_hellem_talk() -> void:
-	var radio := consoles["radio"] as RadioConsole
-	add_child(HellemTalk.new(_mara, player, radio))
-	if not bool(Settings.get_value("game/taught_walkie")):   # (the portable radio, told once for good: R2b/R3/R4)
-		get_tree().create_timer(20.0, false).timeout.connect(func() -> void:   # (not while paused)
-			if is_inside_tree() and not bool(Settings.get_value("game/taught_walkie")):
-				Settings.set_value("game/taught_walkie", true)
-				note(InputHints.format(tr("walkie.teach")), 7.0))
-	var near := func() -> bool: return HellemTalk.near(_mara, player)
-	_subtitles.mara_near = near
-	radio.mara_near = near
-	radio.mara_node = _mara
 
 
 func _process(delta: float) -> void:
-	_fire_tick(delta)
-	_claim_waiting(delta)
 	if not _perf.is_empty():
 		_perf["t"] = float(_perf["t"]) + delta
 		if float(_perf["t"]) > 1.5:
@@ -2213,6 +2060,10 @@ func _process(delta: float) -> void:
 	# Ventilation hum follows its load; drips fall now and then on the corridor puddles.
 	var vent_on := sim.power.is_powered("ventilation")
 	_vent.volume_db = lerpf(_vent.volume_db, -10.0 if vent_on else -60.0, 2.0 * delta)
+	_drip_timer -= delta
+	if _drip_timer <= 0.0:
+		_drip_timer = randf_range(1.5, 5.0)
+		AudioDirector.play_at("drip", DRIP_SPOTS[randi() % DRIP_SPOTS.size()], self, -12.0, randf_range(0.85, 1.2))
 	var load := float(sim.power.demand()) / float(sim.power.capacity)
 	# The generator's hum goes with its rotor (_hum_spin, StationMotion: up in ~4.5 s through its
 	# mounts' resonance, down in ~7.5 s); a trip sheds the load with a quick sag of pitch, not a step.
@@ -2253,16 +2104,6 @@ func _update_lights(sim: Simulation, delta: float) -> void:
 		if _lights_known:   # (a night that loads dark starts dark, without a click)
 			AudioDirector.play_at("relay", (consoles["power"] as Node3D).to_global(Vector3(-0.3, 1.45, 0.25)), self, -6.0, 0.9)
 	_lights_known = true
-	# Blackout: the battery emergency boxes come up and a faint cold ambient keeps walls, floor and
-	# what is in his hand readable (pure black read as a broken screen; R1 review, 17/10). The
-	# flashlight is still what lets him see anything properly.
-	_blackout = move_toward(_blackout, 0.0 if lit else 1.0, delta * 2.0) if delta > 0.0 else (0.0 if lit else 1.0)
-	_env.ambient_light_energy = lerpf(0.02, 0.15, _blackout) * epilogue_light
-	for e in _emergency_lights:
-		if not e.has_meta("base_energy"):
-			e.set_meta("base_energy", e.light_energy)
-		e.light_energy = float(e.get_meta("base_energy")) * lerpf(1.0, 3.4, _blackout)
-		e.omni_range = lerpf(3.4, 6.5, _blackout)
 	_flicker = maxf(0.0, _flicker - delta)
 	# The lights stutter in the Eco and when the ENSAIO speaks: at most three changes a second (a
 	# strobe at frame rate is a photosensitivity hazard), and with "reduce effects" not at all: the
@@ -2317,10 +2158,6 @@ func _follow_fog_history(switched: bool, delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("walkie") and _mara == null and Sim.sim.world.is_flag("hellem.left") and player.console == null:
-		AudioDirector.play_sfx("static", -12.0, 1.0)   # (she took her radio with her: R2b, the [V] did nothing at all)
-		note(tr("radio.mara_gone"))
-		return
 	if event.is_action_pressed("quick_save"):
 		if SaveSystem.save(SaveSystem.QUICK):
 			_subtitles.show_note(tr("ui.saved"))
@@ -2486,16 +2323,6 @@ func _apply_dev_args() -> void:
 				if parts[1] == "cam02_d3":
 					deck._show_set(deck._yard_set)
 					deck._set_mode.call_deferred("yard")
-			"grab":   # dev: pick up the extinguisher (its nozzle in the right fist) 1 s in
-				if parts[1] == "extinguisher" or parts[1] == "spray":
-					get_tree().create_timer(1.0).timeout.connect(func() -> void:
-						if _extinguisher:
-							_extinguisher._take())
-					if parts[1] == "spray":   # dev: and hold the trigger (see the powder jet)
-						get_tree().create_timer(1.5).timeout.connect(func() -> void:
-							if _extinguisher: _extinguisher.dev_spray = true)
-				elif parts[1] == "torch":   # dev: switch the flashlight on (the hand that holds it, to compare)
-					get_tree().create_timer(0.5).timeout.connect(func() -> void: player.light_on = true)
 			"orbit":   # dev: external camera at x,y,z looking at the player (checks the body and shadow)
 				var v := parts[1].split_floats(",")
 				var cam := Camera3D.new()
@@ -2504,13 +2331,6 @@ func _apply_dev_args() -> void:
 				cam.global_position = Vector3(v[0], v[1], v[2])
 				cam.look_at.call_deferred(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 				cam.make_current.call_deferred()
-				if v.size() > 3 and v[3] > 0.0:   # dev: a fill light at the camera, to read the body in the dark
-					var fill := OmniLight3D.new()
-					fill.light_energy = v[3]
-					fill.omni_range = 6.0
-					fill.set_meta("qa", "skip")
-					add_child(fill)
-					fill.global_position = Vector3(v[0], v[1], v[2])
 
 			"cam":   # dev: fixed camera at x,y,z looking at tx,ty,tz (the mouse cannot turn it)
 				var v := parts[1].split_floats(",")
