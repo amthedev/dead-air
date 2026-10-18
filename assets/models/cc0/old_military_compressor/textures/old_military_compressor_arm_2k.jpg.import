@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://4p8qt5venvr1"
 path.bptc="res://.godot/imported/old_military_compressor_arm_2k.jpg-65fe7fb430cd4e2f1c89fa974a2f5bbe.bptc.ctex"
+path.astc="res://.godot/imported/old_military_compressor_arm_2k.jpg-65fe7fb430cd4e2f1c89fa974a2f5bbe.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/old_military_compressor/textures/old_military_compressor_arm_2k.jpg"
-dest_files=["res://.godot/imported/old_military_compressor_arm_2k.jpg-65fe7fb430cd4e2f1c89fa974a2f5bbe.bptc.ctex"]
+dest_files=["res://.godot/imported/old_military_compressor_arm_2k.jpg-65fe7fb430cd4e2f1c89fa974a2f5bbe.bptc.ctex", "res://.godot/imported/old_military_compressor_arm_2k.jpg-65fe7fb430cd4e2f1c89fa974a2f5bbe.astc.ctex"]
 
 [params]
 

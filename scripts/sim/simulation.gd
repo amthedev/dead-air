@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 4   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -23,6 +23,8 @@ var mission_id: String = ""
 var clock := MissionClock.new()
 var world := WorldState.new()
 var power := PowerGrid.new()
+var fire := PanelFire.new()   # the power panel, overloaded: PanelFire
+var mind := PlayerMind.new()   # the dark, the air and the flashlight's battery, on the operator
 var signals := SignalGraph.new()
 var mara := MaraAgent.new()
 var robot := RobotModel.new()
@@ -74,6 +76,12 @@ func setup(data: MissionData) -> void:
 	assert(data.errors.is_empty(), "mission data errors: %s" % [data.errors])
 	_mission = data.mission
 	mission_id = str(_mission["id"])
+	fire._power = power
+	if not power.breaker_tripped.is_connected(fire.on_trip):
+		power.breaker_tripped.connect(fire.on_trip)
+		fire.spread.connect(func() -> void:   # (left burning, its smoke fills the station: the air turns foul)
+			if meters.has("co2"):
+				meters["co2"] = maxf(float(meters["co2"]), 1200.0))
 	clock.time_s = MissionClock.parse(str(_mission["start"]))
 	clock.scale = float(_mission.get("time_scale", 2.0))
 	world.facts = (_mission["facts"] as Dictionary).duplicate(true)
@@ -175,12 +183,15 @@ func advance(game_dt: float) -> void:
 		var from_t := clock.time_s
 		clock.time_s += dt
 		power.update(dt)
+		_update_hold(dt)
 		robot.drain_scale = float(_k.get("drain_scale", 1.0)) if robot_in_k else 1.0
 		robot.update(dt, power.is_powered("robot_charger"))
 		_update_k(dt)
 		_update_accumulators(dt)
 		_update_meters(dt)
 		_update_task(dt)
+		_update_claims()
+		_release_her_words()
 		for ev in mara.update(dt, self):
 			_on_mara_event(ev)
 		for ev in group.update(dt, self):
@@ -249,18 +260,34 @@ func building_up() -> bool:
 func apply(intent: Dictionary) -> Dictionary:
 	if ended:
 		return {"ok": false, "reason": "ended"}
-	intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
+	# A held spray comes every frame: one log entry for the whole burst (its dt summed), not one per
+	# frame (R3-R5: a save carried thousands).
+	var last: Dictionary = intent_log[-1] if not intent_log.is_empty() else {}
+	if str(intent.get("type", "")) == "fire.spray" and str((last.get("intent", {}) as Dictionary).get("type", "")) == "fire.spray" and clock.time_s - float(last.get("until", last["t"])) < 1.0:
+		last["intent"]["dt"] = float(last["intent"].get("dt", 0.0)) + float(intent.get("dt", 0.0))
+		last["until"] = clock.time_s   # (it keeps the burst's first moment as "t": a replay sprays then, before the fire regrows; R6)
+	else:
+		intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
 	match str(intent.get("type", "")):
+		"fire.spray":   # the extinguisher on the panel's fire for `dt` seconds
+			return {"ok": true, "out": fire.spray(float(intent.get("dt", 0.0)))}
 		"power.switch":
 			var result := power.set_switch(str(intent["load"]), bool(intent["on"]))
 			return {"ok": result != "unknown", "result": result}
 		"power.reset_breaker":
+			if fire.burning():
+				return {"ok": false, "reason": "fire"}   # (the panel is on fire: nothing resets it)
 			var why := power.reset_refusal()
 			if power.reset_breaker():
 				return {"ok": true}
 			return {"ok": false, "reason": why}
 		"signal.observe":
 			return _observe(str(intent["id"]))
+		"k49.found":   # the operator dragged the archive shelf out: door K-49 is in the open (locks: k49_shelf)
+			world.set_flag("k49.found", true)
+			if signals.is_defined("K5") and not signals.is_discovered("K5"):
+				_observe("K5")
+			return {"ok": true}
 		"signal.inspect":
 			return {"ok": signals.inspect(str(intent["id"]))}
 		"signal.read":   # the board had this card's claims in front of the player (flag "read.<id>")
@@ -283,7 +310,17 @@ func apply(intent: Dictionary) -> Dictionary:
 		"power.feeder":
 			return {"ok": true, "result": power.set_feeder(str(intent["feeder"]), bool(intent["on"]))}
 		"power.k_tie":
-			power.k_on_bus = bool(intent["on"])
+			var tie := bool(intent["on"])
+			power.k_on_bus = tie
+			# Tied back after the cut, the cut is undone (R2b: night five still ended "silence" with K on
+			# the bus); cut again, it counts again (its event only fires once).
+			if tie and world.is_flag("k.cut.station"):
+				world.set_flag("k.cut.station", false)
+				world.set_flag("k.retied", true)
+			elif not tie and world.is_flag("k.retied"):
+				world.set_flag("k.cut.station", true)
+			if tie and power.breaker_ok and power.demand() > power.capacity:   # (its load back on the bus: R2b)
+				power._trip()
 			emitted.emit("k_tie")
 			return {"ok": true}
 		"power.generator":
@@ -294,6 +331,12 @@ func apply(intent: Dictionary) -> Dictionary:
 			return _play_tape(str(intent["tape"]))
 		"robot.interact":
 			return _robot_interact(str(intent["target"]))
+		"robot.backtrack":   # the robot lost the link in line K and backs up its own trail (robot console)
+			world.set_flag("robot.backtracked", true)
+			if world.is_flag("k.antenna"):   # (with the antenna down: it is the chain that broke, not the base)
+				world.set_flag("robot.backtracked_antenna", true)
+			emitted.emit("robot_backtrack")
+			return {"ok": true}
 		"robot.state":
 			robot.moving = bool(intent.get("moving", robot.moving))
 			robot.light = bool(intent.get("light", robot.light))
@@ -561,12 +604,90 @@ func _robot_interact(target: String) -> Dictionary:
 
 # ---------------------------------------------------------------- effects
 
+## Seconds the station stays dark after a wrong fuse is put back (Allan: "vai passar 2 minutos sem
+## voltar as coisas").
+const FUSE_RESTART := 120.0
+
+
+## Sala K's carriers are labelled wrong (chapter 2): one that feeds the station, drawn, blacks it out
+## while it is out; the robot putting it back starts the relays' two minutes.
+func _station_fuse(id: String) -> void:
+	var flag := "fuse.out.%s" % id
+	var out := not world.is_flag(flag)
+	world.set_flag(flag, out)
+	var any_out := false
+	for f in ["sala_k_fuse_a", "sala_k_fuse_k"]:
+		any_out = any_out or world.is_flag("fuse.out.%s" % f)
+	power.pull_station_fuse(any_out, FUSE_RESTART)
+	emitted.emit("station_fuse_out" if out else "station_fuse_in")
+
+
+## Hellem asleep in the station says nothing (R2b: she confessed in her sleep): her lines, and what
+## the player learns from them (the "discover" after them in the same effects), wait in the flag
+## "mara.held" and come, in order, once she wakes. Everything else in the event happens now (R3:
+## holding whole events lost night four's tape and night two's trap).
+var _holding_her_words := false
+
+
+func _she_sleeps() -> bool:
+	return world.is_flag("mara.in_station") and mara_condition() == "asleep"
+
+
+const HELD_STALE := 600.0   # game seconds after which a line that only reacted is no longer said
+
+
+func _hold_for_her(effect: Dictionary) -> void:
+	var held: Array = world.flag("mara.held") if world.flag("mara.held") is Array else []
+	var e := effect.duplicate(true)
+	e["_at"] = clock.time_s
+	held.append(e)
+	world.set_flag("mara.held", held)
+
+
+## Once she wakes: what she learned to tell (a line followed by what it reveals) comes in full;
+## a line that only reacted to the moment comes only if the moment is not long gone (R4 review:
+## woken, she said the fake call's "not me" and her confession in one breath, half an hour late).
+func _release_her_words() -> void:
+	var held: Variant = world.flag("mara.held")
+	if not (held is Array) or (held as Array).is_empty() or _she_sleeps():
+		return
+	world.set_flag("mara.held", [])
+	var list := held as Array
+	var out: Array = []
+	var dropping := false
+	for i in list.size():
+		var e: Dictionary = (list[i] as Dictionary).duplicate()
+		var at := float(e.get("_at", clock.time_s))
+		e.erase("_at")
+		if e.has("mara_say"):
+			var reveals := false
+			for j in range(i + 1, list.size()):
+				if (list[j] as Dictionary).has("mara_say"):
+					break
+				reveals = reveals or (list[j] as Dictionary).has("discover")
+			dropping = not reveals and clock.time_s - at > HELD_STALE
+			if dropping:
+				continue
+		elif e.has("trust") and dropping:
+			continue   # (a reaction she slept through costs nothing)
+		out.append(e)
+	run_effects(out)
+
+
 func run_effects(effects: Array) -> void:
+	var was_holding := _holding_her_words
 	for e in effects:
 		var effect := e as Dictionary
 		if effect.has("if"):
 			var branch := "then" if Condition.evaluate(effect["if"], self) else "else"
 			run_effects(effect.get(branch, []))
+			continue
+		if effect.has("mara_say") and _she_sleeps():
+			_hold_for_her(effect)
+			_holding_her_words = true
+			continue
+		if (effect.has("discover") or effect.has("trust")) and _holding_her_words:   # (what she learns and how she takes it go with her words: R5, trust lost in her sleep)
+			_hold_for_her(effect)
 			continue
 		for key in effect:
 			var value: Variant = effect[key]
@@ -593,11 +714,18 @@ func run_effects(effects: Array) -> void:
 					_start_eco()
 				"phantom":
 					power.set_phantom(int(value))
+				"station_fuse":   # a carrier in Sala K that feeds the station, not K: drawn, or put back
+					_station_fuse(str(value))
+				"feeder_hold":   # she pulls a feeder open and holds it as long as she can (seconds), then lets go
+					for f in value:
+						power.set_feeder(str(f), false, true)
+						world.set_flag("hold.%s" % f, float(value[f]))
 				"feeder":   # by hand (Mara): she holds the lever, the recloser stays out
 					for f in value:
 						power.set_feeder(str(f), bool(value[f]), true)
 				"reset_breaker":
-					power.reset_breaker()
+					if not fire.burning():   # (nobody resets a panel on fire, Hellem included)
+						power.reset_breaker()
 				"radio_say":
 					line_requested.emit(str(value), power.is_powered("radio") and not eco_active)
 				"add_flag":
@@ -627,17 +755,21 @@ func run_effects(effects: Array) -> void:
 					power.trip(float(value))
 				_:
 					push_error("Simulation: unknown effect %s" % key)
+	_holding_her_words = was_holding
 
 
 ## Every effect key run_effects understands; used by the data validation test.
 static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
-		"mara_injure", "trust", "emit", "eco", "phantom", "feeder", "reset_breaker", "radio_say",
+		"mara_injure", "trust", "emit", "eco", "phantom", "station_fuse", "feeder", "feeder_hold", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
 		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock"]
 
 
 func _say(key: String) -> void:
+	if key.contains(".mara.") and _she_sleeps():   # (asleep, even her own replies wait: R4, "let go" and "busy" in her sleep)
+		_hold_for_her({"mara_say": key})
+		return
 	# Inside the station Mara answers on the intercom (battery bus): heard even in a blackout.
 	line_requested.emit(key, can_talk() or world.is_flag("mara.in_station"))
 
@@ -754,6 +886,8 @@ func _update_meters(dt: float) -> void:
 
 ## Mara's state inside the station from the CO2 meter: "ok" | "drowsy" | "asleep".
 func mara_condition() -> String:
+	if mara_away():   # (down line K or wherever an errand takes her, the control room's air is not hers: R2b)
+		return "ok"
 	var co2 := float(meters.get("co2", 0.0))
 	var limits: Dictionary = _mission.get("co2_limits", {"drowsy": 900, "asleep": 1500})
 	if co2 >= float(limits["asleep"]):
@@ -761,6 +895,11 @@ func mara_condition() -> String:
 	if co2 >= float(limits["drowsy"]):
 		return "drowsy"
 	return "ok"
+
+
+## On an errand that takes her out of the station (a task marked "away" in mission.json).
+func mara_away() -> bool:
+	return not task.is_empty() and bool((_tasks.get(task["id"], {}) as Dictionary).get("away", false))
 
 
 func _start_task(id: String) -> Dictionary:
@@ -776,6 +915,8 @@ func _start_task(id: String) -> Dictionary:
 	var def: Dictionary = _tasks[id]
 	if not task_available(id):
 		return {"ok": false, "reason": "unavailable"}
+	if world.is_flag("mara.at_lever") and id not in ["b_now", "feeder_b_off"]:
+		world.set_flag("mara.at_lever", false)   # (another errand takes her off B's lever)
 	if mara_condition() == "asleep":
 		return {"ok": false, "reason": "asleep"}
 	if def.has("refuse_when") and Condition.evaluate(def["refuse_when"], self):
@@ -807,8 +948,34 @@ func task_available(id: String) -> bool:
 	return Condition.evaluate(def.get("requires", {}), self)
 
 
+## Hellem holding a heavy lever open (effect "feeder_hold"): when her strength runs out she lets go
+## and it closes. A K pulse while feeder B stands open is what proves CAM-03 is not on B (K8 needs it:
+## the player has to call "now" so the hold catches one; Allan, 15/10: night 2 played itself).
+func _update_hold(dt: float) -> void:
+	for f in ["A", "B"]:
+		var key := "hold.%s" % f
+		if world.flag(key) == null or float(world.flag(key)) <= 0.0:
+			continue
+		var left := float(world.flag(key)) - dt
+		world.set_flag(key, left)
+		if left <= 0.0 and not bool(power.feeder_on.get(f, true)):
+			power.external_trip = true   # (she let go: a trip from that is not the player's overload; R2b)
+			power.set_feeder(f, true, true)
+			power.external_trip = false
+			_say("m02.mara.let_go")
+		# (she stays at the lever for another try; "Religar o B" or another errand sends her away)
+	var holding_b := world.flag("hold.B") != null and float(world.flag("hold.B")) > 0.0
+	if holding_b and not bool(power.feeder_on.get("B", true)) and RecorderWatch.pulsing(power.clock_time):
+		world.set_flag("k.pulse_with_b_open", true)   # (only her timed hold proves it: R2 review)
+
+
 func _update_task(dt: float) -> void:
 	if task.is_empty():
+		return
+	if not world.is_flag("mara.in_station") and not mara_away():   # (she left the station mid-errand: it is not done by her; R5)
+		task = {}
+		return
+	if mara_condition() == "asleep":   # (asleep in the foul air, her errand waits for her: R2 review)
 		return
 	task["left"] = float(task["left"]) - dt
 	if float(task["left"]) > 0.0:
@@ -817,7 +984,10 @@ func _update_task(dt: float) -> void:
 	world.set_flag("task.%s.done" % task["id"], true)
 	task = {}
 	run_effects(def.get("do", []))
-	if def.has("done_line"):
+	var resets := (def.get("do", []) as Array).any(func(e: Variant) -> bool: return e is Dictionary and (e as Dictionary).has("reset_breaker"))
+	if resets and not power.breaker_ok:   # (locked out, or the panel on fire: she says it would not hold; R2b)
+		_say("m02.mara.breaker_wont")
+	elif def.has("done_line"):
 		_say(str(def["done_line"]))
 	emitted.emit("task_done")
 
@@ -835,8 +1005,29 @@ func _listen(station_id: String) -> Dictionary:
 
 
 func _set_generator(on: bool) -> Dictionary:
-	power.generator_on = on
-	emitted.emit("generator_on" if on else "generator_off")
+	if on:
+		if not power.generator_ready:   # stopped: it has to be started by hand at the generator first
+			return {"ok": false, "reason": "generator_stopped"}
+		if power.generator_on:
+			return {"ok": true}
+		power.generator_on = true
+		power.generator_warm = 0.0   # it comes up to load over GENERATOR_WARM seconds
+		emitted.emit("generator_on")
+	else:
+		power.generator_on = false
+		power.generator_ready = false   # switched off at the panel, it stops: a hand start is needed to run it again
+		power.generator_warm = 0.0
+		emitted.emit("generator_off")
+	return {"ok": true}
+
+
+## The operator starts the generator by hand, at the machine (a pull/press on it): now it runs and
+## can be switched on at the panel. It does not feed the bus until the panel switch and the warm-up.
+func start_generator_by_hand() -> Dictionary:
+	if power.generator_ready:
+		return {"ok": true}
+	power.generator_ready = true
+	emitted.emit("generator_started")
 	return {"ok": true}
 
 
@@ -1117,6 +1308,10 @@ func _counter(claim: String, evidence: String) -> Dictionary:
 	if world.is_flag("dodged.%s.%s" % [claim, evidence]):
 		return {"ok": false, "reason": "already_tried"}
 	world.set_flag("dodged.%s.%s" % [claim, evidence], true)
+	if world.is_flag("event.all_cut"):   # (cut off and dying, a wrong answer still costs, but never past 3: the Silence it lost stays lost; R2b, R3: guessing every card cost nothing)
+		world.set_flag("ensaio.hold", mini(3, int(world.flag("ensaio.hold")) + int(debate.get("dodge_cost", 1))))
+		run_effects([{"ensaio_say": str(rule.get("dodge_line", debate.get("dodge_line", "")))}])
+		return {"ok": true, "result": "dodged"}
 	world.set_flag("ensaio.hold", mini(int(debate.get("hold_start", 5)), int(world.flag("ensaio.hold")) + int(debate.get("dodge_cost", 1))))
 	run_effects([{"ensaio_say": str(rule.get("dodge_line", debate.get("dodge_line", "")))}])
 	return {"ok": true, "result": "dodged"}
@@ -1131,6 +1326,48 @@ func _through_k(evidence: String, debate: Dictionary) -> bool:
 
 
 ## The claims the ENSAIO has made and not lost yet.
+## The open claims he holds a piece of evidence for (one it accepts, discovered and not burned): only
+## those keep the night from settling and the clock from hurrying (R3c review: a claim he had no
+## evidence for, after a weak campaign, held the night open: no "wait for the Echo", the clock never
+## hurried, half an hour of nothing). Kept as the flag "claims.answerable" for the mission's data.
+func _update_claims() -> void:
+	if (_mission.get("debate", {}) as Dictionary).is_empty():
+		return
+	var n := float(answerable_claims().size())   # (a float: as a save's JSON gives it back)
+	if world.flag("claims.answerable") == null or float(world.flag("claims.answerable")) != n:
+		world.set_flag("claims.answerable", n)
+
+
+func answerable_claims() -> Array[String]:
+	var out: Array[String] = []
+	var claims: Dictionary = (_mission.get("debate", {}) as Dictionary).get("claims", {})
+	for id in open_claims():
+		for ev in (claims[id] as Dictionary).get("accept", []):
+			if world.is_flag("burned.%s" % ev):
+				continue
+			if signals.is_discovered(str(ev)) or _still_findable(str(ev)):
+				out.append(id)
+				break
+	return out
+
+
+## Tonight's own evidence (F…) not found yet but still there to find: the drawer not opened, the new
+## tape not played; Hellem's only while she is in the station (R4 review: a claim answered by the
+## drawer did not hold the clock while he walked to it, and the Echo came first).
+func _still_findable(id: String) -> bool:
+	if not id.begins_with("F") or not signals.is_defined(id) or eco_active:
+		return false
+	match str(signals.definition(id).get("source", "")):
+		"mara":   # (she is here and awake to tell it, and something tonight would still have her tell it,
+			# or she already said it in her sleep and it waits: R4/R5, a confession that never came held the night)
+			if str(world.flag("mara.held")).contains('"%s"' % id):
+				return true
+			return world.is_flag("mara.in_station") and mara_condition() != "asleep" and scheduler.can_still_reveal(id)
+		"teo":   # (only if Teo lived to call: the group lost on night three never does)
+			return str(world.flag("carry.m03")) != "perdidos" and not world.is_flag("teo.contacted")
+	return true
+
+
 func open_claims() -> Array[String]:
 	var out: Array[String] = []
 	for id in (_mission.get("debate", {}) as Dictionary).get("claims", {}):
@@ -1200,6 +1437,8 @@ func to_dict() -> Dictionary:
 		"clock": clock.to_dict(),
 		"world": world.to_dict(),
 		"power": power.to_dict(),
+		"fire": fire.to_dict(),
+		"mind": mind.to_dict(),
 		"signals": signals.to_dict(),
 		"mara": mara.to_dict(),
 		"robot": robot.to_dict(),
@@ -1225,6 +1464,8 @@ func from_dict(d: Dictionary) -> void:
 	clock.from_dict(d["clock"])
 	world.from_dict(d["world"])
 	power.from_dict(d["power"])
+	fire.from_dict(d.get("fire", {}))
+	mind.from_dict(d.get("mind", {}))
 	signals.from_dict(d["signals"])
 	mara.from_dict(d["mara"])
 	robot.from_dict(d["robot"])

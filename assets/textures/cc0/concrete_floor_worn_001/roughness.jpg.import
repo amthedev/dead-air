@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://8kvq43c0rrbx"
 path.s3tc="res://.godot/imported/roughness.jpg-80449c9b5253580c654b671748320e8f.s3tc.ctex"
+path.etc2="res://.godot/imported/roughness.jpg-80449c9b5253580c654b671748320e8f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/concrete_floor_worn_001/roughness.jpg"
-dest_files=["res://.godot/imported/roughness.jpg-80449c9b5253580c654b671748320e8f.s3tc.ctex"]
+dest_files=["res://.godot/imported/roughness.jpg-80449c9b5253580c654b671748320e8f.s3tc.ctex", "res://.godot/imported/roughness.jpg-80449c9b5253580c654b671748320e8f.etc2.ctex"]
 
 [params]
 

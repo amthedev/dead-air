@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq2g0xy214lry"
 path.s3tc="res://.godot/imported/roughness.jpg-ab56bd54ab2c89040327bdc184049b8e.s3tc.ctex"
+path.etc2="res://.godot/imported/roughness.jpg-ab56bd54ab2c89040327bdc184049b8e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/green_metal_rust/roughness.jpg"
-dest_files=["res://.godot/imported/roughness.jpg-ab56bd54ab2c89040327bdc184049b8e.s3tc.ctex"]
+dest_files=["res://.godot/imported/roughness.jpg-ab56bd54ab2c89040327bdc184049b8e.s3tc.ctex", "res://.godot/imported/roughness.jpg-ab56bd54ab2c89040327bdc184049b8e.etc2.ctex"]
 
 [params]
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a1496c-020f-7503-b1c4-994a5a9a3389",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Four separate realistic tongues of fire side by side, evenly spaced, each a tall flame rising from a narrow glowing base, bright yellow-white core, orange body, dark red wispy torn tips, photographic, high detail, isolated on a pure black background, nothing else in the image, no smoke, no ground",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792233177631,
+  "started_at": 1792233177648,
+  "finished_at": 1792233207294,
+  "expires_at": 1792492407294,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1496c-020f-7503-b1c4-994a5a9a3389_0.png?Expires=1792492407&Signature=SI001ka7pG4jyVgI3etkEmm3nVy3IIkhfVZkRdK59Spb9PdGAaohymTNzaFgGW5meGTbP6GlY8aPxmmGM2edlbYGMcE6hNw-gWOX-fp99sI00tp-VtAQGv6DG6DSZn9eIt0Yjbz6MWRaAzA2KZBGCS-KM6FxWVEQx0BkeSlrTOrQsdjctPv0bGTQe5MGhuPuZFj~bSy0siw44XdsTJxsOkbDkJqto06W5yLLuzoshuEQlApGTew29QdMWpiYT03TF2dMLN3ozlab85~S3pt89DjOubdhguhXACsiIaHdhO92GCeGMzj42EKm7aby5la7SVi2JR-qGxvpTri6BQ3oOA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

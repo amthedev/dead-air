@@ -3,8 +3,8 @@
 **Gêneros:** terror psicológico · investigação 3D · ficção científica · decisões com consequências
 **Engine:** Godot 4.6 (Forward+), trocada do Unreal 5 em 11/10/2026; o motivo está na seção 7
 **Estilo visual:** realista sombrio
-**Plataforma:** Steam (Windows principal; Linux/Steam Deck e macOS)
-**Duração alvo:** 4–6 horas (meta inicial de design)
+**Plataforma:** Steam (Windows principal; Linux/Steam Deck). Sem depot de macOS por enquanto (revisão R3c, 17/10).
+**Duração:** 3 a 4 horas numa primeira jogada (medido na revisão R3b, 17/10; a meta inicial de design era 4–6 h).
 
 ## Visão
 

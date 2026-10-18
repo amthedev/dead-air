@@ -16,6 +16,7 @@ signal pulse_finished(id: String)
 
 var capacity: int = 0
 var breaker_ok: bool = true
+var external_trip: bool = false   # true while a trip not caused by the player goes out (PanelFire ignores it)
 var lockout_seconds: float = 0.0   # after a trip the breaker cannot be reset for this long
 var lockout_left: float = 0.0
 var energy_used: float = 0.0       # unit·seconds drawn this mission (campaign result)
@@ -26,6 +27,18 @@ var feeder_on: Dictionary = {"A": true, "B": true}
 var phantom_units: int = 0
 var k_on_bus: bool = true
 var generator_on: bool = true
+## The generator must be running on its own before the panel switch does anything. Switched off at
+## the panel it stops (generator_ready = false): the operator walks to it and starts it by hand
+## (generator_ready = true), comes back, switches it on, and it takes GENERATOR_WARM seconds to come
+## up to load (generator_warm counts up to it). The station has power only once it is warm.
+var generator_ready: bool = true
+const GENERATOR_WARM := 4.0
+var generator_warm: float = GENERATOR_WARM   # seconds warming; starts warm (the night opens with the generator up)
+## A station fuse drawn in Sala K (chapter 2: the wrong carrier): the whole station is dark and the
+## breaker cannot be reset while it is out; put back, the relays hold off for `restart` seconds and
+## then close on their own.
+var fuse_pulled: bool = false
+var auto_reset: bool = false
 ## Automatic reclosers: a feeder opened by hand closes itself again after this many seconds unless
 ## someone holds the lever (feeder B, the city link). {feeder: seconds}
 var _reclose: Dictionary = {}
@@ -73,8 +86,15 @@ func is_switched(id: String) -> bool:
 	return _state.has(id) and bool(_state[id]["switched"])
 
 
+## The generator is actually feeding the bus: switched on at the panel AND warmed up (it takes
+## GENERATOR_WARM seconds after the switch to come up to load). Starting it by hand only makes it
+## ready to be switched on; the warm-up is what the station waits on.
+func generator_live() -> bool:
+	return generator_on and generator_warm >= GENERATOR_WARM
+
+
 func is_powered(id: String) -> bool:
-	return breaker_ok and generator_on and is_switched(id) and bool(feeder_on.get(feeder(id), true))
+	return breaker_ok and generator_live() and is_switched(id) and bool(feeder_on.get(feeder(id), true))
 
 
 func feeder(id: String) -> String:
@@ -141,7 +161,9 @@ func set_feeder(name: String, on: bool, held: bool = false) -> String:
 func set_phantom(units_now: int) -> void:
 	phantom_units = units_now
 	if breaker_ok and generator_on and k_on_bus and demand() > capacity:
+		external_trip = true   # (the night's own load did it, not the player: PanelFire does not count it)
 		_trip()
+		external_trip = false
 
 
 func free_units() -> int:
@@ -178,6 +200,8 @@ func set_switch(id: String, on: bool) -> String:
 func reset_breaker() -> bool:
 	if breaker_ok:
 		return true
+	if fuse_pulled:
+		return false
 	if lockout_left > 0.0:
 		reset_locked.emit(lockout_left)
 		return false
@@ -197,7 +221,7 @@ func reset_breaker() -> bool:
 func reset_refusal() -> String:
 	if breaker_ok:
 		return ""
-	if lockout_left > 0.0:
+	if fuse_pulled or lockout_left > 0.0:
 		return "locked_out"
 	if demand() > capacity:
 		return "over_capacity"
@@ -212,12 +236,20 @@ func update(dt: float) -> void:
 		history.append({"t": clock_time, "A": feeder_load("A"), "B": feeder_load("B"), "K": feeder_load("K")})
 		if history.size() > HISTORY_MAX:
 			history.pop_front()
-	lockout_left = maxf(0.0, lockout_left - dt)
+	if not fuse_pulled:
+		lockout_left = maxf(0.0, lockout_left - dt)
+	if auto_reset and not fuse_pulled and lockout_left <= 0.0:
+		auto_reset = false
+		reset_breaker()
 	for f in reclose_left.keys():
 		reclose_left[f] = float(reclose_left[f]) - dt
 		if float(reclose_left[f]) <= 0.0:
+			external_trip = true   # (the recloser's doing, not the player's: no heat on the panel; R2b)
 			set_feeder(str(f), true)
-	if breaker_ok and generator_on:
+			external_trip = false
+	if generator_on and generator_warm < GENERATOR_WARM:   # coming up to load after the panel switch
+		generator_warm = minf(generator_warm + dt, GENERATOR_WARM)
+	if breaker_ok and generator_live():
 		energy_used += demand() * dt
 	for id in _state:
 		var s: Dictionary = _state[id]
@@ -276,8 +308,27 @@ func _auto_restart(id: String) -> void:
 ## is set before "breaker_tripped" goes out, so whoever hears the trip reads the real lockout.
 func trip(lockout: float = 0.0) -> void:
 	if breaker_ok:
+		external_trip = true
 		_trip(lockout)
+		external_trip = false
 	lockout_left = maxf(lockout_left, lockout)
+
+
+## The wrong fuse drawn (true): the station goes dark at once and stays so. Put back (false): the
+## breaker closes by itself `restart` seconds later.
+func pull_station_fuse(out: bool, restart: float) -> void:
+	if out == fuse_pulled:
+		return
+	fuse_pulled = out
+	if out:
+		auto_reset = false
+		if breaker_ok:
+			external_trip = true   # (no heat on the panel: nobody overloaded it)
+			_trip()
+			external_trip = false
+	else:
+		lockout_left = restart
+		auto_reset = true
 
 
 func _trip(lockout: float = 0.0) -> void:
@@ -289,8 +340,9 @@ func _trip(lockout: float = 0.0) -> void:
 func to_dict() -> Dictionary:
 	return {"breaker_ok": breaker_ok, "order": _order_counter, "state": _state.duplicate(true),
 		"lockout_left": lockout_left, "energy_used": energy_used, "feeder_on": feeder_on.duplicate(),
-		"phantom_units": phantom_units, "k_on_bus": k_on_bus, "generator_on": generator_on,
-		"history": history.duplicate(true), "clock_time": clock_time, "reclose_left": reclose_left.duplicate()}
+		"phantom_units": phantom_units, "k_on_bus": k_on_bus, "generator_on": generator_on, "generator_ready": generator_ready, "generator_warm": generator_warm,
+		"history": history.duplicate(true), "clock_time": clock_time, "reclose_left": reclose_left.duplicate(),
+		"fuse_pulled": fuse_pulled, "auto_reset": auto_reset}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -302,11 +354,15 @@ func from_dict(d: Dictionary) -> void:
 	phantom_units = int(d.get("phantom_units", 0))
 	k_on_bus = bool(d.get("k_on_bus", true))
 	generator_on = bool(d.get("generator_on", true))
+	generator_ready = bool(d.get("generator_ready", true))
+	generator_warm = float(d.get("generator_warm", GENERATOR_WARM))
 	history = []
 	for row in d.get("history", []):   # JSON turns the ints into floats
 		history.append({"t": float(row["t"]), "A": int(row["A"]), "B": int(row["B"]), "K": int(row["K"])})
 	clock_time = float(d.get("clock_time", 0.0))
 	reclose_left = (d.get("reclose_left", {}) as Dictionary).duplicate()
+	fuse_pulled = bool(d.get("fuse_pulled", false))
+	auto_reset = bool(d.get("auto_reset", false))
 	for id in d["state"]:
 		if _state.has(id):
 			var src: Dictionary = d["state"][id]

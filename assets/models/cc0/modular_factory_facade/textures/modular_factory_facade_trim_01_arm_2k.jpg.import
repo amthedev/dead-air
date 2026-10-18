@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bf8fo04pdhcar"
 path.bptc="res://.godot/imported/modular_factory_facade_trim_01_arm_2k.jpg-199be56686723c01d1faa1c03986c7e6.bptc.ctex"
+path.astc="res://.godot/imported/modular_factory_facade_trim_01_arm_2k.jpg-199be56686723c01d1faa1c03986c7e6.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/modular_factory_facade/textures/modular_factory_facade_trim_01_arm_2k.jpg"
-dest_files=["res://.godot/imported/modular_factory_facade_trim_01_arm_2k.jpg-199be56686723c01d1faa1c03986c7e6.bptc.ctex"]
+dest_files=["res://.godot/imported/modular_factory_facade_trim_01_arm_2k.jpg-199be56686723c01d1faa1c03986c7e6.bptc.ctex", "res://.godot/imported/modular_factory_facade_trim_01_arm_2k.jpg-199be56686723c01d1faa1c03986c7e6.astc.ctex"]
 
 [params]
 

@@ -76,7 +76,12 @@ func replay_state(state: Dictionary) -> bool:
 	for entry in state["intent_log"]:
 		if not (entry is Dictionary and (entry as Dictionary).has("t") and entry.get("intent") is Dictionary):
 			continue
-		s.advance(maxf(0.0, float(entry["t"]) - s.clock.time_s))
+		var step := maxf(0.0, float(entry["t"]) - s.clock.time_s)
+		s.advance(step)
+		# The panel's contacts cool in real seconds (the station ticks them), and a replay has none:
+		# cool them by the game seconds between intents, never fewer than the real ones were (R2b: a
+		# replayed save set the panel on fire that had not burned).
+		s.fire.update(step, s.power)
 		if s.ended:
 			break
 		s.apply(entry["intent"])
@@ -144,7 +149,7 @@ func _update_nudges(delta: float) -> void:
 func pace() -> float:
 	if live_moment():
 		return 1.0
-	if skip_to_eco and not presenting and not ClockPacer.idle(sim):
+	if skip_to_eco and not presenting and not ClockPacer.idle(sim) and sim.answerable_claims().is_empty():   # (never past a claim he can still answer: R2b)
 		return SKIP_SPEEDUP
 	var speed := TRAVEL_SPEEDUP if traveling else 1.0
 	if fast_forward or hurry_after_eco:

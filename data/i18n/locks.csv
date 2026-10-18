@@ -9,6 +9,8 @@ locks.k_duct_grate.locked,"The duct grate is bolted into the wall at four corner
 locks.sala_k_rack.done,"The rack keeps recording. Nothing new on the loop.","O rack continua gravando. Nada novo na fita em loop."
 locks.sala_k_fuse.locked,"Someone wired the fuse carrier shut and sealed it with lead since the last night.","Alguém amarrou o porta-fusível com arame e lacrou com chumbo desde a última noite."
 locks.sala_k_fuse.done,"Fuse K is already out of its holder.","O fusível K já está fora do suporte."
+locks.sala_k_fuse.unsure,"Three carriers, and the plates look newer than the boxes. Pull the wrong one blind and it could be the station's. Find out which one feeds K first.","Três porta-fusíveis, e as placas parecem mais novas que as caixas. Puxar o errado no escuro pode ser o da estação. Descubra antes qual alimenta o K."
+locks.sala_k_fuse.station,"That carrier feeds the station, not K. K is already cut.","Esse porta-fusível alimenta a estação, não o K. O K já está cortado."
 locks.k_ramp_gate.locked,"The ramp gate is chained to the jamb with a padlock. It rattles and holds.","O portão da rampa está acorrentado ao batente com um cadeado. Chacoalha e não abre."
 locks.k_cells.locked,"The K cells are at their limit. Their socket won't take another charge.","As células K estão no limite. A tomada não aceita outra carga."
 locks.lab_console.done,"The lab console shows the same as before. Nothing new.","O console do laboratório mostra o mesmo de antes. Nada novo."

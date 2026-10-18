@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://7fkwx5io54ik"
 path.s3tc="res://.godot/imported/robot_console_Image_1.jpg-572a741121ec971e13eea603f68975d8.s3tc.ctex"
+path.etc2="res://.godot/imported/robot_console_Image_1.jpg-572a741121ec971e13eea603f68975d8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/robot_console_Image_1.jpg"
-dest_files=["res://.godot/imported/robot_console_Image_1.jpg-572a741121ec971e13eea603f68975d8.s3tc.ctex"]
+dest_files=["res://.godot/imported/robot_console_Image_1.jpg-572a741121ec971e13eea603f68975d8.s3tc.ctex", "res://.godot/imported/robot_console_Image_1.jpg-572a741121ec971e13eea603f68975d8.etc2.ctex"]
 
 [params]
 

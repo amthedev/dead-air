@@ -9,6 +9,9 @@ extends Node3D
 ## the corridor → the other door → the other spot.
 
 const WALK_SPEED := 1.1
+const GAIT_UP := 0.5        # seconds from a standstill to her full walking pace
+const TURN_FIRST := 1.0      # radians (~57°): facing further than this from her way, she turns first
+const GAIT_DOWN := 0.7      # metres from where she stops, she starts slowing
 const DROWSY_SPEED := 0.55
 const SPOTS := {
 	"home": {"pos": Vector3(1.9, 0, -4.0), "face": Vector3(-1, 0, -0.3)},
@@ -50,14 +53,15 @@ const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.res"], ["lowe
 	["mug_stand", "res://assets/animations/hellem_mug_stand.res"], ["lamp_take", "res://assets/animations/hellem_lamp_take.res"],
 	["ladder_top", "res://assets/animations/hellem_ladder_top.res"], ["lamp_search", "res://assets/animations/hellem_lamp_search.res"],
 	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"],
-	["walk", "res://assets/animations/pose_he_walk.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
+	["walk", "res://assets/animations/pose_he_walk2.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
 	["talk", "res://assets/animations/pose_he_talk.res"], ["radio", "res://assets/animations/pose_he_radio.res"],
 	["weld_steady", "res://assets/animations/hellem_weld_steady.res"]]
 ## Her own walk and idle (Meshy text-to-motion on her rig, 15/10): the arms close to her sides (the
 ## library's Walking_Woman and Idle held them out from the body). Played for those two, in place.
 const OWN_CLIPS := {"Walking_Woman": "z/walk", "Idle": "z/idle", "x/Talk_with_Hands_Open": "z/talk",
 	"x/Phone_Call_Gesture": "z/radio"}
-const OWN_WALK_PACE := 0.70   # the ground her walk covers at its own speed (m/s, from the hips)
+const OWN_WALK_PACE := 1.28   # the ground her walk covers at its own speed (m/s, from the hips; a purposeful walk:
+# the first one, 0.70, ran at 1.6× and her arms flapped — Allan, 15/10: "anda toda largadona")
 ## Her poses holding the flashlight up (Meshy text-to-motion on her rig, 15/10; Allan: "toda pose você
 ## gera no Meshy e só faz a transição"): searching, standing, and walking with it. Played in place.
 const TORCH_IDLE := "z/torch_idle"
@@ -223,6 +227,8 @@ var _shaft := ""             # chapter 5 in the K-49 shaft: "" | in | turn | dow
 var _shaft_t: float = 0.0
 var _shaft_leg: int = 0
 var _dismount_y: float = 0.0
+var _turn_first := false        # turning on the spot before she sets off
+var _gait: float = 0.0          # 0 standing … 1 at her walking pace (eased in)
 var _climb_speed: float = 0.27   # m/s up or down the ladder (the climb clip's own pace)
 var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
 var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
@@ -351,6 +357,10 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 				if name.begins_with("torch_") or name in ["walk", "idle"]:   # (Meshy's walk carries her forward in the hips: the actor walks her)
 					take = take.duplicate(true) as Animation
 					PlayerBody._in_place(take)
+				if name in ["walk", "torch_walk", "radio", "idle", "torch_idle", "talk"]:   # (the lap closes: R1)
+					if take == source.get_animation(clip):
+						take = take.duplicate(true) as Animation
+					PlayerBody.seam(take)
 				lib.add_animation(name, take)
 		# Climbing in place: the climb's rise (and its creep towards the ladder) taken out of the
 		# hips, so it loops on the spot and the actor moves at that pace ("climb": cm per second).
@@ -558,9 +568,22 @@ func _make_mug() -> Node3D:
 	cup.top_radius = 0.042
 	cup.bottom_radius = 0.038
 	cup.height = MUG_HALF * 2.0
+	cup.cap_top = false   # open: coffee inside, not a white lid (it read as milk; R1 review, 17/10)
 	body.mesh = cup
-	body.material_override = StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1)
+	var enamel := StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1).duplicate() as StandardMaterial3D
+	enamel.cull_mode = BaseMaterial3D.CULL_DISABLED   # (its inside wall shows over the rim)
+	body.material_override = enamel
 	mug.add_child(body)
+	var coffee := MeshInstance3D.new()
+	var surface := CylinderMesh.new()
+	surface.top_radius = 0.0405
+	surface.bottom_radius = 0.0405
+	surface.height = 0.002
+	surface.radial_segments = 24
+	coffee.mesh = surface
+	coffee.position.y = MUG_HALF - 0.016
+	coffee.material_override = StationBuilder.paint(Color(0.07, 0.04, 0.025), 0.08)
+	mug.add_child(coffee)
 	var rim := MeshInstance3D.new()
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.036
@@ -1076,7 +1099,7 @@ func _process(delta: float) -> void:
 		return
 	var off := angle_difference(rotation.y, _yaw_goal)
 	_turning = _path.is_empty() and absf(off) > 0.12
-	rotation.y = rotate_toward(rotation.y, _yaw_goal, (STAND_TURN if _path.is_empty() else YAW_RATE) * delta)
+	rotation.y = rotate_toward(rotation.y, _yaw_goal, (STAND_TURN if _path.is_empty() or _turn_first else YAW_RATE) * delta)
 	_footfalls(delta)
 	if _scar == null and sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
@@ -1484,8 +1507,12 @@ func _seated(delta: float, condition: String, want: String, eco: bool) -> void:
 				_play("Idle")
 
 
-## Plays a clip that is not looped and notes how long it lasts at that speed.
+## Plays a clip that is not looped and notes how long it lasts at that speed. (Not looped: the sit
+## down, played backwards, wrapped round to its standing end for a frame and she popped up and sat
+## again; Allan, 15/10: "a animação de sentar buga e aparece duas vezes".)
 func _play_timed(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
+	if _anim and _anim.has_animation(clip) and not clip in LOOPS:
+		_anim.get_animation(clip).loop_mode = Animation.LOOP_NONE
 	_play(clip, speed, backwards)
 	var own := str(OWN_CLIPS.get(clip, clip)) if _anim and _anim.has_animation(str(OWN_CLIPS.get(clip, ""))) else clip
 	_clip_left = _anim.get_animation(own).length / speed if _anim and _anim.has_animation(own) else 0.0
@@ -1508,6 +1535,8 @@ func _wanted_spot(sim: Simulation, task_id: String) -> String:
 		return TASK_SPOT.get(task_id, "panel")
 	if not sim.power.feeder_on.get("B", true) and not sim.power.reclose_left.has("B"):
 		return "panel"   # holding the city link open
+	if sim.world.is_flag("mara.at_lever"):
+		return "panel"   # at B's lever, waiting for the operator's "now"
 	return "home"
 
 
@@ -1564,6 +1593,28 @@ func _walk(delta: float, drowsy: bool) -> void:
 		and global_position.distance_to(SPOTS["archive"]["pos"]) < 3.5   # searching once in the archive
 	if slow_search:
 		speed = minf(speed, SEARCH_SPEED)
+	# She gets going over the first steps and slows into the last one, the clip at the same pace
+	# (R2 review: at full speed from the first frame of the blend out of standing, both feet slid
+	# ~1.2 m/s; she also stopped dead).
+	_gait = move_toward(_gait, 1.0, delta / GAIT_UP)
+	speed *= lerpf(0.25, 1.0, smoothstep(0.0, 1.0, _gait))
+	if _path.size() > 0:
+		var left := Vector2(_path[_path.size() - 1].x - global_position.x, _path[_path.size() - 1].z - global_position.z).length()
+		speed *= clampf(left / GAIT_DOWN, 0.4, 1.0)
+	# Facing well away from where she sets off, she first turns on the spot (her own step-round
+	# clips), then walks (R4 review: she spun 180° in place in the walk's first steps, feet sliding).
+	while _leg < _path.size() - 1 and Vector2(_path[_leg + 1].x - global_position.x, _path[_leg + 1].z - global_position.z).length() < 0.05:
+		_leg += 1   # (a point where she already stands: its zero-length leg read as a turn of 107°, and she spun for good; R5)
+	if _leg < _path.size() - 1 and _gait < 0.2:
+		var to0 := _path[_leg + 1] - global_position
+		var off := angle_difference(rotation.y, atan2(to0.x, to0.z))
+		if absf(off) > TURN_FIRST:
+			_turn_first = true
+			_face(to0)
+			_gait = 0.0
+			_play("z/Idle_Turn_Left" if off > 0.0 else "z/Idle_Turn_Right")
+			return
+	_turn_first = false
 	var remaining := speed * delta
 	if _leg < _path.size() - 1:
 		_step_round(_path[_leg + 1])
@@ -1580,6 +1631,13 @@ func _walk(delta: float, drowsy: bool) -> void:
 			global_position += to / dist * remaining
 			remaining = 0.0
 			_face(to)
+			# Her last steps turn her the way she will stand, not after she has stopped (R4).
+			var end := _path[_path.size() - 1]
+			var to_end := Vector2(end.x - global_position.x, end.z - global_position.z).length()
+			if _leg + 1 == _path.size() - 1 and to_end < GAIT_DOWN and SPOTS.has(_going):
+				var k := 1.0 - to_end / GAIT_DOWN
+				var final: Vector3 = SPOTS[_going]["face"]
+				_face(to.normalized().lerp(Vector3(final.x, 0, final.z).normalized(), k))
 	if _leg >= _path.size() - 1:
 		_path = PackedVector3Array()
 		_at = _going
@@ -1588,6 +1646,7 @@ func _walk(delta: float, drowsy: bool) -> void:
 		if _at == "home":
 			_arrivals += 1
 			_idle_time = 0.0
+		_gait = 0.0
 		_play("Idle")
 		return
 	var walk := "Injured_Walk" if drowsy else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman")

@@ -1,14 +1,14 @@
 keys,en,pt_BR
 m05.title,Dead Air,Dead Air
-m05.intro,"Day seven. The recorder's K line shows a seventh step. At 04:12 the rehearsal closes for good. Tonight something will talk to you, and it will sound like you.","Dia sete. A linha K do registrador mostra o sétimo degrau. Às 04:12 o ensaio se fecha de vez. Esta noite, alguma coisa vai falar com você, e vai soar como você."
+m05.intro,"Day seven. The recorder's K line shows a seventh step. At 04:12 the rehearsal closes again, and this time you know. Tonight something will talk to you, and it will sound like you.","Dia sete. A linha K do registrador mostra o sétimo degrau. Às 04:12 o ensaio se fecha de novo, e desta vez você sabe. Esta noite, alguma coisa vai falar com você, e vai soar como você."
 m05.mara.start,"Last night. Whatever happens at four-twelve, I'm here. ...Are you?","Última noite. Aconteça o que acontecer às quatro e doze, eu estou aqui. ...E você?"
 m05.mara.voice,"That's... your voice. {operator}, that's you. On every speaker.","Isso é... a sua voz. {operator}, é você. Em todos os alto-falantes."
 m05.ensaio.open,"Night seven, {operator}. I know what you did. You knew too, the other times.","Noite sete, {operator}. Eu sei o que você fez. Você também sabia, das outras vezes."
-m05.ensaio.m01_travessia,On the first night she made it across. You thought it was luck.,Na primeira noite ela atravessou. Você achou que tinha sido sorte.
-m05.ensaio.m01_rota_longa,"On the first night you sent her through the yard, and someone walked behind her. It was her.","Na primeira noite você a mandou pelo pátio, e alguém andou atrás dela. Era ela."
-m05.ensaio.m01_ferida,On the first night the bridge fell with her on it. Forty seconds of dead air. Mine.,Na primeira noite a ponte caiu com ela em cima. Quarenta segundos de silêncio. Os meus.
-m05.ensaio.m01_silencio,On the first night you lost her in the Eco. She came back anyway. She always comes back.,Na primeira noite você a perdeu no Eco. Ela voltou mesmo assim. Ela sempre volta.
-m05.ensaio.m01_none,"On the first night you saved someone, or you didn't. You always forget which.","Na primeira noite você salvou alguém, ou não. Você sempre esquece qual."
+m05.ensaio.m01_travessia,On the third night she made it across. You thought it was luck.,Na terceira noite ela atravessou. Você achou que tinha sido sorte.
+m05.ensaio.m01_rota_longa,"On the third night you sent her through the yard, and someone walked behind her. It was her.","Na terceira noite você a mandou pelo pátio, e alguém andou atrás dela. Era ela."
+m05.ensaio.m01_ferida,On the third night the bridge fell with her on it. Forty seconds of dead air. Mine.,Na terceira noite a ponte caiu com ela em cima. Quarenta segundos de silêncio. Os meus.
+m05.ensaio.m01_silencio,On the third night you lost her in the Eco. She came back anyway. She always comes back.,Na terceira noite você a perdeu no Eco. Ela voltou mesmo assim. Ela sempre volta.
+m05.ensaio.m01_none,"On the third night you saved someone, or you didn't. You always forget which.","Na terceira noite você salvou alguém, ou não. Você sempre esquece qual."
 m05.ensaio.m02_corte,On the fourth you pulled my fuse. I have others.,Na quarta você puxou o meu fusível. Eu tenho outros.
 m05.ensaio.m02_isolado,On the fourth you isolated me. I kept recording you.,Na quarta você me isolou. Eu continuei gravando você.
 m05.ensaio.m02_ignorado,On the fourth you fed me all night. Thank you.,Na quarta você me alimentou a noite inteira. Obrigado.
@@ -38,6 +38,11 @@ m05.ensaio.lose_E4,I showed the fire. You were the one who moved them. ...I only
 m05.ensaio.lose_E5,"Yes. I record you, and I play you back. I have never said a word of my own.",Sim. Eu gravo você e toco de volta. Nunca disse uma palavra minha.
 m05.ensaio.burn,"That came through me, {operator}. I can show you whatever I like.","Isso passou por mim, {operator}. Eu mostro o que eu quiser."
 m05.ensaio.dodge,That proves nothing about what I said. Try again. You always do.,Isso não prova nada sobre o que eu disse. Tente de novo. Você sempre tenta.
+m05.ensaio.dodge_E1,A paper is not a pulse. Show me someone alive.,Papel não tem pulso. Me mostre alguém vivo.
+m05.ensaio.dodge_E2,That says nothing about her. At 23:47 her hand was on the switch.,Isso não diz nada sobre ela. Às 23:47 a mão dela estava na chave.
+m05.ensaio.dodge_E3,That is not where you belong. You belong where you sign your name.,Isso não é o seu lugar. O seu lugar é onde você assina o nome.
+m05.ensaio.dodge_E4,That is not Teo. Without me he would be ash on Rua Aurora.,Isso não é o Teo. Sem mim ele seria cinza na Rua Aurora.
+m05.ensaio.dodge_E5,"Not that. The voice on the bridge had my breath, not yours.","Isso não. A voz da ponte tinha a minha respiração, não a sua."
 m05.ensaio.losing,...You are quieter in me than you used to be.,...Você está mais baixo dentro de mim do que costumava estar.
 m05.ensaio.silent,...,...
 m05.mara.quiet,"It stopped. ...It's still there, I can hear it breathing in the speakers. But it stopped talking.","Parou. ...Ainda está lá, dá para ouvir respirando nos alto-falantes. Mas parou de falar."
@@ -53,6 +58,7 @@ m05.ensaio.cut_station,The switch. You always start with the switch. ...I'm stil
 m05.ensaio.cut_riser,With your own hands. That's new.,Com as próprias mãos. Isso é novo.
 m05.ensaio.cut_lab,"The lab... {operator}, no. That's where I keep your voice.","O laboratório... {operator}, não. É lá que eu guardo a sua voz."
 m05.ensaio.dying,...it's very quiet in here.,...está muito silencioso aqui dentro.
+m05.ensaio.holds,"You cut the wires. I am not in the wires. While you still believe me, I come back.","Você cortou os fios. Eu não estou nos fios. Enquanto você ainda acreditar em mim, eu volto."
 m05.ensaio.broadcast_strong,You want to shout over me? Everyone hears you through me. I'll cut you off at the Eco.,Você quer gritar por cima de mim? Todo mundo te ouve através de mim. Eu te corto no Eco.
 m05.ensaio.broadcast_weak,...on every frequency. I can't reach your panel anymore.,...em todas as frequências. Eu não alcanço mais o seu painel.
 m05.ensaio.strike,I said I'd cut you off.,Eu disse que ia te cortar.
@@ -62,6 +68,7 @@ m05.mara.confess,"It's asking about me, so you should hear it from me. D1, 23:47
 m05.mara.no_answer,Don't look at me like that. I don't owe that voice anything. ...Or you.,Não me olha assim. Eu não devo nada para essa voz. ...Nem para você.
 m05.mara.not_me,That's not me. {operator}. I'm right here. That's not me.,Não sou eu. {operator}. Eu estou bem aqui. Não sou eu.
 m05.fake.call,"{operator}? It's me. I'm at the bridge again, the walkway's gone. Come and get me. Please. You always come.","{operator}? Sou eu. Estou na ponte de novo, a passarela caiu. Vem me buscar. Por favor. Você sempre vem."
+m05.ensaio.other,"The one who called you is from lap two hundred and twelve. She stayed too.","Aquela que te chamou é a da volta duzentos e doze. Ela também ficou."
 m05.hellem_radio.call,"{operator}, it's Hellem — the real one, on Teo's band. I'm with his people. Listen: it will use my voice next. If I call you on one-forty-seven, it isn't me.","{operator}, é a Hellem — a de verdade, na faixa do Teo. Estou com o pessoal dele. Escuta: ela vai usar a minha voz. Se eu te chamar em cento e quarenta e sete, não sou eu."
 m05.teo.call,"RK-7? Teo. Seventh night. We're going up at dawn, all of us. ...Is it true there's something under us that talks like you?","RK-7? Teo. Sétima noite. A gente sobe ao amanhecer, todo mundo. ...É verdade que tem uma coisa embaixo de nós que fala como você?"
 m05.teo.answer,"We're alive, RK-7. Cold, hungry, alive. Whatever it says about this city, there are people in it. Tell it that.","Estamos vivos, RK-7. Com frio, com fome, vivos. Seja lá o que aquilo diga desta cidade, tem gente nela. Fala isso pra ele."

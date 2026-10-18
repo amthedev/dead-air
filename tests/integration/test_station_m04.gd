@@ -7,6 +7,8 @@ var station: Station
 
 func before_each() -> void:
 	Sim.new_game("m04")
+	# door K-49 found behind the archive shelf on an earlier night (it is never found for you: Allan 17/10)
+	Sim.sim.world.set_flag("k49.found", true)
 	station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
 	await wait_frames(3)
@@ -52,7 +54,7 @@ func test_robot_reports_its_position_and_hears_the_chain() -> void:
 	rc._refresh(0.1)
 	assert_true(Sim.sim.robot_in_k)
 	assert_almost_eq(rc._strength, Sim.sim.k_signal(), 0.001)
-	assert_gt(rc._strength, 0.5)
+	assert_gt(rc._strength, 0.05, "Sala K's rack alone: weak, but it hears (the antenna makes it strong)")
 
 
 func test_repeaters_appear_on_the_floor() -> void:
@@ -157,3 +159,22 @@ func test_the_reveal_note_goes_first_and_holds() -> void:
 	assert_true(subs._note.text.contains(StoryText.operator_name()), "the name, filled in")
 	assert_gte(subs._note_left, 9.0)
 	assert_eq(str(subs._notes[0]["text"]), "Salvo", "the note it covered waits its turn")
+
+
+## Allan, 15/10: the robot could be driven off its platform in the workshop. Up there it never moves.
+func test_the_robot_stays_on_its_deck_up_in_the_workshop() -> void:
+	var rc := station.consoles["robot"] as RobotConsole
+	rc.lift_state = "up"
+	station.lift.position.y = 0.0
+	station.robot.global_position = Station.DOCK + Vector3(0, 0.02, 0)
+	rc.focused = true
+	var start := station.robot.global_position
+	Input.action_press("move_forward")
+	for i in 30:
+		rc._refresh(0.1)
+		await wait_physics_frames(1)
+	Input.action_release("move_forward")
+	rc.focused = false
+	var moved := Vector2(station.robot.global_position.x - start.x, station.robot.global_position.z - start.z).length()
+	assert_lt(moved, 0.05, "up in the workshop the levers do nothing")
+	assert_true(station.has_node("LiftGuard"), "and a rail closes the shaft all round")

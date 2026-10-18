@@ -8,7 +8,9 @@ signal focus_changed(console: Console)
 const WALK_SPEED := 1.8   # a brisk walk (the walk clip runs at 2.6× its own pace, feet planted)
 const SPRINT_SPEED := 3.6
 const ACCEL := 10.0
+const DECEL := 7.0   # 1/s: letting go, he slows to a stop over a few steps
 const GRAVITY := 9.8
+const LOOK_DOWN := 0.72   # sine of the look down past which the light is lowered to his side (~46°)
 const EYE_HEIGHT := 1.62
 const EYE_CLEAR := 0.2   # the eyes come no closer than this to a wall (they ride ahead of the body)
 const REACH := 2.3
@@ -43,7 +45,9 @@ var _bounces: Array[OmniLight3D] = []   # the light thrown back: two, to cross o
 var _bounce_i: int = 0
 var _lowered: float = 0.0  # 0 the beam from the hand … 1 lowered at a console
 var _beam_from := Transform3D()   # where the beam was when the hand began to lower it
+var _looking_down: bool = false   # the eyes at his feet: the light lowered to his side
 var light_on: bool = false   # the flashlight switched on (its beam shows once it is in the hand)
+var note_cb := func(_text: String) -> void: pass   # (the station's note line, set by it)
 var console: Console = null           # focused console
 var _hover: Interactable = null
 var _pitch: float = 0.0
@@ -174,11 +178,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _look_grace <= 0.0:
 		var sens := float(Settings.get_value("controls/mouse_sensitivity"))
 		_look(-event.relative.x * sens, -event.relative.y * sens)
-	elif event.is_action_pressed("interact") and _hover:
+	elif event.is_action_pressed("interact") and _hover and get_tree().get_nodes_in_group("held_tool").is_empty():   # (the extinguisher's trigger is not a hand on a lever)
 		_hover.use(self)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("flashlight"):
-		light_on = not light_on
+		if not get_tree().get_nodes_in_group("held_tool").is_empty() and not light_on:   # (body in one hand, nozzle in the other)
+			note_cb.call(tr("torch.hands_full"))
+		elif Sim.sim and (Sim.sim.mind.charging or Sim.sim.mind.flashlight_dead()) and not light_on:
+			AudioDirector.play_sfx("click", -8.0, 0.8)   # (the switch, and nothing: in its charger, or flat)
+			note_cb.call(tr("torch.charging") if Sim.sim.mind.charging else tr("torch.dead"))
+		else:
+			light_on = not light_on
 
 
 func _input(event: InputEvent) -> void:
@@ -256,12 +266,15 @@ func _physics_process(delta: float) -> void:
 			var s := float(Settings.get_value("controls/stick_sensitivity")) * delta
 			_look(-stick.x * s, -stick.y * s)
 	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
+	if Sim.sim:   # (foul air: heavy legs, no running)
+		speed = lerpf(speed, WALK_SPEED * 0.55, Sim.sim.mind.air)
 	var dir := (global_transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	var target := dir * speed
-	velocity.x = lerpf(velocity.x, target.x, ACCEL * delta)
-	velocity.z = lerpf(velocity.z, target.z, ACCEL * delta)
+	var rate := ACCEL if input.length() > 0.1 else DECEL   # (he slows over half a second, not on the spot)
+	velocity.x = lerpf(velocity.x, target.x, minf(1.0, rate * delta))
+	velocity.z = lerpf(velocity.z, target.z, minf(1.0, rate * delta))
 	move_and_slide()
-	body.drive(global_transform.basis.inverse() * velocity, delta)
+	body.drive(global_transform.basis.inverse() * velocity, delta, input.length() > 0.1)
 	_follow_head(delta)
 	_hold_flashlight(delta)
 	_footsteps(delta, input.length() > 0.1 and is_on_floor())
@@ -304,9 +317,14 @@ func _hold_flashlight(delta: float) -> void:
 			var hit := _ray(space, chest, chest + dir * ROOM_FREE / dir.dot(r))
 			if not hit.is_empty():
 				side = minf(side, (hit["position"] - chest).dot(r))
-	body.hold_light(eye, camera.fov, room, side, light_on and console == null, delta)
+	# Looking down at his feet he lowers the light to his side (the clip hanging it lens to the floor)
+	# rather than hold it up where the eyes cannot see it (R3 review: up in front, its lens faced the
+	# camera while the beam lit the floor from nowhere).
+	var steep := eye.basis.z.y   # (the eyes' forward is -Z: looking down, +Z points up; R4: the sign was turned)
+	_looking_down = steep > (LOOK_DOWN - 0.06 if _looking_down else LOOK_DOWN)
+	body.hold_light(eye, camera.fov, room, side, (light_on or body.carrying) and console == null and not _looking_down, delta)   # (the extinguisher's horn is held up as the flashlight is)
 	_lowered = move_toward(_lowered, 1.0 if console != null else 0.0, delta / FOCUS_TIME)
-	var beam := light_on and (console != null or _lowered > 0.0 or body.light_ready())
+	var beam := light_on and (console != null or _lowered > 0.0 or body.light_ready() or body.holding())   # (on through a lowering or raising: it follows the lens; R5, looking at the feet blacked it out with two clicks)
 	if beam != flashlight.visible:   # its switch, as the beam comes on or goes
 		AudioDirector.play_sfx("click", -8.0)
 	flashlight.visible = beam
@@ -318,6 +336,8 @@ func _hold_flashlight(delta: float) -> void:
 		_beam_from = Transform3D(Basis.IDENTITY, eye.affine_inverse() * body.lens().origin)   # (from the lens, where the eyes look)
 	var at_chest := 1.0 - smoothstep(0.0, 1.0, body._hold)   # (on from where it last was, once the body steps aside)
 	var low := Transform3D(Basis.looking_at(Vector3(-0.15, 0.22, -0.75).normalized()), Vector3(0.15, -0.25, 0.0))
+	if console == null and body.holding() and (_looking_down or body._hold > 0.0):
+		low = eye.affine_inverse() * body.lens()   # (hanging, and all the way up again: out of its own lens; R6, it stayed on his feet 0.4 s)
 	flashlight.transform = _beam_from.interpolate_with(low, at_chest) if light_on else low
 	# Pressed flat against a wall the lens can still be past it: the light then starts this side.
 	var wall := _ray(space, eye.origin, flashlight.global_position)
@@ -326,7 +346,12 @@ func _hold_flashlight(delta: float) -> void:
 		flashlight.global_position = eye.origin + (stop - eye.origin) * maxf(1.0 - 0.03 / maxf(eye.origin.distance_to(stop), 0.03), 0.0)
 	var k := minf(smoothstep(0.0, 1.0, _lowered), at_chest)
 	var how := BEAM.lerp(BEAM_AT_CONSOLE, k)
-	flashlight.light_energy = how.x
+	# The battery (PlayerMind): low, the beam dims and flickers; flat, it goes out.
+	var cell: float = Sim.sim.mind.beam_strength(Time.get_ticks_msec() / 1000.0) if Sim.sim else 1.0
+	if Sim.sim and light_on and Sim.sim.mind.flashlight_dead():
+		light_on = false
+		note_cb.call(tr("torch.dead"))
+	flashlight.light_energy = how.x * cell
 	flashlight.spot_angle = how.y
 	flashlight.spot_angle_attenuation = how.z
 	_throw_back(beam, 1.0 - k, delta)
@@ -441,6 +466,10 @@ func _look(yaw: float, pitch: float) -> void:
 
 
 func _update_hover() -> void:
+	if not get_tree().get_nodes_in_group("held_tool").is_empty():   # (hands full: no prompts)
+		_hover = null
+		_prompt.text = ""
+		return
 	var from := camera.global_position
 	var to := from - camera.global_transform.basis.z * REACH
 	var found := hover_along(get_world_3d().direct_space_state, from, to, [get_rid()])
@@ -453,10 +482,15 @@ func _update_hover() -> void:
 static func hover_along(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID] = []) -> Interactable:
 	var query := PhysicsRayQueryParameters3D.create(from, to, Interactable.LAYER_INTERACT | 1)
 	query.collide_with_areas = true
-	query.exclude = exclude
-	var hit := space.intersect_ray(query)
-	if not hit.is_empty() and hit["collider"] is Interactable and (hit["collider"] as Interactable).enabled:
-		return hit["collider"]
+	var skip := exclude.duplicate()
+	for i in 4:   # (a disabled one is looked through, not a wall: R2b/R3, Hellem's talk box hid the lever)
+		query.exclude = skip
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or not (hit["collider"] is Interactable):
+			return null
+		if (hit["collider"] as Interactable).enabled:
+			return hit["collider"]
+		skip.append((hit["collider"] as Interactable).get_rid())
 	return null
 
 

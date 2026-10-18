@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2paav2eajarf"
 path.s3tc="res://.godot/imported/wall_clock_diff_1k.jpg-af42b000c61c79b91c272c301b6f6907.s3tc.ctex"
+path.etc2="res://.godot/imported/wall_clock_diff_1k.jpg-af42b000c61c79b91c272c301b6f6907.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/wall_clock/textures/wall_clock_diff_1k.jpg"
-dest_files=["res://.godot/imported/wall_clock_diff_1k.jpg-af42b000c61c79b91c272c301b6f6907.s3tc.ctex"]
+dest_files=["res://.godot/imported/wall_clock_diff_1k.jpg-af42b000c61c79b91c272c301b6f6907.s3tc.ctex", "res://.godot/imported/wall_clock_diff_1k.jpg-af42b000c61c79b91c272c301b6f6907.etc2.ctex"]
 
 [params]
 

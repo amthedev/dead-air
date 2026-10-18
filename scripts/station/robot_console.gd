@@ -216,6 +216,8 @@ func _move_lift(state: String) -> void:
 	t.tween_callback(func() -> void:
 		lift_state = "down" if state == "lowering" else "up"
 		robot.carried = false
+		if lift_state == "up" and focused and robot_on_lift():   # (taken over on the way up: straight back down)
+			_move_lift.call_deferred("lowering")
 		_lift_motor.stop()   # (the winch had already wound down with the platform)
 		AudioDirector.play_at("thunk", lift.global_position, self, -2.0, 0.7))
 
@@ -321,6 +323,24 @@ func _auto_backtrack(robot: RobotBody, delta: float) -> void:
 		_lost_time = 0.0
 		_backtracking = true
 		robot.start_return()
+		Sim.intent({"type": "robot.backtrack"})   # (Hellem says what it is doing: it is not driving itself)
+
+
+## The first time the link thins in the gallery with every repeater still on board, a note says
+## how to carry it further (Allan 17/10: he never found out a repeater could be dropped). Once a night.
+const TIP_BELOW := 0.4
+
+func _repeater_tip(sim: Simulation) -> void:
+	if not focused or sim.world.is_flag("tip.repeater") or _strength >= TIP_BELOW or _strength < 0.0:
+		return
+	if not sim.world.is_flag("k.antenna"):
+		return   # (no antenna yet: no repeater can hold; Hellem says so when it loses the link)
+	if sim.repeaters_left < int(sim.mission_data().get("k_network", {}).get("repeaters", 3)):
+		return
+	sim.world.set_flag("tip.repeater", true)
+	var station := get_tree().get_first_node_in_group("station") as Station
+	if station:
+		station.note(InputHints.format(tr("robot.tip_repeater")), 6.0)
 
 
 func _near_repeater() -> bool:
@@ -360,6 +380,10 @@ func _draw_map() -> void:
 			_map.draw_line(to_px.call(pts[e["a"]]), to_px.call(pts[e["b"]]), UiTheme.PHOSPHOR, 3.0)
 	var base := sim.k_base()
 	_map.draw_rect(Rect2(to_px.call(base["pos"]) - Vector2(4, 4), Vector2(8, 8)), UiTheme.AMBER)
+	# what the base is: Sala K's weak rack, or the antenna down the K-49 shaft (Allan 17/10: its
+	# effect was not seen)
+	var base_label := tr("robot.map_antenna" if sim.world.is_flag("k.antenna") else "robot.map_rack")
+	_map.draw_string(UiTheme.mono(), to_px.call(base["pos"]) + Vector2(7, 4), base_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.AMBER)
 	var q := sim.repeater_qualities()
 	for i in sim.repeaters.size():
 		var c: Vector2 = to_px.call(sim.repeaters[i])
@@ -476,7 +500,7 @@ func _interact_action() -> void:
 	tunnel.work(robot, target, func() -> void:
 		_pending = ""
 		var result := Sim.intent({"type": "robot.interact", "target": target})
-		if not result.get("ok", false):
+		if not result.get("ok", false) or tunnel.toggles(target):   # (a station fuse: E again puts it back)
 			_worked.erase(target))
 
 
@@ -535,6 +559,7 @@ func _refresh(delta: float) -> void:
 		var k_link := sim.k_signal()
 		if k_link >= 0.0:   # in the Line K gallery: the repeater chain decides
 			_strength = k_link
+			_repeater_tip(sim)
 		_auto_backtrack(robot, delta)
 	var dead := sim.robot.is_dead()
 	_update_lift()
@@ -545,7 +570,9 @@ func _refresh(delta: float) -> void:
 	if focused and robot.returning and (absf(Input.get_axis("move_back", "move_forward")) > 0.3 or absf(Input.get_axis("move_left", "move_right")) > 0.3):
 		robot.cancel_return()
 	# While the arm works (driving up to it, turning, opening, holding) the tracks wait for it to finish.
-	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried and not robot.is_working():
+	# (only in the tunnel: up in the workshop it stays on its deck, inside the guard rail; Allan, 15/10:
+	# it could be driven off the platform)
+	if focused and not dead and _strength > 0.05 and not robot.returning and not robot.carried and not robot.is_working() and lift_state == "down":
 		drive = Input.get_axis("move_back", "move_forward")
 		turn = Input.get_axis("move_left", "move_right")
 		robot.command(drive, turn, RobotModel.latency(_strength))
@@ -612,7 +639,7 @@ func _refresh(delta: float) -> void:
 	# No prompt while the arm works, nor for what is done (a locked thing keeps it: E gets its line).
 	var hint := ""
 	if target != "" and not busy and not _is_done(target) and sim.locks.state(target) != Locks.DONE:
-		hint = "%s %s" % [InputHints.verb("interact"), tr("robot.target.%s" % target)]
+		hint = "%s %s" % [InputHints.verb("interact"), tr("robot.target.%s%s" % [target, ".back" if tunnel.fuse_is_out(target) else ""])]
 	if sim.robot_in_k and hint == "" and not busy and (sim.repeaters_left > 0 or _near_repeater()):
 		hint = InputHints.format(tr("robot.repeater_pick" if _near_repeater() else "robot.repeater_drop"))
 	if sim.world.is_flag("lab.playing"):

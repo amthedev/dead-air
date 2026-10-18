@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://0tlkyidbt5p7"
 path.s3tc="res://.godot/imported/disp.jpg-ed645ee3191b44f6cee3396f371dc848.s3tc.ctex"
+path.etc2="res://.godot/imported/disp.jpg-ed645ee3191b44f6cee3396f371dc848.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/concrete_floor_damaged_01/disp.jpg"
-dest_files=["res://.godot/imported/disp.jpg-ed645ee3191b44f6cee3396f371dc848.s3tc.ctex"]
+dest_files=["res://.godot/imported/disp.jpg-ed645ee3191b44f6cee3396f371dc848.s3tc.ctex", "res://.godot/imported/disp.jpg-ed645ee3191b44f6cee3396f371dc848.etc2.ctex"]
 
 [params]
 

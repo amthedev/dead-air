@@ -176,8 +176,7 @@ func test_the_recorder_does_not_give_the_cameras_signal() -> void:
 	# recorder gave it without a camera in sight).
 	_until("01:30:01")
 	sim.apply({"type": "signal.observe", "id": "K2"})
-	sim.apply({"type": "mara.task", "task": "feeder_b_off"})
-	sim.advance(41.0)
+	_b_open_through_a_pulse()
 	assert_true(sim.is_available("K8"))
 	assert_false(RecorderWatch.pending(sim))
 	_play(30.0, true)
@@ -189,6 +188,15 @@ func test_k8_from_the_cameras_does_not_need_the_recorder() -> void:
 	# with B open is the experiment, whatever the recorder is doing.
 	_until("01:30:01")
 	sim.apply({"type": "power.switch", "load": "recorder", "on": false})
+	sim.signals.discover("K1", sim.clock.time_s)   # (the extra load read on the ammeter instead)
+	_b_open_through_a_pulse()
+	assert_true(sim.is_available("K8"))
+
+
+## Hellem at B's lever, told "now" ten seconds before a K pulse: B is open through it.
+func _b_open_through_a_pulse() -> void:
 	sim.apply({"type": "mara.task", "task": "feeder_b_off"})
 	sim.advance(41.0)
-	assert_true(sim.is_available("K8"))
+	sim.advance(maxf(0.0, RecorderWatch.to_next_jump(sim.power.clock_time) - 10.0))
+	sim.apply({"type": "mara.task", "task": "b_now"})
+	sim.advance(12.0)

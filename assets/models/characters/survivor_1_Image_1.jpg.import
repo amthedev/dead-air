@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cavurbws1ljap"
 path.s3tc="res://.godot/imported/survivor_1_Image_1.jpg-382d0e4ac39136b7951e77f603c72795.s3tc.ctex"
+path.etc2="res://.godot/imported/survivor_1_Image_1.jpg-382d0e4ac39136b7951e77f603c72795.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/characters/survivor_1_Image_1.jpg"
-dest_files=["res://.godot/imported/survivor_1_Image_1.jpg-382d0e4ac39136b7951e77f603c72795.s3tc.ctex"]
+dest_files=["res://.godot/imported/survivor_1_Image_1.jpg-382d0e4ac39136b7951e77f603c72795.s3tc.ctex", "res://.godot/imported/survivor_1_Image_1.jpg-382d0e4ac39136b7951e77f603c72795.etc2.ctex"]
 
 [params]
 

@@ -11,6 +11,8 @@ const JUNCTION := Vector3(12.0, 1.0, -41.4)
 const PORT := Vector3(22.0, 1.2, -41.45)
 const WATER_X := 26.0
 const BEND := Vector3(0, 0, -40.0)
+## How high standing water lies over the floor where a tunnel floods.
+const FLOOD_LEVEL := 0.008   # (just over the floor: its surface, not a slab on stilts)
 
 var robot: RobotBody
 ## Meshy (realistic) with their moving parts cut out (Auto Split + dev/articulate): the valve's
@@ -40,9 +42,14 @@ const K_FUSE_MODEL := preload("res://assets/models/tunnel/k_fuse.glb")
 ## The carrier in the fuse box's own space (measured: the handle stands 14 cm out of the box's face).
 const FUSE_HANDLE := AABB(Vector3(-0.041, 0.27, -0.008), Vector3(0.082, 0.084, 0.153))
 const FUSE_PULL := 0.09
+## Sala K's three fuse boxes (chapter 2), left to right seen from the room: fixture -> [x, its stencil].
+## The stencils lie (Allan: labels swapped): the one marked "K" feeds the station like "A" does; K's
+## own is the right-hand one, marked "B" (the K7 tape says so). A station one drawn blacks it out.
+const FUSES := {"fuse_a": [-10.4, "A"], "fuse_k": [-10.0, "K"], "fuse": [-9.6, "B"]}
+const FUSE_TARGETS := {"sala_k_fuse_a": "fuse_a", "sala_k_fuse_k": "fuse_k", "sala_k_fuse": "fuse"}
 var _reels: Array[Node3D] = []
 var _reel_angle: float = 0.0
-var _fuse_handle: Node3D
+var _fuse_handles := {}           # fixture -> its carrier (cut out of its box)
 ## Chapter 4 (CHAPTER_04): the Line K gallery down the ramp in Sala K's south wall.
 var line_k: LineKSet
 
@@ -66,6 +73,12 @@ func _ready() -> void:
 	env.fog_density = 0.022
 	env.fog_light_color = Color(0.2, 0.22, 0.22)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Screen-space reflections: the flooded water mirrors the robot's lamp and the walls (flood_pool).
+	env.ssr_enabled = true
+	env.ssr_max_steps = 40
+	env.ssr_fade_in = 0.1
+	env.ssr_fade_out = 2.0
+	env.ssr_depth_tolerance = 0.4
 	environment = env
 	if not embedded:
 		var we := WorldEnvironment.new()
@@ -74,11 +87,13 @@ func _ready() -> void:
 	var b := StationBuilder
 	var wet := b.surface("floor_oily")
 	var wall := b.surface("concrete_old")
-	# Segment A along −Z (x −1.5..1.5), segment B along +X (z −41.5..−38.5).
-	b.box(self, Vector3(3.0, 0.2, 42.0), Vector3(0, -0.1, -20.0), wet, true)
+	# Segment A along −Z (x −1.5..1.5), segment B along +X (z −41.5..−38.5). A's floor, ceiling and
+	# west wall run on to B's far wall (z −41.5): they stopped half a metre short and the bend's outer
+	# corner showed the void through the floor, the ceiling and the corner itself (Allan, 17/10).
+	b.box(self, Vector3(3.0, 0.2, 42.5), Vector3(0, -0.1, -20.25), wet, true)
 	# Ceiling, open over the dock for the lift shaft that comes down from the workshop.
 	var h := SHAFT * 0.5
-	b.box(self, Vector3(3.0, 0.2, 41.0 + DOCK.z - h), Vector3(0, 2.6, (-41.0 + DOCK.z - h) * 0.5), wall, true)
+	b.box(self, Vector3(3.0, 0.2, 41.5 + DOCK.z - h), Vector3(0, 2.6, (-41.5 + DOCK.z - h) * 0.5), wall, true)
 	b.box(self, Vector3(3.0, 0.2, 1.0 - (DOCK.z + h)), Vector3(0, 2.6, (1.0 + DOCK.z + h) * 0.5), wall, true)
 	for side in [-1.0, 1.0]:
 		var w := 1.5 - h
@@ -86,7 +101,7 @@ func _ready() -> void:
 	b.box(self, Vector3(0.2, 2.6, 38.5), Vector3(1.6, 1.3, -19.25), wall, true)
 	if _has_sala_k():   # Sala K behind the K duct's grate in the west wall, every night (data/locks.json)
 		b.box(self, Vector3(0.2, 2.6, 12.45), Vector3(-1.6, 1.3, -5.225), wall, true)
-		b.box(self, Vector3(0.2, 2.6, 28.45), Vector3(-1.6, 1.3, -26.775), wall, true)
+		b.box(self, Vector3(0.2, 2.6, 29.15), Vector3(-1.6, 1.3, -27.125), wall, true)
 		b.box(self, Vector3(0.2, 1.3, 1.1), Vector3(-1.6, 1.95, K_DUCT_Z), wall, true)
 		_build_sala_k()
 		var k: Dictionary = Sim.sim.mission_data().get("k_network", {})
@@ -96,7 +111,7 @@ func _ready() -> void:
 			line_k.setup(k)
 			add_child(line_k)
 	else:
-		b.box(self, Vector3(0.2, 2.6, 42.0), Vector3(-1.6, 1.3, -20.0), wall, true)
+		b.box(self, Vector3(0.2, 2.6, 42.7), Vector3(-1.6, 1.3, -20.35), wall, true)
 	b.box(self, Vector3(3.4, 2.6, 0.2), Vector3(0, 1.3, 0.1), wall, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, -0.1, -40.0), wet, true)
 	b.box(self, Vector3(32.0, 0.2, 3.0), Vector3(16.0, 2.6, -40.0), wall, true)
@@ -236,9 +251,8 @@ func _ready() -> void:
 	# Its name stencilled on the plate between two ribs (on the wall over the window, the raised plate
 	# hid it).
 	b.stencil(port_shutter, "tunnel.port", Vector3(0, 0.125, 0.0165), Vector3(0, 0, 1), 30).set_meta("qa_float_ok", true)
-	# Flooded end.
-	var water := b.paint(Color(0.04, 0.07, 0.07), 0.05, 0.3)
-	b.box(self, Vector3(6.0, 0.05, 3.0), Vector3(WATER_X + 3.0, 0.25, -40.0), water)
+	# Flooded end: standing water from WATER_X to the end wall, shallow at its shore (flood_pool).
+	flood_pool(self, Vector3(WATER_X + 2.75, FLOOD_LEVEL, -40.0), Vector2(6.5, 3.0), Vector4(1, 0, 0, 0))   # (its ragged shore reaches back half a metre)
 	b.stencil(self, "tunnel.flooded", Vector3(WATER_X - 0.5, 1.6, -38.55), Vector3(0, 0, -1), 36)
 	# A dead bulb every ten metres, one still flickering.
 	var flicker := OmniLight3D.new()
@@ -312,6 +326,7 @@ static func _split_part(model: Node3D, box: AABB) -> Node3D:
 	holder.transform = model.transform.affine_inverse() * xf * mi.transform.affine_inverse()
 	holder.set_meta("rest_z", holder.position.z)
 	holder.set_meta("unit", 1.0 / model.transform.basis.get_scale().z)   # metres -> the model's units
+	holder.set_meta("rest_pose", holder.transform)   # its pose in the holder, for the drop to start from
 	model.add_child(holder)
 	handle.transform = mi.transform
 	holder.add_child(handle)
@@ -475,11 +490,13 @@ func _build_sala_k() -> void:
 	Kit.place(self, "SchoolChair_01", Vector3(-10.3, 0, -11.3), -100.0)
 	Kit.place(self, "office_notepads", Vector3(-11.3, 0.301, -14.2), 70.0).position.y = 0.301
 	# Fuse box on the north wall: pulling K's fuse is the "cut" ending.
-	var fuse := K_FUSE_MODEL.instantiate() as Node3D
-	_fuse_handle = _split_part(fuse, FUSE_HANDLE)
-	fuse.position = Vector3(K_FUSE.x, 0.7, -14.865)
-	add_child(fuse)
-	b.stencil(self, "tunnel.k_fuse", K_FUSE + Vector3(0, 0.75, -0.4), Vector3(0, 0, 1), 32)
+	for f in FUSES:
+		var fuse := K_FUSE_MODEL.instantiate() as Node3D
+		_fuse_handles[f] = _split_part(fuse, FUSE_HANDLE)
+		fuse.position = Vector3(float(FUSES[f][0]), 0.7, -14.865)
+		add_child(fuse)
+		b.stencil(self, str(FUSES[f][1]), Vector3(float(FUSES[f][0]), 1.5, -14.86), Vector3(0, 0, 1), 40)
+	b.stencil(self, "tunnel.k_fuses", Vector3(-10.0, 1.8, -14.86), Vector3(0, 0, 1), 32)
 	# K has its own power: a caged lamp still burns, red.
 	_k_lamp = Kit.place(self, "caged_hanging_light", Vector3(-9.4, 1.6, -12.9), 0.0)   # along the room: clear of the robot's view
 	_k_lamp.position.y = 2.4   # its origin is the top of the chains: hung from the ceiling
@@ -516,7 +533,8 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 			targets.append(["k_duct_grate", GRATE_POINT])
 		else:
 			targets.append(["sala_k_rack", K_RACK])
-			targets.append(["sala_k_fuse", K_FUSE])
+			for t in FUSE_TARGETS:
+				targets.append([t, Vector3(float(FUSES[FUSE_TARGETS[t]][0]), K_FUSE.y, K_FUSE.z)])
 			if _ramp_gap() != Vector2.ZERO and _lock("k_ramp_gate") == Locks.LOCKED:
 				targets.append(["k_ramp_gate", RAMP_GATE_POINT])
 	if line_k:   # chapter 4: the cells and the lab (taken once: the tape)
@@ -526,14 +544,18 @@ func target_near(global_p: Vector3, global_facing: Vector3) -> String:
 				continue
 			var t: Array = k_targets[id]
 			targets.append([id, Vector3(float(t[0]), float(t[1]), float(t[2]))])
-	for spec in targets:
+	var best := ""
+	var best_dot := 0.6
+	for spec in targets:   # (the one it faces most squarely: Sala K's fuse boxes stand 40 cm apart)
 		var to: Vector3 = spec[1] - p
 		if absf(to.y) > 2.5:
 			continue   # another level (the gallery runs under the service tunnel)
 		to.y = 0.0
-		if to.length() < 1.8 and facing.dot(to.normalized()) > 0.6:
-			return spec[0]
-	return ""
+		var d := facing.dot(to.normalized())
+		if to.length() < 1.8 and d > best_dot:
+			best = spec[0]
+			best_dot = d
+	return best
 
 
 ## Pier P2's concrete: the tunnel's old concrete, darkened and glossed by the water it stands in.
@@ -672,14 +694,21 @@ const COUNTER_OVER := 0.12      # metres past the stop the counterweight would c
 const POP_HZ := 5.0
 const POP_ZETA := 0.45
 ## How far out in front of each the arm's swivel stands to work it (metres, horizontally).
-const STAND := {"valve": 0.6, "junction": 0.55, "port": 0.5, "fuse": 0.55}
+const STAND := {"valve": 0.6, "junction": 0.55, "port": 0.5, "fuse": 0.55, "fuse_a": 0.55, "fuse_k": 0.55}
 var junction: Node3D
 var latches: Array = []         # VS-N1's hasps' joints: top, bottom
 var wheel_angle: float = 0.0
 var latch_angles: Array[float] = [0.0, 0.0]
 var cover_angle: float = 0.0
 var shutter_lift: float = 0.0
-var fuse_out: float = 0.0       # metres the fuse carrier is drawn out of its holder
+var fuse_outs := {"fuse_a": 0.0, "fuse_k": 0.0, "fuse": 0.0}   # metres each carrier is drawn out of its holder
+## Pulled right out, a carrier is not left hanging off its holder: it drops to the floor and rolls a
+## little, clear of the box, where the robot can pick it up to put it back (Allan, 18/10). `_fall`
+## is 0 in its holder … 1 settled on the floor; the fall is deterministic, so a save replays it.
+var _fuse_fall := {"fuse_a": 0.0, "fuse_k": 0.0, "fuse": 0.0}
+const FUSE_FALL_TIME := 0.55    # seconds from leaving the holder to resting on the floor
+const FUSE_FLOOR_Y := 0.045     # the carrier lying on its side, its middle this high off the floor
+const FUSE_ROLL := 0.3          # metres out from the wall it rolls, to where the robot stands
 var _counter: Motion.Spring     # the shutter's counterweight, once the jaws let go
 var _shutter_free: bool = false # let go: the counterweight is taking it up
 var _pop_spring: Motion.Spring  # the cover popping out on its gasket
@@ -700,6 +729,8 @@ func _sim_says_done(fixture: String) -> bool:
 			return sim.world.is_flag("robot.inspection")
 		"fuse":
 			return sim.world.is_flag("k.cut")
+		"fuse_a", "fuse_k":
+			return sim.world.is_flag("fuse.out.sala_k_" + fixture)
 	return false
 
 
@@ -715,8 +746,9 @@ func _set_fixture(fixture: String, open: bool) -> void:
 		"port":
 			shutter_lift = SHUTTER_UP if open else 0.0
 			_shutter_free = false
-		"fuse":
-			fuse_out = FUSE_PULL if open else 0.0
+		"fuse", "fuse_a", "fuse_k":
+			fuse_outs[fixture] = FUSE_PULL if open else 0.0
+			_fuse_fall[fixture] = 1.0 if open else 0.0   # cut in a loaded save: already lying on the floor, not falling anew
 
 
 func _sync_fixtures(delta: float) -> void:
@@ -725,7 +757,7 @@ func _sync_fixtures(delta: float) -> void:
 		return
 	if robot and not robot.is_working() and not _shutter_free:
 		_working.clear()   # (work the arm gave up on)
-	for f in ["valve", "junction", "port", "fuse"]:
+	for f in ["valve", "junction", "port", "fuse", "fuse_a", "fuse_k"]:
 		var d := _sim_says_done(f)
 		if not _working.has(f) and _sim_done.has(f) and d != bool(_sim_done[f]):
 			_set_fixture(f, d)   # the Simulation changed it (a save loaded)
@@ -745,6 +777,12 @@ func _sync_fixtures(delta: float) -> void:
 			if _shutter_done.is_valid():
 				_shutter_done.call()
 				_shutter_done = Callable()
+	# A carrier pulled right out drops to the floor; pushed back in, it is in hand again, not fallen.
+	for f in _fuse_fall:
+		if float(fuse_outs[f]) >= FUSE_PULL - 0.005:
+			_fuse_fall[f] = minf(1.0, float(_fuse_fall[f]) + delta / FUSE_FALL_TIME)
+		else:
+			_fuse_fall[f] = 0.0
 	if _pop_spring:
 		cover_angle = _pop_spring.step(delta)
 		if absf(_pop_spring.v) < 0.05 and absf(cover_angle - COVER_POP) < 0.05:
@@ -787,8 +825,47 @@ func _place_fixtures() -> void:
 		Console.drive_joint(junction_cover, cover_angle, 1.0, 1000.0)
 	if port_shutter:
 		port_shutter.position.y = PORT.y + shutter_lift
-	if _fuse_handle:
-		_fuse_handle.position.z = float(_fuse_handle.get_meta("rest_z")) + fuse_out * float(_fuse_handle.get_meta("unit"))
+	for f in _fuse_handles:
+		var h: Node3D = _fuse_handles[f]
+		var fall := float(_fuse_fall[f])
+		if fall <= 0.0:   # in its holder: slid out along z by fuse_outs, as before
+			h.transform = _fuse_rest_pose(h)
+			h.position.z = float(h.get_meta("rest_z")) + float(fuse_outs[f]) * float(h.get_meta("unit"))
+		else:             # out of the holder: falling, or lying on the floor
+			h.transform = _fuse_rest_pose(h).interpolate_with(_fuse_floor_pose(f, h), _fall_ease(fall))
+
+
+## A carrier's pose in its box, pulled right out of the holder (where its fall begins): slid out
+## along z by the full pull.
+func _fuse_rest_pose(h: Node3D) -> Transform3D:
+	var base: Transform3D = h.get_meta("rest_pose")
+	base.origin.z = float(h.get_meta("rest_z")) + FUSE_PULL * float(h.get_meta("unit"))
+	return base
+
+
+## Where a dropped carrier lies on the floor, in its box's own space: on its side (turned 90° about
+## x), fallen to the floor and rolled FUSE_ROLL out from the wall, where the robot stands to work it.
+func _fuse_floor_pose(f: String, h: Node3D) -> Transform3D:
+	var box := h.get_parent_node_3d()
+	var out := box.to_global(Vector3.ZERO).direction_to(box.to_global(Vector3(0, 0, 1)))   # +z of the box, the way it faces
+	# the resting spot in world space: at the box's x, on the floor, rolled out from the wall
+	var at := box.to_global(_fuse_rest_pose(h).origin)
+	at.y = global_position.y + FUSE_FLOOR_Y
+	at += Vector3(out.x, 0, out.z).normalized() * FUSE_ROLL
+	# a small, fixed sideways roll so the three do not stack on one line (deterministic by name)
+	at.x += (0.12 if f == "fuse_a" else (-0.1 if f == "fuse_k" else 0.04))
+	var basis := Basis(Vector3(1, 0, 0), deg_to_rad(90.0))   # tipped onto its side
+	basis = Basis(Vector3(0, 1, 0), deg_to_rad(20.0 if f != "fuse_k" else -25.0)) * basis   # each a little askew
+	return box.global_transform.affine_inverse() * Transform3D(basis, at)
+
+
+## The fall's shape, 0..1: it drops fast (gravity), lands, and the last of it is the short roll that
+## eases to a stop. Deterministic, so a loaded save puts it in the same place.
+func _fall_ease(t: float) -> float:
+	t = clampf(t, 0.0, 1.0)
+	if t < 0.7:
+		return (t / 0.7) * (t / 0.7)            # the drop, speeding up
+	return 1.0 - (1.0 - (t - 0.7) / 0.3) ** 2   # the roll, easing out
 
 
 ## Done, by the arm or the Simulation (the robot console hides its prompt).
@@ -801,8 +878,18 @@ func fixture_done(target: String) -> bool:
 		"inspection_port":
 			return shutter_lift >= SHUTTER_UP - 0.01 or _shutter_free
 		"sala_k_fuse":
-			return fuse_out >= FUSE_PULL - 0.005
-	return false
+			return float(fuse_outs["fuse"]) >= FUSE_PULL - 0.005
+	return false   # (a station fuse is never done: drawn, the robot puts it back)
+
+
+## A target the robot works both ways: drawn, E again puts it back (Sala K's station fuses).
+func toggles(target: String) -> bool:
+	return target in ["sala_k_fuse_a", "sala_k_fuse_k"]
+
+
+## A station fuse out of its holder.
+func fuse_is_out(target: String) -> bool:
+	return FUSE_TARGETS.has(target) and float(fuse_outs[FUSE_TARGETS[target]]) >= FUSE_PULL - 0.005
 
 
 ## Inside VS-N1 (the Meshy box is a shell: opened, the wall showed through it and the cover's
@@ -897,8 +984,8 @@ func target_point(id: String) -> Vector3:
 			return PORT
 		"sala_k_rack":
 			return K_RACK
-		"sala_k_fuse":   # the fuse box on Sala K's south wall (0.7–1.26 m), not the interaction point
-			return Vector3(K_FUSE.x, 0.98, -14.8)
+		"sala_k_fuse", "sala_k_fuse_a", "sala_k_fuse_k":   # the fuse box on Sala K's north wall (0.7–1.26 m), not the interaction point
+			return Vector3(float(FUSES[FUSE_TARGETS[id]][0]), 0.98, -14.8)
 		"k_duct_grate":
 			return GRATE_POINT
 		"k_ramp_gate":
@@ -926,8 +1013,8 @@ func work(bot: RobotBody, target: String, done: Callable) -> void:
 			_work_junction(bot, done)
 		"inspection_port":
 			_work_port(bot, done)
-		"sala_k_fuse":
-			_work_fuse(bot, done)
+		"sala_k_fuse", "sala_k_fuse_a", "sala_k_fuse_k":
+			_work_fuse(bot, FUSE_TARGETS[target], done)
 		"lab_tape":   # the jaws take the master tape off the desk and keep it
 			bot.approach(at, func() -> void: bot.pick("tape", done, true))
 		_:
@@ -1045,27 +1132,61 @@ func _work_port(bot: RobotBody, done: Callable) -> void:
 			"let_go": func() -> void: _let_shutter_go(_finish.bind("port", done))}]))
 
 
-## Sala K's fuse: the jaws close on the carrier's handle and draw it out of its holder.
-func _work_fuse(bot: RobotBody, done: Callable) -> void:
-	var box := _fuse_handle.get_parent_node_3d()
+## Sala K's fuse. In its holder: the jaws draw the carrier out, and once it is clear it drops to the
+## floor (the fall runs in _sync_fixtures). On the floor: the jaws pick it up off the floor and carry
+## it back into its spring clips. The `done` (which puts the station back on in 2 min) fires on the
+## frame it seats, not when it is lifted off the floor.
+func _work_fuse(bot: RobotBody, f: String, done: Callable) -> void:
+	var box := (_fuse_handles[f] as Node3D).get_parent_node_3d()
 	var out := box.global_basis.z.normalized()
-	_stand(bot, "fuse", fuse_point(FUSE_HANDLE.get_center()), out, func() -> void:
-		var start := fuse_out
+	if float(_fuse_fall[f]) >= 1.0:   # fallen: pick it up off the floor and put it back
+		_replace_fallen_fuse(bot, f, box, out, done)
+		return
+	_stand(bot, f, fuse_point(FUSE_HANDLE.get_center(), f), out, func() -> void:
+		var start := float(fuse_outs[f])
+		var goal := FUSE_PULL   # (in its holder, the only move is out; once out it falls)
 		# The jaws round the handle's outer part (its grip, clear of the holder's face).
-		var g0 := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3 + start))
+		var g0 := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3 + start), f)
 		bot.drag([{"grip": g0, "from": out, "meshes": _meshes_of(box), "seconds": 1.0,
-			"path": func(k: float) -> Vector3: return g0 + out * (FUSE_PULL - start) * k,
+			"path": func(k: float) -> Vector3: return g0 + out * (goal - start) * k,
 			"follow": func(g: Vector3) -> void:
-				fuse_out = clampf(start + (g - g0).dot(out), start, FUSE_PULL)
+				fuse_outs[f] = clampf(start + (g - g0).dot(out), start, goal)
 				_place_fixtures(),
-			"strain": 0.15, "jolt": 0.25, "catch": 0.1, "give_sound": ["click", -8.0, 0.6],   # out of its spring clips
-			"at_end": _finish.bind("fuse", done)}]))
+			"strain": 0.15, "jolt": 0.25, "catch": 0.1,   # out of its spring clips with a jolt
+			"give_sound": ["click", -8.0, 0.6],
+			"at_end": _finish.bind(f, done)}]))
 
 
-## A point of the fuse box (FUSE_HANDLE's space: metres from the box's origin, as built) in the world.
+## The carrier lies on the floor by the box: the robot reaches down to its handle, lifts it, carries
+## it up and pushes it home into its clips. Along the way _fuse_fall eases 1 -> 0 (up off the floor)
+## and fuse_outs FUSE_PULL -> 0 (into the holder); the jaws follow the handle the whole way.
+func _replace_fallen_fuse(bot: RobotBody, f: String, box: Node3D, out: Vector3, done: Callable) -> void:
+	var h := _fuse_handles[f] as Node3D
+	# the handle now, down on the floor (world), and where it ends up seated in the holder (world)
+	var floor_grip := box.to_global((_fuse_floor_pose(f, h) * (FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3))))
+	var home_grip := fuse_point(FUSE_HANDLE.get_center() + Vector3(0, 0, FUSE_HANDLE.size.z * 0.3), f)
+	_stand(bot, f, floor_grip, out, func() -> void:   # stand in front of the box, as for the holder: the carrier is at its foot
+		bot.drag([{"grip": floor_grip, "from": Vector3.UP, "meshes": _meshes_of(box), "seconds": 1.4,
+			"path": func(k: float) -> Vector3: return floor_grip.lerp(home_grip, _fall_ease(1.0 - k) if false else smoothstep(0.0, 1.0, k)),
+			"follow": func(_g: Vector3) -> void:
+				# the carrier rides the arm: off the floor, then home into the holder
+				var k := clampf(floor_grip.distance_to(_g) / maxf(floor_grip.distance_to(home_grip), 0.001), 0.0, 1.0)
+				_fuse_fall[f] = clampf(1.0 - k * 1.3, 0.0, 1.0)   # up off the floor first
+				fuse_outs[f] = FUSE_PULL * clampf(1.0 - (k - 0.3) / 0.7, 0.0, 1.0)   # then into the clips
+				_place_fixtures(),
+			"strain": 0.0, "jolt": 0.0, "catch": 0.0,   # pushed home, it only stiffens into the clips
+			"give_sound": ["click", -8.0, 0.6],
+			"at_end": func() -> void:
+				_fuse_fall[f] = 0.0
+				fuse_outs[f] = 0.0
+				_place_fixtures()
+				_finish(f, done)}]))   # the station comes back on from here
+
+
+## A point of fuse box `f` (FUSE_HANDLE's space: metres from the box's origin, as built) in the world.
 ## (The model is scaled up on import: its own transform would scale the metres again.)
-func fuse_point(p: Vector3) -> Vector3:
-	var box := _fuse_handle.get_parent_node_3d()
+func fuse_point(p: Vector3, f: String = "fuse") -> Vector3:
+	var box := (_fuse_handles[f] as Node3D).get_parent_node_3d()
 	return box.get_parent_node_3d().global_transform * (box.position + p)
 
 
@@ -1117,3 +1238,39 @@ func cover_latch(angle: float, offset: Vector3 = Vector3.ZERO) -> Vector3:
 ## The middle of the shutter's handle bar with the shutter lifted `lift` (world).
 func shutter_handle(lift: float) -> Vector3:
 	return to_global(PORT + Vector3(0, lift, SHUTTER_Z) + HANDLE)
+
+
+## Standing water (assets/shaders/flood_water.gdshader) on `parent`: a plane `size` metres (x, z)
+## centred on `at`, its shores the ends flagged in `shores` (−x, +x, −z, +z), where it thins to
+## nothing over the wet floor. Its edges run into the walls. Allan, 17/10: it was a flat blue slab
+## floating over the floor, the floor seen under it.
+static func flood_pool(parent: Node3D, at: Vector3, size: Vector2, shores: Vector4) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = size
+	plane.subdivide_width = 0
+	plane.subdivide_depth = 0
+	var mi := MeshInstance3D.new()
+	mi.name = "FloodWater"
+	mi.mesh = plane
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/shaders/flood_water.gdshader")
+	m.set_shader_parameter("shores", shores)
+	m.set_shader_parameter("size", size)
+	mi.material_override = m
+	mi.set_meta("qa_float_ok", true)   # (a water surface over the floor, not a thing on it)
+	parent.add_child(mi)
+	# What it mirrors: the tunnel round it, caught once (the screen-space reflections add what moves,
+	# the robot's lamp on the walls). Without it the water read as bare dark floor.
+	var probe := ReflectionProbe.new()
+	probe.name = "FloodMirror"
+	probe.size = Vector3(size.x + 0.4, 2.8, size.y + 0.4)
+	probe.origin_offset = Vector3(0, -0.6, 0)   # (it looks from about the robot camera's height)
+	probe.position = at + Vector3(0, 1.2, 0)
+	probe.box_projection = true
+	probe.update_mode = ReflectionProbe.UPDATE_ALWAYS   # (the robot's lamp is most of the light here)
+	probe.intensity = 1.0
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	parent.add_child(probe)
+	return mi

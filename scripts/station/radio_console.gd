@@ -81,7 +81,14 @@ var _static: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
 ## The dub (VoiceLines): a recorded line plays here, started with its subtitle; the babble keeps quiet
 ## for a line that has a recording.
-var _recorded: AudioStreamPlayer3D
+const RADIO_VOICE_DB := 6.0     # a voice through the set (it was quiet under the static)
+const PERSON_VOICE_DB := 8.0    # and spoken beside you
+var _recorded: AudioStreamPlayer    # a recorded line over the radio / intercom / walkie: in the ear, through the set's band
+var _in_person: AudioStreamPlayer3D  # and spoken beside the player: from Hellem's own mouth
+var _dropout := 0.0                  # seconds to the next break-up of the signal
+var _dropout_left := 0.0             # seconds the current break-up still lasts
+## Hellem's actor (set by the station): her in-person lines come from her head.
+var mara_node: Node3D
 var _recorded_needs_radio: bool = false
 var _dubbed: bool = false
 var silenced: bool = false   # the last night's "Silence": line K dead, not even static
@@ -143,10 +150,14 @@ func _build() -> void:
 	_static.position = Vector3(0.3, 1.0, 0.2)
 	_voice = AudioDirector.loop_3d("babble", self, "Voice", -80.0)
 	_voice.position = _static.position
-	_recorded = AudioStreamPlayer3D.new()
-	_recorded.bus = "Voice"
-	_recorded.position = _static.position
+	_recorded = AudioStreamPlayer.new()
+	_recorded.bus = "Radio"   # (band-limited, a little overdriven, compressed: a voice through a set)
+	_recorded.volume_db = RADIO_VOICE_DB
 	add_child(_recorded)
+	_in_person = AudioStreamPlayer3D.new()
+	_in_person.bus = "Voice"
+	_in_person.volume_db = PERSON_VOICE_DB
+	_in_person.unit_size = 4.0
 	# A recording waiting its turn keeps the babble off until the line before it is done.
 	line_received.connect(func(key: String, audible: bool) -> void: _dubbed = _dubbed or (audible and VoiceLines.has(key)))
 	var lamp_fit := fit_data(source_of(model), "call_lamp")
@@ -457,7 +468,8 @@ func _refresh(delta: float) -> void:
 			_recorded.stop()
 	else:
 		_static.volume_db = -80.0 if silenced else lerpf(-12.0, -26.0, strength) + (6.0 if sim.eco_active else 0.0)
-		_voice.volume_db = -8.0 if _voice_left > 0.0 and not _dubbed and not _recorded.playing else -80.0
+		_voice.volume_db = -8.0 if _voice_left > 0.0 and not _dubbed and not _voice_playing() else -80.0
+	_break_up(delta)
 	# Call lamp blinks while Mara is calling and nobody answered.
 	var calling := ((sim.world.is_flag("mara.calling") and not sim.world.is_flag("mara.contacted"))
 		or (sim.world.is_flag("teo.calling") and not sim.world.is_flag("teo.contacted"))) and on
@@ -478,7 +490,7 @@ func _animate_meters(sim: Simulation, strength: float, delta: float) -> void:
 	var powered := sim.power.is_powered("radio")
 	var audio := 0.0
 	if powered:
-		audio = randf_range(0.45, 0.85) if _voice_left > 0.0 or _recorded.playing else 0.12 + (1.0 - strength) * 0.12
+		audio = randf_range(0.45, 0.85) if _voice_left > 0.0 or _voice_playing() else 0.12 + (1.0 - strength) * 0.12
 	var values := [strength if powered else 0.0, audio, 0.62 if powered else 0.0,
 		float(sim.power.demand()) / float(sim.power.capacity) if powered else 0.0]
 	for i in _vu.size():
@@ -551,7 +563,8 @@ func _on_line(key: String, heard: bool) -> void:
 				_teo_missed_call = key
 		return
 	if Sim.sim.world.is_flag("mara.in_station"):   # the intercom: no tuning, works in a blackout
-		_append("[color=#73ff9e]%s (%s):[/color] %s" % [tr("speaker.hellem"), tr("sub.intercom"), StoryText.line(key)])
+		if not _mara_near():   # (beside the player she just speaks: nothing comes over the set)
+			_append("[color=#73ff9e]%s (%s):[/color] %s" % [tr("speaker.hellem"), tr("sub.intercom"), StoryText.line(key)])
 		line_received.emit(key, true)
 		return
 	if heard and not hears_mara() and Sim.sim.world.is_flag("mara.contacted"):
@@ -646,6 +659,14 @@ func _repeat_missed() -> void:
 		_voice_left = clampf(tr(str(k)).length() / 15.0, 1.5, 7.0)
 
 
+## Whether Hellem is beside the player (HellemTalk.near, set by the station).
+var mara_near: Callable
+
+
+func _mara_near() -> bool:
+	return mara_near.is_valid() and bool(mara_near.call())
+
+
 ## The recorded voice of a line, as its subtitle comes up (Subtitles.line_started). Your own voice
 ## (chapter 5) and the intercom do not need the set; everything else is cut by a dead radio.
 func play_recorded(key: String, heard: bool) -> void:
@@ -654,13 +675,49 @@ func play_recorded(key: String, heard: bool) -> void:
 	var s := VoiceLines.stream(key)
 	if s == null:   # not recorded yet: the babble, now that its subtitle is up
 		_dubbed = false
+		if Sim.sim.world.is_flag("mara.in_station") and _mara_near():
+			return   # (she is beside the player: no babble from the set)
 		_voice_left = maxf(_voice_left, clampf(tr(key).length() / 15.0, 1.5, 8.0))
 		return
 	_recorded_needs_radio = not key.contains(".ensaio.") and not Sim.sim.world.is_flag("mara.in_station")
 	if _recorded_needs_radio and not Sim.sim.power.is_powered("radio"):
 		return
+	# Beside the player she just speaks, from where she stands (Allan, 15/10: plain voice, louder);
+	# otherwise it comes through the set, band-limited, breaking up now and then.
+	if key.contains(".mara.") and Sim.sim.world.is_flag("mara.in_station") and _mara_near() and mara_node:
+		if _in_person.get_parent() != mara_node:
+			if _in_person.get_parent():
+				_in_person.get_parent().remove_child(_in_person)
+			mara_node.add_child(_in_person)
+			_in_person.position = Vector3(0, 1.55, 0)
+		_in_person.stream = s
+		_in_person.play()
+		return
 	_recorded.stream = s
+	_recorded.volume_db = RADIO_VOICE_DB
+	_dropout = randf_range(1.2, 3.0)
 	_recorded.play()
+
+
+func _voice_playing() -> bool:
+	return _recorded.playing or _in_person.playing
+
+
+## A voice over the radio drops out for a moment now and then (a fading carrier), the static
+## swelling in the gap.
+func _break_up(delta: float) -> void:
+	if not _recorded.playing:
+		return
+	if _dropout_left > 0.0:
+		_dropout_left -= delta
+		if _dropout_left <= 0.0:
+			_recorded.volume_db = RADIO_VOICE_DB
+		return
+	_dropout -= delta
+	if _dropout <= 0.0:
+		_dropout = randf_range(1.5, 4.0)
+		_dropout_left = randf_range(0.06, 0.16)
+		_recorded.volume_db = RADIO_VOICE_DB - randf_range(14.0, 30.0)
 
 
 func _append(line: String) -> void:
@@ -904,7 +961,9 @@ func _teo_menu() -> void:
 ## its own (the frozen D1 frame, when everything was kept, goes at the end of the list: _root_menu).
 func _ensaio_menu() -> void:
 	var sim := Sim.sim
-	_add(_status(tr("radio.hold") % int(sim.world.flag("ensaio.hold")), 1))
+	var hold := int(sim.world.flag("ensaio.hold"))   # (and whether line K's cuts would hold against it: R3b)
+	_add(_status(tr("radio.hold") % hold, 1))
+	_add(_wrapped(tr("radio.hold_strong" if hold > 3 else "radio.hold_weak")))   # (its own wrapped line: on one it ran off the screen; R5)
 	var answer := _button(tr("radio.ensaio"), func() -> void: _menu_state = "ensaio")
 	answer.disabled = sim.open_claims().is_empty() or sim.eco_active
 	if sim.world.is_flag("broadcast.on"):
@@ -990,18 +1049,20 @@ func _root_menu() -> void:
 func _available_tasks() -> Array[String]:
 	var sim := Sim.sim
 	var out: Array[String] = []
+	if not sim.world.is_flag("mara.in_station"):
+		return out
 	for id in sim.mission_data().get("tasks", {}):
 		if not sim.task_available(str(id)):
 			continue
 		match str(id):
 			"feeder_b_off":
-				if not sim.power.feeder_on["B"]:
+				if not sim.power.feeder_on["B"] or sim.world.is_flag("mara.at_lever"):
 					continue
-			"feeder_b_on":
-				if sim.power.feeder_on["B"]:
+			"feeder_b_on":   # (also how she is sent away from the lever: she stood there all night; R2 review)
+				if sim.power.feeder_on["B"] and not sim.world.is_flag("mara.at_lever"):
 					continue
 			"reset_breaker":
-				if sim.power.breaker_ok:
+				if sim.power.breaker_ok or sim.fire.burning():   # (not with the panel on fire: R3-R5)
 					continue
 			"follow_cable":
 				if sim.signals.is_discovered("K5"):
@@ -1018,6 +1079,8 @@ func _task_seconds_left() -> int:
 
 func _mara_status() -> String:
 	var sim := Sim.sim
+	if not sim.world.is_flag("mara.in_station"):   # (she left: the set says so, not "by the map table"; R2b)
+		return tr("radio.mara_gone")
 	var cond := sim.mara_condition()
 	if cond == "asleep":
 		return tr("radio.mara_asleep")

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c21c6iq5yypke"
 path.s3tc="res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.s3tc.ctex"
+path.etc2="res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tunnel/metro_grate_Image_0.jpg"
-dest_files=["res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.s3tc.ctex"]
+dest_files=["res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.s3tc.ctex", "res://.godot/imported/metro_grate_Image_0.jpg-f587123eac4e1fdb7a53315769a976a8.etc2.ctex"]
 
 [params]
 

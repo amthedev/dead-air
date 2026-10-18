@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cyc1nnmrer40y"
 path.bptc="res://.godot/imported/binder_notebook_arm_1k.jpg-84c0088f0b4cfeb32dd4f8ff38c97f83.bptc.ctex"
+path.astc="res://.godot/imported/binder_notebook_arm_1k.jpg-84c0088f0b4cfeb32dd4f8ff38c97f83.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/binder_notebook/textures/binder_notebook_arm_1k.jpg"
-dest_files=["res://.godot/imported/binder_notebook_arm_1k.jpg-84c0088f0b4cfeb32dd4f8ff38c97f83.bptc.ctex"]
+dest_files=["res://.godot/imported/binder_notebook_arm_1k.jpg-84c0088f0b4cfeb32dd4f8ff38c97f83.bptc.ctex", "res://.godot/imported/binder_notebook_arm_1k.jpg-84c0088f0b4cfeb32dd4f8ff38c97f83.astc.ctex"]
 
 [params]
 

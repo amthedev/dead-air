@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckl55gtqo7pj5"
 path.s3tc="res://.godot/imported/modular_chainlink_fence_wire_diff_1k.jpg-07941e894fd911f73a291510560a8a26.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_chainlink_fence_wire_diff_1k.jpg-07941e894fd911f73a291510560a8a26.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/modular_chainlink_fence/textures/modular_chainlink_fence_wire_diff_1k.jpg"
-dest_files=["res://.godot/imported/modular_chainlink_fence_wire_diff_1k.jpg-07941e894fd911f73a291510560a8a26.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_chainlink_fence_wire_diff_1k.jpg-07941e894fd911f73a291510560a8a26.s3tc.ctex", "res://.godot/imported/modular_chainlink_fence_wire_diff_1k.jpg-07941e894fd911f73a291510560a8a26.etc2.ctex"]
 
 [params]
 

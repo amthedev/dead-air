@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dx1eced8n3wr3"
 path.bptc="res://.godot/imported/metal_jerrycan_green_arm_1k.jpg-0e0885321b3a2fae0317ef0ecaee6bba.bptc.ctex"
+path.astc="res://.godot/imported/metal_jerrycan_green_arm_1k.jpg-0e0885321b3a2fae0317ef0ecaee6bba.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/metal_jerrycan_green/textures/metal_jerrycan_green_arm_1k.jpg"
-dest_files=["res://.godot/imported/metal_jerrycan_green_arm_1k.jpg-0e0885321b3a2fae0317ef0ecaee6bba.bptc.ctex"]
+dest_files=["res://.godot/imported/metal_jerrycan_green_arm_1k.jpg-0e0885321b3a2fae0317ef0ecaee6bba.bptc.ctex", "res://.godot/imported/metal_jerrycan_green_arm_1k.jpg-0e0885321b3a2fae0317ef0ecaee6bba.astc.ctex"]
 
 [params]
 

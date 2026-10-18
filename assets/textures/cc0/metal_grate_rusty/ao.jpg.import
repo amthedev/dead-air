@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddlbxhwbwbeb7"
 path.s3tc="res://.godot/imported/ao.jpg-9778683cf7ca7bf4a2a5da5d041fc0dc.s3tc.ctex"
+path.etc2="res://.godot/imported/ao.jpg-9778683cf7ca7bf4a2a5da5d041fc0dc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/metal_grate_rusty/ao.jpg"
-dest_files=["res://.godot/imported/ao.jpg-9778683cf7ca7bf4a2a5da5d041fc0dc.s3tc.ctex"]
+dest_files=["res://.godot/imported/ao.jpg-9778683cf7ca7bf4a2a5da5d041fc0dc.s3tc.ctex", "res://.godot/imported/ao.jpg-9778683cf7ca7bf4a2a5da5d041fc0dc.etc2.ctex"]
 
 [params]
 

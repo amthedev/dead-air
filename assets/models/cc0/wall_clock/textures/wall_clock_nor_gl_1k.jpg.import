@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://davw35x7yb0ke"
 path.s3tc="res://.godot/imported/wall_clock_nor_gl_1k.jpg-bd7ef3ab5b494c3ecf839574786dd7e9.s3tc.ctex"
+path.etc2="res://.godot/imported/wall_clock_nor_gl_1k.jpg-bd7ef3ab5b494c3ecf839574786dd7e9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/wall_clock/textures/wall_clock_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/wall_clock_nor_gl_1k.jpg-bd7ef3ab5b494c3ecf839574786dd7e9.s3tc.ctex"]
+dest_files=["res://.godot/imported/wall_clock_nor_gl_1k.jpg-bd7ef3ab5b494c3ecf839574786dd7e9.s3tc.ctex", "res://.godot/imported/wall_clock_nor_gl_1k.jpg-bd7ef3ab5b494c3ecf839574786dd7e9.etc2.ctex"]
 
 [params]
 

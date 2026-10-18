@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clyi2ce3id74p"
 path.s3tc="res://.godot/imported/modular_electric_cables_diff_1k.jpg-4a7352a9fe123777ee80d655e59da75c.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_electric_cables_diff_1k.jpg-4a7352a9fe123777ee80d655e59da75c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/modular_electric_cables/textures/modular_electric_cables_diff_1k.jpg"
-dest_files=["res://.godot/imported/modular_electric_cables_diff_1k.jpg-4a7352a9fe123777ee80d655e59da75c.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_electric_cables_diff_1k.jpg-4a7352a9fe123777ee80d655e59da75c.s3tc.ctex", "res://.godot/imported/modular_electric_cables_diff_1k.jpg-4a7352a9fe123777ee80d655e59da75c.etc2.ctex"]
 
 [params]
 

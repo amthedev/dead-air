@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://fvboti3278ik"
 path.s3tc="res://.godot/imported/office_notepads_nor_gl_1k.jpg-725063c7ab983436596c566a517e7ddd.s3tc.ctex"
+path.etc2="res://.godot/imported/office_notepads_nor_gl_1k.jpg-725063c7ab983436596c566a517e7ddd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/office_notepads/textures/office_notepads_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/office_notepads_nor_gl_1k.jpg-725063c7ab983436596c566a517e7ddd.s3tc.ctex"]
+dest_files=["res://.godot/imported/office_notepads_nor_gl_1k.jpg-725063c7ab983436596c566a517e7ddd.s3tc.ctex", "res://.godot/imported/office_notepads_nor_gl_1k.jpg-725063c7ab983436596c566a517e7ddd.etc2.ctex"]
 
 [params]
 

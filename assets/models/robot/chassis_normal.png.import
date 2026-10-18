@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccroe4sbkt75d"
 path.s3tc="res://.godot/imported/chassis_normal.png-45165b7aa8c2c574b2fde884dd4edc96.s3tc.ctex"
+path.etc2="res://.godot/imported/chassis_normal.png-45165b7aa8c2c574b2fde884dd4edc96.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/robot/chassis_normal.png"
-dest_files=["res://.godot/imported/chassis_normal.png-45165b7aa8c2c574b2fde884dd4edc96.s3tc.ctex"]
+dest_files=["res://.godot/imported/chassis_normal.png-45165b7aa8c2c574b2fde884dd4edc96.s3tc.ctex", "res://.godot/imported/chassis_normal.png-45165b7aa8c2c574b2fde884dd4edc96.etc2.ctex"]
 
 [params]
 

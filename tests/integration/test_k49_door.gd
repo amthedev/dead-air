@@ -8,6 +8,8 @@ var station: Station
 
 func before_each() -> void:
 	Sim.new_game("m04")
+	# door K-49 found behind the archive shelf on an earlier night (it is never found for you: Allan 17/10)
+	Sim.sim.world.set_flag("k49.found", true)
 	station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
 	await wait_process_frames(3)

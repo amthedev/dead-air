@@ -1,0 +1,16 @@
+{
+  "id": "01a147bb-268b-779d-aeb1-8785a5dce84d",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset, single object, plain background, side view: the nozzle of a fire extinguisher hose, a short black rubber and steel spray nozzle about 12 cm long, a ribbed grip with a flared conical tip, a metal ferrule at the back end where the hose would attach. Only the nozzle, no hose, nothing else.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792204809880,
+  "started_at": 1792204809884,
+  "finished_at": 1792204830624,
+  "expires_at": 1792464030624,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a147bb-268b-779d-aeb1-8785a5dce84d_0.png?Expires=1792464030&Signature=RC8BcrkEOUx3UX7Pg8VGcGWYS4FIH2rE9pDpGSZ7cGVUfJLfznGLxazUgj5gwIDkOXqX3vLwSuIQh5olAra3JgmVf7ee8G~YOJpdg3qQC5YsR6La-rfhvlfNzirT~6MhcvKcyEtf6SFJymCpjYGq4FA9FeqbWojHU0uv8qUk~I0RCZLPkD6bYkWaR99G1X5jOFqtpYZehreoteoh6nIsk9xYHgDvwXMYMaaKvdoirOs~t~vzx1dOLWMexGfogen4PHNuUSdgUGIzdm1kFswtVMw~HO38ks7RFA3uanezEaTgZhMOOiJVq3NqPt8BvltDQPgVoOtvpCceGIH7iec9lA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

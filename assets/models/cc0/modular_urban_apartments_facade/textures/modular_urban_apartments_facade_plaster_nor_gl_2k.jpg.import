@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnyik1genhey1"
 path.s3tc="res://.godot/imported/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg-c7e0e951dcb85620b81c87c044fd4f3a.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg-c7e0e951dcb85620b81c87c044fd4f3a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg"
-dest_files=["res://.godot/imported/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg-c7e0e951dcb85620b81c87c044fd4f3a.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg-c7e0e951dcb85620b81c87c044fd4f3a.s3tc.ctex", "res://.godot/imported/modular_urban_apartments_facade_plaster_nor_gl_2k.jpg-c7e0e951dcb85620b81c87c044fd4f3a.etc2.ctex"]
 
 [params]
 

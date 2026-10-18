@@ -58,21 +58,61 @@
 			]
 		},
 		{
-			"id": "traction",
+			"id": "key_find",
 			"objective": "obj.m03.decide",
 			"when": {
 				"not": {
-					"discovered": "A0"
+					"flag": "cabinet_key.spotted"
 				}
 			},
 			"nudges": [
 				{
 					"after_min": 3.0,
-					"line": "m03.mara.nudge_traction_1"
-				},
+					"line": "m03.mara.nudge_key_1"
+				}
+			]
+		},
+		{
+			"id": "key_take",
+			"objective": "obj.m03.decide",
+			"when": {
+				"all": [
+					{
+						"flag": "cabinet_key.spotted"
+					},
+					{
+						"not": {
+							"flag": "found.cabinet_key"
+						}
+					}
+				]
+			},
+			"nudges": [
 				{
-					"after_min": 6.0,
-					"line": "m03.mara.nudge_traction_2"
+					"after_min": 0.5,
+					"line": "m03.mara.nudge_key_2"
+				}
+			]
+		},
+		{
+			"id": "key_unlock",
+			"objective": "obj.m03.decide",
+			"when": {
+				"all": [
+					{
+						"flag": "found.cabinet_key"
+					},
+					{
+						"not": {
+							"discovered": "A0"
+						}
+					}
+				]
+			},
+			"nudges": [
+				{
+					"after_min": 0.5,
+					"line": "m03.mara.nudge_unlock_1"
 				}
 			]
 		},

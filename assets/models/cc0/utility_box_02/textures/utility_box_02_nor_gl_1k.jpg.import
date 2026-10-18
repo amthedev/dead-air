@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpcevmue58kna"
 path.s3tc="res://.godot/imported/utility_box_02_nor_gl_1k.jpg-371afd7c059866d9c7d06eea6f2f0be0.s3tc.ctex"
+path.etc2="res://.godot/imported/utility_box_02_nor_gl_1k.jpg-371afd7c059866d9c7d06eea6f2f0be0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/utility_box_02/textures/utility_box_02_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/utility_box_02_nor_gl_1k.jpg-371afd7c059866d9c7d06eea6f2f0be0.s3tc.ctex"]
+dest_files=["res://.godot/imported/utility_box_02_nor_gl_1k.jpg-371afd7c059866d9c7d06eea6f2f0be0.s3tc.ctex", "res://.godot/imported/utility_box_02_nor_gl_1k.jpg-371afd7c059866d9c7d06eea6f2f0be0.etc2.ctex"]
 
 [params]
 

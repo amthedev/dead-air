@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnavdhqo288jp"
 path.s3tc="res://.godot/imported/metal.jpg-c6048b29aa2d475a322263147b830bf5.s3tc.ctex"
+path.etc2="res://.godot/imported/metal.jpg-c6048b29aa2d475a322263147b830bf5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/diamondplate008c/metal.jpg"
-dest_files=["res://.godot/imported/metal.jpg-c6048b29aa2d475a322263147b830bf5.s3tc.ctex"]
+dest_files=["res://.godot/imported/metal.jpg-c6048b29aa2d475a322263147b830bf5.s3tc.ctex", "res://.godot/imported/metal.jpg-c6048b29aa2d475a322263147b830bf5.etc2.ctex"]
 
 [params]
 

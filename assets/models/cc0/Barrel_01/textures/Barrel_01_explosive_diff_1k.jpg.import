@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6d2oim8lp6j2"
 path.s3tc="res://.godot/imported/Barrel_01_explosive_diff_1k.jpg-96b708bac3e786f7db8141d3f2ed5943.s3tc.ctex"
+path.etc2="res://.godot/imported/Barrel_01_explosive_diff_1k.jpg-96b708bac3e786f7db8141d3f2ed5943.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/Barrel_01/textures/Barrel_01_explosive_diff_1k.jpg"
-dest_files=["res://.godot/imported/Barrel_01_explosive_diff_1k.jpg-96b708bac3e786f7db8141d3f2ed5943.s3tc.ctex"]
+dest_files=["res://.godot/imported/Barrel_01_explosive_diff_1k.jpg-96b708bac3e786f7db8141d3f2ed5943.s3tc.ctex", "res://.godot/imported/Barrel_01_explosive_diff_1k.jpg-96b708bac3e786f7db8141d3f2ed5943.etc2.ctex"]
 
 [params]
 

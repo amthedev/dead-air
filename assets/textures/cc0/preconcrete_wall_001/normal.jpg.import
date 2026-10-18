@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwg0a5bjm7nau"
 path.s3tc="res://.godot/imported/normal.jpg-409ba3205dbf32b4cc39f9bd0ff7253c.s3tc.ctex"
+path.etc2="res://.godot/imported/normal.jpg-409ba3205dbf32b4cc39f9bd0ff7253c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/preconcrete_wall_001/normal.jpg"
-dest_files=["res://.godot/imported/normal.jpg-409ba3205dbf32b4cc39f9bd0ff7253c.s3tc.ctex"]
+dest_files=["res://.godot/imported/normal.jpg-409ba3205dbf32b4cc39f9bd0ff7253c.s3tc.ctex", "res://.godot/imported/normal.jpg-409ba3205dbf32b4cc39f9bd0ff7253c.etc2.ctex"]
 
 [params]
 

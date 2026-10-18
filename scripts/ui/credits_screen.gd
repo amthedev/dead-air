@@ -79,13 +79,18 @@ func _ready() -> void:
 func fill() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	_body.clear()
-	_line("DEAD AIR", 30, UiTheme.stencil())
+	_line("DEAD AIR: LAST TRANSMISSION", 30, UiTheme.stencil())
 	_line(tr("credits.game"))
 	_heading(tr("credits.assets"))   # "Autoria" / "Made by"
 	_line(tr("credits.author.name"), 24, UiTheme.stencil())
 	_line(tr("credits.author.roles"))
 	for a in data.get("assets", []):
 		_line(tr(str(a)) if str(a).begins_with("credits.") else str(a))
+	_heading(tr("credits.voices"))   # "Dublagem" / "Voice cast"
+	_line(tr("credits.voice.operator"))
+	_line(tr("credits.voice.hellem"))
+	_line(tr("credits.voice.teo"))
+	_line(tr("credits.voice.unknown"))
 	_heading(tr("credits.fonts"))
 	for f: Dictionary in data.get("fonts", []):
 		_line("%s — SIL Open Font License 1.1" % f["name"])

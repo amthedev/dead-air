@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3otb7lcengcp"
 path.s3tc="res://.godot/imported/television_02_diff_1k.jpg-748c2ea375c73757090701611b0f03cc.s3tc.ctex"
+path.etc2="res://.godot/imported/television_02_diff_1k.jpg-748c2ea375c73757090701611b0f03cc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/television_02/textures/television_02_diff_1k.jpg"
-dest_files=["res://.godot/imported/television_02_diff_1k.jpg-748c2ea375c73757090701611b0f03cc.s3tc.ctex"]
+dest_files=["res://.godot/imported/television_02_diff_1k.jpg-748c2ea375c73757090701611b0f03cc.s3tc.ctex", "res://.godot/imported/television_02_diff_1k.jpg-748c2ea375c73757090701611b0f03cc.etc2.ctex"]
 
 [params]
 

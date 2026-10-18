@@ -1,0 +1,16 @@
+{
+  "id": "01a147ba-a80e-704d-9b2a-1e92fa8990d1",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset, single object, plain background, front three-quarter view: an old red dry-powder fire extinguisher, 50 cm tall steel cylinder, worn red paint with scratches, a faded instruction label, a brass valve head on top with a black squeeze lever and carry handle, a small pressure gauge, and a short threaded hose outlet on the side of the valve pointing sideways. NO hose attached, NO stand, NO base, nothing else.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792204777505,
+  "started_at": 1792204777514,
+  "finished_at": 1792204802342,
+  "expires_at": 1792464002342,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a147ba-a80e-704d-9b2a-1e92fa8990d1_0.png?Expires=1792464002&Signature=KMBffhiSwsFmBTLzmUc55hD8pFVVOyq4ikgqI4356zNNbaKv9u2EhKWvPJYZnOcaFRTnUOi40hwB8lWTFj~MVvXWxaG6m9lWxz4UlrNljca1526WWq0dM2e-tcnTHXhFlI0jlvgj9SNtR5sXyIreyPLWmna~cmffkS2YLqyGquYyIvXuvWEfJev8c2g6F5UEIO14zy9KkqkI43z6zu6hpol21mNfaEi9MGC31dLGGNDeUBCU806lIIMvMD5fwTkpjZRJwIY5s70bjApfFJGspZZMAkhZ0y1ClHJvSTiRJdtB8Op8udN-~TD3fGR5bDozCgXwk1E39WfaoqiAWZIKtg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

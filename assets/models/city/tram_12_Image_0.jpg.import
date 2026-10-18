@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv68qdckqt66l"
 path.s3tc="res://.godot/imported/tram_12_Image_0.jpg-67d3bac3a44ba41adbd4eb65bcfc45c0.s3tc.ctex"
+path.etc2="res://.godot/imported/tram_12_Image_0.jpg-67d3bac3a44ba41adbd4eb65bcfc45c0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/city/tram_12_Image_0.jpg"
-dest_files=["res://.godot/imported/tram_12_Image_0.jpg-67d3bac3a44ba41adbd4eb65bcfc45c0.s3tc.ctex"]
+dest_files=["res://.godot/imported/tram_12_Image_0.jpg-67d3bac3a44ba41adbd4eb65bcfc45c0.s3tc.ctex", "res://.godot/imported/tram_12_Image_0.jpg-67d3bac3a44ba41adbd4eb65bcfc45c0.etc2.ctex"]
 
 [params]
 

@@ -64,7 +64,10 @@
 					"emit": "k49_open"
 				}
 			],
-			"done_line": "m04.mara.scar"
+			"done_line": "m04.mara.scar",
+			"requires": {
+				"flag": "k49.found"
+			}
 		},
 		"lower_antenna": {
 			"seconds": 90,
@@ -287,8 +290,8 @@
 		"connect_min": 0.25,
 		"base": {
 			"node": "SK",
-			"q": 0.82,
-			"q_if_cut": 0.5
+			"q": 0.22,
+			"q_if_cut": 0.12
 		},
 		"antenna": {
 			"node": "N0",
@@ -434,8 +437,8 @@
 			],
 			"lab_projector": [
 				-12.4,
-				-1.94,
-				-127.14
+				-1.9,
+				-131.2
 			],
 			"lab_tape": [
 				-18.4,
@@ -510,11 +513,6 @@
 			"outcome": "fora_de_alcance"
 		}
 	],
-	"report_variants": {
-		"fora_de_alcance": [
-			{"when": {"all": [{"discovered": "X2"}, {"robot_battery_lte": 0}]}, "variant": "battery"}
-		]
-	},
 	"result_flags": {
 		"robot_lost": "robot.lost",
 		"hellem_left": "hellem.left",

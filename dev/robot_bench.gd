@@ -269,8 +269,14 @@ func _act_port(_arg: String) -> void:
 	_work("inspection_port", func() -> void: Sim.sim.world.set_flag("robot.inspection", true))
 
 
-func _act_fuse(_arg: String) -> void:
-	_work("sala_k_fuse", func() -> void: Sim.sim.world.set_flag("k.cut", true))
+func _act_fuse(arg: String) -> void:   # fuse (K's, marked B), fuse:a or fuse:k (a station one: again puts it back)
+	if arg == "":
+		_work("sala_k_fuse", func() -> void: Sim.sim.world.set_flag("k.cut", true))
+		return
+	var target := "sala_k_fuse_" + arg
+	_work(target, func() -> void:
+		var flag := "fuse.out." + target
+		Sim.sim.world.set_flag(flag, not Sim.sim.world.is_flag(flag)))
 
 
 func _act_work(arg: String) -> void:
@@ -465,9 +471,9 @@ func _probe_frame() -> void:
 			break
 	if step == "" and not robot._approach.is_empty():
 		step = "drive"
-	_probe.store_line("%.3f,%.3f,%.3f,%.2f,%s,%.2f,%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%.4f,%s,%s,%s,%s,%.2f,%.2f" % [_clock, at.x, at.z,
+	_probe.store_line("%.3f,%.3f,%.3f,%.2f,%s,%.2f,%.2f,%.2f,%.2f,%.4f,%s,%.4f,%.4f,%.4f,%s,%s,%s,%s,%.2f,%.2f" % [_clock, at.x, at.z,
 		robot.rotation_degrees.y, step, tunnel.wheel_angle, tunnel.latch_angles[0], tunnel.latch_angles[1], tunnel.cover_angle,
-		tunnel.shutter_lift, tunnel.fuse_out, grip.x, grip.y, grip.z, ",".join(jaws), ",".join(rim), ",".join(bar), ",".join(touch),
+		tunnel.shutter_lift, "%.4f/%.4f/%.4f" % [tunnel.fuse_outs["fuse_a"], tunnel.fuse_outs["fuse_k"], tunnel.fuse_outs["fuse"]], grip.x, grip.y, grip.z, ",".join(jaws), ",".join(rim), ",".join(bar), ",".join(touch),
 		robot._strain, robot.motor_level])
 	var level: float = robot.motor_level
 	if level > 0.02:

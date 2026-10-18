@@ -177,7 +177,11 @@ func _switch_feeder(id: String, on: bool) -> void:
 		"A", "B":
 			Sim.intent({"type": "power.feeder", "feeder": id, "on": on})
 		"gen":
-			Sim.intent({"type": "power.generator", "on": on})
+			var r := Sim.intent({"type": "power.generator", "on": on})
+			if not r.get("ok", true) and str(r.get("reason", "")) == "generator_stopped":
+				var station := get_tree().get_first_node_in_group("station")
+				if station:
+					station.note(tr("station.generator_stopped"), 4.0)   # dead: start it by hand first
 		"k":
 			Sim.intent({"type": "power.k_tie", "on": on})
 	AudioDirector.play_sfx("breaker" if id != "k" else "relay", -4.0, 0.9)
@@ -215,11 +219,19 @@ static func mmss(seconds: float) -> String:
 ## trip on. Only a reset that can work lights the button.
 func _show_reset(p: PowerGrid) -> void:
 	var why := p.reset_refusal()
-	if _shown_ok:   # the screen reads the breaker as its handle stands (it said OK before the handle moved)
+	if Sim.sim and Sim.sim.fire.burning() and not p.breaker_ok:   # (on fire: nothing resets it)
+		why = "fire"
+	if why == "fire":
+		_breaker.text = tr("power.breaker_tripped")
+		_reset.text = tr("fire.reset_refused")
+	elif _shown_ok:   # the screen reads the breaker as its handle stands (it said OK before the handle moved)
 		_breaker.text = tr("power.breaker_ok")
 	elif p.breaker_ok:   # reset, the handle still on its way home
 		_breaker.text = tr("power.breaker_tripped")
 		_reset.text = tr("power.reset")
+	elif p.fuse_pulled:   # a station fuse out in Sala K: nothing here brings it back
+		_breaker.text = tr("power.breaker_fuse")
+		_reset.text = tr("power.reset_fuse")
 	elif why == "locked_out":   # over capacity too: what to do while the relays cool
 		_breaker.text = tr("power.breaker_over") if p.demand() > p.capacity else tr("power.breaker_cooling")
 		_reset.text = tr("power.reset_locked") % mmss(p.lockout_left)

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2snqguy5pp5x"
 path.s3tc="res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.s3tc.ctex"
+path.etc2="res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/k_cells_Image_1.jpg"
-dest_files=["res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.s3tc.ctex"]
+dest_files=["res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.s3tc.ctex", "res://.godot/imported/k_cells_Image_1.jpg-d0bb762c11933cf1e85db9ded883c9cf.etc2.ctex"]
 
 [params]
 
