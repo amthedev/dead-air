@@ -73,7 +73,11 @@ func ensure() -> String:
 		if OS.is_process_running(pid):
 			get_tree().quit()
 			return "quit"
-	return "O jogo fechou ao abrir. Mande para o suporte o arquivo de registro:\n%s" % ProjectSettings.globalize_path("user://logs/godot.log")
+		# It died: its own log (the game's run is the newest godot.log) goes to the server.
+		ErrorReporter.send("crash", "O jogo fechou %.0f s depois de abrir (driver: %s, código de saída %d)" % [
+			up, driver if driver != "" else "padrão", OS.get_process_exit_code(pid)], ErrorReporter.log_tail())
+	await ErrorReporter.flush()
+	return "O jogo fechou ao abrir. O erro já foi enviado para o suporte; vamos corrigir e o launcher atualiza sozinho. Tente de novo mais tarde."
 
 
 func _complete(path: String, size: int) -> bool:
