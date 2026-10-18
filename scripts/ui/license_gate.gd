@@ -61,7 +61,7 @@ func _ready() -> void:
 
 	col.add_child(_spacer(10))
 
-	_key = _field(col, "Chave de ativação", "DEADAIR-XXXX-XXXX-XXXX")
+	_key = _field(col, "Link da compra no itch.io (ou chave de ativação)", "cole aqui o link de download da sua compra")
 	_user = _field(col, "Usuário", "seu nome de usuário")
 	_pass = _field(col, "Senha", "sua senha", true)
 
@@ -231,6 +231,7 @@ func _on_activate() -> void:
 
 
 func _on_activated(message: String) -> void:
+	_key.text = License.key   # (the purchase link becomes the licence the server made for it)
 	_show(message, UiTheme.PHOSPHOR)
 
 

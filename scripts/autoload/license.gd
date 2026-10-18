@@ -102,18 +102,28 @@ func _post(action: String, body: Dictionary) -> Dictionary:
 	return data
 
 
+## Our activation key (DEADAIR-…) or the itch.io purchase link (its download key is case-sensitive:
+## sent as typed; the server answers with the licence's own key, kept from then on).
+static func _typed_key(a_key: String) -> String:
+	var k := a_key.strip_edges()
+	return k.to_upper() if k.to_upper().begins_with("DEADAIR-") else k
+
+
 func activate(a_key: String, a_user: String, a_password: String) -> void:
-	var d := await _post("activate", {"key": a_key.to_upper().strip_edges(), "user": a_user.strip_edges(), "password": a_password})
+	var d := await _post("activate", {"key": _typed_key(a_key), "user": a_user.strip_edges(), "password": a_password})
 	if d.get("ok", false):
+		if str(d.get("key", "")) != "":
+			key = str(d["key"])
+			_store_key()
 		activated.emit(str(d.get("message", "Conta criada. Agora é só entrar.")))
 	else:
 		sign_in_failed.emit(str(d.get("error", "Não foi possível ativar.")))
 
 
 func sign_in(a_key: String, a_user: String, a_password: String) -> void:
-	var d := await _post("login", {"key": a_key.to_upper().strip_edges(), "user": a_user.strip_edges(), "password": a_password})
+	var d := await _post("login", {"key": _typed_key(a_key), "user": a_user.strip_edges(), "password": a_password})
 	if d.get("ok", false):
-		key = a_key.to_upper().strip_edges()
+		key = str(d.get("key", _typed_key(a_key)))
 		user = str(d.get("user", a_user.strip_edges()))
 		session = str(d.get("session", ""))
 		_hb_interval = float(d.get("heartbeat", 45))
