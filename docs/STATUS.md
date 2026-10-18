@@ -61,7 +61,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
   - cada serviço segura o jogador no lugar por 4–5 s; o console de energia mostra DIESEL e FILTRO.
 - **Alucinações mais frequentes:** o medo sobe mais rápido (`PlayerMind`), sons a cada 5–12 s e vultos a cada 9–20 s.
 - Versão do save: 6.
-- **Cenas de gameplay para divulgação** (18/10): `tools/gameplay_record.sh [-v] [corte ...]` grava os cortes em primeira pessoa, sem HUD nem texto (`dev/gameplay.tscn`: cadeira, apagão, corredor, fogo, ar, eco; e, das tomadas do trailer, o olho da CAM-03, o bonde na CAM-04 e o robô), a 60 fps em 1920x1080 (`-v`: 1080x1920, vertical), e converte cada um para MP4 em `~/Downloads/DEAD_AIR_gameplay`, apagando o AVI na hora.
+- **Cenas de gameplay para divulgação** (18/10): `tools/gameplay_record.sh [-v] [corte ...]` grava os cortes em primeira pessoa, sem HUD nem texto (`dev/gameplay.tscn`: cadeira, apagão, corredor, fogo, ar, eco; e, das tomadas do trailer, o olho da CAM-03, o bonde na CAM-04 e o robô), a 60 fps em 1920x1080 (`-v`: a versão vertical 1080x1920, recortada do meio do MP4 horizontal), e converte cada um para MP4 em `~/Downloads/DEAD_AIR_gameplay`, apagando o AVI na hora.
 - **O vulto do velho** não olha mais para os lados (pedido do Allan, 18/10): em pé ele usa dois movimentos do Meshy feitos para ele (text-to-motion), "Stare" (parado, respirando, olhando fixo) e, de perto, "Tilt" (a cabeça inclina devagar para o lado e fica). As animações foram extraídas para `assets/models/characters/elder_anims/` por `dev/extract_elder_anims.gd`.
 
 ## Próxima tarefa

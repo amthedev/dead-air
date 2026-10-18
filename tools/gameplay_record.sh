@@ -1,15 +1,17 @@
 #!/bin/zsh
 # Usage: tools/gameplay_record.sh [-v] [-o dir] [clip ...]   (all clips when none given)
 # Records the gameplay cuts for social media (dev/gameplay.tscn and a few trailer framings) with
-# Godot's Movie Maker at 60 fps, 1920x1080 (-v: 1080x1920, vertical, rendered upright rather than
-# cropped), converts each to MP4 (H.264, AAC) in the output dir and deletes its AVI at once (the
-# disk is short). Two Godot windows at a time at most (tools/godot_slot.sh).
+# Godot's Movie Maker at 60 fps, 1920x1080, converts each to MP4 (H.264, AAC) in the output dir and
+# deletes its AVI at once (the disk is short). Two Godot windows at a time at most (tools/godot_slot.sh).
+# -v: the vertical 1080x1920 version of each cut, its middle cropped from the 16:9 MP4 (recorded first
+# if missing). Godot cannot render it upright: the Mac's screen is not 1920 px tall, the window is
+# clamped and the Movie Maker wrote a stretched 1920x1080.
 cd /Users/allanmatheus/jogo
-RES=1920x1080; TAG=""
+RES=1920x1080; TAG=""; VERT=0
 OUT=~/Downloads/DEAD_AIR_gameplay
 while [[ $1 == -* ]]; do
 	case $1 in
-		-v) RES=1080x1920; TAG="_vertical" ;;
+		-v) VERT=1 ;;
 		-o) OUT=$2; shift ;;
 	esac
 	shift
@@ -34,6 +36,12 @@ rec() {
 }
 
 one() {
+	if (( VERT )); then
+		[[ -s $OUT/$1.mp4 ]] || VERT=0 one $1
+		ffmpeg -loglevel error -y -i "$OUT/$1.mp4" -vf "crop=608:1080:656:0,scale=1080:1920:flags=lanczos,unsharp=5:5:0.6" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a copy -movflags +faststart "$OUT/${1}_vertical.mp4"
+		echo "== ${1}_vertical $(ls -la "$OUT/${1}_vertical.mp4" | awk '{print $5}')"
+		return
+	fi
 	case $1 in
 		01_cadeira|02_apagao|03_corredor|04_fogo|05_ar|06_eco) rec $1 $G -- --clip=${1#*_} ;;
 		07_olho) rec $1 $T -- --shot=eye --mission=m05 --advance=300 --focus=cameras --zoom=2 --mute-voices ;;
