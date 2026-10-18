@@ -129,7 +129,8 @@
 		"m01": {
 			"flags": {
 				"outcome": "carry.m01",
-				"recorder": "carry.recorder"
+				"recorder": "carry.recorder",
+				"injured": "hellem.leg"
 			}
 		},
 		"m02": {
@@ -509,6 +510,14 @@
 				"trust_lt": 70
 			},
 			"refuse_line": "m05.mara.descend_no",
+			"refusals": [
+				{
+					"when": {
+						"flag": "hellem.leg"
+					},
+					"line": "m05.mara.descend_leg"
+				}
+			],
 			"start_line": "m05.mara.descend_go",
 			"do": [
 				{

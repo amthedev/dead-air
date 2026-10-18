@@ -101,7 +101,8 @@
 		"flags": {
 			"teo_heard": "carry.teo_heard",
 			"k_cut": "k.cut",
-			"tape_k": "carry.tape_k"
+			"tape_k": "carry.tape_k",
+			"leg": "hellem.leg"
 		}
 	},
 	"facts": {
@@ -361,6 +362,7 @@
 		"saw_double": "hellem.saw_double",
 		"montage": "timeline.aurora.ok",
 		"teo_contacted": "teo.contacted",
-		"plan": "group.plan"
+		"plan": "group.plan",
+		"leg": "hellem.leg"
 	}
 }

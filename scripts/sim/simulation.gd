@@ -919,6 +919,10 @@ func _start_task(id: String) -> Dictionary:
 		world.set_flag("mara.at_lever", false)   # (another errand takes her off B's lever)
 	if mara_condition() == "asleep":
 		return {"ok": false, "reason": "asleep"}
+	for refusal: Dictionary in def.get("refusals", []):   # (a reason of hers to say no, with its own line)
+		if Condition.evaluate(refusal.get("when", {}), self):
+			_say(str(refusal.get("line", "m02.mara.no")))
+			return {"ok": true, "accepted": false}
 	if def.has("refuse_when") and Condition.evaluate(def["refuse_when"], self):
 		_say(str(def.get("refuse_line", "m02.mara.no")))
 		return {"ok": true, "accepted": false}
@@ -976,6 +980,11 @@ func _update_task(dt: float) -> void:
 		task = {}
 		return
 	if mara_condition() == "asleep":   # (asleep in the foul air, her errand waits for her: R2 review)
+		return
+	# On the leg hurt at the bridge (hellem.leg) her limp is ~2.6× slower than the walk the errands'
+	# times were set for: the errand's clock runs once she is there (finishing inspector 18/10: the
+	# breaker came back while she was still in the corridor).
+	if world.is_flag("hellem.leg") and mara_at_task_spot.is_valid() and not bool(mara_at_task_spot.call(str(task["id"]))):
 		return
 	task["left"] = float(task["left"]) - dt
 	if float(task["left"]) > 0.0:
@@ -1419,6 +1428,7 @@ func campaign_results() -> Dictionary:
 		"outcome": outcome,
 		"trust": world.trust,
 		"recorder": world.is_flag("mara.recorder"),
+		"injured": mara.injured,   # (her leg: hurt at the bridge, it stays hurt the nights after: hellem.leg)
 		"heard_tx": world.is_flag("tape.tx_d4"),
 		"saw_cam03_anomaly": signals.is_discovered("S13"),
 		"energy_unit_minutes": int(round(power.energy_used / 60.0)),

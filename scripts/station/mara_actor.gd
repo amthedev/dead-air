@@ -13,6 +13,7 @@ const GAIT_UP := 0.5        # seconds from a standstill to her full walking pace
 const TURN_FIRST := 1.0      # radians (~57°): facing further than this from her way, she turns first
 const GAIT_DOWN := 0.7      # metres from where she stops, she starts slowing
 const DROWSY_SPEED := 0.55
+const LIMP_SPEED := 0.365   # the hurt leg: the limp's own pace (WALK_PACE["Injured_Walk"], measured on its planted feet), so her feet don't slide
 const SPOTS := {
 	"home": {"pos": Vector3(1.9, 0, -4.0), "face": Vector3(-1, 0, -0.3)},
 	"panel": {"pos": Vector3(-9.7, 0, 3.75), "face": Vector3(-1, 0, 0)},
@@ -55,7 +56,8 @@ const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.res"], ["lowe
 	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"],
 	["walk", "res://assets/animations/pose_he_walk2.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
 	["talk", "res://assets/animations/pose_he_talk.res"], ["radio", "res://assets/animations/pose_he_radio.res"],
-	["weld_steady", "res://assets/animations/hellem_weld_steady.res"]]
+	["weld_steady", "res://assets/animations/hellem_weld_steady.res"],
+	["hurt_idle", "res://assets/animations/hellem_hurt_idle.res"]]
 ## Her own walk and idle (Meshy text-to-motion on her rig, 15/10): the arms close to her sides (the
 ## library's Walking_Woman and Idle held them out from the body). Played for those two, in place.
 const OWN_CLIPS := {"Walking_Woman": "z/walk", "Idle": "z/idle", "x/Talk_with_Hands_Open": "z/talk",
@@ -102,7 +104,7 @@ const PICK_FACE := Vector3(0, 0, -1)   # the case is on her right as she faces t
 const TORCH_TAKE := 0.45     # seconds for the torch to turn from lying on the case into her fist (and back)
 ## Her walks' own pace (m/s, measured from the planted foot): each plays at speed / pace, so her
 ## feet stay planted (13/10 finishing audit: they slid 0.2-0.4 m/s).
-const WALK_PACE := {"Walking_Woman": 1.30, "Injured_Walk": 0.34, "Walk_Slowly_and_Look_Around": 0.18}
+const WALK_PACE := {"Walking_Woman": 1.30, "Injured_Walk": 0.365, "Walk_Slowly_and_Look_Around": 0.18}
 const SEARCH_SPEED := 0.32   # following the cable along the archive floor, looking
 const YAW_RATE := 4.0        # rad/s, how fast she turns to face where she goes, walking
 const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle_Turn_*), ~90°/s
@@ -114,10 +116,20 @@ const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle
 const WELD := "z/weld_steady"
 const SLOW_BLEND := {"z/weld": 0.9, WELD: 0.9, "x/Female_Crouch_Pick_Up_Place_Side": 0.6}
 const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight_angle.glb")   # (an angle head: held up with the thumb up, its lens ahead)
+## Her leg, hurt on night 1 (the bridge gave way: outcome "ferida"), carried through every night
+## after it (flag hellem.leg, Allan 18/10: "passou só um dia, ela já tá com a perna boa"): she
+## limps everywhere at the limp's own pace and stands with her weight off it (Meshy clip).
+const HURT_IDLE := "z/hurt_idle"
+## Her reactions to what the night reveals (events emit "hellem_react_<kind>"; Allan 18/10: "tantas
+## revelações e a Hellem fica paradona"): she gets up if she is sitting, turns to the operator and
+## shows it. Meshy clips; a reaction not shown within REACT_STALE seconds is dropped.
+const REACT_CLIPS := {"listen": "y/Listening_Gesture", "alarm": "x/Alert", "stunned": "y/Look_Around_Dumbfounded",
+	"overwhelmed": "y/Headache_Relief"}
+const REACT_STALE := 60.0   # (mission seconds)
 const LOOPS := ["Idle", "z/torch_walk", "z/walk", "z/idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
 	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
 	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help",
-	"z/weld", WELD, "z/lower", "z/point", "z/Ladder_Climb"]
+	"z/weld", WELD, "z/lower", "z/point", "z/Ladder_Climb", HURT_IDLE]
 ## Each Meshy clip keeps its own root offset; these move the model so the hips line up from clip
 ## to clip. Sitting puts the hips over the seat of her chair, 0.30 m behind her spot and 0.60 m up
 ## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
@@ -192,6 +204,8 @@ var _acted_on: String = ""   # the task she already reached for (plays the lever
 var _sitting: String = ""   # "" | "down" (sitting down) | "sat" | "up" (getting up)
 var _idle_time: float = 0.0
 var _once: String = ""      # a one-shot clip playing (lever, talk, radio, crouch)
+var _limp: bool = false     # her leg hurt on night 1 (hellem.leg): she limps and stands off it
+var _reacts: Array = []     # [kind, time] reactions waiting to be shown (REACT_CLIPS)
 var _clip_left: float = 0.0  # seconds left of the one-shot or sit/stand clip (timed, not polled)
 var _shift: Tween
 var _down: String = ""      # "" | "falling" | "lying" | "rising" (collapsed from the bad air)
@@ -258,6 +272,9 @@ var _skel: Skeleton3D
 
 
 func _ready() -> void:
+	Sim.event_emitted.connect(func(event_name: String) -> void:
+		if event_name.begins_with("hellem_react_") and REACT_CLIPS.has(event_name.trim_prefix("hellem_react_")):
+			_reacts.append([event_name.trim_prefix("hellem_react_"), Sim.sim.clock.time_s if Sim.sim else 0.0]))
 	_model = CitySet.MARA.instantiate() as Node3D
 	HandRig.sharpen_model(_model)   # (the arms bend at the elbow and wrist only)
 	add_child(_model)
@@ -357,7 +374,7 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 				if name.begins_with("torch_") or name in ["walk", "idle"]:   # (Meshy's walk carries her forward in the hips: the actor walks her)
 					take = take.duplicate(true) as Animation
 					PlayerBody._in_place(take)
-				if name in ["walk", "torch_walk", "radio", "idle", "torch_idle", "talk"]:   # (the lap closes: R1)
+				if name in ["walk", "torch_walk", "radio", "idle", "torch_idle", "talk", "hurt_idle"]:   # (the lap closes: R1)
 					if take == source.get_animation(clip):
 						take = take.duplicate(true) as Animation
 					PlayerBody.seam(take)
@@ -1109,6 +1126,9 @@ func _process(delta: float) -> void:
 		visible = not sim.world.is_flag("hellem.lost_k") and _shaft != "below"
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
+	_limp = sim.world.is_flag("hellem.leg")
+	while not _reacts.is_empty() and sim.clock.time_s - float(_reacts[0][1]) > REACT_STALE:
+		_reacts.pop_front()   # (the moment has passed: she was busy, away or asleep)
 	_flashlight.visible = _lamp_state == "held" and task_id in ["follow_cable", "find_plan"]
 	if _torch and kit_torch == null:   # no kit to take it from: in her hand while she cuts
 		_torch.visible = task_id == "cut_k49" and _at == "k49" and _path.is_empty()
@@ -1154,6 +1174,8 @@ func _process(delta: float) -> void:
 		if _clip_left > 0.0:
 			return
 		_once = ""
+	if _react_step(delta, condition, task_id):
+		return
 	# At a spot: reach for the lever once per errand at the panel; in the archive crouch over the
 	# cable once, then search with the torch; the Eco stuns her, then she stays alert; the bad air
 	# gives her a headache; at home she listens when the operator comes to her, drinks every other
@@ -1204,6 +1226,10 @@ func _process(delta: float) -> void:
 			return
 		_idle_time += delta
 		if _idle_time >= SIT_AFTER:
+			if not _turned_to(SPOTS["home"]["face"]):   # (back square to her chair first: after a reaction she faced the operator)
+				_turn_to(SPOTS["home"]["face"], delta)
+				_play("Idle")
+				return
 			_sit_down()
 		else:
 			_play("Idle")
@@ -1435,6 +1461,25 @@ func dev_pose(spec: String) -> void:
 	_drink_update()
 
 
+## A reaction waiting (REACT_CLIPS): idle in the station, awake, with no errand in her hands, she
+## turns to the operator and shows it once. True while it takes her (turning, then the clip).
+func _react_step(delta: float, condition: String, task_id: String) -> bool:
+	if _reacts.is_empty() or condition != "ok" or task_id != "" or _at in ["exit", "gone"]:
+		return false
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player:
+		var to := Vector3(player.global_position.x - global_position.x, 0, player.global_position.z - global_position.z)
+		if to.length() > 0.3 and absf(angle_difference(rotation.y, atan2(to.x, to.z))) > 0.12:
+			_turn_to(to.normalized(), delta)
+			_play("Idle")
+			return true
+	var kind := str(_reacts.pop_front()[0])
+	if _limp and kind == "listen":
+		kind = "alarm"   # (the listening gesture steps on the hurt leg)
+	_play_once(str(REACT_CLIPS[kind]))
+	return true
+
+
 ## The operator standing near her and looking her way (she turns her attention to them).
 func _operator_close() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Player
@@ -1491,7 +1536,7 @@ func _seated(delta: float, condition: String, want: String, eco: bool) -> void:
 			if _clip_left <= 0.0:
 				_sitting = "sat"
 		"sat":
-			if want != "home" or (eco and condition == "ok"):
+			if want != "home" or (eco and condition == "ok") or (not _reacts.is_empty() and condition == "ok" and str(Sim.sim.task.get("id", "")) == ""):
 				_sitting = "up"
 				_once = ""
 				_play_timed("x/Sit_to_Stand_Transition_F", 1.5)
@@ -1588,7 +1633,7 @@ func _footfalls(delta: float) -> void:
 
 
 func _walk(delta: float, drowsy: bool) -> void:
-	var speed := DROWSY_SPEED if drowsy else WALK_SPEED
+	var speed := LIMP_SPEED if _limp else (DROWSY_SPEED if drowsy else WALK_SPEED)
 	var slow_search := _going == "archive" and str(Sim.sim.task.get("id", "")) == "follow_cable" \
 		and global_position.distance_to(SPOTS["archive"]["pos"]) < 3.5   # searching once in the archive
 	if slow_search:
@@ -1649,7 +1694,7 @@ func _walk(delta: float, drowsy: bool) -> void:
 		_gait = 0.0
 		_play("Idle")
 		return
-	var walk := "Injured_Walk" if drowsy else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman")
+	var walk := "Injured_Walk" if drowsy or _limp else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman")
 	_play(walk, speed / float(WALK_PACE[walk]))
 
 
@@ -1702,6 +1747,8 @@ func _face(dir: Vector3, instant: bool = false) -> void:
 
 
 func _play(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
+	if clip == "Idle" and _limp and not _turning and _anim and _anim.has_animation(HURT_IDLE):
+		clip = HURT_IDLE   # (standing with her weight off the hurt leg)
 	if clip == "Idle" and _turning:
 		clip = "z/Idle_Turn_Left" if angle_difference(rotation.y, _yaw_goal) > 0.0 else "z/Idle_Turn_Right"
 	if _anim == null or not _anim.has_animation(clip):
