@@ -58,6 +58,19 @@ func test_in_the_station_she_limps_and_stands_off_the_leg() -> void:
 	assert_true(mara._limp)
 	mara._play("Idle")
 	assert_eq(mara._clip, MaraActor.HURT_IDLE, "standing: her weight off the hurt leg")
+	assert_not_null(mara._splint, "a splint on the hurt shin")
+	var sk: Skeleton3D = mara._model.find_children("*", "Skeleton3D", true, false)[0]
+	var knee := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightLeg"))).origin
+	var foot := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightFoot"))).origin
+	var mid := knee.lerp(foot, MaraActor.SPLINT_AT)
+	var centre := Vector3.ZERO
+	for mi: MeshInstance3D in mara._splint.find_children("*", "MeshInstance3D", true, false):
+		centre = (mi.global_transform * mi.get_aabb()).get_center()
+	assert_lt(centre.distance_to(mid), 0.06, "on the shin, between knee and ankle")
+	mara._turning = true
+	mara._play("Idle")
+	assert_true(mara._clip.begins_with("z/hurt_turn"), "turning on the spot: hops on the good leg")
+	mara._turning = false
 
 
 func test_a_revelation_makes_her_turn_and_react() -> void:
