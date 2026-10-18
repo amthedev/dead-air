@@ -61,6 +61,7 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
   - cada serviço segura o jogador no lugar por 4–5 s; o console de energia mostra DIESEL e FILTRO.
 - **Alucinações mais frequentes:** o medo sobe mais rápido (`PlayerMind`), sons a cada 5–12 s e vultos a cada 9–20 s.
 - Versão do save: 6.
+- **Cenas de gameplay para divulgação** (`dev/gameplay.tscn`, 18/10): seis cortes em primeira pessoa, sem HUD nem texto (cadeira, apagão, corredor, fogo, ar, eco). Gravar: `tools/godot_slot.sh $GODOT --path . --write-movie <saida>.avi --fixed-fps 60 --resolution 1920x1080 res://dev/gameplay.tscn -- --clip=<nome>`; depois converter para MP4 com ffmpeg e apagar o AVI.
 
 ## Próxima tarefa
 

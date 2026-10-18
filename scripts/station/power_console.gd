@@ -147,7 +147,8 @@ func shown_powered(id: String) -> bool:
 	var p := Sim.sim.power
 	var i := p.ids().find(id)
 	var switched := _shown_switched[i] if i >= 0 and i < _shown_switched.size() else p.is_switched(id)
-	return _shown_ok and p.generator_on and switched and bool(p.feeder_on.get(p.feeder(id), true))
+	# (generator_live: switched on and warm, and with diesel in it; a stalled machine does nothing: Upkeep)
+	return _shown_ok and p.generator_live() and switched and bool(p.feeder_on.get(p.feeder(id), true)) and not p.jammed.has(id)
 
 
 ## Load `id` as the station shows it (lights, screens): what the panel shows once it has a panel,
