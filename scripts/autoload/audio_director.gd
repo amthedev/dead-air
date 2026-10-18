@@ -42,6 +42,8 @@ func _ready() -> void:
 	_streams["creak"] = _wav(_creak())                   # a heavy hinge or door under slow strain
 	_streams["rattle"] = _wav(_rattle(0.5))              # a loose steel part shaking / a shutter chattering
 	_streams["slam"] = _wav(_slam())                     # a heavy blast door slamming shut: deep body + bolt clack
+	_streams["cloth"] = _wav(_cloth())                   # a dust sheet slapped over a cabinet: a dull, low, airy flap, no metal
+	_streams["cork"] = _wav(_cork())                     # bare cork board knocked on its battens: a short, soft, dry tap
 	# --- console tones ------------------------------------------------------------------------
 	_streams["beep"] = _wav(_beep(880.0, 0.12))          # a call / confirm beep
 	_streams["blip"] = _wav(_beep(1480.0, 0.05))         # a short notification blip
@@ -54,6 +56,13 @@ func _ready() -> void:
 	_streams["torch"] = _wav(_torch(1.0), true)          # an oxy-cutting torch's roar
 	_streams["tape"] = _wav(_tape(1.0), true)            # reel-to-reel transport hiss + flutter
 	_streams["creak_loop"] = _wav(_creak_loop(3.6), true)  # a heavy steel hinge groaning while a leaf swings (drive volume/pitch by speed)
+	_streams["airless"] = _wav(_airless(4.0), true)      # foul air / no ventilation: a dull pressure in the head and a thin ringing in the ears (drive volume by the CO2 level)
+	_streams["fire"] = _streams["torch"]                 # (until its own recording: assets/audio/sfx/fire.ogg)
+	_streams["spray"] = _streams["vent"]                 # an extinguisher's discharge (sfx/spray.ogg)
+	_streams["knock"] = _streams["thunk"]                # knuckles on a wall (sfx/knock.ogg)
+	_streams["whisper"] = _streams["static"]             # something whispered at one ear (sfx/whisper.ogg)
+	_streams["breath"] = _streams["vent"]                # his own laboured breathing (sfx/breath.ogg)
+	_streams["heartbeat"] = _streams["thunk"]            # his heart pounding (sfx/heartbeat.ogg)
 	_streams["babble"] = _wav(_babble(3.0), true)        # Hellem's radio voice (kept synthetic by design)
 	# --- the Eco ------------------------------------------------------------------------------
 	_streams["eco"] = _wav(_eco(5.0))
@@ -353,6 +362,37 @@ func _chair_creak() -> PackedFloat32Array:
 		f.set_freq(260.0 + 90.0 * sin(TAU * 3.5 * t) + 40.0 * t)
 		lp += (randf_range(-1.0, 1.0) - lp) * 0.5
 		out[i] = f.process(lp * 0.6) * env * 0.9
+	return out
+
+
+## A dust sheet slapped down over a cabinet: a soft airy "whump" with no ring at all — a puff of
+## low filtered noise with a short cloth flap over it, and a dull body thud under it.
+func _cloth() -> PackedFloat32Array:
+	var out := _buf(0.3)
+	var lp := 0.0
+	var body := _Resonator.new(70.0, 0.9)    # a low, soft body that gives the slap its weight, damped so it does not ring
+	for i in out.size():
+		var t := float(i) / RATE
+		# the air pushed out from under the sheet: a burst of low noise that fades fast
+		var air := exp(-t / 0.06)
+		lp += (randf_range(-1.0, 1.0) - lp) * 0.05   # heavily low-passed: no hiss, just a woof
+		var flap := randf_range(-1.0, 1.0) * exp(-t / 0.012) * 0.07   # the cloth edge snapping down
+		out[i] = (body.process(lp * 0.35) + flap) * air
+	return out
+
+
+## Bare cork board knocked on its wooden battens: a short, dry, soft tap — a brief mid-low body
+## with a touch of woody click, damped almost at once (cork does not ring).
+func _cork() -> PackedFloat32Array:
+	var out := _buf(0.14)
+	var body := _Resonator.new(220.0, 0.9)    # dry, quick to die
+	var lp := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var env := exp(-t / 0.035)
+		lp += (randf_range(-1.0, 1.0) - lp) * 0.3
+		var tap := lp * exp(-t / 0.004) * 0.25   # the soft woody contact
+		out[i] = (body.process(lp * 0.5) * 0.7 + tap) * env
 	return out
 
 
@@ -691,6 +731,25 @@ class _Resonator:
 		y2 = y1
 		y1 = y
 		return y
+
+
+## Foul air, no ventilation: not a thing in the room but a feeling in the head — a dull low pressure
+## that swells slowly as if the ears were blocked, with a thin high ring (tinnitus) drifting over it
+## that fades in and out. A seamless loop; the station drives its volume by how bad the air is.
+func _airless(length: float) -> PackedFloat32Array:
+	var out := _buf(length + 0.3)
+	# two close sub tones beat slowly against each other: a pressure that comes and goes
+	var ring := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var pressure := sin(TAU * 41.0 * t) * 0.6 + sin(TAU * 43.5 * t) * 0.6   # ~2.5 Hz beat
+		pressure *= 0.5 + 0.5 * sin(TAU * 0.13 * t)                              # a slower swell on top
+		# the ear-ring: a thin tone wandering around 3.1 kHz, breathing in and out
+		var ring_hz := 3100.0 + 120.0 * sin(TAU * 0.07 * t)
+		ring += (sin(TAU * ring_hz * t) - ring) * 0.4
+		var ring_env := 0.03 * (0.4 + 0.6 * maxf(0.0, sin(TAU * 0.11 * t)))
+		out[i] = pressure * 0.4 + ring * ring_env
+	return _seamless(out, 0.3)
 
 
 ## The Eco: a downward sub sweep under a swelling wall of static that cuts to nothing.
