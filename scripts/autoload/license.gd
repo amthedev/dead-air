@@ -125,6 +125,15 @@ func sign_in(a_key: String, a_user: String, a_password: String) -> void:
 		sign_in_failed.emit(str(d.get("error", "Não foi possível entrar.")))
 
 
+## The session the launcher signed in with, handed to the game it opened (ContentPack): no second login.
+func adopt(a_key: String, a_session: String, a_user: String) -> void:
+	key = a_key
+	session = a_session
+	user = a_user
+	_hb_accum = 0.0
+	set_process(true)
+
+
 func sign_out() -> void:
 	if session != "":
 		await _post("logout", {"key": key, "session": session})
