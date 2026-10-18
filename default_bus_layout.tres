@@ -33,7 +33,6 @@ post_gain = -1.0
 [sub_resource type="AudioEffectCompressor" id="tape_comp"]
 resource_name = "TapeComp"
 threshold = -16.0
-ratio = 4.0
 
 [resource]
 bus/1/name = &"Ambience"
