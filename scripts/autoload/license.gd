@@ -121,7 +121,7 @@ func activate(a_key: String, a_user: String, a_password: String) -> void:
 
 
 func sign_in(a_key: String, a_user: String, a_password: String) -> void:
-	var d := await _post("login", {"key": _typed_key(a_key), "user": a_user.strip_edges(), "password": a_password})
+	var d := await _post("login", {"key": _typed_key(a_key), "user": a_user.strip_edges(), "password": a_password, "device": device_id()})
 	if d.get("ok", false):
 		key = str(d.get("key", _typed_key(a_key)))
 		user = str(d.get("user", a_user.strip_edges()))
@@ -133,6 +133,51 @@ func sign_in(a_key: String, a_user: String, a_password: String) -> void:
 		signed_in.emit(user)
 	else:
 		sign_in_failed.emit(str(d.get("error", "Não foi possível entrar.")))
+
+
+## This computer, for the server: a login from the same one takes the session over instead of being
+## refused as "in use elsewhere" (the launcher opening the game, a crash, a quick restart).
+static func device_id() -> String:
+	var path := "user://device.id"
+	if FileAccess.file_exists(path):
+		var f := FileAccess.open(path, FileAccess.READ)
+		var id := f.get_as_text().strip_edges()
+		if id.length() >= 16:
+			return id
+	var crypto := Crypto.new()
+	var fresh := crypto.generate_random_bytes(16).hex_encode()
+	var w := FileAccess.open(path, FileAccess.WRITE)
+	if w:
+		w.store_string(fresh)
+	return fresh
+
+
+## The session handed to the game the launcher opens (ContentPack), in a file: on Windows the
+## command line did not carry it (a friend's notebook, 18/10: the game showed the login again and
+## the server said the account was in use). Good for HANDOFF_S seconds, read once.
+const HANDOFF := "user://handoff.cfg"
+const HANDOFF_S := 120.0
+
+
+func write_handoff() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("s", "key", key)
+	cfg.set_value("s", "session", session)
+	cfg.set_value("s", "user", user)
+	cfg.set_value("s", "at", Time.get_unix_time_from_system())
+	cfg.save(HANDOFF)
+
+
+## The launcher's session, if it just handed one over (then the file is gone).
+func take_handoff() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(HANDOFF) != OK:
+		return false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(HANDOFF))
+	if Time.get_unix_time_from_system() - float(cfg.get_value("s", "at", 0.0)) > HANDOFF_S:
+		return false
+	adopt(str(cfg.get_value("s", "key", "")), str(cfg.get_value("s", "session", "")), str(cfg.get_value("s", "user", "")))
+	return session != ""
 
 
 ## The session the launcher signed in with, handed to the game it opened (ContentPack): no second login.

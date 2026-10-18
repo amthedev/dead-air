@@ -119,6 +119,11 @@ func _ready() -> void:
 	License.activated.connect(_on_activated)
 	License.kicked.connect(_on_failed)
 
+	if ContentPack.present() and License.take_handoff():   # opened by the launcher: already signed in
+		_on_signed_in.call_deferred(License.user)
+		return
+	if not ContentPack.present() and FileAccess.file_exists(License.HANDOFF):
+		push_error("license_gate: opened with a session handed over but without the game's files (main pack: %s)" % ProjectSettings.globalize_path("res://"))
 	for arg in OS.get_cmdline_user_args():   # opened by the launcher after the download: already signed in
 		if arg.begins_with("--session=") and ContentPack.present():
 			var q := arg.trim_prefix("--session=").split(":")

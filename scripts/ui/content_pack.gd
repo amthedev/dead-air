@@ -62,6 +62,7 @@ func ensure() -> String:
 		if driver != "":
 			args.append_array(["--rendering-driver", driver])
 		args.append_array(["--", "--session=%s:%s:%s" % [License.key, License.session, License.user]])
+		License.write_handoff()
 		var pid := OS.create_process(OS.get_executable_path(), args)
 		if pid <= 0:
 			continue
