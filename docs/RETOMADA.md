@@ -23,13 +23,22 @@ O Allan trocou de conta e as mensagens sumiram das sessões. Este arquivo diz, p
   - antes de gerar no Meshy, rodar `meshy.py news`.
 
 ## IA para desenvolvimento de jogos 3D (Hellem, operador, cidade, UI, história)
-- Histórico: `ce0ded04-…`.
-- **Pendente segundo o STATUS:**
-  - o sinal `MaraActor.touched("drawer"|"shelf2")`;
-  - recuar `SPOTS.cabinet` e `SPOTS.archive` uns 20 cm;
-  - o `blast_door.scn` batendo na parede no `test_world_qa`.
-- **Último pedido do Allan (17/10, cortado):** pôr no site dos dubladores as falas que ainda faltam.
-- _(a sessão completa esta seção)_
+- Histórico: `ce0ded04-…`. Todo o trabalho desta sessão está no GitHub, em `origin/audio-realista` (último commit dela: 2712b73; depois vieram defa693 e 442274f de outras sessões). Nada desta sessão ficou sem commit; o que difere na pasta local em `extinguisher.gd`, `mind_effects.gd`, `player_body.gd` e `simulation.gd` é de outras sessões.
+- **Feito (16–17/10):**
+  - oito rodadas de revisão para loja (relatórios em `docs/revisao/R1…R8`): mecânicas e design deram "PRONTO PARA LOJA: SIM"; o último grave do visual (o fogo) foi corrigido depois da R8;
+  - fogo animado com chama filmada (CGHEVEN, CC0, crédito em `docs/CREDITS.md`) no painel e no bonde da CAM-04, com faíscas, fumaça e fuligem;
+  - o vulto das alucinações virou um senhor (Meshy `elder-man`), homenagem ao pai do Allan: em pé ou sentado nas cadeiras do rádio e do mapa, com uma linha "Em memória" nos créditos;
+  - 5 screenshots da loja em inglês e capa sem a silhueta (`dev/out/store`), proposta de texto em `docs/STEAM.md` §5 (aguarda o Allan);
+  - templates de exportação 4.6.2 de Windows e Linux instalados; versões geradas em `builds/` (3,1 GB, ignorado pelo git). **Ficaram defasadas**: o lançador da sessão "Pontos cegos" (defa693) mudou como o jogo abre no Windows/Linux; gere de novo antes de testar;
+  - PR #1 (`audio-realista` → `main`) aberto em https://github.com/amthedev/dead-air/pull/1. O push direto no `main` foi negado pela permissão; juntar é do Allan.
+- **Último pedido do Allan (17/10, cortado pelo classificador):** pôr no site dos dubladores as falas que faltavam. **Conferido em 18/10: já está feito.** `dead-air-dublagem/data/lines.json` tem 296 falas, inclui todas as do jogo com voz (as 5 `m05.ensaio.dodge_E*` e as novas), e o repositório está igual ao `origin/main`.
+- **Pendente (aprimoramentos, nada quebrado):**
+  - o sinal `MaraActor.touched("drawer"|"shelf2")`: a estação já tem a alternativa (ela parada a menos de `TOUCH_NEAR`, `station.gd:hellem_touches`). O sinal exige o instante do toque de cada clipe, medido em captura;
+  - recuar `SPOTS.cabinet` e `SPOTS.archive` ~20 cm (`mara_actor.gd`); rodar `test_station_m03` e os testes do arquivo depois;
+  - `blast_door.scn` sem commit batendo na parede no `test_world_qa`: o arquivo é da sessão do mundo e das máquinas, não desta;
+  - médios do visual (R8): a corneta do extintor parece uma bola preta em 1ª pessoa; os pés da Hellem deslizam um pouco ao começar e parar de andar.
+- **Disco:** em 18/10 restam ~3 GB. `builds/` (3,1 GB) pode ir para a Lixeira, porque se refaz em ~10 min; isso espera o Allan.
+- **Próximo passo:** com o Allan, aprovar o PR #1, gerar as versões de novo a partir do `main` e testá-las no PC do amigo; depois, os pendentes acima.
 
 ## Pontos cegos do projeto (playtests, Steam, saves, lançador)
 - Histórico: `450616f4-…`.
