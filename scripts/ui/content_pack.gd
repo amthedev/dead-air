@@ -58,7 +58,10 @@ func ensure() -> String:
 	# at start, once more on the other graphics driver, then the reason and where its log is.
 	for driver in ["", "d3d12" if OS.get_name() == "Windows" else "opengl3"]:
 		status.emit("Abrindo o jogo..." if driver == "" else "Abrindo o jogo de novo, em outro modo de vídeo...")
-		var args := PackedStringArray(["--main-pack", ProjectSettings.globalize_path(path)])
+		# Its own log: on Windows the launcher holds godot.log open and the game wrote nowhere.
+		var game_log := ProjectSettings.globalize_path("user://logs/game.log")
+		DirAccess.remove_absolute(game_log)
+		var args := PackedStringArray(["--main-pack", ProjectSettings.globalize_path(path), "--log-file", game_log])
 		if driver != "":
 			args.append_array(["--rendering-driver", driver])
 		args.append_array(["--", "--session=%s:%s:%s" % [License.key, License.session, License.user]])
@@ -75,7 +78,8 @@ func ensure() -> String:
 			return "quit"
 		# It died: its own log (the game's run is the newest godot.log) goes to the server.
 		ErrorReporter.send("crash", "O jogo fechou %.0f s depois de abrir (driver: %s, código de saída %d)" % [
-			up, driver if driver != "" else "padrão", OS.get_process_exit_code(pid)], ErrorReporter.log_tail())
+			up, driver if driver != "" else "padrão", OS.get_process_exit_code(pid)],
+			ErrorReporter.log_tail("user://logs/game.log") if FileAccess.file_exists("user://logs/game.log") else "(o jogo não escreveu nenhum registro: não chegou a iniciar)\n\n--- registro do launcher ---\n" + ErrorReporter.log_tail())
 	await ErrorReporter.flush()
 	return "O jogo fechou ao abrir. O erro já foi enviado para o suporte; vamos corrigir e o launcher atualiza sozinho. Tente de novo mais tarde."
 
