@@ -17,7 +17,13 @@ extends CanvasLayer
 ## the station's chairs as if he had always been there. Meshy (elder-man): Idle, Idle_4,
 ## Chair_Sit_Idle_M, Dozing_Elderly.
 const FIGURE_SCENE := preload("res://assets/models/characters/elder.glb")
-const STAND_CLIPS := ["Idle", "Idle_4"]
+## Standing, he does not look about (Allan, 18/10: the library idles turned his head side to side, a
+## man waiting for a bus): Meshy text-to-motion clips made for him (dev/extract_elder_anims.gd). Stare:
+## quite still, staring ahead, only his breath and weight (its first five seconds, back and forth:
+## after them he looks away). Tilt, near (the last stage): his head slowly over to one side, held.
+const DREAD_CLIPS := {"Stare": preload("res://assets/models/characters/elder_anims/stare.res"),
+	"Tilt": preload("res://assets/models/characters/elder_anims/tilt.res")}
+const STARE_LENGTH := 5.0
 const SIT_CLIPS := ["Chair_Sit_Idle_M", "Dozing_Elderly"]
 const SEATS := ["RadioChair", "MapChair"]   # station.gd
 const SEAT_BACK := -0.33   # the sitting clips' root this far ahead of the seat's middle: their hips sit 33 cm behind it (Hellem's are 31.5)
@@ -265,7 +271,7 @@ func _place_figure(stage: int) -> void:
 		foot.y = (down["position"] as Vector3).y
 		if _lit(foot + Vector3(0, 1.0, 0)) or _near_someone(foot) or not _backlit(eye.origin, foot + Vector3(0, 1.2, 0)):
 			continue
-		_spawn_figure(Transform3D(Basis(), foot), Vector3(eye.origin.x, foot.y, eye.origin.z), STAND_CLIPS[randi() % STAND_CLIPS.size()])
+		_spawn_figure(Transform3D(Basis(), foot), Vector3(eye.origin.x, foot.y, eye.origin.z), "Tilt" if stage >= 3 else "Stare")
 		_figure_left = randf_range(6.0, 12.0)
 		_looked = 0.0
 		if stage >= 3 and not bool(Settings.get_value("access/reduce_effects")):
@@ -376,8 +382,14 @@ func _spawn_figure(at: Transform3D, look: Vector3, clip: String) -> void:
 	var ap := _figure.find_children("*", "AnimationPlayer", true, false)
 	if not ap.is_empty():   # (alive, at his own pace: breathing, shifting, dozing)
 		var anim := ap[0] as AnimationPlayer
+		if DREAD_CLIPS.has(clip) and not anim.has_animation(clip):
+			var own: Animation = (DREAD_CLIPS[clip] as Animation).duplicate()
+			if clip == "Stare":
+				own.length = STARE_LENGTH
+			anim.get_animation_library("").add_animation(clip, own)
 		if anim.has_animation(clip):
-			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			# (his own clips go back and forth: a loop's jump back to its start would show as a twitch)
+			anim.get_animation(clip).loop_mode = Animation.LOOP_PINGPONG if DREAD_CLIPS.has(clip) else Animation.LOOP_LINEAR
 			anim.play(clip)
 			anim.seek(randf() * anim.get_animation(clip).length, true)
 		anim.speed_scale = 0.9

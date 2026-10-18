@@ -147,11 +147,14 @@ func _seat_him(chair_name: String) -> void:
 
 
 ## The man standing here, facing the player; `sudden` puts him there at once (no gathering out of the dark).
-func _stand_him(at: Vector3, sudden: bool = false) -> void:
+func _stand_him(at: Vector3, sudden: bool = false, clip: String = "Stare") -> void:
 	me._vanish()
 	var eye := player.camera.global_position
-	me._spawn_figure(Transform3D(Basis(), at), Vector3(eye.x, at.y, eye.z), "Idle")
+	me._spawn_figure(Transform3D(Basis(), at), Vector3(eye.x, at.y, eye.z), clip)
 	me._look_gone = 1e9
+	var ap := me._figure.find_children("*", "AnimationPlayer", true, false)
+	if not ap.is_empty() and clip == "Tilt":
+		(ap[0] as AnimationPlayer).seek(2.2, true)   # (upright still: the head goes over on camera)
 	if sudden:
 		me._figure_fade = 1.0
 		me._set_figure_fade()
@@ -223,7 +226,7 @@ func corredor() -> void:
 	_turn(rad_to_deg(_yaw) - 1.0, -1.0, 1.5)
 	await _at(8.6)
 	_hold_dread = 0.9
-	_stand_him(player.global_position + Vector3(-2.7, 0, 0.05), true)
+	_stand_him(player.global_position + Vector3(-2.7, 0, 0.05), true, "Tilt")
 	AudioDirector.play_sfx("slam", -12.0, 0.6)
 	_walk("move_back", 0.35)
 	_turn(rad_to_deg(_yaw), 2.0, 0.25)
@@ -244,7 +247,7 @@ func apagao() -> void:
 	Sim.sim.upkeep.fuel = 0.001   # (dry: it dies)
 	_hold_dread = 0.7
 	await _at(5.6)
-	_stand_him(Vector3(0.05, 0, -1.65))   # (in the doorway, against the corridor's emergency lamps)
+	_stand_him(Vector3(0.05, 0, -1.65), false, "Tilt")   # (in the doorway, against the corridor's emergency lamps)
 	_rim(1.2)
 	_turn(176.0, -3.0, 3.0)
 	await _at(10.0)
