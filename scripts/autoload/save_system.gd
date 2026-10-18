@@ -129,6 +129,13 @@ func advance_after(mission_id: String) -> void:
 	_write_campaign(all)
 
 
+## A lost night: the story stays on it ("Continue" starts it again).
+func stay_on(mission_id: String) -> void:
+	var all := _campaign()
+	all[NEXT_KEY] = mission_id
+	_write_campaign(all)
+
+
 ## Plays a night again (the ending card, or the pause menu): the story goes back to it, with what
 ## the nights before it carried. Its own results are overwritten when it ends again.
 func replay(mission_id: String) -> void:

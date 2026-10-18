@@ -41,7 +41,8 @@ func test_the_wall_clocks_keep_mission_time() -> void:
 	assert_almost_eq(turned, PI, 0.01, "half past: the minute hand at 6")
 
 
-func test_a_load_that_would_overload_asks_first() -> void:
+func test_a_load_over_capacity_switches_at_once_and_trips() -> void:
+	# Allan, 18/10: "apertou, desligou, pronto": no second press to confirm an overload.
 	var field := station.consoles["field"] as FieldControl
 	field._refresh(0.1)
 	var p := Sim.sim.power
@@ -50,13 +51,8 @@ func test_a_load_that_would_overload_asks_first() -> void:
 	var row: Button = field._load_rows.button("elevator")
 	assert_lt(p.free_units(), p.units("elevator"), "the elevator would not fit")
 	row.toggled.emit(true)
-	assert_false(p.is_switched("elevator"), "first press: only the warning")
-	assert_true(p.breaker_ok)
-	field._load_rows.refresh(p)
-	assert_string_contains(row.text, tr("power.overload") % [p.units("elevator"), maxi(p.free_units(), 0)])
-	row.toggled.emit(true)
-	assert_true(p.is_switched("elevator"), "second press: on, and over")
-	assert_false(p.breaker_ok, "the breaker trips")
+	assert_true(p.is_switched("elevator"), "one press: on")
+	assert_false(p.breaker_ok, "and over: the breaker trips")
 
 
 func test_a_locked_out_reset_counts_down_and_says_why() -> void:

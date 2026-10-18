@@ -7,6 +7,7 @@ var _root: Control
 var _text: RichTextLabel
 var _night: Label
 var _title: Label
+var _failed := false
 var _outcome: String = ""
 var _scroll: ScrollContainer
 var _mission: String = "m01"
@@ -70,6 +71,21 @@ func _buttons() -> void:
 	for c in _row.get_children():
 		c.queue_free()
 	var next := SaveSystem.next_chapter()
+	if _failed:   # only the night again (from its start, or from its decision), or the menu
+		var retry := MenuTheme.entry_button(tr("end.try_again"))
+		retry.pressed.connect(func() -> void:
+			get_tree().paused = false
+			SaveSystem.replay(_mission)
+			get_tree().reload_current_scene())
+		_row.add_child(retry)
+		_decision_button()
+		var back := MenuTheme.entry_button(tr("end.menu"))
+		back.pressed.connect(func() -> void:
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+		_row.add_child(back)
+		retry.grab_focus.call_deferred()
+		return
 	var go := MenuTheme.entry_button(tr("end.next_night" if next != "" and next != "end" else "end.new_journey"))
 	if next != "" and next != "end":
 		go.pressed.connect(func() -> void:
@@ -89,6 +105,17 @@ func _buttons() -> void:
 		SaveSystem.replay(_mission)
 		get_tree().reload_current_scene())
 	_row.add_child(again)
+	_decision_button()
+	var menu := MenuTheme.entry_button(tr("end.menu"))
+	menu.pressed.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	_row.add_child(menu)
+	go.grab_focus.call_deferred()
+
+
+## The night again from its last decision point, with the moment it goes back to.
+func _decision_button() -> void:
 	# The night again from its last decision point (audit 15/10: a whole night is 36 to 82 real
 	# minutes to try one decision another way), with the moment it goes back to.
 	var point := SaveSystem.decision_point(_mission)
@@ -110,12 +137,6 @@ func _buttons() -> void:
 		pad.add_child(detail)
 		box.add_child(pad)
 		_row.add_child(box)
-	var menu := MenuTheme.entry_button(tr("end.menu"))
-	menu.pressed.connect(func() -> void:
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
-	_row.add_child(menu)
-	go.grab_focus.call_deferred()
 
 
 ## "03:14, before proposing a route to Hellem": when the decision point is and what it is before.
@@ -196,7 +217,11 @@ static func _report_key(base: String, variant: String) -> String:
 func show_outcome(outcome: String, results: Dictionary) -> void:
 	_outcome = outcome
 	_mission = Sim.sim.mission_id if Sim.sim else "m01"
-	SaveSystem.advance_after(_mission)   # the story goes on: "Continue" now starts the next night
+	_failed = Sim.sim != null and Sim.sim.failed()
+	if _failed:   # (lost: the story stays on this night; "Continue" plays it again)
+		SaveSystem.stay_on(_mission)
+	else:
+		SaveSystem.advance_after(_mission)   # the story goes on: "Continue" now starts the next night
 	_buttons()
 	var lines: Array[String] = []
 	var n := SaveSystem.CHAPTERS.find(_mission) + 1
@@ -205,6 +230,9 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 	_title.text = tr("end.%s.title" % outcome)
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
+	if _failed:
+		lines.append("[color=#d9826b]%s[/color]" % tr("end.failed"))
+		lines.append("")
 	if results.has("hold"):   # chapter 5: the end
 		var coda := "end.%s.coda" % outcome
 		if tr(coda) != coda:

@@ -4,20 +4,20 @@ extends RefCounted
 ## with real seconds and what it sees: is he in the dark (the station's lights off and no flashlight)
 ## and is the flashlight on. Testable without a screen.
 ##
-## - dread 0…1: grows in the dark (full in about two minutes), falls quickly once there is light.
+## - dread 0…1: grows in the dark (full in a little over a minute), falls quickly once there is light.
 ##   Over 0.3 he hears things that are not there; over 0.55 he also sees them; over 0.8 they come
 ##   close (Hallucinations, in the station). Bad air makes it climb faster.
 ## - air 0…1: how foul the air he breathes is, from the CO2 meter (the ventilation off: nothing for
 ##   ten minutes, the worst at twenty-five, the same scale that puts Hellem to sleep). It blurs and
 ##   darkens his sight and slows him down.
-## - battery 0…100: the flashlight's, draining while it is on (about nine minutes from full);
+## - battery 0…100: the flashlight's, draining while it is on (about six minutes from full);
 ##   low it flickers and dims, empty it goes out. It charges only in its charger.
 
-const DREAD_UP := 1.0 / 120.0      # per second in the dark
-const DREAD_DOWN := 1.0 / 25.0     # per second in the light
+const DREAD_UP := 1.0 / 70.0       # per second in the dark (Allan, 18/10: harder; was 1/120)
+const DREAD_DOWN := 1.0 / 40.0     # per second in the light
 const AIR_FROM := 600.0            # CO2 meter (game seconds without ventilation): it starts
 const AIR_TO := 1500.0             # and is at its worst
-const DRAIN := 100.0 / 540.0       # % per second with the flashlight on
+const DRAIN := 100.0 / 360.0       # % per second with the flashlight on (six minutes from full; was nine)
 const CHARGE := 100.0 / 60.0       # % per second in the charger
 const LOW := 15.0                  # % below which it flickers and dims
 

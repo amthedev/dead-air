@@ -4,12 +4,14 @@ extends GutTest
 
 func test_the_dark_builds_up_and_light_brings_him_back() -> void:
 	var m := PlayerMind.new()
-	m.update(30.0, true, false, 0.0)
-	assert_eq(m.stage(), 0, "half a minute in the dark: nothing yet")
+	# (Allan, 18/10: harder; it builds in about seventy seconds)
 	m.update(15.0, true, false, 0.0)
-	assert_eq(m.stage(), 1, "three quarters of a minute: he hears things")
-	m.update(75.0, true, false, 0.0)
-	assert_gte(m.stage(), 2, "two minutes: he sees things")
+	assert_eq(m.stage(), 0, "a quarter of a minute in the dark: nothing yet")
+	m.update(10.0, true, false, 0.0)
+	assert_eq(m.stage(), 1, "under half a minute: he hears things")
+	m.update(20.0, true, false, 0.0)
+	assert_gte(m.stage(), 2, "three quarters of a minute: he sees things")
+	m.update(30.0, true, false, 0.0)
 	m.update(30.0, false, false, 0.0)
 	assert_eq(m.stage(), 0, "light: gone")
 
@@ -32,7 +34,7 @@ func test_the_battery_drains_with_the_light_and_charges_only_in_its_charger() ->
 	m.update(PlayerMind.LOW, false, false, 0.0)
 	assert_eq(m.battery, 100.0, "off: nothing drawn")
 	m.update(600.0, false, true, 0.0)
-	assert_true(m.flashlight_dead(), "nine minutes on: flat")
+	assert_true(m.flashlight_dead(), "ten minutes on: flat (it lasts six)")
 	assert_eq(m.beam_strength(0.0), 0.0)
 	m.update(30.0, false, false, 0.0)
 	assert_true(m.flashlight_dead(), "it does not come back by itself")

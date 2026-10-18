@@ -22,8 +22,8 @@ const SIT_CLIPS := ["Chair_Sit_Idle_M", "Dozing_Elderly"]
 const SEATS := ["RadioChair", "MapChair"]   # station.gd
 const SEAT_BACK := -0.33   # the sitting clips' root this far ahead of the seat's middle: their hips sit 33 cm behind it (Hellem's are 31.5)
 const SIT_CHANCE := 0.45
-const SOUND_GAP := Vector2(7.0, 18.0)     # seconds between imagined sounds (random)
-const FIGURE_GAP := Vector2(14.0, 30.0)   # and between sightings
+const SOUND_GAP := Vector2(5.0, 12.0)     # seconds between imagined sounds (random; harder since 18/10)
+const FIGURE_GAP := Vector2(9.0, 20.0)    # and between sightings
 const LOOK_GONE := 1.5                    # seconds of looking straight at him before he is gone (standing)
 const LOOK_GONE_SEATED := 4.0            # sitting, he stays to be seen a while (Allan, 17/10)
 

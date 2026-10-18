@@ -1,4 +1,5 @@
 {
+	"failed_outcomes": ["ignorado"],
 	"id": "m02",
 	"title_key": "m02.title",
 	"day": 4,

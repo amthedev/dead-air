@@ -1,4 +1,5 @@
 {
+	"failed_outcomes": ["incendio", "perdidos"],
 	"id": "m03",
 	"title_key": "m03.title",
 	"day": 5,

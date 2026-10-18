@@ -32,6 +32,10 @@ var generator_on: bool = true
 ## (generator_ready = true), comes back, switches it on, and it takes GENERATOR_WARM seconds to come
 ## up to load (generator_warm counts up to it). The station has power only once it is warm.
 var generator_ready: bool = true
+## Upkeep (scripts/sim/upkeep.gd): the tank ran dry (no feed until refuelled), and loads whose
+## machine has stalled (the ventilation's choked filter): switched on, they still do nothing.
+var fuel_out: bool = false
+var jammed: Dictionary = {}
 const GENERATOR_WARM := 4.0
 var generator_warm: float = GENERATOR_WARM   # seconds warming; starts warm (the night opens with the generator up)
 ## A station fuse drawn in Sala K (chapter 2: the wrong carrier): the whole station is dark and the
@@ -90,11 +94,11 @@ func is_switched(id: String) -> bool:
 ## GENERATOR_WARM seconds after the switch to come up to load). Starting it by hand only makes it
 ## ready to be switched on; the warm-up is what the station waits on.
 func generator_live() -> bool:
-	return generator_on and generator_warm >= GENERATOR_WARM
+	return generator_on and not fuel_out and generator_warm >= GENERATOR_WARM
 
 
 func is_powered(id: String) -> bool:
-	return breaker_ok and generator_live() and is_switched(id) and bool(feeder_on.get(feeder(id), true))
+	return breaker_ok and generator_live() and is_switched(id) and bool(feeder_on.get(feeder(id), true)) and not jammed.has(id)
 
 
 func feeder(id: String) -> String:
@@ -247,7 +251,7 @@ func update(dt: float) -> void:
 			external_trip = true   # (the recloser's doing, not the player's: no heat on the panel; R2b)
 			set_feeder(str(f), true)
 			external_trip = false
-	if generator_on and generator_warm < GENERATOR_WARM:   # coming up to load after the panel switch
+	if generator_on and not fuel_out and generator_warm < GENERATOR_WARM:   # coming up to load after the panel switch (or a refuel)
 		generator_warm = minf(generator_warm + dt, GENERATOR_WARM)
 	if breaker_ok and generator_live():
 		energy_used += demand() * dt
@@ -342,7 +346,7 @@ func to_dict() -> Dictionary:
 		"lockout_left": lockout_left, "energy_used": energy_used, "feeder_on": feeder_on.duplicate(),
 		"phantom_units": phantom_units, "k_on_bus": k_on_bus, "generator_on": generator_on, "generator_ready": generator_ready, "generator_warm": generator_warm,
 		"history": history.duplicate(true), "clock_time": clock_time, "reclose_left": reclose_left.duplicate(),
-		"fuse_pulled": fuse_pulled, "auto_reset": auto_reset}
+		"fuse_pulled": fuse_pulled, "auto_reset": auto_reset, "fuel_out": fuel_out, "jammed": jammed.keys()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -363,6 +367,10 @@ func from_dict(d: Dictionary) -> void:
 	reclose_left = (d.get("reclose_left", {}) as Dictionary).duplicate()
 	fuse_pulled = bool(d.get("fuse_pulled", false))
 	auto_reset = bool(d.get("auto_reset", false))
+	fuel_out = bool(d.get("fuel_out", false))
+	jammed = {}
+	for id in d.get("jammed", []):
+		jammed[str(id)] = true
 	for id in d["state"]:
 		if _state.has(id):
 			var src: Dictionary = d["state"][id]

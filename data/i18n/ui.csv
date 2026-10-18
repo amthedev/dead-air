@@ -1191,7 +1191,7 @@ action.walkie,Portable radio (Hellem),Rádio portátil (Hellem)
 mara.talk.walkie,"Portable radio, to Hellem:","Rádio portátil, para a Hellem:"
 station.extinguisher,Take the extinguisher,Pegar o extintor
 fire.ignited,"The power panel is on fire! Too many trips: the contacts overheated. Get the extinguisher.","O painel de energia pegou fogo! O disjuntor desarmou vezes demais e os contatos superaqueceram. Pegue o extintor."
-fire.hot,A burning smell from the panel: its contacts are hot. Another trip in the next few minutes could set it on fire.,Cheiro de queimado no painel: os contatos esquentaram. Outro desarme nos próximos minutos pode pôr fogo nele.
+fire.hot,"A burning smell from the panel: its contacts are hot (too many trips, or too much load on it). Another trip, or keeping it overloaded, could set it on fire.","Cheiro de queimado no painel: os contatos esquentaram (desarmes demais, ou carga demais nele). Outro desarme, ou continuar sobrecarregando, pode pôr fogo nele."
 ext.how,Hold {interact} to discharge it at the fire · {focus_exit} put it down,Segure {interact} para disparar o pó no fogo · {focus_exit} largar
 fire.spread,The fire got into the wiring: smoke is filling the station.,O fogo pegou na fiação: a fumaça está tomando a estação.
 fire.out,The fire is out. {focus_exit} puts the extinguisher down; the panel can be reset again.,O fogo apagou. {focus_exit} larga o extintor; o painel pode ser religado.
@@ -1238,3 +1238,22 @@ station.generator_started,The generator catches and turns over. Now switch it on
 station.generator_running,The generator is already running.,O gerador já está rodando.
 station.generator_stopped,The generator is dead. It has to be started by hand in the energy room.,O gerador está parado. Tem que dar partida na mão na sala de força.
 station.generator_warming,The generator is coming up to load...,O gerador está pegando carga...
+power.fuel,DIESEL %d%%,DIESEL %d%%
+power.filter,FILTER %d%%,FILTRO %d%%
+upkeep.refuel,Pour a can of diesel into the generator,Pôr um galão de diesel no gerador
+upkeep.clean,Clean the ventilation filter,Limpar o filtro da ventilação
+upkeep.refuel_doing,Pouring diesel… (stay here),Pondo diesel… (fique aqui)
+upkeep.clean_doing,Beating the filter clean… (stay here),Batendo o filtro para limpar… (fique aqui)
+upkeep.refuel_done,Tank topped up.,Tanque abastecido.
+upkeep.clean_done,Filter clean. The fan turns freely again.,Filtro limpo. O ventilador gira solto de novo.
+upkeep.interrupted,You walked away: the job is not done.,Você saiu de perto: o serviço não terminou.
+upkeep.tank_full,The tank is full.,O tanque está cheio.
+upkeep.filter_clean,The filter is still clean.,O filtro ainda está limpo.
+upkeep.fuel_low,The generator is coughing: the diesel is almost gone. Refuel it from the drum in the power room.,O gerador está engasgando: o diesel está acabando. Abasteça com o tambor na sala de força.
+upkeep.fuel_out,The generator ran dry and died. Refuel it and it catches again.,O gerador secou e morreu. Abasteça e ele pega de novo.
+upkeep.filter_low,The ventilation is labouring: its filter is clogging. Clean it in the power room.,A ventilação está forçando: o filtro está entupindo. Limpe-o na sala de força.
+upkeep.filter_out,The ventilation filter choked: the fan stalled. No air is moving.,O filtro da ventilação entupiu: o ventilador travou. O ar parou.
+end.failed,The night was lost. It has to be played again.,A noite foi perdida. Ela precisa ser jogada de novo.
+upkeep.sign.filter,AIR FILTER,FILTRO DE AR
+upkeep.sign.diesel,DIESEL,DIESEL
+end.try_again,Try the night again,Tentar a noite de novo

@@ -301,8 +301,12 @@ func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
 	(_feeder_buttons["k"] as Button).visible = sim.signals.is_discovered("K8") \
 		or not p.k_on_bus or bool(sim.mission_data().get("s49_visible", false))
 	var co2 := float(sim.meters.get("co2", 0.0))
-	_air.text = tr("power.air") % int(800.0 + co2 * 3.0)
-	_air.add_theme_color_override("font_color", UiTheme.ALERT if sim.mara_condition() != "ok" else UiTheme.PHOSPHOR_DIM)
+	# The upkeep's two gauges beside the air (Upkeep: diesel, the ventilation's filter).
+	var up := sim.upkeep
+	_air.text = "%s   %s   %s" % [tr("power.air") % int(800.0 + co2 * 3.0), tr("power.fuel") % int(ceil(up.fuel)),
+		tr("power.filter") % int(ceil(up.filter))]
+	var bad := sim.mara_condition() != "ok" or up.fuel < Upkeep.LOW or up.filter < Upkeep.FILTER_WARN
+	_air.add_theme_color_override("font_color", UiTheme.ALERT if bad else UiTheme.PHOSPHOR_DIM)
 	# Reading the ammeter against the panel is the K1 observation.
 	_focus_time = _focus_time + delta if focused else 0.0
 	if _focus_time > 2.0 and sim.is_available("K1") and not sim.signals.is_discovered("K1"):

@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 5   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses; 5: the hand-started generator (generator_ready, generator_warm)
+const SAVE_VERSION := 6   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses; 5: the hand-started generator (generator_ready, generator_warm); 6: the upkeep (Upkeep: diesel, filter; PowerGrid.fuel_out, jammed)
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -24,6 +24,7 @@ var clock := MissionClock.new()
 var world := WorldState.new()
 var power := PowerGrid.new()
 var fire := PanelFire.new()   # the power panel, overloaded: PanelFire
+var upkeep := Upkeep.new()   # the generator's diesel and the ventilation's filter: Upkeep
 var mind := PlayerMind.new()   # the dark, the air and the flashlight's battery, on the operator
 var signals := SignalGraph.new()
 var mara := MaraAgent.new()
@@ -158,6 +159,13 @@ func apply_carry_all(results_by_mission: Dictionary) -> void:
 	run_effects(_mission.get("after_carry", []))
 
 
+## The night was lost: the outcome is one the mission lists as failed (mission.json
+## "failed_outcomes"). Allan, 18/10: "se a pessoa não conseguir guiar a Hellem até o eco chegar, ela
+## tem que fazer a noite de novo": no next night until it is done.
+func failed() -> bool:
+	return outcome != "" and (mission_data().get("failed_outcomes", []) as Array).has(outcome)
+
+
 ## Read-only view of the mission definition (tasks, tapes...) for the station's presentation.
 func mission_data() -> Dictionary:
 	return _mission
@@ -269,6 +277,10 @@ func apply(intent: Dictionary) -> Dictionary:
 	else:
 		intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
 	match str(intent.get("type", "")):
+		"upkeep.refuel":   # a can of diesel from the drum into the generator's tank
+			return upkeep.refuel(power)
+		"upkeep.clean":   # the ventilation's filter out, cleaned, back in
+			return upkeep.clean(power)
 		"fire.spray":   # the extinguisher on the panel's fire for `dt` seconds
 			return {"ok": true, "out": fire.spray(float(intent.get("dt", 0.0)))}
 		"power.switch":
@@ -1438,6 +1450,7 @@ func to_dict() -> Dictionary:
 		"world": world.to_dict(),
 		"power": power.to_dict(),
 		"fire": fire.to_dict(),
+		"upkeep": upkeep.to_dict(),
 		"mind": mind.to_dict(),
 		"signals": signals.to_dict(),
 		"mara": mara.to_dict(),
@@ -1465,6 +1478,7 @@ func from_dict(d: Dictionary) -> void:
 	world.from_dict(d["world"])
 	power.from_dict(d["power"])
 	fire.from_dict(d.get("fire", {}))
+	upkeep.from_dict(d.get("upkeep", {}))
 	mind.from_dict(d.get("mind", {}))
 	signals.from_dict(d["signals"])
 	mara.from_dict(d["mara"])

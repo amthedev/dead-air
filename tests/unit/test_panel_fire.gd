@@ -78,3 +78,21 @@ func test_hellem_does_not_reset_a_burning_panel() -> void:
 	sim.power._trip()
 	sim.run_effects([{"reset_breaker": true}])
 	assert_false(sim.power.breaker_ok)
+
+
+## Allan, 18/10: easier to set off. Contacts a trip has heated keep heating at full capacity; a cold
+## panel at full capacity does not (nights 4 and 5 open at 12 of 12 U).
+func test_full_load_heats_only_contacts_a_trip_has_heated() -> void:
+	var cold := Simulation.create("m04")
+	cold.power.generator_on = true
+	cold.power.generator_warm = 999.0
+	assert_gte(cold.power.demand(), cold.power.capacity)
+	cold.fire.update(600.0, cold.power)
+	assert_eq(cold.fire.heat, 0.0, "cold at 12 of 12: nothing")
+	var hot := Simulation.create("m04")
+	hot.power.generator_on = true
+	hot.power.generator_warm = 999.0
+	hot.fire.heat = PanelFire.TRIP_HEAT
+	for i in 120:
+		hot.fire.update(1.0, hot.power)
+	assert_true(hot.fire.burning(), "after a trip, two minutes flat out: on fire")

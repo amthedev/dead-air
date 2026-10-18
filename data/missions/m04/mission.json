@@ -1,4 +1,5 @@
 {
+	"failed_outcomes": ["fora_de_alcance"],
 	"id": "m04",
 	"title_key": "m04.title",
 	"day": 6,
