@@ -40,5 +40,18 @@ O Allan trocou de conta e as mensagens sumiram das sessões. Este arquivo diz, p
 
 ## Som realista para o jogo
 - Histórico: `61ff568b-…`.
-- **Recuperado:** o `audio_director.gd` foi salvo em 00c3485.
-- _(a sessão completa esta seção)_
+- **Pedido do Allan:** "som em tudo que faz som, realista"; e nos créditos da tela inicial, o nome dele em tudo, sem citar IA.
+- **Feito (tudo commitado; dono do `scripts/autoload/audio_director.gd`):**
+  - síntese física dos sons (relé, disjuntor, zumbido 50/100/200 Hz, ventilação, motor, maçarico, passos, pingo…), estilo Iron Lung — 44,1 kHz, loops seamless (`66903c6`);
+  - créditos: "Um jogo de Allan Matheus" + seção Autoria (design, programação, modelagem 3D, arte 2D, som, música); Meshy/Claude removidos; licenças obrigatórias (Godot/fontes/plugins/Valve) mantidas (`60e29e0`);
+  - proteção anti-duplicação por quadro e teto de vozes (`b0f7ef1`, `973e979`);
+  - sons das peças mecânicas: `scrape`, `clank`, `creak`, `rattle` (`a1d683a`), `creak_loop` (rangido de porta modulável por velocidade) e `slam` (porta blindada) (`79acd05`);
+  - sons de ambiente/mente: `cloth`, `cork`, `airless` (loop) + aliases `fire`/`spray`/`knock`/`whisper`/`breath`/`heartbeat` — nomes que gatilhos de outras sessões já chamam (`00c3485`).
+  - **Director = 34 streams.** Mecanismo: `AudioDirector.stream(name)` usa `assets/audio/sfx/<name>.ogg` se existir, senão o sintético. Loops precisam de `loop=true` no `.import`.
+- **Na `origin/main`:** créditos (`60e29e0`) e `creak_loop`/`slam` (`9208398`). **Local, não pushado:** `00c3485` (branch `audio-realista` ahead 19/behind 42).
+- **Verificado:** estação e menu sobem limpos; análise espectral dos 34 sons; nenhum clipa; loops sem clique na emenda; inspetor-acabamento aprovou maçarico e disjuntor (som no quadro da causa); settings tem volume Radio/Ambience/SFX.
+- **Divisão entre sessões:** EU mantenho o `audio_director.gd` (crio/mantenho streams); as outras conectam os gatilhos e me pedem nomes novos. NÃO edito os arquivos delas.
+- **Pendente / próximo passo:**
+  - decisão do Allan: push do `00c3485` (ou deixar ir junto no próximo push das outras sessões);
+  - quando alguma sessão criar gatilho com nome de som novo, criar o stream no director (padrão: som no batente/contato, via sinais do `Motion`: `hit_stop`+`thud_db`, `clicked`, `gave`);
+  - opcional: trocar os aliases (`fire`, `breath`, etc.) por síntese própria ou por `.ogg` reais quando fizer sentido.
