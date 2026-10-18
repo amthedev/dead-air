@@ -14,6 +14,7 @@ signal progress(done: int, total: int)
 signal status(text: String)
 
 const DIR := "user://content/"
+const STAY_UP := 12.0   # seconds the game has to stay open before the launcher closes
 ## A file only the full game has (the launcher's pack leaves the models out).
 const PROBE := "res://assets/models/characters/operator.glb"
 
@@ -52,13 +53,26 @@ func ensure() -> String:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 			return "O download veio corrompido. Tente de novo."
 	_forget_others(path)
-	status.emit("Abrindo o jogo...")
-	var args := PackedStringArray(["--main-pack", ProjectSettings.globalize_path(path), "--",
-		"--session=%s:%s:%s" % [License.key, License.session, License.user]])
-	if OS.create_process(OS.get_executable_path(), args) <= 0:
-		return "Não foi possível abrir o jogo baixado. Tente de novo."
-	get_tree().quit()
-	return "quit"
+	# Opened in its own process; the launcher only goes once the game has stayed up a few seconds
+	# (Allan, 18/10: on a friend's Windows notebook the launcher closed and no game came). If it dies
+	# at start, once more on the other graphics driver, then the reason and where its log is.
+	for driver in ["", "d3d12" if OS.get_name() == "Windows" else "opengl3"]:
+		status.emit("Abrindo o jogo..." if driver == "" else "Abrindo o jogo de novo, em outro modo de vídeo...")
+		var args := PackedStringArray(["--main-pack", ProjectSettings.globalize_path(path)])
+		if driver != "":
+			args.append_array(["--rendering-driver", driver])
+		args.append_array(["--", "--session=%s:%s:%s" % [License.key, License.session, License.user]])
+		var pid := OS.create_process(OS.get_executable_path(), args)
+		if pid <= 0:
+			continue
+		var up := 0.0
+		while up < STAY_UP and OS.is_process_running(pid):
+			await get_tree().create_timer(0.5).timeout
+			up += 0.5
+		if OS.is_process_running(pid):
+			get_tree().quit()
+			return "quit"
+	return "O jogo fechou ao abrir. Mande para o suporte o arquivo de registro:\n%s" % ProjectSettings.globalize_path("user://logs/godot.log")
 
 
 func _complete(path: String, size: int) -> bool:
