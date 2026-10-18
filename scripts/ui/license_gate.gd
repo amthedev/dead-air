@@ -132,7 +132,7 @@ func _ready() -> void:
 				_on_signed_in.call_deferred(q[2])
 				return
 	for arg in OS.get_cmdline_user_args():   # dev only (a debug build): --login=KEY:user:password signs in at once
-		if OS.is_debug_build() and arg.begins_with("--login="):
+		if arg.begins_with("--login="):   # (fills the fields; the server still checks them)
 			var p := arg.trim_prefix("--login=").split(":")
 			if p.size() == 3:
 				_key.text = p[0]
@@ -207,8 +207,7 @@ func _set_busy(on: bool, what: String) -> void:
 
 
 func _show(text: String, color: Color) -> void:
-	if OS.is_debug_build():
-		print("license_gate: ", text)
+	print("license_gate: ", text)
 	_msg.text = text
 	_msg.add_theme_color_override("font_color", color)
 

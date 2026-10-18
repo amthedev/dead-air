@@ -41,7 +41,14 @@ func ensure() -> String:
 	if version == "" or url == "":
 		return "O jogo ainda não está disponível no servidor. Tente de novo mais tarde."
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	var path := DIR + "DeadAir-%s.pck" % version.validate_filename()
+	# Windows and Linux: the official export templates refuse --main-pack ("compiled without support
+	# for path overrides": the game died at once, with no log; found running the Windows build under
+	# Wine, 18/10). There the game is a copy of this program next to a pack of the same name, which
+	# Godot always opens by itself: DeadAirGame.exe + DeadAirGame.pck. macOS takes --main-pack.
+	var by_name := OS.get_name() != "macOS"
+	var path := DIR + (GAME + ".pck" if by_name else "DeadAir-%s.pck" % version.validate_filename())
+	if by_name and _installed_version() != version:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if not _complete(path, size):
 		var err := await _download(url, path, size)
 		if err != "":
@@ -53,6 +60,14 @@ func ensure() -> String:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 			return "O download veio corrompido. Tente de novo."
 	_forget_others(path)
+	var exe := OS.get_executable_path()
+	if by_name:
+		_set_installed_version(version)
+		var err := _copy_program()
+		if err != "":
+			return err
+		exe = ProjectSettings.globalize_path(DIR + GAME + "." + OS.get_executable_path().get_extension()) \
+			if OS.get_executable_path().get_extension() != "" else ProjectSettings.globalize_path(DIR + GAME)
 	# Opened in its own process; the launcher only goes once the game has stayed up a few seconds
 	# (Allan, 18/10: on a friend's Windows notebook the launcher closed and no game came). If it dies
 	# at start, once more on the other graphics driver, then the reason and where its log is.
@@ -61,12 +76,16 @@ func ensure() -> String:
 		# Its own log: on Windows the launcher holds godot.log open and the game wrote nowhere.
 		var game_log := ProjectSettings.globalize_path("user://logs/game.log")
 		DirAccess.remove_absolute(game_log)
-		var args := PackedStringArray(["--main-pack", ProjectSettings.globalize_path(path), "--log-file", game_log])
+		var args := PackedStringArray(["--log-file", game_log])
+		if not by_name:
+			args = PackedStringArray(["--main-pack", ProjectSettings.globalize_path(path), "--log-file", game_log])
 		if driver != "":
 			args.append_array(["--rendering-driver", driver])
+		if OS.get_environment("DEAD_AIR_GAME_HEADLESS") == "1":   # (a test of the whole path without a screen)
+			args.append("--headless")
 		args.append_array(["--", "--session=%s:%s:%s" % [License.key, License.session, License.user]])
 		License.write_handoff()
-		var pid := OS.create_process(OS.get_executable_path(), args)
+		var pid := OS.create_process(exe, args)
 		if pid <= 0:
 			continue
 		var up := 0.0
@@ -143,6 +162,44 @@ func _download(url: String, path: String, size: int) -> String:
 
 
 ## Older versions of the game, left from an earlier download: removed (only the current one stays).
+const GAME := "DeadAirGame"
+
+
+func _installed_version() -> String:
+	var f := FileAccess.open(DIR + "version.txt", FileAccess.READ)
+	return f.get_as_text().strip_edges() if f else ""
+
+
+func _set_installed_version(v: String) -> void:
+	var f := FileAccess.open(DIR + "version.txt", FileAccess.WRITE)
+	if f:
+		f.store_string(v)
+
+
+## This program (and the libraries beside it) copied as DeadAirGame next to the game's pack, again
+## whenever the launcher itself changed (a different size). "" when ready.
+func _copy_program() -> String:
+	var src_dir := OS.get_executable_path().get_base_dir()
+	var ext := OS.get_executable_path().get_extension()
+	var files := {OS.get_executable_path(): ProjectSettings.globalize_path(DIR + GAME + ("." + ext if ext != "" else ""))}
+	for f in DirAccess.get_files_at(src_dir):
+		if f.ends_with(".dll") or f.ends_with(".so"):
+			files[src_dir.path_join(f)] = ProjectSettings.globalize_path(DIR + f)
+	for from in files:
+		var to: String = files[from]
+		var a := FileAccess.open(from, FileAccess.READ)
+		var b := FileAccess.open(to, FileAccess.READ)
+		if a and b and a.get_length() == b.get_length():
+			continue
+		b = null
+		a = null
+		if DirAccess.copy_absolute(from, to) != OK:
+			return "Não foi possível preparar o jogo na pasta %s." % ProjectSettings.globalize_path(DIR)
+	if OS.get_name() == "Linux":
+		FileAccess.set_unix_permissions(files[OS.get_executable_path()], 493)   # (rwxr-xr-x)
+	return ""
+
+
 func _forget_others(keep: String) -> void:
 	for f in DirAccess.get_files_at(DIR):
 		if f.ends_with(".pck") or f.ends_with(".part"):
