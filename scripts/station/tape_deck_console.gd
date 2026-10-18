@@ -74,7 +74,7 @@ func _build() -> void:
 	_tape_audio = AudioDirector.loop_3d("tape", self, "SFX", -80.0)
 	_tape_audio.position = Vector3(0, 1.2, 0)
 	_tape_voice = AudioStreamPlayer3D.new()
-	_tape_voice.bus = "Voice"
+	_tape_voice.bus = "Tape"   # (a voice off tape: band-limited, a little saturated, then the Voice level)
 	_tape_voice.position = _tape_audio.position
 	add_child(_tape_voice)
 	_build_ui()

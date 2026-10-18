@@ -15,7 +15,7 @@ signal sign_in_failed(message: String)
 signal activated(message: String)
 signal kicked(message: String)   ## a sessão caiu (outra entrou, ou a chave foi revogada)
 
-const DEFAULT_SERVER := "https://deadair-dublagem.squareweb.app"
+const DEFAULT_SERVER := "https://deadair.squareweb.app"
 
 var server: String = DEFAULT_SERVER
 var key: String = ""

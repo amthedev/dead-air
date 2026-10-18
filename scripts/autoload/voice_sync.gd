@@ -16,6 +16,7 @@ const LOCALE := "pt_BR"   # the recorded language (VoiceLines.ORIGINAL)
 
 var _have: Dictionary = {}   # line_id -> the `updated` stamp of the file on disk
 var _busy: bool = false
+const RESYNC := 120.0
 
 
 func _ready() -> void:
@@ -25,6 +26,14 @@ func _ready() -> void:
 	if License.session != "":
 		sync()
 	License.signed_in.connect(func(_user: String) -> void: sync())
+	# And again every RESYNC seconds while playing: a take the admin picks ("usar" on the panel)
+	# reaches the game in a couple of minutes, without leaving it (Allan, 18/10).
+	var timer := Timer.new()
+	timer.wait_time = RESYNC
+	timer.autostart = true
+	timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	timer.timeout.connect(sync)
+	add_child(timer)
 
 
 ## Pull the manifest and download any chosen line that is new or has changed. Safe to call again; it
