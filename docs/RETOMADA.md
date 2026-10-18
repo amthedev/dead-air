@@ -33,10 +33,30 @@ O Allan trocou de conta e as mensagens sumiram das sessões. Este arquivo diz, p
 
 ## Pontos cegos do projeto (playtests, Steam, saves, lançador)
 - Histórico: `450616f4-…`.
+- **Correção desta seção:** o mapa do túnel e o cabo K **já estão no `main`** (126980e, junto do play-merge f63ca11). As cópias de `tunnel_set.gd` e `line_k_set.gd` na pasta principal **não são deste trabalho**. São versões antigas, salvas no `snapshot-2026-10-18`, e um commit delas **desfaria** o cabo K, a correção da grade da noite 1, a otimização dos reflexos da água (`_mirrors_near_robot`) e o clipe Idle_9 da plataforma. O único trecho novo nelas são comentários sobre a alça dos fusíveis (outra sessão). **Não faça commit delas**; a versão certa é a do `main`. `robot_console.gd` e `data/locks.json` já estão iguais ao `main`.
+- **Feito (14–17/10):**
+  - testes sem tocar no perfil do jogador (7b46394);
+  - dublagem: roteiro `docs/DUBLAGEM.md` e reprodução no jogo (e117b2d), volume das vozes;
+  - noites 1–4 jogadas pela tela (`PLAYTEST_02/03.md`) e corrigidas;
+  - dicas da Hellem (7c540ef);
+  - relógio que acelera sozinho (6485014);
+  - som × causa (11dec8a, 13b1b14);
+  - porta K-49 cortada (cebbd1d);
+  - corrente na CAM-02 (252d0d4);
+  - ampliar com clique e repetir a partir da decisão (58ddeb8);
+  - noite 4 (2176fc0);
+  - `docs/DIVERSAO.md` e `docs/RELATORIO_15-10.md`;
+  - trailer de história (e2c7181, `~/Downloads/DEAD_AIR_trailer.mp4`);
+  - lanterna da mão nova e mirando pelo vidro (442274fd, no `main`).
 - **Pendente:**
-  - mapa do túnel que se desenha sozinho e cabo K na parede oeste (`robot_console.gd`, `tunnel_set.gd`, `line_k_set.gd` sem commit);
-  - escolha dos fusíveis da Sala K em `data/locks.json` (sem commit).
-- _(a sessão completa esta seção)_
+  - puxão da Hellem na porta K-49 (mão não fecha na alavanca; um clipe de puxar do Meshy custa 3–10 créditos);
+  - robô da noite 4 (bateria em 0% ainda volta sozinha, projetor, "[E]" fora da câmera). O Allan mandou parar no robô; só retomar se ele pedir;
+  - 4ª rodada da CAM-02 (patch em `dev/out/wip_cam02_round4.patch`);
+  - acabamento do cabo K (risco nas emendas do tubo, borda da planta);
+  - prancheta pega pela mão;
+  - lanterna em movimento sem gravação conferida.
+- **Decisões do Allan:** idas à sala de energia; conversa da Hellem nos momentos calmos; tela do rádio no Eco; apagar os zips de 13/10 e 14/10 em Downloads (2,4 GB).
+- **Próximo passo:** nenhum trabalho meu em andamento. Esperar o pedido do Allan.
 
 ## Som realista para o jogo
 - Histórico: `61ff568b-…`.
