@@ -14,6 +14,9 @@
 		{"id": "generator_trap", "when": {"generator_on": false}, "do": [{"mara_say": "m02.mara.generator"}, {"trust": -15}, {"set_flag": {"trap.generator": true}}, {"blackout": 300}]},
 		{"id": "k_isolated", "when": {"k_on_bus": false}, "do": [{"set_flag": {"k.isolated": true}}, {"mara_say": "m02.mara.isolated"}]},
 		{"id": "k_cut_line", "when": {"flag": "k.cut"}, "do": [{"mara_say": "m02.mara.cut"}]},
-		{"id": "eco", "at": "04:12", "do": [{"eco": true}]}
+		{"id": "eco", "at": "04:12", "do": [{"eco": true}]},
+		{"id": "react_meter", "at": "01:30", "when": {"all": [{"flag": "mara.in_station"}, {"not": {"flag": "k.cut"}}]}, "do": [{"emit": "hellem_react_alarm"}]},
+		{"id": "react_tape_k", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "tape.k_loop"}]}, "do": [{"emit": "hellem_react_listen"}]},
+		{"id": "react_isolated", "when": {"all": [{"flag": "mara.in_station"}, {"k_on_bus": false}]}, "do": [{"emit": "hellem_react_stunned"}]}
 	]
 }

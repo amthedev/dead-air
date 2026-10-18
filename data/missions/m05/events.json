@@ -840,6 +840,12 @@
 					"emit": "d1_window"
 				}
 			]
-		}
+		},
+		{"id": "react_voice", "at": "02:41", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_alarm"}]},
+		{"id": "react_past", "at": "02:41:30", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_listen"}]},
+		{"id": "react_accused", "at": "03:05", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_overwhelmed"}]},
+		{"id": "react_fake", "at": "03:25", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_stunned"}]},
+		{"id": "react_dying", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "k.cut.lab"}]}, "do": [{"emit": "hellem_react_listen"}]},
+		{"id": "react_silent", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "ensaio.hold", "lte": 0}]}, "do": [{"emit": "hellem_react_stunned"}]}
 	]
 }

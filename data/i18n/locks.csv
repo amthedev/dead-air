@@ -38,7 +38,7 @@ locks.prompt.amplifier_case,Look at the crate,Olhar o caixote
 locks.k49_gap.locked,Behind the shelf the wall breathes cold. The shelf is too heavy to shift alone.,"Atrás da estante, a parede sopra frio. A estante é pesada demais para afastar sozinho."
 locks.k49_door.locked,"Door K-49: welded shut, beads all round the leaf. It would take a torch.","Porta K-49: soldada, cordões em volta da folha inteira. Só com maçarico."
 locks.prompt.k49_door,Try door K-49,Testar a porta K-49
-locks.k_riser.locked,"The K cable is live all the way down to line K. Without an order, the cutters stay on their hook.","O cabo K está vivo até a linha K. Sem ordem, o alicate fica no gancho."
+locks.k_riser.locked,"The K cable is live all the way down to line K. Not tonight: the cutters stay on their hook until the last night. Now send the robot down to line K.","O cabo K está vivo até a linha K. Hoje não: o alicate fica no gancho até a última noite. Agora mande o robô descer até a Linha K."
 locks.k_riser.done,The K cable is already cut under its box.,O cabo K já está cortado embaixo da caixa.
 locks.field_link.locked,NO LINK: the remote substations don't answer from here yet.,SEM ENLACE: as subestações remotas ainda não respondem daqui.
 locks.field_link.done,LINK LOST since the Aurora night. The relays stayed as they were left.,ENLACE PERDIDO desde a noite da Aurora. Os relés ficaram como estavam.

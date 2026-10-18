@@ -22,7 +22,8 @@
 			"k_cut": "k.cut",
 			"outcome": "carry.m03",
 			"drawer_214": "carry.drawer_214",
-			"saw_double": "carry.saw_double"
+			"saw_double": "carry.saw_double",
+			"leg": "hellem.leg"
 		}
 	},
 	"facts": {

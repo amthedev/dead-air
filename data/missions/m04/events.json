@@ -32,6 +32,8 @@
 		{"id": "eco_early", "when": {"all": [{"flag": "k.fed"}, {"clock_after": "04:06"}]},
 			"do": [{"if": {"robot_in_k": true}, "then": [{"set_flag": {"robot.lost": true}}, {"emit": "robot_lost"}]}, {"eco": true}]},
 		{"id": "eco", "at": "04:12", "when": {"not": {"flag": "event.eco_early"}},
-			"do": [{"if": {"robot_in_k": true}, "then": [{"set_flag": {"robot.lost": true}}, {"emit": "robot_lost"}]}, {"eco": true}]}
+			"do": [{"if": {"robot_in_k": true}, "then": [{"set_flag": {"robot.lost": true}}, {"emit": "robot_lost"}]}, {"eco": true}]},
+		{"id": "react_name", "when": {"all": [{"flag": "mara.in_station"}, {"discovered_for": "L2", "gte": 12}]}, "do": [{"emit": "hellem_react_stunned"}]},
+		{"id": "react_scar", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "hellem.scar"}]}, "do": [{"emit": "hellem_react_overwhelmed"}]}
 	]
 }

@@ -76,6 +76,7 @@ m05.teo.ask,It's quiet up top. The air smells of rain for the first time in a we
 m05.mara.door_open,"It's open. The K cable goes down the shaft. If you want it cut, the cutters are on the hook inside.","Está aberta. O cabo K desce pelo poço. Se quiser cortar, o alicate está no gancho lá dentro."
 m05.mara.descend_go,Give me the long torch. Twenty-five minutes down and back. If I'm not up at four-twelve... don't wait.,Me dá a lanterna comprida. Vinte e cinco minutos para descer e voltar. Se eu não tiver subido às quatro e doze... não espera.
 m05.mara.descend_no,Down there? For you? Not tonight.,Lá embaixo? Por você? Hoje não.
+m05.mara.descend_leg,"Twenty metres of ladder, on this leg? I'd be at the bottom of that shaft before the Eco, and not the way you want.","Vinte metros de escada, com esta perna? Eu chegava no fundo do poço antes do Eco, e não do jeito que você quer."
 m05.mara.descend_back,I pulled it. The lab's breaker. Everything down there went dark at once... and something in the dark said my name in your voice.,Puxei. O disjuntor do laboratório. Tudo lá embaixo apagou de uma vez... e alguma coisa no escuro disse o meu nome com a sua voz.
 m05.mara.broadcast,"Every frequency. If anyone's out there, they're hearing you now. The real you.","Todas as frequências. Se tiver alguém lá fora, está ouvindo você agora. Você de verdade."
 m05.mara.last,Six minutes. Whatever you're about to do... I'm glad it was you on the radio.,Seis minutos. Seja lá o que você vai fazer... estou feliz que foi você no rádio.
