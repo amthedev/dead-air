@@ -1082,8 +1082,12 @@ func _build_k_shaft(door: Node3D) -> void:
 	riser_use.used.connect(func(_p: Node) -> void:
 		if not Sim.sim.world.is_flag("k49.open"):
 			note(tr("station.k49_welded"), 3.0)
-		elif try_lock("k_riser", door.to_global(Vector3(-1.12, RISER_Y + 0.3, -0.3))) and Sim.sim.act_available("cut_riser"):
-			Sim.intent({"type": "act", "id": "cut_riser"}))
+		elif try_lock("k_riser", door.to_global(Vector3(-1.12, RISER_Y + 0.3, -0.3))) and Sim.sim.act_available("cut_riser") \
+				and get_node_or_null("RiserCut") == null:
+			# A scene, not a button (Allan, 18/10): the cutters into his hand, the squeeze, the snap.
+			var scene := RiserCut.new(self, door.to_global(Vector3(-1.12, RISER_Y + 0.22, -0.3)))
+			scene.snapped.connect(func() -> void: Sim.intent({"type": "act", "id": "cut_riser"}))
+			add_child(scene))
 
 
 func _update_k_door(sim: Simulation) -> void:
@@ -2725,6 +2729,13 @@ func _apply_dev_args() -> void:
 			"hellem":   # dev: hold Hellem in a pose (sit:<clip> | stand:<clip> | fall), chapter 2
 				if _mara:
 					_mara.dev_pose.call_deferred(parts[1])
+			"risercut":   # dev: the operator at the K-49 shaft, cutting the K cable (the night-five scene)
+				var kdoor := get_node_or_null("KDoor") as Node3D
+				if kdoor:
+					player.global_position = kdoor.to_global(Vector3(0.6, 0, 0.3))
+					player.global_position.y = 0.0
+					get_tree().create_timer(float(parts[1])).timeout.connect(func() -> void:
+						add_child(RiserCut.new(self, kdoor.to_global(Vector3(-1.12, RISER_Y + 0.22, -0.3)))))
 			"epilogue":   # dev: end the night here with this outcome and play its epilogue (nothing saved)
 				Sim.sim.outcome = parts[1]
 				Sim.sim.ended = true
