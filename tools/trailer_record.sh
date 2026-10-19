@@ -42,7 +42,7 @@ for n in $want; do
 		aurora_fire) take aurora_fire --quit-after 180 res://dev/set_view.tscn -- --set=aurora --frame=R4 --color=1 --cam=4.5,3.2,-3.5 --at=0,3.0,-12.5 ;;
 		aurora_door) take aurora_door --quit-after 180 res://dev/set_view.tscn -- --set=aurora --frame=R2 --color=1 --cam=5.0,1.9,-3.0 --at=1.7,1.0,-8.8 ;;
 		timeline) take timeline $T -- --shot=timeline --mission=m03 --flag=teo.located --advance=1600 --focus=timeline "--intents=$TIMELINE" ;;
-		cut) take cut $T -- --shot=cut --mission=m04 '--intents={"type":"mara.task","task":"cut_k49"}' --cam=-7.6,1.75,-4.9,-10.8,1.15,-3.3 ;;
+		cut) take cut $T -- --shot=cut --mission=m04 --flag=k49.found --hellemat=k49 '--intents={"type":"mara.task","task":"cut_k49"}' --cam=-7.6,1.75,-4.9,-10.8,1.15,-3.3 ;;
 		scar) take scar $T -- --shot=scar --mission=m04 --flag=hellem.scar --hellem=stand:Idle --advance=12 --cam=0.55,1.6,-2.5,1.69,1.45,-4.0,9 ;;
 		lab) take lab $T -- --shot=lab --mission=m04 --flag=k.antenna,k49.open --robot=-16,-124.6,0,1,-2.97 --focus=robot "--intents=$REP;{\"type\":\"robot.interact\",\"target\":\"lab_projector\"}" --lean=robot ;;
 		eye) take eye $T -- --shot=eye --mission=m05 --advance=300 --focus=cameras --zoom=2 ;;

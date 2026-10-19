@@ -66,7 +66,7 @@ one() {
 		19_juncao) rec $1 $T -- --shot=junction --mission=m01 --robot=12.0,-40.2,0,1 --focus=robot --robotdo=interact --lean=robot --mute-voices ;;
 		20_lab) rec $1 $T -- --shot=lab --mission=m04 --flag=k.antenna,k49.open --robot=-16,-124.6,0,1,-2.97 --focus=robot "--intents=$REP;{\"type\":\"robot.interact\",\"target\":\"lab_projector\"}" --lean=robot --mute-voices ;;
 		21_hellem) rec $1 $T -- --shot=hellem --mission=m02 --hellem=sit:y/Sit_and_Drink --mute-voices ;;
-		22_porta_k49) rec $1 $T -- --shot=cut --mission=m04 '--intents={"type":"mara.task","task":"cut_k49"}' --cam=-7.6,1.75,-4.9,-10.8,1.15,-3.3 --mute-voices ;;
+		22_porta_k49) rec $1 $T -- --shot=cut --mission=m04 --flag=k49.found --hellemat=k49 '--intents={"type":"mara.task","task":"cut_k49"}' --cam=-8.9,1.45,-4.6,-10.9,0.75,-3.3,50 --mute-voices ;;
 		23_no_ar) rec $1 $T -- --shot=noar --mission=m05 --advance=1260 "--intents=$NOAR_A" --advance=360 '--intents={"type":"tape.play","tape":"k_loop_d7"}' --advance=2520 "--intents=$NOAR_C" --advance=20 --focus=radio --mute-voices ;;
 	esac
 }

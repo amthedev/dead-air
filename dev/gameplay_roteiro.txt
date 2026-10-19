@@ -21,6 +21,7 @@
 16_linha_tempo 0.5 6.3      # a linha do tempo da Rua Aurora
 08_cam04_bonde 0.5 8.2      # o bonde em chamas na CAM-04
 03_corredor 0.5 12.9        # o corredor: o homem no fundo, depois mais perto
+22_porta_k49 7.5 14.4       # Hellem corta a porta soldada K-49 com o maçarico
 20_lab 0.5 9.3              # o robô no laboratório 49/K, o vídeo sendo copiado
 # Ato 5: o fim
 23_no_ar 0.5 8.3            # No Ar em todas as frequências
