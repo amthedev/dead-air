@@ -249,8 +249,8 @@ pause.settings,Settings,Configurações
 pause.menu,Quit to main menu,Sair para o menu
 settings.title,SETTINGS,CONFIGURAÇÕES
 settings.master,Master volume,Volume geral
-settings.radio,Radio volume,Volume do rádio
-settings.voice,Voices volume,Volume das vozes
+settings.radio,Radio static volume,Volume do chiado do rádio
+settings.voice,Voices volume (radio too),Volume das vozes (inclusive no rádio)
 settings.ambience,Ambience volume,Volume do ambiente
 settings.mouse,Mouse sensitivity,Sensibilidade do mouse
 settings.fov,Field of view,Campo de visão
