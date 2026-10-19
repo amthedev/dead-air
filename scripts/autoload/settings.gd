@@ -36,10 +36,21 @@ func _ready() -> void:
 		_cfg.set_value("video", "smooth_aa", false)   # (TAA spread black blocks there: see older_amd)
 	if older_amd() and not _cfg.has_section_key("video", "render_scale"):
 		_cfg.set_value("video", "render_scale", 0.75)   # (a 2 GB card: 3D drawn at 3/4 and scaled up)
+	elif retina_mac() and not _cfg.has_section_key("video", "render_scale"):
+		# A Mac's Retina screen: 3D drawn at 0.65 and rebuilt by MetalFX (19/10, M4, high, radio room:
+		# 24 fps native against 39 at 0.67 and 46 at 0.5, the radio's labels as legible; full
+		# resolution was 5.4 million pixels a frame). A player who sets the slider keeps theirs.
+		_cfg.set_value("video", "render_scale", 0.65)
 	_load_remaps()
 	apply_all()
 	get_tree().root.size_changed.connect(_fit_ui)
 	_fit_ui()
+
+
+## A Mac on a Retina (HiDPI) screen, drawing through Metal: MetalFX can rebuild a smaller picture.
+func retina_mac() -> bool:
+	return OS.get_name() == "macOS" and RenderingServer.get_current_rendering_driver_name() == "metal" \
+		and DisplayServer.screen_get_scale() >= 1.5
 
 
 ## An older AMD card (GCN: Radeon RX 400/500, Vega, R7/R9, HD; a player's RX 550, 18/10/2026): in

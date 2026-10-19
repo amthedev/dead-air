@@ -182,6 +182,7 @@ func _ready() -> void:
 	if merge_geometry and not OS.get_cmdline_user_args().has("--nomerge"):   # dev A/B switch
 		StationBuilder.merge_static(self)
 		_build_occluders()
+	_small_casters_off.call_deferred()   # (after the props built on the first frame too)
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
@@ -581,6 +582,49 @@ func apply_quality(level: String) -> void:
 		l.light_size = float(l.get_meta("base_size")) if high else 0.0
 		if low and l.light_energy < 0.6:
 			l.shadow_enabled = false   # dim emergency lamps and CRT glows: no shadows on low
+
+
+## The set's small pieces (files, papers, pens, boxes under ~25 cm) cast no shadow of their own
+## (19/10 perf: 693 of them were drawn again into every lamp's shadow map, 6000 draw calls a frame
+## on the M4; without them 2800, +17 % fps on low, and no visible change: SSAO still darkens what
+## lies under them and the shelves keep their shadows). Nothing anyone carries, Hellem or the robot.
+const SMALL_CASTER := 0.35   # m, the diagonal of a piece's box
+
+
+func _small_casters_off() -> void:
+	for m in find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		if (mi.global_transform.basis * mi.get_aabb().size).abs().length() >= SMALL_CASTER or _moves(mi) or _in_lamp(mi):
+			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Part of a light fitting (its cage, shade, bracket): their shadows are the shape of the lamp's
+## light on the walls, kept.
+func _in_lamp(n: Node) -> bool:
+	if str(n.get_meta("qa", "")) == "lamp":
+		return true
+	var p := n.get_parent()
+	for i in 4:
+		if p == null or p == self:
+			return false
+		for c in p.get_children():
+			if c is Light3D:
+				return true
+		p = p.get_parent()
+	return false
+
+
+## Part of something that moves or is carried (the player, Hellem, the robot, the extinguisher).
+func _moves(n: Node) -> bool:
+	var p := n.get_parent()
+	while p and p != self:
+		if p is CharacterBody3D or p is MaraActor or p is Extinguisher or p is RobotBody:
+			return true
+		p = p.get_parent()
+	return false
 
 
 ## Save/load: everything the station's nodes hold that the Simulation does not.
