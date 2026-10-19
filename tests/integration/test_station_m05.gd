@@ -192,7 +192,7 @@ func test_the_silence_ending_is_played_before_its_card() -> void:
 	assert_eq(station._mara.epilogue_spot, "vestibule", "Hellem waits for you past the door")
 	assert_false(station._ending._root.visible, "it waits for the operator to walk out")
 	station.player.global_position = Vector3(14.2, 0, 0)
-	await _run_epilogue(10.0)
+	await _run_epilogue(20.0)   # (then the tape runs back: the scare, before the card)
 	assert_true(station._ending._root.visible, "out of the door: the card")
 
 
@@ -211,7 +211,7 @@ func test_the_operator_ending_waits_for_the_shift_notes() -> void:
 	notes._reader.queue_free()
 	get_tree().paused = false
 	await wait_frames(2)
-	await _run_epilogue(10.0)
+	await _run_epilogue(20.0)   # (then the tape runs back: the scare, before the card)
 	assert_true(station._ending._root.visible, "read: the card")
 
 

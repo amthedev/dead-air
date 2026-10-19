@@ -107,6 +107,17 @@ static func run(night: String, mode: int, campaign: Dictionary = {}, custom_plan
 			pacer.advance(sim, frame_dt)
 		else:
 			sim.advance(frame_dt)
+		# The night's own crises (data: events "crisis_*") come whatever the plan does: the player
+		# answers them as anyone would, the extinguisher on the fire, a can, the filter cleaned.
+		var crisis := sim.fire.burning() or sim.upkeep.fuel < Upkeep.LOW or sim.upkeep.filter < Upkeep.FILTER_WARN
+		if sim.fire.burning():
+			sim.apply({"type": "fire.spray", "dt": PanelFire.SPRAY_TO_OUT + 0.5})
+		if sim.upkeep.fuel < Upkeep.LOW:
+			sim.apply({"type": "upkeep.refuel"})
+		if sim.upkeep.filter < Upkeep.FILTER_WARN:
+			sim.apply({"type": "upkeep.clean"})
+		if crisis:   # (running to the panel with the extinguisher is not dead time)
+			state["beat"] = true
 		for ev in timed:   # a timed event that happened this frame: did it come at the clock's own pace?
 			var at := float(ev[0])
 			if at > from_t and at <= sim.clock.time_s and sim.world.is_flag("event.%s" % ev[1]):

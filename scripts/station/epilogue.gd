@@ -247,6 +247,8 @@ func _rewind() -> void:
 	_play(TAPE_REWIND, 0.0)
 	_fade_to(Color(0.9, 0.92, 1.0), 0.15)
 	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		if not is_instance_valid(station) or not is_inside_tree():
+			return
 		var radio := station.consoles.get("radio") as Node3D
 		var p := station.player
 		if radio:
@@ -290,7 +292,11 @@ func _double() -> void:
 	var anim: AnimationPlayer = ap[0] if not ap.is_empty() else null
 	if anim:
 		anim.play(_clip(anim, ["idle", "breath", "stand"]))
-	get_tree().create_timer(0.12).timeout.connect(func() -> void: me.visible = true)
+	var shown: WeakRef = weakref(me)   # (a plain capture errors once the station is gone, in tests)
+	get_tree().create_timer(0.12).timeout.connect(func() -> void:
+		var him := shown.get_ref() as Node3D
+		if him:
+			him.visible = true)
 	var t := create_tween()
 	t.tween_interval(1.4)
 	t.tween_callback(func() -> void:
