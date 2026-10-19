@@ -17,6 +17,8 @@ cm.OUT = os.path.join(DL, "DEAD_AIR_tiktok_bistecone.mp4")
 cm.TMP = "/private/tmp/claude-501/social_bistecone"
 clip = lambda name: os.path.join(DL, name + ".mp4")
 SUSTO = "/Users/allanmatheus/jogo-play/dev/out/gameplay/susto.avi"
+SOCO = "/Users/allanmatheus/jogo-play/dev/out/gameplay/soco.avi"
+SFX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sfx") + "/"
 
 cm.LINES = [
     {"say": "Mano, eu fiz um jogo de terror sozinho... e o *Bistecone* ainda nem sabe que ele existe.",
@@ -36,9 +38,14 @@ cm.LINES = [
     # The jump scare (Allan, 19/10: the old one "não me deu nenhum susto"): recorded for this cut
     # (dev/gameplay.gd --clip=susto). Her at the corridor's end in the beam; the beam dies; back on,
     # no one; he turns round: her face, a hand away. 1.8 + 0.7 + 0.8 + 1.3 s.
-    {"say": "", "scare": True, "seconds": 4.6, "hit_at": 3.8,
-     "shots": [(SUSTO, 2.9, 1.8 / 4.6, 0.45, "push"), (SUSTO, 5.8, 0.7 / 4.6, 0.45, "push"),
-               (SUSTO, 7.4, 0.8 / 4.6, 0.45, "push"), (SUSTO, 9.35, 1.3 / 4.6, 0.46, "reveal@0.5")]},
+    # Then the punch line (Allan, 19/10): she lays him out with an uppercut, and over her shoulder he
+    # goes down like a sack of potatoes (dev/gameplay.gd --clip=soco: the hit lands at 1.23 s, he
+    # is on the floor at about 3.18 s). 0.53 + 3.1 s more.
+    {"say": "", "scare": True, "seconds": 8.23, "hit_at": 3.8,
+     "shots": [(SUSTO, 2.9, 1.8 / 8.23, 0.45, "push"), (SUSTO, 5.8, 0.7 / 8.23, 0.45, "push"),
+               (SUSTO, 7.4, 0.8 / 8.23, 0.45, "push"), (SUSTO, 9.35, 1.3 / 8.23, 0.46, "reveal@0.5"),
+               (SOCO, 0.9, 0.53 / 8.23, 0.5, "reveal@0.33"), (SOCO, 1.45, 3.1 / 8.23, 0.42, "push")],
+     "sfx": [(4.93, SFX + "punch.wav", 2.2), (6.86, SFX + "thud.wav", 1.6), (6.95, SFX + "boing.wav", 0.9)]},
     {"say": "Agora imagina o *Bistecone* tomando esse susto *ao vivo.*",
      "shots": [(clip("07_olho"), 3.0, 1.0, 0.5, "punch")]},
     {"say": "Então a missão é sua: *marca o Bistecone* aqui nos comentários.", "hit": True,

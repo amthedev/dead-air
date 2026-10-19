@@ -223,7 +223,7 @@ def end_card(seconds, out):
 
 def main():
     os.makedirs(TMP, exist_ok=True)
-    pieces, voice_at, hits, screams, t = [], [], [], [], 0.0
+    pieces, voice_at, hits, screams, extra, t = [], [], [], [], [], 0.0
     for i, line in enumerate(LINES):
         secs = line_seconds(i, line)
         line_clips = []
@@ -250,6 +250,8 @@ def main():
         voice_at.append(t)
         if line.get("hit"):
             hits.append(t + secs - 0.25)
+        for off, sfx, vol in line.get("sfx", []):   # (a line's own sounds, at their moments)
+            extra.append((t + off, sfx, vol))
         if line.get("scare"):   # (the boom, and the scream on top of it)
             hits.append(t + line.get("hit_at", 0.6))
             screams.append(t + line.get("hit_at", 0.6))
@@ -271,7 +273,9 @@ def main():
             mix.append(f"[{n}:a]adelay={int(at * 1000)}|{int(at * 1000)},volume=1.6[v{n}]")
             labels.append(f"[v{n}]"); n += 1
     for at in screams:
-        for sfx, vol in ((SCREAM, 1.5), (SCARE_HIT, 1.3)):
+        extra += [(at, SCREAM, 1.5), (at, SCARE_HIT, 1.3)]
+    for at, sfx, vol in extra:
+        if True:
             inputs += ["-i", sfx]
             mix.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={int(at * 1000)}|{int(at * 1000)},volume={vol}[s{n}]")
             labels.append(f"[s{n}]"); n += 1
