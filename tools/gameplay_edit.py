@@ -8,7 +8,7 @@ into the security cameras, a white flash from the empty chair into the fire, bla
 The logo opens and closes it. Two sound versions: the game's own sound kept low under the music
 (-24 LUFS), and none at all.
 
-    python3 tools/gameplay_edit.py <logo.png>          # writes DEAD_AIR_edit_{horizontal,vertical}[_sem_som].mp4
+    python3 tools/gameplay_edit.py <logo.png> [edit|fala] [h|v|hv]   # writes DEAD_AIR_<plan>_{horizontal,vertical}[_sem_som].mp4
 """
 import os, subprocess, sys
 
@@ -48,6 +48,47 @@ TRANS = [
 ]
 assert len(TRANS) == len(SHOTS) - 1
 
+# "fala": the same cuts timed to Allan's voice-over (the script he speaks over the vertical video):
+# 0-5 s the hook ("this man... is my father": the man at once), 5-20 who he is (the station, the
+# robot, Hellem), 20-30 his father (the man at the radio; the empty chair about 27 s), 30-48 his
+# struggle (the fire, the tram, Hellem at door K-49), 48-62 the ask (the corridor: the man near
+# about 50 s; the lab; the Eco), 62-74 the close (the blackout, the man in the doorway, the logo).
+FALA_SHOTS = [
+    ("02_apagao", 8.0, 2.6, False),              # him in the doorway, staring (cut as the light comes up)
+    ("03_corredor", 8.55, 2.4, False),           # and at once near in the corridor
+    ("14_cam01_ponte", 1.0, 3.4, True),          # the station's cameras
+    ("11_anomalia", 2.4, 4.1, False),            # someone on the Linha Norte
+    ("10_robo", 3.6, 4.2, False),                # the robot, night vision
+    ("21_hellem", 2.2, 5.6, False),              # Hellem
+    ("01_cadeira", 1.2, 10.0, False),            # the man at the radio; the light: empty (~27 s)
+    ("04_fogo", 1.0, 4.8, False),                # the panel catches
+    ("04_fogo", 13.8, 3.8, False),               # the extinguisher
+    ("08_cam04_bonde", 0.9, 3.8, True),          # the tram burning
+    ("22_porta_k49", 13.0, 7.2, False),          # Hellem cuts door K-49
+    ("03_corredor", 6.4, 5.6, False),            # the corridor: the man near (~50 s); the light: no one
+    ("20_lab", 2.0, 3.4, True),                  # the robot in the lab
+    ("06_eco", 1.8, 6.2, False),                 # the Eco
+    ("02_apagao", 4.0, 8.6, False),              # the blackout; him in the doorway; gone
+    ("@logo", 0, 4.6, False),
+]
+FALA_TRANS = [
+    ("fadeblack", 0.2), ("fadeblack", 0.4), ("dissolve", 0.4), ("smoothleft", 0.4), ("dissolve", 0.5),
+    ("fadeblack", 0.5), ("fadewhite", 0.25), ("dissolve", 0.3), ("fadeblack", 0.4), ("circleopen", 0.5),
+    ("fadeblack", 0.5), ("hblur", 0.4), ("pixelize", 0.4), ("fadeblack", 0.5), ("fadeblack", 0.9),
+]
+assert len(FALA_TRANS) == len(FALA_SHOTS) - 1
+PLANS = {"edit": (SHOTS, TRANS), "fala": (FALA_SHOTS, FALA_TRANS)}
+
+
+def timeline(shots, trans):
+    """Where each shot starts in the finished edit (s): its transition in begins there."""
+    out, t_end = [0.0], shots[0][2]
+    for k, (_, d) in enumerate(trans, start=1):
+        off = t_end - d
+        out.append(off)
+        t_end = off + shots[k][2]
+    return out, t_end
+
 
 def run(args):
     subprocess.run([FF, "-loglevel", "error", "-y"] + args, check=True)
@@ -76,7 +117,8 @@ def shot(i, s, w, h, vertical, logo):
     return out
 
 
-def edit(logo, vertical):
+def edit(logo, vertical, plan="edit"):
+    SHOTS, TRANS = PLANS[plan]
     w, h = (1080, 1920) if vertical else (1920, 1080)
     name = "vertical" if vertical else "horizontal"
     files = [shot(i, s, w, h, vertical, logo) for i, s in enumerate(SHOTS)]
@@ -95,18 +137,23 @@ def edit(logo, vertical):
         v_prev, a_prev = vo, ao
         t_end = off + SHOTS[k][2]
     filt.append(f"[{a_prev}]loudnorm=I=-24:TP=-3:LRA=14,aresample=48000[aout]")
-    out = f"{SRC}/DEAD_AIR_edit_{name}.mp4"
+    out = f"{SRC}/DEAD_AIR_{plan}_{name}.mp4"
     run(args + ["-filter_complex", ";".join(filt), "-map", f"[{v_prev}]", "-map", "[aout]",
                 "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out])
-    run(["-i", out, "-map", "0:v", "-c:v", "copy", "-an", "-movflags", "+faststart", f"{SRC}/DEAD_AIR_edit_{name}_sem_som.mp4"])
+    run(["-i", out, "-map", "0:v", "-c:v", "copy", "-an", "-movflags", "+faststart", f"{SRC}/DEAD_AIR_{plan}_{name}_sem_som.mp4"])
     for f in files:
         os.remove(f)
     print(f"== {out} {t_end:.1f}s")
 
 
 if __name__ == "__main__":
+    # gameplay_edit.py <logo.png> [edit|fala] [h|v|hv]
     logo = sys.argv[1]
+    plan = sys.argv[2] if len(sys.argv) > 2 else "edit"
+    which = sys.argv[3] if len(sys.argv) > 3 else "hv"
     os.makedirs(TMP, exist_ok=True)
-    edit(logo, False)
-    edit(logo, True)
+    if "h" in which:
+        edit(logo, False, plan)
+    if "v" in which:
+        edit(logo, True, plan)
