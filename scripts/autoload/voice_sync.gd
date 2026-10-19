@@ -12,6 +12,7 @@ extends Node
 
 const DIR := "user://voice"
 const MANIFEST := "user://voice/manifest.json"
+const STAMP_SLACK := 1.0   # s: the server rounds a take's stamp (to the ms) where the bundle keeps it whole
 const BUNDLE := "res://data/voice_bundle.json"   # the takes the game carries (tools/import_server_voices.py)
 const LOCALE := "pt_BR"   # the recorded language (VoiceLines.ORIGINAL)
 
@@ -23,6 +24,7 @@ const RESYNC := 120.0
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR + "/" + LOCALE)
 	_have = _read_manifest()
+	_drop_bundled()   # (offline too: no sign-in needed to stop a raw copy playing over a cleaned one)
 	# Sync once the player is signed in (the licence session is what the server checks).
 	if License.session != "":
 		sync()
@@ -53,7 +55,7 @@ func _run_sync() -> void:
 		var bundle := _bundle()
 		for line_id: String in lines:
 			var stamp := float(lines[line_id])
-			if float(bundle.get(line_id, -1.0)) >= stamp:
+			if float(bundle.get(line_id, -1.0)) + STAMP_SLACK >= stamp:
 				# The game carries this very take, cleaned and levelled (tools/import_server_voices.py):
 				# a raw download would play over it, quiet; one fetched before the update goes.
 				_drop(line_id)
@@ -72,6 +74,19 @@ func _bundle() -> Dictionary:
 		return {}
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUNDLE))
 	return d if d is Dictionary else {}
+
+
+## The downloaded copies of takes the game already carries cleaned up (a copy no newer than the
+## bundled take, or one whose stamp was never recorded): gone, so the bundled one plays.
+func _drop_bundled() -> void:
+	var bundle := _bundle()
+	var dir := DirAccess.open(DIR + "/" + LOCALE)
+	if dir == null:
+		return
+	for file in dir.get_files():
+		var line_id := file.get_basename()
+		if bundle.has(line_id) and float(_have.get(line_id, -1.0)) <= float(bundle[line_id]) + STAMP_SLACK:
+			_drop(line_id)
 
 
 ## Forgets a downloaded take (the bundled one is that take, treated).
