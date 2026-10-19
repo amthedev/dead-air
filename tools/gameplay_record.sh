@@ -22,6 +22,12 @@ printf '[editor]\n\nmovie_writer/mjpeg_quality=0.95\n' > override.cfg   # (remov
 T=res://dev/trailer.tscn
 G=res://dev/gameplay.tscn
 
+# Intents for the takes from the trailer's own framings (tools/trailer_record.sh)
+REP='{"type":"robot.at","x":-8.4,"z":-85};{"type":"robot.drop_repeater"};{"type":"robot.at","x":-38,"z":-85};{"type":"robot.drop_repeater"};{"type":"robot.at","x":-38,"z":-115};{"type":"robot.drop_repeater"};{"type":"robot.at","x":-16,"z":-125.5}'
+NOAR_A='{"type":"signal.observe","id":"F2"};{"type":"power.switch","load":"cam02","on":false};{"type":"power.switch","load":"tape_deck","on":true}'
+NOAR_C='{"type":"debate.counter","claim":"E1","evidence":"F5"};{"type":"debate.counter","claim":"E2","evidence":"F6"};{"type":"debate.counter","claim":"E3","evidence":"F2"};{"type":"power.switch","load":"lights","on":false};{"type":"power.switch","load":"board","on":false};{"type":"power.switch","load":"recorder","on":false};{"type":"power.switch","load":"cam01","on":false};{"type":"power.switch","load":"cam03","on":false};{"type":"power.switch","load":"tape_deck","on":false};{"type":"power.switch","load":"robot_charger","on":false};{"type":"power.switch","load":"amplifier","on":true};{"type":"act","id":"broadcast"}'
+TIMELINE='{"type":"signal.observe","id":"R1"};{"type":"signal.observe","id":"R2"};{"type":"signal.observe","id":"R3"};{"type":"signal.observe","id":"R4"};{"type":"signal.observe","id":"R5"};{"type":"timeline.move","thread":"aurora","clip":"R2","step":0,"swap":true};{"type":"timeline.move","thread":"aurora","clip":"R3","step":0,"swap":true}'
+
 # rec <name> <godot args...>
 rec() {
 	local name=$1; shift
@@ -48,6 +54,20 @@ one() {
 		08_cam04_bonde) rec $1 $T -- --shot=street --mission=m03 --flag=teo.located --advance=1574 --focus=cameras --zoom=0 --mute-voices ;;
 		09_bonde_fogo) rec $1 --quit-after 600 res://dev/set_view.tscn -- --set=aurora --frame=R4 --color=1 --cam=4.5,3.2,-3.5 --at=0,3.0,-12.5 ;;
 		10_robo) rec $1 $T -- --shot=robot --mute-voices ;;
+		# The investigation, the robot and Hellem: the trailer's framings again, clean (no cards, no drone).
+		11_anomalia) rec $1 $T -- --shot=anomaly --mute-voices ;;
+		12_quadro) rec $1 $T -- --shot=board --mute-voices ;;
+		13_fita) rec $1 $T -- --shot=tape --mute-voices ;;
+		14_cam01_ponte) rec $1 $T -- --shot=cam01 --mission=m01 --advance=1500 --focus=cameras --zoom=0 --mute-voices ;;
+		15_cam02_patio) rec $1 $T -- --shot=cam02 --mission=m01 --advance=1500 --focus=cameras --zoom=1 --mute-voices ;;
+		16_linha_tempo) rec $1 $T -- --shot=timeline --mission=m03 --flag=teo.located --advance=1600 --focus=timeline "--intents=$TIMELINE" --mute-voices ;;
+		17_valvula) rec $1 $T -- --shot=valve --mission=m01 --robot=0.2,-33.6,90,1 --focus=robot --robotdo=interact --lean=robot --mute-voices ;;
+		18_comporta) rec $1 $T -- --shot=port --mission=m01 --robot=22.0,-40.2,0,1 --focus=robot --robotdo=interact --lean=robot --mute-voices ;;
+		19_juncao) rec $1 $T -- --shot=junction --mission=m01 --robot=12.0,-40.2,0,1 --focus=robot --robotdo=interact --lean=robot --mute-voices ;;
+		20_lab) rec $1 $T -- --shot=lab --mission=m04 --flag=k.antenna,k49.open --robot=-16,-124.6,0,1,-2.97 --focus=robot "--intents=$REP;{\"type\":\"robot.interact\",\"target\":\"lab_projector\"}" --lean=robot --mute-voices ;;
+		21_hellem) rec $1 $T -- --shot=hellem --mission=m02 --hellem=sit:y/Sit_and_Drink --mute-voices ;;
+		22_porta_k49) rec $1 $T -- --shot=cut --mission=m04 --flag=k49.found --hellemat=k49 '--intents={"type":"mara.task","task":"cut_k49"}' --cam=-8.9,1.45,-4.6,-10.9,0.75,-3.3,50 --mute-voices ;;
+		23_no_ar) rec $1 $T -- --shot=noar --mission=m05 --advance=1260 "--intents=$NOAR_A" --advance=360 '--intents={"type":"tape.play","tape":"k_loop_d7"}' --advance=2520 "--intents=$NOAR_C" --advance=20 --focus=radio --mute-voices ;;
 	esac
 }
 
