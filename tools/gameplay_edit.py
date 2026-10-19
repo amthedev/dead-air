@@ -12,7 +12,8 @@ The logo opens and closes it. Two sound versions: the game's own sound kept low 
 """
 import os, subprocess, sys
 
-SRC = os.path.expanduser("~/Downloads/DEAD_AIR_gameplay")
+SRC = os.path.expanduser("~/Downloads")                      # the cuts (tools/gameplay_record.sh)
+OUT = os.path.expanduser("~/Downloads/DEAD_AIR_gameplay")    # the finished edit (only it, Allan 19/10)
 TMP = "/private/tmp/claude-501/gameplay_edit"
 FF = "/opt/homebrew/bin/ffmpeg"
 FPS = 60
@@ -77,6 +78,30 @@ FALA_TRANS = [
     ("fadeblack", 0.5), ("hblur", 0.4), ("pixelize", 0.4), ("fadeblack", 0.5), ("fadeblack", 0.9),
 ]
 assert len(FALA_TRANS) == len(FALA_SHOTS) - 1
+# "fala" again, cut to Allan's own takes (19/10: the lines one after the other, 0.4 s apart; his
+# lines start at 0, 7.4, 18.5, 26.9, 34.5 and 43.5 s and end at 50 s): the man for "é o meu pai",
+# the chair empty at the end of "continuar comigo", the man gone from the doorway on "Dead Air".
+FALA_SHOTS = [
+    ("14_cam01_ponte", 1.0, 2.6, True),          # "faz dois anos..."
+    ("02_apagao", 8.0, 2.6, False),              # "...esse homem": him in the doorway
+    ("03_corredor", 8.55, 2.7, False),           # "...é o meu pai": at once near
+    ("11_anomalia", 2.4, 3.6, False),            # "meu nome é Allan..."
+    ("10_robo", 3.6, 3.8, False),                # "...operador de uma estação"
+    ("21_hellem", 2.2, 5.4, False),              # "...guiar uma mulher..."
+    ("01_cadeira", 1.2, 8.4, False),             # "meu pai morreu...": the chair empty at ~26 s
+    ("04_fogo", 1.0, 4.0, False),                # "preciso trabalhar..."
+    ("04_fogo", 13.8, 3.6, False),               # "...cada hora nele"
+    ("08_cam04_bonde", 0.9, 3.6, True),          # "lancei uma demo..."
+    ("22_porta_k49", 13.2, 6.9, False),          # "...versão completa na Steam de graça"
+    ("02_apagao", 3.8, 7.5, False),              # "me ajuda... Dead Air": gone on the last words
+    ("@logo", 0, 3.6, False),
+]
+FALA_TRANS = [
+    ("fadeblack", 0.3), ("fadeblack", 0.2), ("dissolve", 0.4), ("smoothleft", 0.4), ("dissolve", 0.4),
+    ("fadeblack", 0.4), ("fadewhite", 0.25), ("dissolve", 0.3), ("fadeblack", 0.4), ("circleopen", 0.4),
+    ("fadeblack", 0.4), ("fadeblack", 0.6),
+]
+assert len(FALA_TRANS) == len(FALA_SHOTS) - 1
 PLANS = {"edit": (SHOTS, TRANS), "fala": (FALA_SHOTS, FALA_TRANS)}
 
 
@@ -137,7 +162,7 @@ def edit(logo, vertical, plan="edit"):
         v_prev, a_prev = vo, ao
         t_end = off + SHOTS[k][2]
     filt.append(f"[{a_prev}]loudnorm=I=-24:TP=-3:LRA=14,aresample=48000[aout]")
-    out = f"{SRC}/DEAD_AIR_{plan}_{name}.mp4"
+    out = f"{OUT}/DEAD_AIR_{plan}_{name}.mp4"
     run(args + ["-filter_complex", ";".join(filt), "-map", f"[{v_prev}]", "-map", "[aout]",
                 "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out])

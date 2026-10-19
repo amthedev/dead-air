@@ -89,8 +89,7 @@ async function refresh(j) { st = j || await api("/api/state"); draw(); }
 function draw() {
   $("calv").textContent = st.noise_db == null ? "ainda não calibrado" : `ruído da sala: ${st.noise_db} dB`;
   $("list").innerHTML = st.lines.map((l, i) => {
-    const s = st.starts[i], next = st.lines[i + 1], over = l.dur && next && s + l.dur > next.cue;
-    const late = s > l.cue + 0.01;
+    const s = st.starts[i], over = false, late = false;   // (the lines follow one another: no cue to miss)
     return `<div class="item ${i === cur ? "cur" : ""}" data-i="${i}">
       <div class="top"><span>${i + 1}. entra em ${fmt(s)}${late ? ` <span class="warn">(atrasou ${(s - l.cue).toFixed(1)} s)</span>` : ""}</span>
       <span class="${l.dur ? (over ? "warn" : "ok") : ""}">${l.dur ? `${l.dur.toFixed(1)} s${over ? " · longa" : " ✓"}` : "falta gravar"}</span></div>
@@ -103,7 +102,8 @@ function draw() {
   $("cue").value = l.cue;
   $("pos").textContent = `Frase ${cur + 1} de ${st.lines.length}`;
   const next = st.lines[cur + 1];
-  $("when").textContent = next ? `espaço no vídeo: ${(next.cue - l.cue).toFixed(1)} s (de ${fmt(l.cue)} a ${fmt(next.cue)})` : `última frase, a partir de ${fmt(l.cue)}`;
+  const last = st.lines.length - 1, endv = st.lines[last].dur ? st.starts[last] + st.lines[last].dur : null;
+  $("when").textContent = `entra em ${fmt(st.starts[cur])}` + (endv ? ` · a voz termina em ${fmt(endv)}` : "");
   $("play").disabled = !l.take;
   $("prev").disabled = cur === 0;
   $("next").disabled = cur === st.lines.length - 1;

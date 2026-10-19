@@ -24,7 +24,8 @@ OUT_DIR = os.environ.get("VOZ_DATA") or os.path.expanduser("~/Downloads")
 OUT_VIDEO = os.path.join(OUT_DIR, "DEAD_AIR_fala_com_voz.mp4")
 OUT_VOICE = os.path.join(OUT_DIR, "DEAD_AIR_voz_narracao.wav")
 STATE = os.path.join(DATA, "estado.json")
-GAP = 0.25
+GAP = 0.4      # the breath between one line and the next (Allan, 19/10: no long silences)
+GAME_VOLUME = 0.5   # the game's own sound at half (Allan, 19/10)
 
 DEFAULT_LINES = [
     {"cue": 0.0, "text": "Faz dois anos que eu tô criando esse jogo de terror sozinho. E esse homem que aparece nele… é o meu pai."},
@@ -99,10 +100,11 @@ def process(i, raw, st):
 
 
 def plan(st):
-    """When each line starts in the video: its cue, or just after the line before it."""
-    t_free, out = 0.0, []
+    """When each line starts in the video: one after the other, a breath (GAP) apart, from the
+    first line's cue (Allan, 19/10: the cues left too long without his voice)."""
+    t_free, out = float(st["lines"][0]["cue"]) if st["lines"] else 0.0, []
     for l in st["lines"]:
-        start = max(float(l["cue"]), t_free)
+        start = t_free
         out.append(round(start, 2))
         if l.get("dur"):
             t_free = start + float(l["dur"]) + GAP
@@ -124,7 +126,7 @@ def build(st):
     vin = "".join(f"[v{n}]" for n in range(1, len(takes) + 1))
     filt = ";".join(parts) + f";{vin}amix=inputs={len(takes)}:normalize=0,apad=whole_dur={vlen}[voice];" \
         "[voice]asplit=3[vk][vm][vo];" \
-        "[0:a]aformat=sample_rates=48000:channel_layouts=stereo[game];" \
+        f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={GAME_VOLUME}[game];" \
         "[game][vk]sidechaincompress=threshold=0.02:ratio=8:attack=30:release=400[duck];" \
         "[duck][vm]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[mix]"
     r = ff(args + ["-filter_complex", filt, "-map", "0:v", "-map", "[mix]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
@@ -132,8 +134,7 @@ def build(st):
                    "-map", "[vo]", "-t", str(vlen), "-c:a", "pcm_s16le", OUT_VOICE])
     if r.returncode != 0:
         raise RuntimeError(r.stderr[-600:])
-    over = [i + 1 for i, l in enumerate(st["lines"]) if l.get("dur") and i + 1 < len(st["lines"])
-            and starts[i] + l["dur"] > float(st["lines"][i + 1]["cue"])]
+    over = []
     return {"video": OUT_VIDEO, "voz": OUT_VOICE, "starts": starts, "passaram": over, "fim": round(max(
         starts[i] + (l.get("dur") or 0) for i, l in enumerate(st["lines"])), 1), "video_len": round(vlen, 1)}
 
