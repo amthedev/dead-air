@@ -2,6 +2,24 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — versão 1.9 publicada (sessão PROMPT_MESTRE)
+
+- **No ar pelo launcher (servidor → GitHub release v1.9):**
+  - modo leve para AMD antiga (1.5);
+  - os dois sustos: fim da noite 1 e da noite 5 (1.7);
+  - crises de toda noite (`ignite`/`starve`/`clog`/`dread` nos events.json) (1.7);
+  - corte do cabo K como cena (`scripts/station/riser_cut.gd`) (1.8);
+  - culpa da Hellem: a prova na gaveta 214, a mentira na noite 3 e a confissão na noite 4 (1.8);
+  - clímax no último Eco (1.8);
+  - a Hellem com a voz da atriz nas 179 falas e as 15 restantes geradas da voz dela (1.9);
+  - o ramo `dificuldade` juntado ao `main` (1.9).
+- **Publicar uma versão:**
+  1. Exportar o pacote: `$GODOT --headless --path . --export-pack "Linux" builds/content/DeadAir-X.pck`.
+  2. Criar o release: `gh release create vX --repo amthedev/dead-air-releases`.
+  3. Apontar o servidor: `admin_cli.py content X <url> --size --sha256`.
+  - O itch só muda se o launcher mudar.
+- **Não juntado:** o ramo `origin/claude/exciting-hypatia-alr7mb` (14/10: acústica por sala). Ele conflita com 8 arquivos centrais e com o áudio refeito depois; fica para a sessão de som refazer.
+
 ## Junção das sessões + builds (17/10)
 
 **main = f63ca11.** Juntei o trabalho de todas as sessões paralelas sobre a base play-merge (já testada) e fiz fast-forward de `origin/main` (b49c741 → f63ca11). Suíte **592/592 passando** headless. O que entrou e as incompatibilidades resolvidas:
