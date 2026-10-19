@@ -2,6 +2,10 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — versão 2.5 no ar
+
+- **No ar pelo launcher: GitHub release v2.5.** As vozes de rádio no volume das vozes (o "Volume do rádio" agora só mexe no chiado).
+
 ## 19/10/2026 — vozes de rádio no volume das vozes
 
 - **Sem voz nenhuma na 2.4 (Allan, MacBook):** o pacote tinha as vozes; o perfil dele estava com Rádio = 0 (e Geral = 5 %). As falas gravadas no rádio tocavam no canal "Radio", o do chiado: zerar o chiado calava a Hellem e o ENSAIO, e o volume das vozes não as alcançava.
