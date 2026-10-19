@@ -2,6 +2,10 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — versão 2.3 no ar
+
+- **No ar pelo launcher: GitHub release v2.3** (8f333e1; `admin_cli content 2.3`, link conferido): a 2.2 mais as aberturas das noites contando a história (por enquanto só com legenda); o manual andando pela estação foi para Pausa > Manual em vídeo.
+
 ## 19/10/2026 — versão 2.2 publicada (no lugar da 2.1)
 
 - **No ar pelo launcher: GitHub release v2.2** (sessão PROMPT_MESTRE), com o que seria a 2.1: o desempenho (MetalFX a 0,65 nas telas Retina do Mac, peças pequenas sem sombra própria; +65 % no Alto no M4) e o operador / ENSAIO com a voz do Lucas Gabriel (64 tomadas do site, tratadas; o VoiceSync não baixa por cima de uma voz já tratada). Mais o manual em vídeo andando pela estação e a narração do Allan nas aberturas.
