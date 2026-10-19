@@ -2,7 +2,8 @@
 
 Registro exigido pela divulgação de IA da Steam (docs/STEAM.md). Atualize sempre que trocar um arquivo em `assets/audio/voice/pt_BR/`.
 
-- **Gravadas por atriz (Hellem Virgilia), 52 falas da Hellem:** tomadas escolhidas pelo Allan, só com o silêncio das pontas aparado.
+- **Gravadas por atriz (Hellem Virgilia), 179 falas da Hellem (19/10/2026):** todas as tomadas dela no site de dublagem (a escolhida pelo Allan, ou a única), com o silêncio das pontas aparado e o volume igualado.
+- **Sintetizadas com IA a partir da voz da atriz (Chatterbox, local, referência = 17 s das gravações dela):** as 15 falas da Hellem ainda sem gravação (13 de dicas das noites 3–5, `m03.mara.lie_feeder`) e a primeira frase de `m04.mara.confess` ("Aquele registro da gaveta. Eu menti pra você sobre ele."), colada antes da gravação dela.
 - **Sintetizadas com IA (Chatterbox, local, em `~/ai`):** todas as outras. A Hellem tem uma voz de referência própria; Teo, operador e voz desconhecida foram clonados da voz do Allan (gravada por ele, com autorização). O ENSAIO e as transmissões usam a voz do operador.
 - **Efeitos sonoros por IA (Stable Audio Open, local):** os `.ogg` de `assets/audio/sfx/` gerados em 16/10/2026; os demais são síntese procedural do `AudioDirector`.
 
