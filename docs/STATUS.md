@@ -2,9 +2,10 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
-## 19/10/2026 — versão 2.1 publicada
+## 19/10/2026 — versão 2.2 publicada (no lugar da 2.1)
 
-- **No ar pelo launcher (servidor → GitHub release v2.1):** o desempenho (MetalFX a 0,65 nas telas Retina do Mac, peças pequenas sem sombra própria; +65 % no Alto no M4) e o operador / ENSAIO com a voz do Lucas Gabriel (64 tomadas do site, tratadas), mais o VoiceSync que não baixa por cima de uma voz já tratada.
+- **No ar pelo launcher: GitHub release v2.2** (sessão PROMPT_MESTRE), com o que seria a 2.1: o desempenho (MetalFX a 0,65 nas telas Retina do Mac, peças pequenas sem sombra própria; +65 % no Alto no M4) e o operador / ENSAIO com a voz do Lucas Gabriel (64 tomadas do site, tratadas; o VoiceSync não baixa por cima de uma voz já tratada). Mais o manual em vídeo andando pela estação e a narração do Allan nas aberturas.
+- O release v2.1 existe no GitHub mas o servidor nunca apontou para ele: a 2.2 saiu logo depois, com tudo dele.
 
 ## 19/10/2026 — versão 1.9 publicada (sessão PROMPT_MESTRE)
 
