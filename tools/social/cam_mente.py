@@ -39,7 +39,7 @@ LINES = [
     {"say": "...um gerador que *pega fogo* se eu vacilar...", "hit": True,
      "shots": [(os.path.join(DL, "04_fogo.mp4"), 4.6, 0.55, 0.42, "shake"), (os.path.join(DL, "04_fogo.mp4"), 13.6, 0.45, 0.5, "shake")]},
     {"say": "...e um cara parado no fim do corredor que *até agora eu não sei explicar.*",
-     "shots": [(os.path.join(DL, "03_corredor.mp4"), 7.0, 0.55, 0.5, "push"), (os.path.join(DL, "02_apagao.mp4"), 7.2, 0.45, 0.42, "push")]},
+     "shots": [(os.path.join(DL, "03_corredor.mp4"), 7.0, 0.55, 0.5, "push"), (os.path.join(DL, "02_apagao.mp4"), 8.0, 0.45, 0.46, "push")]},
     {"say": "", "scare": True, "seconds": 1.05,
      "shots": [(SCARE5, 9.75, 1.0, 0.5, "scare")]},
     {"say": "*Dead Air.* A demo tá no link do perfil. Comprando agora, cê leva o jogo completo na Steam *de graça* quando lançar.",
@@ -146,22 +146,42 @@ def caption(src, text, seconds, out, tag):
                   "-preset", "veryfast", "-crf", "18", "-c:a", "copy", out])
 
 
+def frame(fx_x, fit=False):
+    """The 16:9 source made upright 9:16 at its true proportions, before the moves. Cropped: a
+    1080-wide slice of the frame, centred on fx_x (0..1 across the source). Fit ("-fit" on the
+    effect): the whole frame across the middle over a blurred, dark fill of itself, for shots
+    whose point is the whole picture (a wall of screens)."""
+    crop = f"scale=-2:{H},crop={W}:{H}:x='min(max(iw*{fx_x}-{W // 2},0),iw-{W})':y=0"
+    if not fit:
+        return crop + ","
+    return (f"split[fa][fb];[fb]{crop},boxblur=24:3,eq=brightness=-0.32:saturation=0.7[bg];"
+            f"[fa]scale={W}:-2[fg];[bg][fg]overlay=0:(H-h)/2-{H // 14},setsar=1,")
+
+
 def shot(src, start, seconds, fx_x, fx, out):
     """A shot cut vertical from its 16:9 source, always moving: a push-in, a shake, or the scare's snap."""
     frames = max(2, int(seconds * FPS))
-    if fx == "shake":
-        x = f"iw*{fx_x}-(iw/zoom/2)+sin(on*1.7)*14"
+    fit = fx.endswith("-fit")
+    fx = fx.removesuffix("-fit")
+    if fx == "punch":   # (a fast snap in on the cut, for the jokes and the calls to act)
+        x = "iw/2-(iw/zoom/2)"
+        y = "ih/2-(ih/zoom/2)"
+        z = f"if(lt(on,5),1.0+0.06*on,1.3+0.06*on/{frames})"
+    elif fx == "shake":
+        x = "iw/2-(iw/zoom/2)+sin(on*1.7)*14"
         y = "ih/2-(ih/zoom/2)+cos(on*2.3)*12"
         z = f"1.06+0.08*on/{frames}"
     elif fx == "scare":
-        x = f"iw*{fx_x}-(iw/zoom/2)"
+        x = "iw/2-(iw/zoom/2)"
         y = "ih*0.5-(ih/zoom/2)"
         z = f"if(lt(on,{int(0.6 * FPS)}),1.0+0.05*on/{int(0.6 * FPS)},1.25+0.1*on/{frames})"
     else:
-        x = f"iw*{fx_x}-(iw/zoom/2)"
+        x = "iw/2-(iw/zoom/2)"
         y = "ih/2-(ih/zoom/2)"
         z = f"1.0+0.14*on/{frames}"
-    vf = (f"scale=-2:{H},zoompan=z='{z}':x='{x}':y='{y}':d=1:s={W}x{H}:fps={FPS},{GRADE},format=yuv420p")
+    # (the story recording is letterboxed with its subtitle in the bottom bar: both cut off first)
+    pre = "crop=iw:ih*0.78:0:ih*0.11," if src == STORY else ""
+    vf = f"{pre}{frame(fx_x, fit)}zoompan=z='{z}':x='{x}':y='{y}':d=1:s={W}x{H}:fps={FPS},{GRADE},format=yuv420p"
     run(["-ss", f"{start}", "-t", f"{seconds:.3f}", "-i", src, "-vf", vf, "-r", str(FPS),
          "-af", "aresample=48000,aformat=channel_layouts=stereo,volume=0.45", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-fps_mode", "cfr", "-video_track_timescale", "15360",
          "-c:a", "aac", "-b:a", "160k", "-shortest", out])
@@ -178,7 +198,7 @@ def end_card(seconds, out):
             (1.6, [([("STEAM", False), ("18/11", False)], 70, 0.52), ([("COMPLETO", False), ("DE", True), ("GRAÇA", True)], 70, 0.565)])]
     frames = int(seconds * FPS)
     inputs = ["-ss", "5", "-t", f"{seconds:.3f}", "-i", src]
-    chain = [f"[0:v]scale=-2:{H},zoompan=z='1.1+0.06*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},"
+    chain = [f"[0:v]{frame(0.5)}zoompan=z='1.1+0.06*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},"
              f"boxblur=12:2,eq=brightness=-0.22:saturation=0.8[b0]"]
     for k, (at, rows) in enumerate(pngs):
         png = os.path.join(TMP, f"end_{k}.png")
