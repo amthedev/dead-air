@@ -2,6 +2,13 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — vozes "bugadas" consertadas
+
+- **Causa:** as tomadas do site são WAV de 24 bits e o leitor do jogo (`VoiceLines._wav_from_bytes`) só lia 8/16: as vozes baixadas pelo VoiceSync tocavam como chiado alto, três vezes mais lentas, por cima das embutidas. No perfil do Allan eram 85 falas da Hellem. Agora lê 24/32 bits (e usa o leitor do Godot primeiro).
+- **E o VoiceSync:** apaga já na abertura (sem login) toda cópia baixada de uma fala que o jogo traz tratada, e compara os carimbos com 1 s de folga (o servidor arredonda; a 2.3 baixava tudo de novo por um décimo de milésimo).
+- **Hellem refeita** das 178 tomadas do site (a importação anterior comia pausas e cortava fins); Lucas refeito com o mesmo tratamento (chiado por perfil medido em cada tomada, `tools/voice_denoise.py`, volume em duas passadas). `m01.mara.safe` sem voz (legenda; a tomada era só ruído).
+- Testes: 617/617 (o de vozes que "dependia deste Mac" falhava por esse bug).
+
 ## 19/10/2026 — versão 2.3 no ar
 
 - **No ar pelo launcher: GitHub release v2.3** (8f333e1; `admin_cli content 2.3`, link conferido): a 2.2 mais as aberturas das noites contando a história (por enquanto só com legenda); o manual andando pela estação foi para Pausa > Manual em vídeo.
