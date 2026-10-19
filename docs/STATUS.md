@@ -2,6 +2,10 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — versão 2.1 publicada
+
+- **No ar pelo launcher (servidor → GitHub release v2.1):** o desempenho (MetalFX a 0,65 nas telas Retina do Mac, peças pequenas sem sombra própria; +65 % no Alto no M4) e o operador / ENSAIO com a voz do Lucas Gabriel (64 tomadas do site, tratadas), mais o VoiceSync que não baixa por cima de uma voz já tratada.
+
 ## 19/10/2026 — versão 1.9 publicada (sessão PROMPT_MESTRE)
 
 - **No ar pelo launcher (servidor → GitHub release v1.9):**
