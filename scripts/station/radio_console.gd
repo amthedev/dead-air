@@ -151,7 +151,10 @@ func _build() -> void:
 	_voice = AudioDirector.loop_3d("babble", self, "Radio", -80.0)   # (voices over the air: through the set, as the recorded lines)
 	_voice.position = _static.position
 	_recorded = AudioStreamPlayer.new()
-	_recorded.bus = "Radio"   # (band-limited, a little overdriven, compressed: a voice through a set)
+	# Through the set (band-limited, a little overdriven, compressed), on the voices' own volume: on
+	# "Radio" (the band's static and babble) a player who turned the static off lost every voice on the
+	# air with it (Allan, 19/10: "sem voz nenhuma"; his Radio slider was at 0).
+	_recorded.bus = "VoiceRadio"
 	_recorded.volume_db = RADIO_VOICE_DB
 	add_child(_recorded)
 	_in_person = AudioStreamPlayer3D.new()

@@ -2,6 +2,11 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — vozes de rádio no volume das vozes
+
+- **Sem voz nenhuma na 2.4 (Allan, MacBook):** o pacote tinha as vozes; o perfil dele estava com Rádio = 0 (e Geral = 5 %). As falas gravadas no rádio tocavam no canal "Radio", o do chiado: zerar o chiado calava a Hellem e o ENSAIO, e o volume das vozes não as alcançava.
+- Agora tocam no canal "VoiceRadio" (a mesma banda, saturação e compressor do rádio), que envia para "Voice"; o "Radio" ficou só com o chiado e o burburinho. Rótulos: "Volume do chiado do rádio" e "Volume das vozes (inclusive no rádio)". Teste em `tests/unit/test_voice_buses.gd`.
+
 ## 19/10/2026 — versão 2.4 no ar
 
 - **No ar pelo launcher: GitHub release v2.4.** O conserto das vozes "bugadas" (WAV de 24 bits lidos como 8; Hellem e Lucas reimportados limpos) e as dicas reescritas. Quem tinha a 2.3 recebe pelo launcher; as cópias ruins baixadas antes somem na abertura do jogo.
