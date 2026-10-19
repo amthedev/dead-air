@@ -36,9 +36,21 @@ var _city_cam: Camera3D
 var _voice: AudioStreamPlayer
 var _shot_tween: Tween
 var _done := false
+var _archive: ColorRect      # the old-recording look over the picture (the past)
+var _stamp: Label            # the recording's date and time, running
+var _stamp_t := 0.0
+var _stamp_base := -1.0
+var _stamp_day := ""
+var _rec_set: CitySet
+var _rec_name := ""
+var _rec_from := 0.0
+var _rec_rate := 1.0
 var _fill: OmniLight3D
 
 
+## A night's opening is its story (Allan, 19/10: "cutscene antes de iniciar tem que mostrar o passado...
+## o que aconteceu, ou o que sabemos até o momento"): "story". The walking manual is apart ("manual"),
+## every night's so far, from the pause menu.
 static func shots_for(mission: String, part: String = "") -> Array:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if not data is Dictionary:
@@ -46,10 +58,11 @@ static func shots_for(mission: String, part: String = "") -> Array:
 	if part == "manual":   # every night's manual so far, the first night's first
 		var all: Array = []
 		for night in range(1, int(mission.trim_prefix("m")) + 1):
-			var those: Array = ((data as Dictionary).get("m%02d" % night, {}) as Dictionary).get("shots", [])
-			all.append_array(those.filter(func(s: Dictionary) -> bool: return str(s.get("type", "")) == "manual"))
+			all.append_array(((data as Dictionary).get("m%02d" % night, {}) as Dictionary).get("manual", []))
 		return all
-	return ((data as Dictionary).get(mission, {}) as Dictionary).get("shots", [])
+	var story: Array = ((data as Dictionary).get(mission, {}) as Dictionary).get("story", [])
+	return story.filter(func(s: Dictionary) -> bool:   # (a recap line only when that is what happened)
+		return not s.has("if") or Sim.sim == null or Condition.evaluate(s["if"], Sim.sim))
 
 
 func _init(p_station: Station, shots: Array) -> void:
@@ -93,6 +106,43 @@ func _build_overlay() -> void:
 	_city_view.visible = false
 	_city_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_city_view)
+	# The past's look (Allan: the opening shows what happened): grey, worn, grain and lines, a soft
+	# roll; drawn over whatever the camera sees, on the shots marked "archive".
+	_archive = ColorRect.new()
+	_archive.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_archive.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform sampler2D screen : hint_screen_texture, filter_linear;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	uv.x += (h(vec2(floor(uv.y * 240.0), floor(TIME * 24.0))) - 0.5) * 0.0025;
+	vec3 c = texture(screen, uv).rgb;
+	float g = dot(c, vec3(0.299, 0.587, 0.114));
+	g = pow(g, 0.9) * 1.12;
+	vec3 tint = vec3(g) * vec3(1.0, 0.97, 0.9);
+	float grain = (h(uv * vec2(1280.0, 720.0) + TIME * 37.0) - 0.5) * 0.13;
+	float lines = 0.92 + 0.08 * sin(uv.y * 900.0);
+	float roll = 0.96 + 0.04 * sin(uv.y * 6.0 - TIME * 2.0);
+	vec2 d = uv - 0.5;
+	float vig = 1.0 - dot(d, d) * 1.4;
+	COLOR = vec4((tint + grain) * lines * roll * vig, 1.0);
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	_archive.material = mat
+	_archive.visible = false
+	_layer.add_child(_archive)
+	_stamp = Label.new()
+	_stamp.add_theme_font_override("font", UiTheme.mono())
+	_stamp.add_theme_font_size_override("font_size", 26)
+	_stamp.add_theme_color_override("font_color", Color(0.92, 0.92, 0.85, 0.9))
+	_stamp.anchor_left = 0.0
+	_stamp.anchor_top = BAR + 0.02
+	_stamp.offset_left = 40
+	_stamp.visible = false
+	_layer.add_child(_stamp)
 	for top in [true, false]:   # the letterbox
 		var bar := ColorRect.new()
 		bar.color = Color.BLACK
@@ -190,6 +240,11 @@ func _process(delta: float) -> void:
 	if _i < 0 or _i >= _shots.size():
 		return
 	_t += delta
+	if _rec_set and is_instance_valid(_rec_set):
+		_rec_set.pose_recording(_rec_name, _rec_from + maxf(_t, 0.0) * _rec_rate)
+	if _stamp.visible and _stamp_base >= 0.0:
+		var secs := int(_stamp_base + maxf(_t, 0.0))
+		_stamp.text = "● REC   %s   %02d:%02d:%02d" % [_stamp_day, (secs / 3600) % 24, (secs / 60) % 60, secs % 60]
 	if _t >= float((_shots[_i] as Dictionary).get("seconds", 5.0)):
 		_next()
 
@@ -214,6 +269,14 @@ func _next() -> void:
 		_voice.play()
 	_card.visible = false
 	_fill.light_energy = 0.0
+	_archive.visible = bool(shot.get("archive", false))
+	_stamp.visible = shot.has("stamp")
+	if shot.has("stamp"):   # "D1 23:46:10": the day, and the clock it starts from
+		var parts := str(shot["stamp"]).split(" ")
+		_stamp_day = parts[0]
+		var hms := parts[1].split(":")
+		_stamp_base = int(hms[0]) * 3600.0 + int(hms[1]) * 60.0 + (float(hms[2]) if hms.size() > 2 else 0.0)
+	_rec_set = null
 	# Walking the station in his own eyes, he is not also standing there (he was seen passing himself).
 	station.player.body.visible = str(shot.get("type", "")) in ["operator", "station"]
 	_drop_city()
@@ -226,6 +289,10 @@ func _next() -> void:
 			_station(shot)
 		"manual":
 			_manual(shot)
+		"black":   # nothing but the words, and the hiss of a dead channel
+			_city_view.visible = false
+			_cam.global_transform = Transform3D(Basis(), Vector3(0, -50, 0))
+			AudioDirector.play_sfx("static", -10.0)
 
 
 ## The night's city through a camera of its own (not the CCTV's): the set's own view, pushed in slowly.
@@ -246,7 +313,13 @@ func _city(shot: Dictionary) -> void:
 		_:
 			set = BridgeEast.new()
 	_city_port.add_child(set)
-	if Sim.sim:
+	if shot.has("recording"):   # the past, played back: the set posed at its recording's moments
+		_rec_set = set
+		_rec_name = str(shot["recording"])
+		_rec_from = float(shot.get("from_t", 0.0))
+		_rec_rate = float(shot.get("rate", 1.0))
+		set.pose_recording(_rec_name, _rec_from)
+	elif Sim.sim:
 		set.sync(Sim.sim)
 	_city_cam = Camera3D.new()
 	_city_cam.fov = 52.0

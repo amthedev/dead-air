@@ -1,65 +1,7 @@
 {
 	"_doc": "A night's opening (scripts/station/cutscene.gd): city / station / manual shots, each with an optional caption (tr key) and voice (audio file). Played once when a night starts fresh; the manual shots again from the pause menu.",
 	"m01": {
-		"shots": [
-			{
-				"type": "city",
-				"set": "bridge",
-				"seconds": 7.5,
-				"push": 3.0,
-				"caption": "cut.m01.1",
-				"voice": "res://assets/audio/cutscene/m01_1.wav"
-			},
-			{
-				"type": "city",
-				"set": "yard",
-				"seconds": 6.5,
-				"push": 2.5,
-				"caption": "cut.m01.2",
-				"voice": "res://assets/audio/cutscene/m01_2.wav"
-			},
-			{
-				"type": "station",
-				"from": [
-					-11.0,
-					1.6,
-					0.2
-				],
-				"to": [
-					-6.0,
-					1.6,
-					0.1
-				],
-				"look": [
-					-2.0,
-					1.4,
-					0.0
-				],
-				"seconds": 6.5,
-				"caption": "cut.m01.3",
-				"voice": "res://assets/audio/cutscene/m01_3.wav"
-			},
-			{
-				"type": "station",
-				"from": [
-					1.2,
-					1.55,
-					-4.2
-				],
-				"to": [
-					0.2,
-					1.4,
-					-6.2
-				],
-				"look": [
-					0.0,
-					1.2,
-					-8.0
-				],
-				"seconds": 6.0,
-				"caption": "cut.m01.4",
-				"voice": "res://assets/audio/cutscene/m01_4.wav"
-			},
+		"manual": [
 			{
 				"type": "manual",
 				"console": "radio",
@@ -100,32 +42,61 @@
 				"title": "manual.robot.title",
 				"text": "manual.robot.text",
 				"keys": "manual.robot.keys"
-			},
-			{
-				"type": "operator",
-				"seconds": 4.5,
-				"caption": "cut.m01.5",
-				"voice": "res://assets/audio/cutscene/m01_5.wav"
 			}
-		]
-	},
-	"m02": {
-		"shots": [
+		],
+		"story": [
 			{
 				"type": "city",
-				"set": "linha_norte",
+				"set": "bridge",
+				"seconds": 8.0,
+				"push": 1.0,
+				"caption": "story.m01.1",
+				"voice": "res://assets/audio/cutscene/s_m01_1.wav",
+				"recording": "d1",
+				"from_t": 0.0,
+				"archive": true,
+				"stamp": "D1 23:46:02"
+			},
+			{
+				"type": "station",
+				"from": [
+					-8.6,
+					1.6,
+					2.4
+				],
+				"to": [
+					-9.4,
+					1.5,
+					3.0
+				],
+				"look": [
+					-10.54,
+					1.2,
+					3.6
+				],
 				"seconds": 7.0,
-				"push": 3.0,
-				"caption": "cut.m02.1",
-				"voice": "res://assets/audio/cutscene/m02_1.wav"
+				"caption": "story.m01.2",
+				"voice": "res://assets/audio/cutscene/s_m01_2.wav",
+				"archive": true,
+				"stamp": "D1 23:46:41"
 			},
 			{
 				"type": "city",
 				"set": "bridge",
-				"seconds": 6.5,
-				"push": 2.5,
-				"caption": "cut.m02.2",
-				"voice": "res://assets/audio/cutscene/m02_2.wav"
+				"seconds": 10.0,
+				"push": 0.6,
+				"caption": "story.m01.3",
+				"voice": "res://assets/audio/cutscene/s_m01_3.wav",
+				"recording": "d1",
+				"from_t": 8.0,
+				"archive": true,
+				"stamp": "D1 23:47:00"
+			},
+			{
+				"type": "black",
+				"seconds": 5.5,
+				"caption": "story.m01.4",
+				"voice": "res://assets/audio/cutscene/s_m01_4.wav"
 			},
 			{
 				"type": "station",
@@ -144,10 +115,35 @@
 					1.4,
 					0.0
 				],
-				"seconds": 6.0,
-				"caption": "cut.m02.3",
-				"voice": "res://assets/audio/cutscene/m02_3.wav"
+				"seconds": 6.5,
+				"caption": "story.m01.5",
+				"voice": "res://assets/audio/cutscene/s_m01_5.wav"
 			},
+			{
+				"type": "station",
+				"from": [
+					0.6,
+					1.5,
+					-4.6
+				],
+				"to": [
+					0.15,
+					1.45,
+					-5.6
+				],
+				"look": [
+					0.0,
+					1.25,
+					-8.0
+				],
+				"seconds": 5.0,
+				"caption": "story.m01.6",
+				"voice": "res://assets/audio/cutscene/s_m01_6.wav"
+			}
+		]
+	},
+	"m02": {
+		"manual": [
 			{
 				"type": "manual",
 				"console": "recorder",
@@ -171,32 +167,51 @@
 				"title": "manual.crises.title",
 				"text": "manual.crises.text",
 				"keys": "manual.crises.keys"
-			},
-			{
-				"type": "operator",
-				"seconds": 4.5,
-				"caption": "cut.m02.4",
-				"voice": "res://assets/audio/cutscene/m02_4.wav"
 			}
-		]
-	},
-	"m03": {
-		"shots": [
+		],
+		"story": [
 			{
 				"type": "city",
-				"set": "aurora",
-				"seconds": 7.0,
-				"push": 3.0,
-				"caption": "cut.m03.1",
-				"voice": "res://assets/audio/cutscene/m03_1.wav"
+				"set": "bridge",
+				"seconds": 6.5,
+				"push": 0.8,
+				"caption": "story.m02.1",
+				"voice": "res://assets/audio/cutscene/s_m02_1.wav",
+				"recording": "d1",
+				"from_t": 2.0,
+				"rate": 0.0,
+				"archive": true,
+				"stamp": "D1 23:46:12"
 			},
 			{
 				"type": "city",
 				"set": "yard",
-				"seconds": 6.5,
-				"push": 2.5,
-				"caption": "cut.m03.2",
-				"voice": "res://assets/audio/cutscene/m03_2.wav"
+				"seconds": 7.0,
+				"push": 1.5,
+				"caption": "story.m02.2a",
+				"voice": "res://assets/audio/cutscene/s_m02_2a.wav",
+				"recording": "d3",
+				"from_t": 4.0,
+				"archive": true,
+				"stamp": "D3 03:41:20",
+				"if": {
+					"flag": "carry.m01",
+					"eq": "rota_longa"
+				}
+			},
+			{
+				"type": "city",
+				"set": "bridge",
+				"seconds": 6.0,
+				"push": 1.5,
+				"caption": "story.m02.2b",
+				"voice": "res://assets/audio/cutscene/s_m02_2b.wav",
+				"archive": true,
+				"stamp": "D3 04:02:10",
+				"if": {
+					"flag": "carry.m01",
+					"eq": "travessia"
+				}
 			},
 			{
 				"type": "station",
@@ -216,9 +231,61 @@
 					0.0
 				],
 				"seconds": 6.0,
-				"caption": "cut.m03.3",
-				"voice": "res://assets/audio/cutscene/m03_3.wav"
+				"caption": "story.m02.2c",
+				"voice": "res://assets/audio/cutscene/s_m02_2c.wav",
+				"archive": true,
+				"stamp": "D4 05:58:31",
+				"if": {
+					"flag": "carry.m01",
+					"eq": "ferida"
+				}
 			},
+			{
+				"type": "station",
+				"from": [
+					-8.6,
+					1.6,
+					2.4
+				],
+				"to": [
+					-9.4,
+					1.5,
+					3.0
+				],
+				"look": [
+					-10.54,
+					1.2,
+					3.6
+				],
+				"seconds": 6.5,
+				"caption": "story.m02.3",
+				"voice": "res://assets/audio/cutscene/s_m02_3.wav"
+			},
+			{
+				"type": "station",
+				"from": [
+					0.6,
+					1.5,
+					-4.6
+				],
+				"to": [
+					0.15,
+					1.45,
+					-5.6
+				],
+				"look": [
+					0.0,
+					1.25,
+					-8.0
+				],
+				"seconds": 4.5,
+				"caption": "story.m02.4",
+				"voice": "res://assets/audio/cutscene/s_m02_4.wav"
+			}
+		]
+	},
+	"m03": {
+		"manual": [
 			{
 				"type": "manual",
 				"console": "timeline",
@@ -243,54 +310,146 @@
 				"title": "manual.tapes.title",
 				"text": "manual.tapes.text",
 				"keys": "manual.tapes.keys"
-			},
-			{
-				"type": "operator",
-				"seconds": 4.5,
-				"caption": "cut.m03.4",
-				"voice": "res://assets/audio/cutscene/m03_4.wav"
 			}
-		]
-	},
-	"m04": {
-		"shots": [
+		],
+		"story": [
 			{
-				"type": "city",
-				"set": "yard",
-				"seconds": 7.0,
-				"push": 3.0,
-				"caption": "cut.m04.1",
-				"voice": "res://assets/audio/cutscene/m04_1.wav"
-			},
-			{
-				"type": "city",
-				"set": "linha_norte",
+				"type": "station",
+				"from": [
+					-8.6,
+					1.6,
+					2.4
+				],
+				"to": [
+					-9.4,
+					1.5,
+					3.0
+				],
+				"look": [
+					-10.54,
+					1.2,
+					3.6
+				],
 				"seconds": 6.5,
-				"push": 2.5,
-				"caption": "cut.m04.2",
-				"voice": "res://assets/audio/cutscene/m04_2.wav"
+				"caption": "story.m03.1a",
+				"voice": "res://assets/audio/cutscene/s_m03_1a.wav",
+				"archive": true,
+				"stamp": "D4 03:12:44",
+				"if": {
+					"flag": "carry.m02",
+					"eq": "corte"
+				}
 			},
 			{
 				"type": "station",
 				"from": [
-					-11.0,
+					-8.6,
 					1.6,
-					0.2
+					2.4
 				],
 				"to": [
-					-6.0,
-					1.6,
-					0.1
+					-9.4,
+					1.5,
+					3.0
 				],
 				"look": [
-					-2.0,
-					1.4,
-					0.0
+					-10.54,
+					1.2,
+					3.6
 				],
-				"seconds": 6.0,
-				"caption": "cut.m04.3",
-				"voice": "res://assets/audio/cutscene/m04_3.wav"
+				"seconds": 6.5,
+				"caption": "story.m03.1b",
+				"voice": "res://assets/audio/cutscene/s_m03_1b.wav",
+				"archive": true,
+				"stamp": "D4 03:12:44",
+				"if": {
+					"flag": "carry.m02",
+					"eq": "isolado"
+				}
 			},
+			{
+				"type": "station",
+				"from": [
+					-8.6,
+					1.6,
+					2.4
+				],
+				"to": [
+					-9.4,
+					1.5,
+					3.0
+				],
+				"look": [
+					-10.54,
+					1.2,
+					3.6
+				],
+				"seconds": 6.5,
+				"caption": "story.m03.1c",
+				"voice": "res://assets/audio/cutscene/s_m03_1c.wav",
+				"archive": true,
+				"stamp": "D4 03:12:44",
+				"if": {
+					"flag": "carry.m02",
+					"eq": "ignorado"
+				}
+			},
+			{
+				"type": "station",
+				"from": [
+					-7.6,
+					1.6,
+					-2.4
+				],
+				"to": [
+					-7.0,
+					1.5,
+					-3.0
+				],
+				"look": [
+					-5.93,
+					0.9,
+					-2.0
+				],
+				"seconds": 6.5,
+				"caption": "story.m03.2",
+				"voice": "res://assets/audio/cutscene/s_m03_2.wav",
+				"archive": true,
+				"stamp": "D4 03:40:09"
+			},
+			{
+				"type": "city",
+				"set": "aurora",
+				"seconds": 7.0,
+				"push": 2.0,
+				"caption": "story.m03.3",
+				"voice": "res://assets/audio/cutscene/s_m03_3.wav"
+			},
+			{
+				"type": "station",
+				"from": [
+					0.6,
+					1.5,
+					-4.6
+				],
+				"to": [
+					0.15,
+					1.45,
+					-5.6
+				],
+				"look": [
+					0.0,
+					1.25,
+					-8.0
+				],
+				"seconds": 4.5,
+				"caption": "story.m03.4",
+				"voice": "res://assets/audio/cutscene/s_m03_4.wav"
+			}
+		]
+	},
+	"m04": {
+		"manual": [
 			{
 				"type": "manual",
 				"console": "robot",
@@ -306,54 +465,122 @@
 				"title": "manual.map.title",
 				"text": "manual.map.text",
 				"keys": "manual.map.keys"
-			},
-			{
-				"type": "operator",
-				"seconds": 4.5,
-				"caption": "cut.m04.4",
-				"voice": "res://assets/audio/cutscene/m04_4.wav"
 			}
-		]
-	},
-	"m05": {
-		"shots": [
+		],
+		"story": [
 			{
 				"type": "city",
 				"set": "aurora",
-				"seconds": 7.0,
-				"push": 3.0,
-				"caption": "cut.m05.1",
-				"voice": "res://assets/audio/cutscene/m05_1.wav"
+				"seconds": 6.5,
+				"push": 1.5,
+				"caption": "story.m04.1a",
+				"voice": "res://assets/audio/cutscene/s_m04_1a.wav",
+				"archive": true,
+				"stamp": "D5 03:31:50",
+				"if": {
+					"flag": "carry.m03",
+					"eq": "aurora"
+				}
 			},
 			{
 				"type": "city",
-				"set": "bridge",
+				"set": "aurora",
 				"seconds": 6.5,
-				"push": 2.5,
-				"caption": "cut.m05.2",
-				"voice": "res://assets/audio/cutscene/m05_2.wav"
+				"push": 1.5,
+				"caption": "story.m04.1b",
+				"voice": "res://assets/audio/cutscene/s_m04_1b.wav",
+				"archive": true,
+				"stamp": "D5 03:31:50",
+				"if": {
+					"flag": "carry.m03",
+					"eq": "viaduto"
+				}
+			},
+			{
+				"type": "city",
+				"set": "aurora",
+				"seconds": 6.5,
+				"push": 1.5,
+				"caption": "story.m04.1c",
+				"voice": "res://assets/audio/cutscene/s_m04_1c.wav",
+				"archive": true,
+				"stamp": "D5 03:31:50",
+				"if": {
+					"flag": "carry.m03",
+					"eq": "ficaram"
+				}
 			},
 			{
 				"type": "station",
 				"from": [
-					-11.0,
+					-7.6,
 					1.6,
-					0.2
+					-2.4
 				],
 				"to": [
-					-6.0,
-					1.6,
-					0.1
+					-7.0,
+					1.5,
+					-3.0
 				],
 				"look": [
-					-2.0,
-					1.4,
-					0.0
+					-5.93,
+					0.9,
+					-2.0
+				],
+				"seconds": 7.0,
+				"caption": "story.m04.2",
+				"voice": "res://assets/audio/cutscene/s_m04_2.wav",
+				"archive": true,
+				"stamp": "D5 02:58:13"
+			},
+			{
+				"type": "station",
+				"from": [
+					-7.6,
+					1.6,
+					-2.4
+				],
+				"to": [
+					-7.0,
+					1.5,
+					-3.0
+				],
+				"look": [
+					-5.93,
+					0.9,
+					-2.0
 				],
 				"seconds": 6.0,
-				"caption": "cut.m05.3",
-				"voice": "res://assets/audio/cutscene/m05_3.wav"
+				"caption": "story.m04.3",
+				"voice": "res://assets/audio/cutscene/s_m04_3.wav",
+				"archive": true,
+				"stamp": "D5 03:05:40"
 			},
+			{
+				"type": "station",
+				"from": [
+					8.6,
+					1.6,
+					2.4
+				],
+				"to": [
+					9.4,
+					1.5,
+					3.0
+				],
+				"look": [
+					10.55,
+					1.2,
+					3.8
+				],
+				"seconds": 5.0,
+				"caption": "story.m04.4",
+				"voice": "res://assets/audio/cutscene/s_m04_4.wav"
+			}
+		]
+	},
+	"m05": {
+		"manual": [
 			{
 				"type": "manual",
 				"console": "radio",
@@ -369,12 +596,102 @@
 				"title": "manual.cuts.title",
 				"text": "manual.cuts.text",
 				"keys": "manual.cuts.keys"
+			}
+		],
+		"story": [
+			{
+				"type": "station",
+				"from": [
+					8.6,
+					1.6,
+					2.4
+				],
+				"to": [
+					9.4,
+					1.5,
+					3.0
+				],
+				"look": [
+					10.55,
+					1.2,
+					3.8
+				],
+				"seconds": 6.5,
+				"caption": "story.m05.1a",
+				"voice": "res://assets/audio/cutscene/s_m05_1a.wav",
+				"archive": true,
+				"stamp": "D6 03:58:02",
+				"if": {
+					"flag": "carry.m04",
+					"eq": "fita"
+				}
 			},
 			{
-				"type": "operator",
+				"type": "station",
+				"from": [
+					8.6,
+					1.6,
+					2.4
+				],
+				"to": [
+					9.4,
+					1.5,
+					3.0
+				],
+				"look": [
+					10.55,
+					1.2,
+					3.8
+				],
+				"seconds": 6.5,
+				"caption": "story.m05.1b",
+				"voice": "res://assets/audio/cutscene/s_m05_1b.wav",
+				"archive": true,
+				"stamp": "D6 04:11:57",
+				"if": {
+					"flag": "carry.m04",
+					"eq": "cego"
+				}
+			},
+			{
+				"type": "city",
+				"set": "bridge",
+				"seconds": 7.0,
+				"push": 1.0,
+				"caption": "story.m05.2",
+				"voice": "res://assets/audio/cutscene/s_m05_2.wav",
+				"recording": "d1",
+				"from_t": 4.0,
+				"rate": 0.5,
+				"archive": true,
+				"stamp": "D6 03:20:11"
+			},
+			{
+				"type": "black",
+				"seconds": 5.0,
+				"caption": "story.m05.3",
+				"voice": "res://assets/audio/cutscene/s_m05_3.wav"
+			},
+			{
+				"type": "station",
+				"from": [
+					0.6,
+					1.5,
+					-4.6
+				],
+				"to": [
+					0.15,
+					1.45,
+					-5.6
+				],
+				"look": [
+					0.0,
+					1.25,
+					-8.0
+				],
 				"seconds": 4.5,
-				"caption": "cut.m05.4",
-				"voice": "res://assets/audio/cutscene/m05_4.wav"
+				"caption": "story.m05.4",
+				"voice": "res://assets/audio/cutscene/s_m05_4.wav"
 			}
 		]
 	}
