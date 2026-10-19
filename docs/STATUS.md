@@ -82,6 +82,12 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 - **Cenas de gameplay para divulgação** (18/10): `tools/gameplay_record.sh [-v] [corte ...]` grava os cortes em primeira pessoa, sem HUD nem texto (`dev/gameplay.tscn`: cadeira, apagão, corredor, fogo, ar, eco; e, das tomadas do trailer, o olho da CAM-03, o bonde na CAM-04 e o robô), a 60 fps em 1920x1080 (`-v`: a versão vertical 1080x1920, recortada do meio do MP4 horizontal), e converte cada um para MP4 em `~/Downloads/DEAD_AIR_gameplay`, apagando o AVI na hora.
 - **O vulto do velho** não olha mais para os lados (pedido do Allan, 18/10): em pé ele usa dois movimentos do Meshy feitos para ele (text-to-motion), "Stare" (parado, respirando, olhando fixo) e, de perto, "Tilt" (a cabeça inclina devagar para o lado e fica). As animações foram extraídas para `assets/models/characters/elder_anims/` por `dev/extract_elder_anims.gd`.
 
+## Desempenho (19/10, medido no M4, estação, quatro vistas)
+
+- **Mac com tela Retina:** o 3D passa a ser desenhado a 0,65 da resolução e reconstruído pelo MetalFX (`Settings.retina_mac`), só quando o jogador ainda não mexeu na escala. Antes era a resolução cheia (5,4 milhões de pixels por quadro). Visual comparado lado a lado: igual, com o texto do rádio legível.
+- **Peças pequenas sem sombra própria** (`Station._small_casters_off`, menos de 35 cm de diagonal): pastas, papéis e caixinhas eram redesenhados dentro do mapa de sombra de cada lâmpada. Ficam de fora: luminárias (a sombra delas desenha a luz na parede), personagens, robô e o que se carrega.
+- **Alto:** rádio 22,9 → 38,9 fps; corredor 21,4 → 35,3; sala de força 26,9 → 44,0; câmeras 28,3 → 47,3. **Baixo:** 39,5–48,9 → 47,0–52,8.
+- Testado e descartado: sombra em paraboloide duplo (vaza luz no teto e na parede do corredor) e corte de sombra por distância (sem ganho: a estação é pequena).
 ## Vozes do servidor (19/10)
 
 - **Operador / ENSAIO com a voz do Lucas Gabriel:** as 64 tomadas dele no site (61 falas do ENSAIO e as 3 transcrições das fitas) substituíram as geradas por IA. Ficam por IA só `m05.ensaio.silent` e `tapes.lab_master_transcript`, que ninguém gravou.
