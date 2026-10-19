@@ -1,5 +1,7 @@
 #!/bin/zsh
-# Usage: tools/gameplay_montage.sh <logo.png>
+# Usage: tools/gameplay_montage.sh <logo.png> [cuts.txt] [name]
+#   cuts.txt: one cut a line, "<cut> <start s> <seconds>" (# starts a comment); default: the built-in list.
+#   name: the output's name, DEAD_AIR_<name>_horizontal.mp4 / _vertical.mp4 (default: gameplay).
 # A gameplay video to voice over (Allan, 18/10: not a trailer: gameplay he dubs and reacts to). The
 # logo once at the start, then the cuts from tools/gameplay_record.sh one after the other, whole,
 # straight cuts as in an edited play-through, the game's own sound only (no music, no drone), its
@@ -10,6 +12,8 @@
 #     --scene=res://dev/title_card.tscn --sub= --size=1920x1080 --out=<png>
 set -e
 LOGO=${1:?logo png}
+LIST=${2:-}
+NAME=${3:-gameplay}
 SRC=~/Downloads/DEAD_AIR_gameplay
 W=/private/tmp/claude-501/gameplay_montage
 FF=/opt/homebrew/bin/ffmpeg
@@ -43,6 +47,14 @@ CUTS=(
 	"02_apagao 0.5 12.4"       # the generator dies; in the doorway, him; the light: gone
 )
 
+if [[ -n $LIST ]]; then
+	CUTS=()
+	while IFS= read -r line; do
+		line=${line%%\#*}
+		[[ -z ${line// /} ]] || CUTS+=("$line")
+	done < $LIST
+fi
+
 # build <name> <video filter for the cuts> <video filter for the logo>
 build() {
 	local list=$W/list_$1.txt i=0
@@ -55,9 +67,9 @@ build() {
 	done
 	$FF -loglevel error -y -f concat -safe 0 -i $list -c copy $W/$1_all.mp4
 	$FF -loglevel error -y -i $W/$1_all.mp4 -af "loudnorm=I=-20:TP=-2:LRA=14,aresample=48000" \
-		-c:v copy -c:a aac -b:a 192k -movflags +faststart "$SRC/DEAD_AIR_gameplay_$1.mp4"
+		-c:v copy -c:a aac -b:a 192k -movflags +faststart "$SRC/DEAD_AIR_${NAME}_$1.mp4"
 	rm -f $W/$1_*.mp4(N)
-	echo "== DEAD_AIR_gameplay_$1.mp4 $(ls -la "$SRC/DEAD_AIR_gameplay_$1.mp4" | awk '{print $5}')"
+	echo "== DEAD_AIR_${NAME}_$1.mp4 $(ls -la "$SRC/DEAD_AIR_${NAME}_$1.mp4" | awk '{print $5}')"
 }
 build horizontal "scale=1920:1080:flags=lanczos" "scale=1920:1080:flags=lanczos"
 build vertical "crop=608:1080:656:0,scale=1080:1920:flags=lanczos,unsharp=5:5:0.6" \
