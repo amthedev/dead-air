@@ -214,6 +214,8 @@ func _next() -> void:
 		_voice.play()
 	_card.visible = false
 	_fill.light_energy = 0.0
+	# Walking the station in his own eyes, he is not also standing there (he was seen passing himself).
+	station.player.body.visible = str(shot.get("type", "")) in ["operator", "station"]
 	_drop_city()
 	match str(shot.get("type", "")):
 		"operator":
@@ -293,16 +295,107 @@ func _operator(shot: Dictionary) -> void:
 	_shot_tween.tween_property(_cam, "global_transform", Transform3D(Basis(), b).looking_at(look, Vector3.UP), float(shot.get("seconds", 4.5)))
 
 
-## The manual: the camera glides to a console's own view, the card says what it is for and the key,
+## The station's doors (station.gd: the corridor runs along x, |z| < 1.25): the room side and the
+## corridor side of each, so the walk between consoles goes through them, never through a wall.
+const DOORS := {
+	"radio": [Vector3(0.0, 0, -2.3), Vector3(0.0, 0, 0.0)],
+	"archive": [Vector3(-8.25, 0, -2.3), Vector3(-8.25, 0, 0.0)],
+	"energy": [Vector3(-7.75, 0, 2.3), Vector3(-7.75, 0, 0.0)],
+	"workshop": [Vector3(7.75, 0, 2.3), Vector3(7.75, 0, 0.0)],
+}
+const EYE := 1.62
+const WALK := 1.7    # m/s, a walk with somewhere to be
+const STRIDE := 0.62 # s between steps
+
+
+static func _room(p: Vector3) -> String:
+	if p.z < -1.25:
+		return "radio" if p.x > -5.5 else "archive"
+	if p.z > 1.25:
+		return "energy" if p.x < 0.0 else "workshop"
+	return "corridor"
+
+
+## Floor points from `a` to `b` through the doors between their rooms.
+static func _route(a: Vector3, b: Vector3) -> Array:
+	var ra := _room(a)
+	var rb := _room(b)
+	var pts := [a]
+	if ra != rb:
+		if ra != "corridor":
+			pts.append(DOORS[ra][0])
+			pts.append(DOORS[ra][1])
+		if rb != "corridor":
+			pts.append(DOORS[rb][1])
+			pts.append(DOORS[rb][0])
+	pts.append(b)
+	return pts
+
+
+## Walked in first person: eyes at standing height with a step's bob, facing where he goes, the
+## boots on the concrete; then `done`.
+func _walk(to: Vector3, face: Vector3, done: Callable) -> void:
+	var from := Vector3(_cam.global_position.x, 0, _cam.global_position.z)
+	var pts := _route(from, Vector3(to.x, 0, to.z))
+	var lengths := []
+	var total := 0.0
+	for k in range(1, pts.size()):
+		var d: float = (pts[k] as Vector3).distance_to(pts[k - 1])
+		lengths.append(d)
+		total += d
+	if total < 0.2:
+		done.call()
+		return
+	var secs := total / WALK
+	_t -= secs + 0.9   # (the shot's own seconds start once he is there)
+	var yaw0 := _cam.global_rotation.y
+	var step_t := [0.0]
+	_shot_tween = create_tween()
+	_shot_tween.tween_method(func(u: float) -> void:
+		var dist := u * total
+		var k := 0
+		while k < lengths.size() - 1 and dist > float(lengths[k]):
+			dist -= float(lengths[k])
+			k += 1
+		var a: Vector3 = pts[k]
+		var b: Vector3 = pts[k + 1]
+		var seg := float(lengths[k])
+		var p := a.lerp(b, clampf(dist / maxf(seg, 0.001), 0.0, 1.0))
+		var walked := u * total
+		var bob := sin(walked / (WALK * STRIDE) * PI) * 0.025
+		var dir := (b - a).normalized()
+		var near_end := total - walked < 1.2
+		var target := face if near_end else p + dir * 3.0 + Vector3(0, EYE - 0.15, 0)
+		var eye := Vector3(p.x, EYE + absf(bob), p.z)
+		var want := Transform3D(Basis(), eye).looking_at(Vector3(target.x, target.y if near_end else eye.y - 0.12, target.z), Vector3.UP)
+		_cam.global_transform = Transform3D(_cam.global_transform.basis.slerp(want.basis, 0.12), eye)
+		step_t[0] += get_process_delta_time()
+		if step_t[0] >= STRIDE:
+			step_t[0] = 0.0
+			AudioDirector.play_sfx("step", -10.0, randf_range(0.92, 1.08)), 0.0, 1.0, secs)
+	_shot_tween.tween_callback(done)
+
+
+## The manual: he walks to the console, leans into its view, and the card to a console's own view, the card says what it is for and the key,
 ## and the thing is seen working (nothing in the night changes: every act is put back).
 func _manual(shot: Dictionary) -> void:
 	var console := station.consoles.get(str(shot.get("console", ""))) as Console
+	if console and not bool(shot.get("walked", false)) and _i > 0:
+		var stand := console.global_position + console.global_transform.basis.z.normalized() * 1.05
+		var face := console.global_position + Vector3(0, 1.05, 0)
+		_card.visible = false
+		_walk(stand, face, func() -> void:
+			var again := shot.duplicate()
+			again["walked"] = true
+			_manual(again))
+		return
 	if bool(shot.get("front", false)) and console:   # (from in front of the thing itself: its own view looked past it)
 		var c := console.global_transform
 		var centre := c.origin + Vector3(0, 0.85, 0)
-		var a := centre + c.basis.z.normalized() * 1.5 + c.basis.x.normalized() * 0.35 + Vector3(0, 0.55, 0)
 		var b := centre + c.basis.z.normalized() * 1.1 + c.basis.x.normalized() * 0.2 + Vector3(0, 0.45, 0)
-		_cam.global_transform = Transform3D(Basis(), a).looking_at(centre, Vector3.UP)
+		if not bool(shot.get("walked", false)):
+			var a := centre + c.basis.z.normalized() * 1.5 + c.basis.x.normalized() * 0.35 + Vector3(0, 0.55, 0)
+			_cam.global_transform = Transform3D(Basis(), a).looking_at(centre, Vector3.UP)
 		_shot_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_shot_tween.tween_property(_cam, "global_transform", Transform3D(Basis(), b).looking_at(centre, Vector3.UP), float(shot.get("seconds", 6.0)))
 	elif shot.has("from") and shot.has("look"):   # (a framing of its own: some consoles' views look past them)
@@ -312,10 +405,10 @@ func _manual(shot: Dictionary) -> void:
 		_shot_tween.tween_property(_cam, "global_transform", Transform3D(Basis(), _vec(shot.get("to", shot["from"]))).looking_at(look, Vector3.UP), float(shot.get("seconds", 6.0)))
 	elif console:
 		var view := console.focus.global_transform
-		var back := view.translated_local(Vector3(0.05, 0.05, 0.55))
-		_cam.global_transform = back
-		_shot_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_shot_tween.tween_property(_cam, "global_transform", view, 1.4)
+		if not bool(shot.get("walked", false)):   # (walked up to it: he leans in from where he stands)
+			_cam.global_transform = view.translated_local(Vector3(0.05, 0.05, 0.55))
+		_shot_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_shot_tween.tween_property(_cam, "global_transform", view, 1.1)
 	_fill.light_energy = 0.55
 	_card_title.text = tr(str(shot.get("title", "")))
 	_card_text.text = StoryText.fill(tr(str(shot.get("text", ""))))
@@ -350,6 +443,7 @@ func _finish() -> void:
 		_voice.stop()
 	_drop_city()
 	Sim.held = false
+	station.player.body.visible = true
 	if station._subtitles:
 		station._subtitles.visible = true
 	var p := station.player
