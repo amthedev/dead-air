@@ -12,7 +12,7 @@ config_version=5
 
 config/name="DEAD AIR: LAST TRANSMISSION"
 config/description="Systemic investigation thriller. Operate the last relay station of a silenced city."
-config/version="2.1"
+config/version="2.2"
 run/main_scene="res://scenes/license_gate.tscn"
 config/icon="res://assets/icon.png"
 config/windows_native_icon="res://assets/icon.ico"
