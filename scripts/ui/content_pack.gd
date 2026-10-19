@@ -44,8 +44,11 @@ func ensure() -> String:
 	# Windows and Linux: the official export templates refuse --main-pack ("compiled without support
 	# for path overrides": the game died at once, with no log; found running the Windows build under
 	# Wine, 18/10). There the game is a copy of this program next to a pack of the same name, which
-	# Godot always opens by itself: DeadAirGame.exe + DeadAirGame.pck. macOS takes --main-pack.
-	var by_name := OS.get_name() != "macOS"
+	# Godot always opens by itself: DeadAirGame.exe + DeadAirGame.pck. macOS too (Allan's MacBook,
+	# 19/10: "clico em entrar, o launcher fecha e o jogo não abre": its official template aborts on
+	# --main-pack as well); there the program inside the .app is copied out with the Steam library
+	# from the bundle's Frameworks.
+	var by_name := true
 	var path := DIR + (GAME + ".pck" if by_name else "DeadAir-%s.pck" % version.validate_filename())
 	if by_name and _installed_version() != version:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -185,6 +188,12 @@ func _copy_program() -> String:
 	for f in DirAccess.get_files_at(src_dir):
 		if f.ends_with(".dll") or f.ends_with(".so"):
 			files[src_dir.path_join(f)] = ProjectSettings.globalize_path(DIR + f)
+	if OS.get_name() == "macOS":   # (the bundle's Frameworks: the game looks for them beside itself)
+		var fw := src_dir.path_join("../Frameworks").simplify_path()
+		for rel in _files_under(fw, ""):
+			files[fw.path_join(rel)] = ProjectSettings.globalize_path(DIR).path_join(rel)
+	for to: String in files.values():
+		DirAccess.make_dir_recursive_absolute(to.get_base_dir())
 	for from in files:
 		var to: String = files[from]
 		var a := FileAccess.open(from, FileAccess.READ)
@@ -195,9 +204,20 @@ func _copy_program() -> String:
 		a = null
 		if DirAccess.copy_absolute(from, to) != OK:
 			return "Não foi possível preparar o jogo na pasta %s." % ProjectSettings.globalize_path(DIR)
-	if OS.get_name() == "Linux":
+	if OS.get_name() in ["Linux", "macOS"]:
 		FileAccess.set_unix_permissions(files[OS.get_executable_path()], 493)   # (rwxr-xr-x)
 	return ""
+
+
+## Every file under `root` (paths relative to it), into its folders.
+static func _files_under(root: String, rel: String) -> Array:
+	var out := []
+	var here := root.path_join(rel)
+	for f in DirAccess.get_files_at(here):
+		out.append(rel.path_join(f) if rel != "" else f)
+	for d in DirAccess.get_directories_at(here):
+		out.append_array(_files_under(root, rel.path_join(d) if rel != "" else d))
+	return out
 
 
 func _forget_others(keep: String) -> void:
