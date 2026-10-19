@@ -2,6 +2,10 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — versão 2.4 no ar
+
+- **No ar pelo launcher: GitHub release v2.4.** O conserto das vozes "bugadas" (WAV de 24 bits lidos como 8; Hellem e Lucas reimportados limpos) e as dicas reescritas. Quem tinha a 2.3 recebe pelo launcher; as cópias ruins baixadas antes somem na abertura do jogo.
+
 ## 19/10/2026 — dicas reescritas
 
 - As 98 linhas de objetivo (`obj.*`, `data/i18n/ui.csv`) em PT e EN, a pedido dos jogadores ("muito secas", "mal formuladas"). Por padrão (dicas sutis) as noites 2–5 só mostravam a linha curta, que apontava sem dizer ("lá embaixo", "o cabo", "Começou."). Agora a curta é uma frase completa com o quê e onde, sem resolver o puzzle; a completa sem construções truncadas, no tom de conversa do guia de estilo pt-BR da Microsoft (caloroso, claro, pronto para ajudar; nada de tradução palavra por palavra). "PROPONHA UMA ROTA" corrigido para o rótulo real do botão, PROPOR UMA ROTA.
