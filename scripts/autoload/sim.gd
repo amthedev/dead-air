@@ -35,6 +35,8 @@ var _log: PlaytestLog
 var pacer := ClockPacer.new()
 ## A line is being said or read on screen (the Subtitles set it): nothing hurries meanwhile.
 var presenting: bool = false
+## A night's opening is playing (Cutscene): the night's clock waits for it.
+var held: bool = false
 ## Whether the clock was hurrying at the end of the last frame: a hurry ended by the player acting
 ## (between frames) is told on the next one.
 var _was_hurrying: bool = false
@@ -112,7 +114,7 @@ func intent(data: Dictionary) -> Dictionary:
 
 
 func _process(delta: float) -> void:
-	if is_running():
+	if is_running() and not held:
 		_update_skip(delta)
 		_update_after_eco(delta)
 		var walking := sim.mara.state == MaraAgent.EN_ROUTE and not sim.mara.is_waiting() and not sim.eco_active

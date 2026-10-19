@@ -1,0 +1,70 @@
+keys,en,pt_BR
+cutscene.skip,Hold {interact} to skip,Segure {interact} para pular
+manual.kicker,HOW IT WORKS,COMO FUNCIONA
+cut.m01.1,"The third night since the city went silent.","Terceira noite desde que a cidade calou."
+cut.m01.2,"Nobody answers on any frequency. Only RK-7 is still listening.","Ninguém responde em frequência nenhuma. Só a RK-7 ainda escuta."
+cut.m01.3,"I take the night shift down here. Radio, power, cameras.","Eu fico aqui embaixo, no turno da noite. Rádio, energia, câmeras."
+cut.m01.4,"At 4:12 the Eco comes. It cuts everything for three minutes.","Às quatro e doze vem o Eco. Corta tudo por três minutos."
+cut.m01.5,"If someone calls tonight, I answer.","Se alguém chamar hoje, eu atendo."
+manual.radio.title,RADIO,RÁDIO
+manual.radio.text,"Tune in and talk to whoever calls. Someone is out there on 147.30.","Sintonize e fale com quem chamar. Tem alguém lá fora em 147,30."
+manual.radio.keys,{interact} use · arrows tune,{interact} usar · setas sintonizam
+manual.board.title,SIGNAL BOARD,QUADRO DE SINAIS
+manual.board.text,"Every signal has a source. Two screens that agree can repeat the same lie: analyse before you believe.","Todo sinal tem uma origem. Duas telas que concordam podem repetir a mesma mentira: analise antes de acreditar."
+manual.board.keys,{interact} use · click ANALYZE,{interact} usar · clique em ANALISAR
+manual.cameras.title,CITY CAMERAS,CÂMERAS DA CIDADE
+manual.cameras.text,"The street, the bridge, the yard. What you see may not be what is there now.","A rua, a ponte, o pátio. O que você vê pode não ser o que está lá agora."
+manual.cameras.keys,{interact} use · stick or mouse to zoom,{interact} usar · alavanca ou mouse para aproximar
+manual.power.title,POWER,ENERGIA
+manual.power.text,"Power is short: switching one thing on can drop another. If the breaker trips, switch something off before you reset it, or the panel catches fire.","A energia é curta: ligar uma coisa pode derrubar outra. Se o disjuntor desarmar, desligue algo antes de rearmar, ou o quadro pega fogo."
+manual.power.keys,{interact} use · click the switches,{interact} usar · clique nas chaves
+manual.robot.title,ROBOT M-3,ROBÔ M-3
+manual.robot.text,"The lift takes it down to the service tunnel. It goes where nobody can breathe.","O elevador leva ele ao túnel de serviço. Ele vai aonde ninguém aguenta respirar."
+manual.robot.keys,{move} drive · mouse looks · {interact} arm · {robot_return} home,{move} anda · mouse olha · {interact} garra · {robot_return} volta
+pause.manual_video,Video manual,Manual em vídeo
+cut.m02.1,"The fourth night. Hellem is in here with me now.","Quarta noite. A Hellem está aqui dentro comigo agora."
+cut.m02.2,"The generator reads a load that is not on any plan.","O gerador marca uma carga que não existe em planta nenhuma."
+cut.m02.3,"Something is drinking our power.","Alguma coisa está bebendo a nossa energia."
+cut.m02.4,"Tonight I find out what.","Hoje eu descubro o quê."
+cut.m03.1,"The fifth night. There are people trapped in the hospital.","Quinta noite. Tem gente presa no hospital."
+cut.m03.2,"The camera shows two versions of the same street.","A câmera mostra duas versões da mesma rua."
+cut.m03.3,"One of them is a lie.","Uma delas é mentira."
+cut.m03.4,"I have to know which, before they walk out.","Eu preciso saber qual, antes que eles saiam."
+cut.m04.1,"The sixth night. The robot goes deeper than ever.","Sexta noite. O robô vai descer mais fundo do que nunca."
+cut.m04.2,"Down there the signal dies.","Lá embaixo o sinal morre."
+cut.m04.3,"And there is a lab that is on no map.","E tem um laboratório que não está em mapa nenhum."
+cut.m04.4,"Whatever is still down there at 4:12 stays there.","O que estiver lá embaixo às quatro e doze fica lá."
+cut.m05.1,"The seventh night. The last Eco.","Sétima noite. O último Eco."
+cut.m05.2,"Tonight it is going to talk to me.","Hoje ele vai falar comigo."
+cut.m05.3,"With my own voice.","Com a minha própria voz."
+cut.m05.4,"Before 4:12, I decide.","Antes das quatro e doze, eu decido."
+manual.recorder.title,LOAD RECORDER,REGISTRADOR DE CARGA
+manual.recorder.text,"Three pens, three feeders. The one that jumps when nothing on the plan does is the one to follow.","Três canetas, três alimentadores. A que pula quando nada da planta pulou é a que você segue."
+manual.recorder.keys,{interact} look closer,{interact} olhar de perto
+manual.intercom.title,HELLEM ON THE INTERCOM,HELLEM PELO INTERFONE
+manual.intercom.text,"Ask her to do what you can't do from here. She walks there, it takes time, and she can refuse if she doesn't trust you.","Peça a ela o que você não consegue fazer daqui. Ela vai até lá, leva tempo, e pode recusar se não confiar em você."
+manual.intercom.keys,{interact} radio · pick a task,{interact} rádio · escolha uma tarefa
+manual.crises.title,FIRE · FUEL · AIR,FOGO · COMBUSTÍVEL · AR
+manual.crises.text,"Every night something breaks: the panel catches fire (extinguisher), the generator runs dry (a can from the drum), the vent filter chokes (clean it). Left alone, the air goes foul and you start seeing things.","Toda noite algo quebra: o quadro pega fogo (extintor), o gerador seca (um galão do tambor), o filtro da ventilação entope (limpe). Deixado de lado, o ar piora e você começa a ver coisas."
+manual.crises.keys,{interact} pick up · hold {interact} to spray,{interact} pegar · segure {interact} para borrifar
+manual.timeline.title,TIMELINE,LINHA DO TEMPO
+manual.timeline.text,"Order the recordings by what causes what, not by the clock. A frame out of place gives the lie away.","Ordene as gravações pelo que causa o quê, não pelo relógio. Um quadro fora do lugar entrega a mentira."
+manual.timeline.keys,{interact} use · drag the cards,{interact} usar · arraste os cartões
+manual.archive.title,ARCHIVE,ARQUIVO
+manual.archive.text,"The steel cabinet was locked for three nights. What it keeps was written by someone who knows you.","O arquivo de aço ficou trancado por três noites. O que ele guarda foi escrito por alguém que te conhece."
+manual.archive.keys,{interact} open · read,{interact} abrir · ler
+manual.tapes.title,TAPES,FITAS
+manual.tapes.text,"Old recordings play on the archive deck. Listen to the end: the date on a tape can be wrong.","As gravações antigas tocam no deck do arquivo. Ouça até o fim: a data de uma fita pode estar errada."
+manual.tapes.keys,{interact} use · pick a tape,{interact} usar · escolha uma fita
+manual.repeaters.title,REPEATERS,REPETIDORES
+manual.repeaters.text,"In the gallery the link dies fast. Drop a repeater where the tunnels turn, and bring the robot home before the Eco.","Na galeria o sinal morre rápido. Deixe um repetidor onde os túneis viram, e traga o robô de volta antes do Eco."
+manual.repeaters.keys,{robot_repeater} drop / pick up · {robot_return} home,{robot_repeater} soltar / pegar · {robot_return} voltar
+manual.map.title,MAP TABLE,MESA DO MAPA
+manual.map.text,"Draw the routes you know. The plan of 1971 lies about one tunnel.","Desenhe as rotas que você conhece. A planta de 1971 mente sobre um túnel."
+manual.map.keys,{interact} use · click to draw,{interact} usar · clique para desenhar
+manual.debate.title,ANSWER IT,RESPONDA A ELE
+manual.debate.text,"It will claim things on the radio, in your voice. Answer each claim with the evidence that proves it wrong, and check where that evidence came through.","Ele vai afirmar coisas no rádio, com a sua voz. Responda cada afirmação com a prova que a derruba, e confira por onde essa prova veio."
+manual.debate.keys,{interact} radio · pick the evidence,{interact} rádio · escolha a prova
+manual.cuts.title,THREE CUTS,TRÊS CORTES
+manual.cuts.text,"Line K runs through three points: the S-49 switch here, the K-49 shaft, and the lab under the city. Or put the truth on every frequency instead.","A Linha K passa por três pontos: a chave S-49 aqui, o poço da K-49 e o laboratório sob a cidade. Ou ponha a verdade em todas as frequências."
+manual.cuts.keys,{interact} use,{interact} usar

@@ -220,7 +220,7 @@ func _ready() -> void:
 	_apply_dev_args()
 	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty() \
 			and DisplayServer.get_name() != "headless":   # no card in dev captures and tests
-		_chapter_card()
+		play_opening()
 	_wire_fire.call_deferred()
 	for spot: Vector3 in DRIP_SPOTS:   # (a leak over each: the drop seen falling, heard as it lands)
 		var drip := DripSpot.new()
@@ -1948,6 +1948,20 @@ func _build_occluders() -> void:
 
 ## Opening card of a fresh chapter: number, title, day and time, fading into the station; then
 ## the chapter's one-line situation as a note.
+## The night's opening (data/cutscenes.json): its city, the station, the narration and the visual
+## manual, then the card as before. Nights without one go straight to the card.
+func play_opening(part: String = "") -> void:
+	var shots := Cutscene.shots_for(str(Sim.sim.mission_id), part)
+	if shots.is_empty() or get_node_or_null("Cutscene"):
+		if part == "":
+			_chapter_card()
+		return
+	var scene := Cutscene.new(self, shots)
+	if part == "":
+		scene.finished.connect(_chapter_card)
+	add_child(scene)
+
+
 func _chapter_card() -> void:
 	var sim := Sim.sim
 	var layer := CanvasLayer.new()
@@ -2729,6 +2743,8 @@ func _apply_dev_args() -> void:
 			"hellem":   # dev: hold Hellem in a pose (sit:<clip> | stand:<clip> | fall), chapter 2
 				if _mara:
 					_mara.dev_pose.call_deferred(parts[1])
+			"opening":   # dev: the night's opening (or "manual": only its manual) in a capture
+				play_opening.call_deferred("" if parts[1] == "1" else parts[1])
 			"risercut":   # dev: the operator at the K-49 shaft, cutting the K cable (the night-five scene)
 				var kdoor := get_node_or_null("KDoor") as Node3D
 				if kdoor:
