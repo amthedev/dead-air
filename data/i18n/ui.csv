@@ -751,7 +751,11 @@ Shift 211. Day 3. The city has been silent for two nights.
 
 Shift 001. Day 3. The city has been silent for two nights. Don't believe anything just because two screens agree.
 
-All in the same hand. The signature smudged on every one.","Turno 213. Dia 3. A cidade está em silêncio há duas noites.
+All in the same hand. The signature smudged on every one.
+
+— Stapled under the last note, a carbon of the grid's feeder log —
+D1 23:47 · LAB 49/K FEEDER OPENED BY HAND, AGAINST ORDER 49/K.
+On site: grid eng. Hellem, badge RE-0219. Signed.","Turno 213. Dia 3. A cidade está em silêncio há duas noites.
 
 Turno 212. Dia 3. A cidade está em silêncio há duas noites.
 
@@ -761,7 +765,11 @@ Turno 211. Dia 3. A cidade está em silêncio há duas noites.
 
 Turno 001. Dia 3. A cidade está em silêncio há duas noites. Não acredite em nada só porque duas telas concordam.
 
-Todas com a mesma letra. A assinatura borrada em todas."
+Todas com a mesma letra. A assinatura borrada em todas.
+
+— Grampeada embaixo da última anotação, uma cópia do registro de alimentadores da rede —
+D1 23:47 · ALIMENTADOR DO LAB 49/K ABERTO À MÃO, CONTRA A ORDEM 49/K.
+No local: eng. da rede Hellem, crachá RE-0219. Assinado."
 field.se07_live,"SE-07: 600 V ON LINE — closed itself at %s, no command sent","SE-07: 600 V NA LINHA — religou sozinha às %s, sem comando"
 field.se07_dead,SE-07: 0 V,SE-07: 0 V
 field.gate_open,Hospital ambulance gate: OPEN,Portão de ambulâncias do hospital: ABERTO

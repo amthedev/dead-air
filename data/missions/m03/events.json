@@ -485,6 +485,29 @@
 					"dread": 0.7
 				}
 			]
+		},
+		{
+			"id": "hellem_lie_feeder",
+			"when": {
+				"all": [
+					{
+						"flag": "found.drawer214"
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m03.mara.lie_feeder"
+				},
+				{
+					"trust": -4
+				},
+				{
+					"set_flag": {
+						"hellem.lied_feeder": true
+					}
+				}
+			]
 		}
 	]
 }
