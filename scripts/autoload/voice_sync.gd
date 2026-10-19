@@ -12,6 +12,7 @@ extends Node
 
 const DIR := "user://voice"
 const MANIFEST := "user://voice/manifest.json"
+const BUNDLE := "res://data/voice_bundle.json"   # the takes the game carries (tools/import_server_voices.py)
 const LOCALE := "pt_BR"   # the recorded language (VoiceLines.ORIGINAL)
 
 var _have: Dictionary = {}   # line_id -> the `updated` stamp of the file on disk
@@ -49,14 +50,38 @@ func _run_sync() -> void:
 	var manifest: Variant = await _get_json("/api/voices")
 	if manifest is Dictionary and (manifest as Dictionary).has("lines"):
 		var lines: Dictionary = manifest["lines"]
+		var bundle := _bundle()
 		for line_id: String in lines:
 			var stamp := float(lines[line_id])
+			if float(bundle.get(line_id, -1.0)) >= stamp:
+				# The game carries this very take, cleaned and levelled (tools/import_server_voices.py):
+				# a raw download would play over it, quiet; one fetched before the update goes.
+				_drop(line_id)
+				continue
 			if float(_have.get(line_id, -1.0)) >= stamp:
 				continue   # already have this take (or a newer one)
 			if await _download(line_id):
 				_have[line_id] = stamp
 				_write_manifest()   # saved per file: a sync cut short keeps what it already got
 	_busy = false
+
+
+## The server takes the game was built with ({line_id: the take's stamp}).
+func _bundle() -> Dictionary:
+	if not FileAccess.file_exists(BUNDLE):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUNDLE))
+	return d if d is Dictionary else {}
+
+
+## Forgets a downloaded take (the bundled one is that take, treated).
+func _drop(line_id: String) -> void:
+	var path := "%s/%s/%s.wav" % [DIR, LOCALE, line_id]
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	if _have.has(line_id):
+		_have.erase(line_id)
+		_write_manifest()
 
 
 ## Downloads one chosen take to user://voice/<locale>/<line_id>.wav; true when it lands.

@@ -82,6 +82,13 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 - **Cenas de gameplay para divulgação** (18/10): `tools/gameplay_record.sh [-v] [corte ...]` grava os cortes em primeira pessoa, sem HUD nem texto (`dev/gameplay.tscn`: cadeira, apagão, corredor, fogo, ar, eco; e, das tomadas do trailer, o olho da CAM-03, o bonde na CAM-04 e o robô), a 60 fps em 1920x1080 (`-v`: a versão vertical 1080x1920, recortada do meio do MP4 horizontal), e converte cada um para MP4 em `~/Downloads/DEAD_AIR_gameplay`, apagando o AVI na hora.
 - **O vulto do velho** não olha mais para os lados (pedido do Allan, 18/10): em pé ele usa dois movimentos do Meshy feitos para ele (text-to-motion), "Stare" (parado, respirando, olhando fixo) e, de perto, "Tilt" (a cabeça inclina devagar para o lado e fica). As animações foram extraídas para `assets/models/characters/elder_anims/` por `dev/extract_elder_anims.gd`.
 
+## Vozes do servidor (19/10)
+
+- **Operador / ENSAIO com a voz do Lucas Gabriel:** as 64 tomadas dele no site (61 falas do ENSAIO e as 3 transcrições das fitas) substituíram as geradas por IA. Ficam por IA só `m05.ensaio.silent` e `tapes.lab_master_transcript`, que ninguém gravou.
+- **Hellem:** já estava com as 179 tomadas da atriz (importadas na madrugada de 19/10); nenhuma foi regravada depois.
+- `ADMIN_KEY=... python3 tools/import_server_voices.py` baixa as tomadas pela API de admin, trata (grave, chiado, presença, de-esser, compressor, silêncio das pontas, -19 LUFS) e grava em `assets/audio/voice/pt_BR/`. Precisa do `oggenc` (`brew install vorbis-tools`).
+- `data/voice_bundle.json` diz qual tomada do servidor cada voz embutida é: o VoiceSync não baixa de novo, crua, uma tomada que o jogo já traz tratada (e apaga a cópia crua baixada antes). Escolher outra tomada no painel continua chegando ao jogo sem atualização.
+
 ## Próxima tarefa
 
 1. **O Allan jogar a campanha inteira em ordem** (1 → 5), pelo menu. O capítulo 5 cita as escolhas reais das noites anteriores, e o final oculto exige as cinco peças guardadas. No capítulo 3: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso?
