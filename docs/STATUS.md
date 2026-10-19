@@ -88,6 +88,12 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 - **Peças pequenas sem sombra própria** (`Station._small_casters_off`, menos de 35 cm de diagonal): pastas, papéis e caixinhas eram redesenhados dentro do mapa de sombra de cada lâmpada. Ficam de fora: luminárias (a sombra delas desenha a luz na parede), personagens, robô e o que se carrega.
 - **Alto:** rádio 22,9 → 38,9 fps; corredor 21,4 → 35,3; sala de força 26,9 → 44,0; câmeras 28,3 → 47,3. **Baixo:** 39,5–48,9 → 47,0–52,8.
 - Testado e descartado: sombra em paraboloide duplo (vaza luz no teto e na parede do corredor) e corte de sombra por distância (sem ganho: a estação é pequena).
+## Vozes do servidor (19/10)
+
+- **Operador / ENSAIO com a voz do Lucas Gabriel:** as 64 tomadas dele no site (61 falas do ENSAIO e as 3 transcrições das fitas) substituíram as geradas por IA. Ficam por IA só `m05.ensaio.silent` e `tapes.lab_master_transcript`, que ninguém gravou.
+- **Hellem:** já estava com as 179 tomadas da atriz (importadas na madrugada de 19/10); nenhuma foi regravada depois.
+- `ADMIN_KEY=... python3 tools/import_server_voices.py` baixa as tomadas pela API de admin, trata (grave, chiado, presença, de-esser, compressor, silêncio das pontas, -19 LUFS) e grava em `assets/audio/voice/pt_BR/`. Precisa do `oggenc` (`brew install vorbis-tools`).
+- `data/voice_bundle.json` diz qual tomada do servidor cada voz embutida é: o VoiceSync não baixa de novo, crua, uma tomada que o jogo já traz tratada (e apaga a cópia crua baixada antes). Escolher outra tomada no painel continua chegando ao jogo sem atualização.
 
 ## Próxima tarefa
 
