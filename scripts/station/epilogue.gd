@@ -263,28 +263,55 @@ func _rewind() -> void:
 		create_tween().tween_property(_fade, "color:a", 0.0, 0.6))
 
 
-## The operator himself at the end of the corridor, still, then coming at the camera in a breath.
+## The operator himself, down the room, standing still, then coming at the camera in a breath. He
+## stands short of whatever is between them (a table): the rush never goes through furniture.
 func _double() -> void:
 	var cam := station.player.camera
 	var me := PlayerBody.BODY_SCENE.instantiate() as Node3D
+	me.visible = false   # (until his clip has posed him: the first frame showed him in a T)
 	station.add_child(me)
 	var fwd := -cam.global_transform.basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
 	var floor_y := station.player.global_position.y
-	var far := cam.global_position + fwd * 5.5
-	var near := cam.global_position + fwd * 0.55
+	var from := Vector3(cam.global_position.x, floor_y + 0.5, cam.global_position.z)   # (under a table top)
+	var reach := 4.5
+	var hit := station.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(from, from + fwd * reach, 1, [station.player.get_rid()]))
+	if not hit.is_empty():
+		reach = maxf(1.4, from.distance_to(hit["position"]) - 0.5)
+	var far := from + fwd * reach
+	var near := from + fwd * 0.5
 	me.global_position = Vector3(far.x, floor_y, far.z)
 	me.look_at(Vector3(cam.global_position.x, floor_y, cam.global_position.z), Vector3.UP, true)
 	for mi in me.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ap := me.find_children("*", "AnimationPlayer", true, false)
+	var anim: AnimationPlayer = ap[0] if not ap.is_empty() else null
+	if anim:
+		anim.play(_clip(anim, ["idle", "breath", "stand"]))
+	get_tree().create_timer(0.12).timeout.connect(func() -> void: me.visible = true)
 	var t := create_tween()
 	t.tween_interval(1.4)
-	t.tween_callback(func() -> void: _play(SCARE_HIT, 3.0))
-	t.tween_property(me, "global_position", Vector3(near.x, floor_y, near.z), 0.32).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void:
+		_play(SCARE_HIT, 3.0)
+		if anim:
+			anim.play(_clip(anim, ["run", "sprint", "walk"]), 0.05, 2.2))
+	t.tween_property(me, "global_position", Vector3(near.x, floor_y, near.z), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_interval(0.07)
 	t.tween_callback(func() -> void: _fade_to(Color.BLACK, 0.0))
 	t.tween_interval(0.05)
 	t.tween_callback(me.queue_free)
+
+
+## The first of an animation player's clips whose name holds one of `words` (else its first).
+static func _clip(anim: AnimationPlayer, words: Array) -> String:
+	var clips := anim.get_animation_list()
+	for w in words:
+		for c in clips:
+			if str(c).to_lower().contains(w):
+				return c
+	return clips[0] if not clips.is_empty() else ""
 
 
 func _wait_done() -> bool:

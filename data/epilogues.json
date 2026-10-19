@@ -549,6 +549,50 @@
 				"after": 3.2,
 				"do": "end"
 			}
+		],
+		"_dev_scare": [
+			{
+				"do": "seize"
+			},
+			{
+				"do": "rewind"
+			},
+			{
+				"after": 2.6,
+				"do": "note",
+				"key": "epi.scare.shift215",
+				"seconds": 5
+			},
+			{
+				"after": 1.2,
+				"do": "hush",
+				"seconds": 0.8
+			},
+			{
+				"after": 1.0,
+				"do": "voice",
+				"stream": "res://assets/audio/scare/voice_n5_again.wav",
+				"db": 4.0
+			},
+			{
+				"after": 2.4,
+				"do": "turn_around",
+				"seconds": 1.4
+			},
+			{
+				"after": 1.5,
+				"do": "double"
+			},
+			{
+				"after": 2.2,
+				"do": "unhush"
+			},
+			{
+				"do": "release"
+			},
+			{
+				"do": "end"
+			}
 		]
 	},
 	"m01": {
