@@ -99,7 +99,10 @@ func test_cutting_the_k_cable_in_the_shaft() -> void:
 		riser = node
 	assert_not_null(riser, "the cutters' hook in the K-49 shaft")
 	riser.used.emit(station.player)
-	assert_true(Sim.sim.world.is_flag("k.cut.riser"))
+	assert_false(Sim.sim.world.is_flag("k.cut.riser"), "a scene, not a button: nothing is cut on the press")
+	await wait_until(func() -> bool: return Sim.sim.world.is_flag("k.cut.riser"), 10.0)
+	assert_true(Sim.sim.world.is_flag("k.cut.riser"), "cut on the snap")
+	await wait_seconds(3.2)   # (the lights back on, the operator's own again)
 
 
 func test_shift_215_on_the_desk() -> void:

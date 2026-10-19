@@ -977,6 +977,27 @@
 					"dread": 0.85
 				}
 			]
+		},
+		{
+			"id": "climax_fire",
+			"at": "04:12:30",
+			"do": [
+				{
+					"ignite": true
+				},
+				{
+					"dread": 0.95
+				}
+			]
+		},
+		{
+			"id": "climax_taunt",
+			"at": "04:13:30",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.climax"
+				}
+			]
 		}
 	]
 }
