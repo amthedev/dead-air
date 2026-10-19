@@ -6,7 +6,7 @@ extends Node
 ## off by the same calls the game makes. No HUD, no notes, no subtitles, no voices.
 ##   tools/godot_slot.sh $GODOT --path . --write-movie dev/out/gameplay/<clip>.avi --fixed-fps 60 \
 ##       --resolution 1920x1080 res://dev/gameplay.tscn -- --clip=<clip>
-## Clips: cadeira, corredor, apagao, fogo, ar, eco. Each quits itself when done.
+## Clips: cadeira, corredor, apagao, fogo, ar, eco, susto. Each quits itself when done.
 
 const CLIPS := {
 	"cadeira": {"mission": "m01", "seconds": 13.0, "dark": true},
@@ -15,6 +15,7 @@ const CLIPS := {
 	"fogo": {"mission": "m01", "seconds": 27.0},
 	"ar": {"mission": "m02", "seconds": 15.0},
 	"eco": {"mission": "m01", "seconds": 14.0, "advance_to": "04:11:52"},
+	"susto": {"mission": "m01", "seconds": 12.5, "dark": true},
 }
 
 var station: Station
@@ -234,6 +235,81 @@ func corredor() -> void:
 	_hold_dread = -1.0
 	Sim.sim.mind.battery = 9.0
 	player.light_on = true
+
+
+## For the social cut's jump scare (Allan, 19/10: "um susto do caralho"): the corridor in the beam;
+## far down it, at the edge of the light, the other Hellem standing still; the flashlight dies; it
+## comes back and she is gone; the breath out; he turns round, and she is right there, her face a
+## hand from his, in his own beam. The cut ends on her (the edit adds the hit and the scream).
+func susto() -> void:
+	_lights(false)
+	_place(Vector3(10.0, 0, 0.1), 90.0, -2.0)
+	Sim.sim.mind.battery = 9.0
+	player.light_on = true
+	_hold_dread = 0.4
+	await _at(0.6)
+	_walk("move_forward", 2.2)
+	await _at(2.2)
+	var far := _ghost(player.global_position + Vector3(-4.6, 0, 0.3), 0.35)
+	await _at(5.2)
+	_hold_dread = 0.85
+	Sim.sim.mind.battery = 6.0   # (the beam stutters)
+	await _at(6.0)
+	player.light_on = false   # (it dies: the dark, his heart)
+	Sim.sim.mind.battery = 0.0
+	await _at(7.4)
+	far.queue_free()
+	Sim.sim.mind.battery = 9.0
+	player.light_on = true   # (back: no one there)
+	_hold_dread = 0.5
+	_turn(rad_to_deg(_yaw) + 4.0, -1.0, 1.4)
+	await _at(9.4)
+	var behind := -player.global_transform.basis.z   # (where he faces now: she goes the other way)
+	behind.y = 0.0
+	_ghost(player.global_position - behind.normalized() * 0.78, 0.9)
+	_sway = 0.4
+	_turn(rad_to_deg(_yaw) + 180.0, -5.0, 0.5)   # (round, and she is there)
+
+
+## The other Hellem standing here, facing the eyes: pale and dim, nothing lit in her but what the
+## flashlight reaches (CitySet's model; the epilogue's apparition does the same).
+func _ghost(at: Vector3, glow: float) -> Node3D:
+	var her := CitySet.MARA.instantiate() as Node3D
+	station.add_child(her)
+	her.global_position = Vector3(at.x, player.global_position.y, at.z)
+	var eye := player.camera.global_position
+	her.look_at(Vector3(eye.x, her.global_position.y, eye.z), Vector3.UP, true)
+	for mi in her.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var src := m.get_active_material(0) as BaseMaterial3D
+		var dim := StandardMaterial3D.new()
+		if src:
+			dim.albedo_texture = src.albedo_texture
+			dim.normal_enabled = src.normal_enabled
+			dim.normal_texture = src.normal_texture
+		dim.albedo_color = Color(0.5, 0.5, 0.52)
+		dim.roughness = 0.9
+		m.material_override = dim
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ap := her.find_children("*", "AnimationPlayer", true, false)
+	if not ap.is_empty():
+		var anim := ap[0] as AnimationPlayer
+		for clip in anim.get_animation_list():
+			if str(clip).to_lower().contains("idle"):
+				anim.play(clip)
+				anim.speed_scale = 0.3   # (barely breathing)
+				break
+	# A cold light from under her chin, up her face: all of her the dark lets show.
+	var under := OmniLight3D.new()
+	under.light_color = Color(0.72, 0.82, 1.0)
+	under.light_energy = glow
+	under.omni_range = 0.9
+	under.omni_attenuation = 1.6
+	under.shadow_enabled = false   # (the nose's own shadow up the face read as a hole)
+	her.add_child(under)
+	var to_eye := (Vector3(eye.x, 0, eye.z) - Vector3(at.x, 0, at.z)).normalized()
+	under.global_position = her.global_position + Vector3(0, 1.3, 0) + to_eye * 0.38
+	return her
 
 
 ## The generator coughing on its last diesel; the lights stutter and die; the dark; the light.

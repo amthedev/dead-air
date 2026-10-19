@@ -21,6 +21,8 @@ STORY = os.path.join(DL, "DEAD_AIR_abertura_historia_noite1.mp4")
 SCARE1 = "/Users/allanmatheus/jogo-play/dev/out/scare/n1.avi"
 SCARE5 = "/Users/allanmatheus/jogo-play/dev/out/scare/n5.avi"
 W, H, FPS = 1080, 1920, 30
+SCREAM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sfx", "scream.wav")
+SCARE_HIT = "/Users/allanmatheus/jogo-play/assets/audio/scare/scare_hit.wav"
 GRADE = "eq=contrast=1.1:saturation=1.08:gamma=1.18:brightness=0.03,vignette=angle=PI/4.5,noise=alls=7:allf=t"
 
 # Each line: what Allan says, and the shots under it (source, start s, share of the line, focus x 0..1,
@@ -163,7 +165,16 @@ def shot(src, start, seconds, fx_x, fx, out):
     frames = max(2, int(seconds * FPS))
     fit = fx.endswith("-fit")
     fx = fx.removesuffix("-fit")
-    if fx == "punch":   # (a fast snap in on the cut, for the jokes and the calls to act)
+    post = ""
+    if fx.startswith("reveal@"):   # (the jump scare: still until R s, then a snap in, a shake that dies, the colours torn, a flash)
+        r = float(fx.split("@")[1])
+        rf = int(r * FPS)
+        x = f"iw/2-(iw/zoom/2)+if(gte(on,{rf}),sin(on*2.9)*26*exp(-(on-{rf})/10),0)"
+        y = f"ih/2-(ih/zoom/2)+if(gte(on,{rf}),cos(on*3.7)*20*exp(-(on-{rf})/10),0)"
+        z = f"if(lt(on,{rf}),1.0,1.32+0.03*sin(on*1.3))"
+        post = (f"rgbashift=rh=-22:bh=22:enable='between(t,{r:.2f},{r + 0.4:.2f})',"
+                f"eq=brightness=0.45:contrast=1.4:enable='between(t,{r:.2f},{r + 0.07:.2f})',")
+    elif fx == "punch":   # (a fast snap in on the cut, for the jokes and the calls to act)
         x = "iw/2-(iw/zoom/2)"
         y = "ih/2-(ih/zoom/2)"
         z = f"if(lt(on,5),1.0+0.06*on,1.3+0.06*on/{frames})"
@@ -181,7 +192,7 @@ def shot(src, start, seconds, fx_x, fx, out):
         z = f"1.0+0.14*on/{frames}"
     # (the story recording is letterboxed with its subtitle in the bottom bar: both cut off first)
     pre = "crop=iw:ih*0.78:0:ih*0.11," if src == STORY else ""
-    vf = f"{pre}{frame(fx_x, fit)}zoompan=z='{z}':x='{x}':y='{y}':d=1:s={W}x{H}:fps={FPS},{GRADE},format=yuv420p"
+    vf = f"{pre}{frame(fx_x, fit)}zoompan=z='{z}':x='{x}':y='{y}':d=1:s={W}x{H}:fps={FPS},{post}{GRADE},format=yuv420p"
     run(["-ss", f"{start}", "-t", f"{seconds:.3f}", "-i", src, "-vf", vf, "-r", str(FPS),
          "-af", "aresample=48000,aformat=channel_layouts=stereo,volume=0.45", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-fps_mode", "cfr", "-video_track_timescale", "15360",
          "-c:a", "aac", "-b:a", "160k", "-shortest", out])
@@ -212,7 +223,7 @@ def end_card(seconds, out):
 
 def main():
     os.makedirs(TMP, exist_ok=True)
-    pieces, voice_at, hits, t = [], [], [], 0.0
+    pieces, voice_at, hits, screams, t = [], [], [], [], 0.0
     for i, line in enumerate(LINES):
         secs = line_seconds(i, line)
         line_clips = []
@@ -239,8 +250,9 @@ def main():
         voice_at.append(t)
         if line.get("hit"):
             hits.append(t + secs - 0.25)
-        if line.get("scare"):
-            hits.append(t + 0.6)
+        if line.get("scare"):   # (the boom, and the scream on top of it)
+            hits.append(t + line.get("hit_at", 0.6))
+            screams.append(t + line.get("hit_at", 0.6))
         t += secs
     # the cut, then the sound: game bed (already in), Allan's voice at each line's start, a boom on each hit
     lst = os.path.join(TMP, "all.txt")
@@ -258,6 +270,11 @@ def main():
             inputs += ["-i", take]
             mix.append(f"[{n}:a]adelay={int(at * 1000)}|{int(at * 1000)},volume=1.6[v{n}]")
             labels.append(f"[v{n}]"); n += 1
+    for at in screams:
+        for sfx, vol in ((SCREAM, 1.5), (SCARE_HIT, 1.3)):
+            inputs += ["-i", sfx]
+            mix.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={int(at * 1000)}|{int(at * 1000)},volume={vol}[s{n}]")
+            labels.append(f"[s{n}]"); n += 1
     boom = "+".join(f"0.95*sin(2*PI*44*(t-{h:.2f}))*exp(-4*(t-{h:.2f}))*gte(t\\,{h:.2f})" for h in hits) or "0"
     inputs += ["-f", "lavfi", "-t", f"{total:.2f}", "-i", f"aevalsrc={boom}:s=48000"]
     mix.append(f"[{n}:a]lowpass=f=140,volume=1.2,aformat=channel_layouts=stereo[b]")

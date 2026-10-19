@@ -16,6 +16,7 @@ cm.VOICE_DIR = os.path.join(DL, "DEAD_AIR_voz_bistecone")
 cm.OUT = os.path.join(DL, "DEAD_AIR_tiktok_bistecone.mp4")
 cm.TMP = "/private/tmp/claude-501/social_bistecone"
 clip = lambda name: os.path.join(DL, name + ".mp4")
+SUSTO = "/Users/allanmatheus/jogo-play/dev/out/gameplay/susto.avi"
 
 cm.LINES = [
     {"say": "Mano, eu fiz um jogo de terror sozinho... e o *Bistecone* ainda nem sabe que ele existe.",
@@ -32,8 +33,12 @@ cm.LINES = [
      "shots": [(clip("10_robo"), 3.0, 0.45, 0.5, "push"), (clip("04_fogo"), 4.6, 0.55, 0.42, "shake")]},
     {"say": "...e tem *isso* aqui.",
      "shots": [(clip("03_corredor"), 7.6, 1.0, 0.5, "push")]},
-    {"say": "", "scare": True, "seconds": 1.05,
-     "shots": [(cm.SCARE5, 9.75, 1.0, 0.5, "scare")]},
+    # The jump scare (Allan, 19/10: the old one "não me deu nenhum susto"): recorded for this cut
+    # (dev/gameplay.gd --clip=susto). Her at the corridor's end in the beam; the beam dies; back on,
+    # no one; he turns round: her face, a hand away. 1.8 + 0.7 + 0.8 + 1.3 s.
+    {"say": "", "scare": True, "seconds": 4.6, "hit_at": 3.8,
+     "shots": [(SUSTO, 2.9, 1.8 / 4.6, 0.45, "push"), (SUSTO, 5.8, 0.7 / 4.6, 0.45, "push"),
+               (SUSTO, 7.4, 0.8 / 4.6, 0.45, "push"), (SUSTO, 9.35, 1.3 / 4.6, 0.46, "reveal@0.5")]},
     {"say": "Agora imagina o *Bistecone* tomando esse susto *ao vivo.*",
      "shots": [(clip("07_olho"), 3.0, 1.0, 0.5, "punch")]},
     {"say": "Então a missão é sua: *marca o Bistecone* aqui nos comentários.", "hit": True,
