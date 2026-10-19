@@ -12,12 +12,21 @@ extends Node
 ##   open_door · close_door · dawn {seconds} · hellem {to} · clocks {to, seconds} · doc {console, key}
 ##   wait {near: [x, y, z], radius | use: console | read: console | gone, timeout} · empty {every}
 ##   vanish {console} · fade {color, seconds} · end
+## The two scares (Allan, 18/10: "algo pra te dar um susto gigante na primeira e na última noite"):
+##   seize / release (the operator cannot move) · hush {seconds} / unhush (the room goes silent)
+##   voice {stream, db} (a line straight in the ear, no subtitle) · blowout (every lamp bursts, a hit)
+##   apparition {seconds} (the other Hellem, right before the eyes, in a red flash) · black
+##   rewind (the tape runs back: in the radio's chair again, 23:00) · turn_around {seconds}
+##   double (the operator himself, down the corridor, comes at the camera)
 
 signal finished
 
 const DATA := "res://data/epilogues.json"
 const WAIT_TIMEOUT := 120.0
 const DISSOLVE := 1.6   # seconds for a console to fade out of the room
+const SCARE_HIT := preload("res://assets/audio/scare/scare_hit.wav")
+const TAPE_REWIND := preload("res://assets/audio/scare/tape_rewind.wav")
+const HUSHED := ["Ambience", "SFX", "Radio", "Music"]
 
 var station: Station
 var objective: String = ""   # what the operator is asked to do now (a tr key; "" = nothing)
@@ -37,7 +46,12 @@ static func steps_for(mission: String, outcome: String) -> Array:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if not data is Dictionary:
 		return []
-	return ((data as Dictionary).get(mission, {}) as Dictionary).get(outcome, [])
+	var night: Dictionary = (data as Dictionary).get(mission, {})
+	if night.has(outcome):
+		return night[outcome]
+	if Sim.sim and Sim.sim.failed():   # (a lost night is played again: no ending, no scare)
+		return []
+	return night.get("*", [])   # ("*": every other outcome of the night)
 
 
 func _init(p_station: Station, steps: Array) -> void:
@@ -118,6 +132,159 @@ func _run(step: Dictionary) -> void:
 			_fade_to(_color(step.get("color", [0, 0, 0])), float(step.get("seconds", 2.0)))
 		"end":
 			finished.emit()
+		"seize":
+			station.player.set_physics_process(false)
+			station.player.set_process_unhandled_input(false)
+		"release":
+			station.player.set_physics_process(true)
+			station.player.set_process_unhandled_input(true)
+		"hush":
+			_hush(-60.0, float(step.get("seconds", 1.5)))
+		"unhush":
+			_hush(0.0, 0.05)
+		"voice":
+			_play(load(str(step["stream"])) as AudioStream, float(step.get("db", 0.0)))
+		"blowout":
+			_blowout()
+		"apparition":
+			_apparition(float(step.get("seconds", 0.3)))
+		"black":
+			_fade_to(Color.BLACK, 0.0)
+		"rewind":
+			_rewind()
+		"turn_around":
+			var p := station.player
+			create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).tween_property(p, "rotation:y", p.rotation.y + PI, float(step.get("seconds", 1.4)))
+		"double":
+			_double()
+
+
+## A scare's loudness: "reduce effects" keeps it to a jolt, not a blast.
+func _scare_db(db: float) -> float:
+	return db - (12.0 if bool(Settings.get_value("access/reduce_effects")) else 0.0)
+
+
+func _play(stream: AudioStream, db: float) -> void:
+	var a := AudioStreamPlayer.new()
+	a.stream = stream
+	a.volume_db = _scare_db(db)
+	add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+
+
+## Every bus but the voice's falls silent (the scare needs the quiet before it).
+func _hush(to_db: float, seconds: float) -> void:
+	for bus in HUSHED:
+		var i := AudioServer.get_bus_index(bus)
+		if i < 0:
+			continue
+		if not has_meta("bus_" + bus):
+			set_meta("bus_" + bus, AudioServer.get_bus_volume_db(i))
+		var from := AudioServer.get_bus_volume_db(i)
+		var target := to_db if to_db < -1.0 else float(get_meta("bus_" + bus))
+		create_tween().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(i, v), from, target, maxf(seconds, 0.01))
+
+
+## Every lamp in the room bursts at once: the hit, a white pop, then only a red glow is left.
+func _blowout() -> void:
+	_hush(0.0, 0.01)
+	_play(SCARE_HIT, 2.0)
+	for light in station._room_lights:
+		light.set_meta("off", true)
+	_flash(Color(1, 1, 1), 0.08)
+	var red := OmniLight3D.new()
+	red.name = "ScareRed"
+	red.light_color = Color(0.9, 0.06, 0.04)
+	red.light_energy = 2.6
+	red.omni_range = 4.0
+	red.shadow_enabled = false
+	station.add_child(red)
+	red.global_position = station.player.camera.global_position + Vector3(0, 1.0, 0)
+
+
+## The other Hellem, a step in front of the eyes, lit red: there for `seconds`, then gone.
+func _apparition(seconds: float) -> void:
+	var cam := station.player.camera
+	var her := CitySet.MARA.instantiate() as Node3D
+	station.add_child(her)
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var at := cam.global_position + fwd * 0.8
+	at.y = station.player.global_position.y
+	her.global_position = at
+	her.look_at(Vector3(cam.global_position.x, at.y, cam.global_position.z), Vector3.UP, true)
+	for mi in her.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var src := m.get_active_material(0) as BaseMaterial3D
+		var dim := StandardMaterial3D.new()
+		if src:
+			dim.albedo_texture = src.albedo_texture
+		dim.albedo_color = Color(0.55, 0.42, 0.4)
+		dim.roughness = 0.95
+		m.material_override = dim
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ap := her.find_children("*", "AnimationPlayer", true, false)
+	if not ap.is_empty():
+		var anim := ap[0] as AnimationPlayer
+		for clip in anim.get_animation_list():
+			if str(clip).to_lower().contains("idle"):
+				anim.play(clip)
+				break
+	get_tree().create_timer(seconds).timeout.connect(her.queue_free)
+
+
+## A frame of light over everything (the lamps going), fading at once.
+func _flash(color: Color, seconds: float) -> void:
+	_fade_to(color, 0.0)
+	create_tween().tween_property(_fade, "color:a", 0.0, seconds)
+
+
+## The tape runs back: a squeal, the picture whites out, and the operator is in the radio's chair
+## again at 23:00, the lamps on, as at the start of every turn.
+func _rewind() -> void:
+	_play(TAPE_REWIND, 0.0)
+	_fade_to(Color(0.9, 0.92, 1.0), 0.15)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		var radio := station.consoles.get("radio") as Node3D
+		var p := station.player
+		if radio:
+			p.global_position = radio.global_position + radio.global_transform.basis.z * 1.0
+			p.rotation.y = radio.global_rotation.y
+		station.close_blast_door()
+		var dawn := station._arrival.get_node_or_null("VestibuleEnd") as MeshInstance3D
+		if dawn:
+			dawn.transparency = 0.0
+		for light in station._room_lights:
+			light.remove_meta("off")
+		station.epilogue_light = 1.0
+		station.clock_override = MissionClock.parse("23:00")
+		create_tween().tween_property(_fade, "color:a", 0.0, 0.6))
+
+
+## The operator himself at the end of the corridor, still, then coming at the camera in a breath.
+func _double() -> void:
+	var cam := station.player.camera
+	var me := PlayerBody.BODY_SCENE.instantiate() as Node3D
+	station.add_child(me)
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var floor_y := station.player.global_position.y
+	var far := cam.global_position + fwd * 5.5
+	var near := cam.global_position + fwd * 0.55
+	me.global_position = Vector3(far.x, floor_y, far.z)
+	me.look_at(Vector3(cam.global_position.x, floor_y, cam.global_position.z), Vector3.UP, true)
+	for mi in me.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var t := create_tween()
+	t.tween_interval(1.4)
+	t.tween_callback(func() -> void: _play(SCARE_HIT, 3.0))
+	t.tween_property(me, "global_position", Vector3(near.x, floor_y, near.z), 0.32).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void: _fade_to(Color.BLACK, 0.0))
+	t.tween_interval(0.05)
+	t.tween_callback(me.queue_free)
 
 
 func _wait_done() -> bool:
