@@ -479,54 +479,54 @@ tapes.k_loop_meta,LINE K · loop recording · stamp D5 04:12 · voice: unidentif
 end.prototype2,End of the second night. The station keeps listening.,Fim da segunda noite. A estação continua ouvindo.
 chapter.number,CHAPTER %d,CAPÍTULO %d
 chapter.day,Day %d · %s,Dia %d · %s
-obj.m01.wait_call,The radio. Someone should call tonight.,O rádio. Alguém deve chamar esta noite.
-obj.m01.wait_call.full,Explore the station. Keep an ear on the radio: someone should call around 03:02.,Explore a estação. Fique de ouvido no rádio: alguém deve chamar por volta das 03:02.
-obj.m01.answer,A call on the radio. Someone out there.,Um chamado no rádio. Tem alguém lá fora.
-obj.m01.answer.full,"Hellem is calling: on the radio, tune 147.30 MHz and press ANSWER THE CALL.","A Hellem está chamando: no rádio, sintonize 147,30 MHz e aperte RESPONDER AO CHAMADO."
-obj.m01.route,She wants a way here. Which signal can I trust?,Ela quer um caminho até aqui. Em qual sinal dá pra confiar?
-obj.m01.route.full,"Help Hellem choose a route to the station. Compare the signals on the Board; on the radio, PROPOSE A ROUTE backed by evidence.","Ajude a Hellem a escolher uma rota até a estação. Compare os sinais no Quadro e, no rádio, PROPONHA UMA ROTA com uma evidência."
-obj.m01.follow,She is out there now. What is in her way?,Ela está lá fora agora. O que está no caminho dela?
-obj.m01.follow.full,"Hellem is on her way. Follow her on the cameras and keep on what she needs (gates, lift).","A Hellem está a caminho. Acompanhe pelas câmeras e mantenha ligado o que ela precisa (portões, elevador)."
-obj.m01.safe,She made it. 04:12 is coming.,Ela conseguiu. Logo dá 04:12.
-obj.m01.safe.full,Hellem is safe. Wait for the Eco at 04:12.,A Hellem está segura. Espere o Eco às 04:12.
-obj.m01.lost,Nothing on the radio.,Nada no rádio.
-obj.m01.lost.full,Silence on the radio. Wait.,Silêncio no rádio. Espere.
-obj.m02.wait,The generator sounds wrong tonight.,O gerador está com um barulho estranho hoje.
-obj.m02.wait.full,Explore the station and keep an eye on the generator.,Explore a estação e fique de olho no gerador.
-obj.m02.ammeter,Something is drawing power. Where?,Alguma coisa está puxando energia. Onde?
-obj.m02.ammeter.full,The generator draws more than the panel adds up. Read the ammeter on the power room panel.,O gerador gasta mais do que o painel soma. Leia o amperímetro no painel da sala de Energia.
-obj.m02.feeders,The extra power goes somewhere.,A energia a mais vai para algum lugar.
-obj.m02.feeders.full,Where does the extra power go?,Para onde vai a energia a mais?
-obj.m02.experiment,Is camera 3 really on our line?,A câmera 3 está mesmo na nossa linha?
-obj.m02.experiment.full,"Two-person test, with Hellem:","Teste a dois, com a Hellem:"
-obj.m02.follow_k,Where does the K line go?,Para onde vai a linha K?
-obj.m02.follow_k.full,Follow line K:,Siga a linha K:
-obj.m02.decide,A room that is not on any plan. What do I do with it before 04:12?,Uma sala que não está em planta nenhuma. O que eu faço com ela antes das 04:12?
-obj.m02.decide.full,"You found Sala K. Decide before 04:12: cut line K (its fuse, by robot), isolate it (switch S-49 on the power panel, once the experiment has shown K is not on our feeders) or leave it.","Você achou a Sala K. Decida até as 04:12: cortar a linha K (o fusível, pelo robô), isolá-la (chave S-49 no painel de energia, depois que o experimento mostrar que K não está nos nossos alimentadores) ou deixar como está."
-obj.m02.done_cut,It is done. Only 04:12 now.,Está feito. Agora só falta 04:12.
-obj.m02.done_cut.full,Line K is cut: the fuse is out. Nothing is left to decide. Wait for the Echo at 04:12 (the clocks run fast by themselves until something happens) and keep an ear on the radio.,A linha K está cortada: o fusível saiu. Não falta decidir nada. Espere o Eco às 04:12 (os relógios correm sozinhos até algo acontecer) e fique de ouvido no rádio.
-obj.m02.done_isolated,It is done. Only 04:12 now.,Está feito. Agora só falta 04:12.
-obj.m02.done_isolated.full,Line K is isolated: S-49 is open. Nothing is left to decide. Wait for the Echo at 04:12 (the clocks run fast by themselves until something happens) and keep an ear on the radio.,A linha K está isolada: a S-49 está aberta. Não falta decidir nada. Espere o Eco às 04:12 (os relógios correm sozinhos até algo acontecer) e fique de ouvido no rádio.
-obj.m02.asleep,Hellem is not answering. The air in here is heavy.,A Hellem não responde. O ar aqui está pesado.
-obj.m02.asleep.full,Hellem fell asleep: the air is bad. Switch the ventilation back on at the panel.,A Hellem dormiu: o ar está ruim. Religue a ventilação no painel.
-obj.m02.teo,A voice near 151. Not hers.,Uma voz perto de 151. Não é a dela.
-obj.m02.teo.full,Someone is transmitting near 151 MHz. Tune the radio.,Tem alguém transmitindo perto de 151 MHz. Sintonize o rádio.
-obj.m02.step.recorder,the recorder,o registrador
-obj.m02.step.recorder.full,Recorder (radio room): wait for pen 3 to jump,Registrador (sala de Rádio): espere a pena 3 saltar
+obj.m01.wait_call,Someone should call on the radio tonight.,Alguém deve chamar no rádio esta noite.
+obj.m01.wait_call.full,"Look around the station, but keep an ear on the radio: someone should call around 03:02.","Explore a estação, mas fique de ouvido no rádio: alguém deve chamar perto das 03:02."
+obj.m01.answer,Someone is calling on the radio. Go and answer.,Tem alguém chamando no rádio. Vá atender.
+obj.m01.answer.full,"Hellem is calling: on the radio, tune to 147.30 MHz and press ANSWER.","A Hellem está chamando: no rádio, sintonize 147,30 MHz e aperte RESPONDER."
+obj.m01.route,Hellem needs a safe way here. Which signal can you trust?,A Hellem precisa de um caminho seguro. Em qual sinal dá para confiar?
+obj.m01.route.full,"Help Hellem choose a way to the station. Compare the signals on the Board, then on the radio use PROPOSE A ROUTE with a piece of evidence.","Ajude a Hellem a escolher um caminho até a estação. Compare os sinais no Quadro e, no rádio, use PROPOR UMA ROTA com uma prova."
+obj.m01.follow,Hellem is on her way. Keep an eye on her through the cameras.,A Hellem está a caminho. Fique de olho nela pelas câmeras.
+obj.m01.follow.full,"Hellem is on her way. Follow her on the cameras and keep on what she will need along the way (gates, lift).","A Hellem está a caminho. Acompanhe ela pelas câmeras e deixe ligado o que ela vai precisar no trajeto (portões, elevador)."
+obj.m01.safe,She made it. Now wait for 04:12.,Ela chegou bem. Agora é esperar as 04:12.
+obj.m01.safe.full,Hellem is safe. Now just wait for the Eco at 04:12.,"A Hellem está segura. Agora é só esperar o Eco, às 04:12."
+obj.m01.lost,The radio has gone quiet.,O rádio ficou em silêncio.
+obj.m01.lost.full,The radio has gone quiet. There is nothing to do now but wait.,O rádio ficou em silêncio. Agora não há o que fazer: espere.
+obj.m02.wait,The generator is making a strange noise tonight.,O gerador está fazendo um barulho estranho hoje.
+obj.m02.wait.full,Look around the station and keep an eye on the generator.,Explore a estação e fique de olho no gerador.
+obj.m02.ammeter,Something is drawing power in secret. Find out what.,Tem alguma coisa gastando energia escondida. Descubra o quê.
+obj.m02.ammeter.full,The generator is spending more than the panel shows. Check the ammeter on the panel in the Power room.,O gerador está gastando mais do que o painel mostra. Confira o amperímetro no painel da sala de Energia.
+obj.m02.feeders,Power is going somewhere. Find out where.,Tem energia indo para algum lugar. Descubra para onde.
+obj.m02.feeders.full,Find out where the extra power is going:,Descubra para onde vai a energia que está sobrando:
+obj.m02.experiment,Is camera 3 really on our line? Test it with Hellem.,A câmera 3 está mesmo ligada na nossa linha? Teste com a Hellem.
+obj.m02.experiment.full,Run the test together with Hellem:,Faça o teste junto com a Hellem:
+obj.m02.follow_k,Follow line K and see where it goes.,Siga a linha K e veja até onde ela vai.
+obj.m02.follow_k.full,Follow line K's path:,Siga o caminho da linha K:
+obj.m02.decide,You found a room that is on no plan. Decide what to do before 04:12.,Você achou uma sala que não existe na planta. Decida o que fazer antes das 04:12.
+obj.m02.decide.full,"You found Room K. Before 04:12, choose: cut line K (the robot pulls the fuse), isolate it (switch S-49 on the power panel, once the test shows K is not on our feeders), or leave it as it is.","Você encontrou a Sala K. Antes das 04:12, escolha: cortar a linha K (o robô tira o fusível), isolar a linha (chave S-49 no painel de energia, depois que o teste mostrar que a K não está nos nossos alimentadores) ou deixar tudo como está."
+obj.m02.done_cut,Done. Now wait for 04:12.,Feito. Agora é esperar as 04:12.
+obj.m02.done_cut.full,Line K is cut: the fuse is out. Nothing else to decide. Wait for the Eco at 04:12 (the clock runs on its own until something happens) and keep an ear on the radio.,A linha K foi cortada: o fusível saiu. Não falta decidir mais nada. Espere o Eco às 04:12 (o relógio anda sozinho até algo acontecer) e fique de ouvido no rádio.
+obj.m02.done_isolated,Done. Now wait for 04:12.,Feito. Agora é esperar as 04:12.
+obj.m02.done_isolated.full,Line K is isolated: S-49 is open. Nothing else to decide. Wait for the Eco at 04:12 (the clock runs on its own until something happens) and keep an ear on the radio.,A linha K está isolada: a S-49 está aberta. Não falta decidir mais nada. Espere o Eco às 04:12 (o relógio anda sozinho até algo acontecer) e fique de ouvido no rádio.
+obj.m02.asleep,Hellem has stopped answering. The air is getting heavy.,A Hellem parou de responder. O ar está ficando pesado.
+obj.m02.asleep.full,Hellem has fallen asleep: the air is bad. Turn the ventilation back on at the power panel.,A Hellem pegou no sono: o ar está ruim. Religue a ventilação no painel de energia.
+obj.m02.teo,There is another voice near 151. It isn't Hellem.,"Tem outra voz no rádio, perto de 151. Não é a Hellem."
+obj.m02.teo.full,Someone is transmitting near 151 MHz. Tune the radio to listen.,Tem alguém transmitindo perto de 151 MHz. Sintonize o rádio para ouvir.
+obj.m02.step.recorder,the chart recorder,o registrador de carga
+obj.m02.step.recorder.full,"At the chart recorder (Radio room), wait for pen 3 to jump","No registrador de carga (sala de Rádio), espere a pena 3 saltar"
 obj.m02.step.plan,the old plans,as plantas antigas
-obj.m02.step.plan.full,Electrical plan (archive desk),Planta elétrica (mesa do Arquivo)
-obj.m02.step.analyze,what does not add up,o que não bate
-obj.m02.step.analyze.full,ANALYZE the conflict on the Board,ANALISE o conflito no Quadro
-obj.m02.step.hold_b,"Hellem, at the lever","a Hellem, na alavanca"
-obj.m02.step.hold_b.full,Intercom: ask her to hold feeder B open,Interfone: peça que ela segure o B desligado
-obj.m02.step.cam03,camera 3,a câmera 3
-obj.m02.step.cam03.full,Cameras: is CAM-03 still on the air?,Câmeras: a CAM-03 continua no ar?
-obj.m02.step.k_tag,the cable,o cabo
-obj.m02.step.k_tag.full,"The cable tag, in the corridor","A etiqueta do cabo, no corredor"
-obj.m02.step.k_shelves,the archive,o arquivo
-obj.m02.step.k_shelves.full,The archive shelves,As estantes do Arquivo
-obj.m02.step.k_tunnel,below,lá embaixo
-obj.m02.step.k_tunnel.full,"The tunnel, by robot: duct on the left, ~12 m from base","O túnel, com o robô: duto à esquerda, uns 12 m da base"
+obj.m02.step.plan.full,Look at the wiring plan on the Archive's desk,Veja a planta elétrica na mesa do Arquivo
+obj.m02.step.analyze,what doesn't add up on the Board,o que não bate no Quadro
+obj.m02.step.analyze.full,"On the Board, press ANALYZE on the conflict","No Quadro, aperte ANALISAR no conflito"
+obj.m02.step.hold_b,ask Hellem for a hand,peça ajuda à Hellem
+obj.m02.step.hold_b.full,Intercom: ask her to hold feeder B off,Interfone: peça para ela segurar o alimentador B desligado
+obj.m02.step.cam03,check camera 3,confira a câmera 3
+obj.m02.step.cam03.full,Cameras: is CAM-03 still on air?,Câmeras: a CAM-03 ainda está no ar?
+obj.m02.step.k_tag,the cable in the corridor,o cabo do corredor
+obj.m02.step.k_tag.full,"Read the tag on the cable, in the corridor","Leia a etiqueta do cabo, no corredor"
+obj.m02.step.k_shelves,the shelves in the Archive,as estantes do Arquivo
+obj.m02.step.k_shelves.full,Search the shelves in the Archive,Procure nas estantes do Arquivo
+obj.m02.step.k_tunnel,the tunnel down below,o túnel lá embaixo
+obj.m02.step.k_tunnel.full,"Send the robot into the tunnel: the duct is on the left, about 12 m past the base","Desça o robô ao túnel: o duto fica à esquerda, uns 12 m depois da base"
 settings.objective,Show current objective (help),Mostrar objetivo atual (ajuda)
 pause.manual,Station manual,Manual da estação
 menu.manual,Station manual,Manual da estação
@@ -775,28 +775,28 @@ field.se07_dead,SE-07: 0 V,SE-07: 0 V
 field.gate_open,Hospital ambulance gate: OPEN,Portão de ambulâncias do hospital: ABERTO
 field.gate_shut,Hospital ambulance gate: shut,Portão de ambulâncias do hospital: fechado
 tunnel.k_cycle,CYCLE %d/7,CICLO %d/7
-obj.m03.wait,Someone called on 151 last night.,Alguém chamou no 151 ontem.
-obj.m03.wait.full,Keep the radio near 151.10. Someone called from there last night.,"Fique perto de 151,10 no rádio. Alguém chamou de lá ontem."
-obj.m03.answer,Teo is calling.,O Teo está chamando.
+obj.m03.wait,Yesterday someone called on 151. Stay alert.,Ontem alguém chamou no 151. Fique atento.
+obj.m03.wait.full,Keep the radio near 151.10. Someone called on that frequency yesterday.,"Deixe o rádio perto de 151,10. Ontem alguém chamou nessa frequência."
+obj.m03.answer,Teo is calling on the radio.,O Teo está chamando no rádio.
 obj.m03.answer.full,Teo is calling on 151.10. Tune the radio and answer.,"O Teo está chamando em 151,10. Sintonize o rádio e responda."
-obj.m03.watch,Camera 4 does not always show the same street.,A câmera 4 nem sempre mostra a mesma rua.
-obj.m03.watch.full,"Watch CAM-04 (camera bank, left screen). It does not always show the same street.","Observe a CAM-04 (banco de câmeras, tela da esquerda). Ela nem sempre mostra a mesma rua."
-obj.m03.timeline,Which of these frames are tonight?,Quais dessas imagens são desta noite?
-obj.m03.timeline.full,"On the timeline wall (radio room, by the door), put CAM-04's frames in order by what causes what. Frames that cannot be tonight go on the bottom string. Then CHECK.","Na parede da linha do tempo (sala de Rádio, junto à porta), ponha os quadros da CAM-04 na ordem do que causa o quê. Os que não podem ser desta noite vão na corda de baixo. Depois, CONFERIR."
-obj.m03.decide,I know what happens at the tram. Do they?,Eu sei o que acontece no bonde. Eles sabem?
-obj.m03.decide.full,"You know what happens at the tram. Trip SE-07 (field controls) when Teo says they are leaving: the 30 s pulse trips it and it closes again by itself 10 min later. Or talk Teo out of the tram (radio, 151.10).","Você sabe o que acontece no bonde. Desarme a SE-07 (comandos de campo) quando o Teo avisar que estão saindo: o pulso de 30 s a desarma e ela religa sozinha 10 min depois. Ou convença o Teo a não ir pelo bonde (rádio, 151,10)."
-obj.m03.follow,They are out.,Eles saíram.
-obj.m03.follow.full,Teo's group is out. Follow them on CAM-04.,O grupo do Teo saiu. Acompanhe pela CAM-04.
-obj.m03.follow_yard,They are out by the yard. Only the radio reaches them.,Saíram pelo pátio. Só o rádio alcança eles.
-obj.m03.follow_yard.full,"Teo's group is out by the yard. CAM-04 only shows Rua Aurora: follow them on the radio, 151.10.","O grupo do Teo saiu pelo pátio. A CAM-04 só mostra a Rua Aurora: acompanhe pelo rádio, em 151,10."
-obj.m03.plan_viaduto,They are taking the yard. Is the way open?,Eles vão pelo pátio. O caminho está aberto?
-obj.m03.plan_viaduto.full,"Teo is taking the yard and the viaduct. The ambulance gate is shut: open it at the field controls before they leave at 03:30, or they break the lock and lose time.","O Teo vai pelo pátio e pelo viaduto. O portão das ambulâncias está fechado: abra-o nos comandos de campo antes de eles saírem, às 03:30, ou eles arrebentam o cadeado e perdem tempo."
-obj.m03.plan_viaduto_open,The way is open. 03:30.,O caminho está aberto. 03:30.
-obj.m03.plan_viaduto_open.full,"Teo is taking the yard and the viaduct, and the ambulance gate is open. They leave at 03:30: wait near the radio (the clocks run fast by themselves until something happens).","O Teo vai pelo pátio e pelo viaduto, e o portão das ambulâncias está aberto. Saem às 03:30: espere perto do rádio (os relógios correm sozinhos até algo acontecer)."
-obj.m03.plan_ficar,They are staying down there. Only 04:12 now.,Eles vão ficar lá embaixo. Agora só falta 04:12.
-obj.m03.plan_ficar.full,Teo's group will ride out the Echo in the basement. Nothing is left to decide. Wait for the Echo at 04:12 (the clocks run fast by themselves until something happens).,O grupo do Teo vai passar o Eco no subsolo. Não há mais nada a decidir. Espere o Eco às 04:12 (os relógios correm sozinhos até algo acontecer).
-obj.m03.done,Nothing more for them tonight.,Nada mais a fazer por eles esta noite.
-obj.m03.done.full,Nothing more for Teo tonight. The station is yours until 04:12.,Nada mais a fazer pelo Teo esta noite. A estação é sua até as 04:12.
+obj.m03.watch,Camera 4 doesn't always show the same street. Watch it.,A câmera 4 nem sempre mostra a mesma rua. Observe.
+obj.m03.watch.full,"Watch CAM-04 (camera bank, left screen): it doesn't always show the same street.","Observe a CAM-04 (banco de câmeras, tela da esquerda): ela nem sempre mostra a mesma rua."
+obj.m03.timeline,Which of these pictures really belong to tonight? Build the timeline.,Quais dessas imagens são mesmo desta noite? Monte a linha do tempo.
+obj.m03.timeline.full,"On the timeline wall (Radio room, by the door), put the CAM-04 frames in the order one causes the next. The ones that can't be from tonight go on the lower string. Then press CHECK.","Na parede da linha do tempo (sala de Rádio, ao lado da porta), coloque os quadros da CAM-04 na ordem em que um causa o outro. Os que não podem ser desta noite vão na corda de baixo. Depois, aperte CONFERIR."
+obj.m03.decide,You know what happens at the tram. Act before they get there.,Você sabe o que vai acontecer no bonde. Aja antes de eles chegarem lá.
+obj.m03.decide.full,"You know what happens at the tram. When Teo says they're leaving, trip SE-07 at the field controls (its 30 s pulse shuts it off, and it comes back on by itself 10 min later). Or talk Teo out of going by the tram (radio, 151.10).","Você sabe o que vai acontecer no bonde. Quando o Teo avisar que estão saindo, desarme a SE-07 nos comandos de campo (o pulso de 30 s a desliga, e ela religa sozinha 10 min depois). Ou convença o Teo a não ir pelo bonde (rádio, 151,10)."
+obj.m03.follow,They've left. Follow them on the camera.,Eles saíram. Acompanhe pela câmera.
+obj.m03.follow.full,Teo's group has left. Follow them on CAM-04.,O grupo do Teo saiu. Acompanhe pela CAM-04.
+obj.m03.follow_yard,They went through the yard. Only the radio can follow them.,Eles foram pelo pátio. Só dá para acompanhar pelo rádio.
+obj.m03.follow_yard.full,"Teo's group went through the yard, and CAM-04 only shows Rua Aurora. Follow them on the radio, on 151.10.","O grupo do Teo saiu pelo pátio, e a CAM-04 só mostra a Rua Aurora. Acompanhe pelo rádio, em 151,10."
+obj.m03.plan_viaduto,They're going through the yard. Make sure the way is open.,Eles vão pelo pátio. Confira se o caminho está aberto.
+obj.m03.plan_viaduto.full,"Teo is going through the yard and over the viaduct, but the ambulance gate is shut. Open it at the field controls before they leave at 03:30, or they'll lose time breaking the padlock.","O Teo vai pelo pátio e pelo viaduto, mas o portão das ambulâncias está fechado. Abra o portão nos comandos de campo antes de eles saírem, às 03:30, senão vão perder tempo arrombando o cadeado."
+obj.m03.plan_viaduto_open,The way is open. They leave at 03:30.,Caminho aberto. Eles saem às 03:30.
+obj.m03.plan_viaduto_open.full,"Teo is going through the yard and over the viaduct, and the ambulance gate is already open. They leave at 03:30: wait by the radio (the clock runs on its own until something happens).","O Teo vai pelo pátio e pelo viaduto, e o portão das ambulâncias já está aberto. Eles saem às 03:30: espere perto do rádio (o relógio anda sozinho até algo acontecer)."
+obj.m03.plan_ficar,They'll stay underground. Now wait for 04:12.,Eles vão ficar no subsolo. Agora é esperar as 04:12.
+obj.m03.plan_ficar.full,Teo's group will sit out the Eco underground. Nothing else to decide. Wait for the Eco at 04:12 (the clock runs on its own until something happens).,O grupo do Teo vai esperar o Eco no subsolo. Não há mais nada a decidir. Espere o Eco às 04:12 (o relógio anda sozinho até algo acontecer).
+obj.m03.done,There's nothing more you can do for them tonight.,Não há mais nada a fazer por eles esta noite.
+obj.m03.done.full,"There's nothing more you can do for Teo tonight. Until 04:12, the station is yours.","Não há mais nada a fazer pelo Teo esta noite. Até as 04:12, a estação é sua."
 book.timeline.title,8. The timeline wall,8. A parede da linha do tempo
 book.timeline.body,"When a camera's stamps stop making sense, rebuild the night on the paper by the radio room door.
 Every frame you watch for two seconds is printed and pinned on the TONIGHT string, ordered by its stamp. Move it with ← →; send a frame that cannot belong to tonight to the bottom string with ↕.
@@ -862,18 +862,18 @@ end.hellem_left,Hellem left the station,A Hellem foi embora da estação
 end.scar,Hellem's scar,A cicatriz da Hellem
 end.robot_lost,Robot lost in Line K,Robô perdido na Linha K
 end.prototype4,End of the fourth night. One left.,Fim da quarta noite. Falta uma.
-obj.m04.wait,Sala K goes deeper than the plan.,A Sala K vai mais fundo do que a planta.
-obj.m04.wait.full,"Send the robot down: workshop lift, service tunnel, the duct to Sala K, the ramp in its south wall.","Mande o robô para baixo: elevador da oficina, túnel de serviço, o duto até a Sala K, a rampa na parede sul dela."
-obj.m04.chain,Down there the signal does not reach far.,Lá embaixo o sinal não vai longe.
-obj.m04.chain.full,In the gallery the link dies fast. Drop repeaters ({robot_repeater}) where the tunnels turn; the map in the corner shows each one's reach.,Na galeria o sinal morre rápido. Deixe repetidores ({robot_repeater}) onde os túneis viram; o mapa no canto mostra o alcance de cada um.
-obj.m04.lab,The plan lies about the south tunnel.,A planta mente sobre o túnel sul.
-obj.m04.lab.full,The plan's south tunnel is blocked. Find the way the plan does not show.,O túnel sul da planta está bloqueado. Ache o caminho que a planta não mostra.
-obj.m04.inside,Lab 49/K. Someone worked here.,Laboratório 49/K. Alguém trabalhava aqui.
-obj.m04.inside.full,"You are in lab 49/K. Look at the console, the projector, the tape — and mind the battery home.","Você está no laboratório 49/K. Olhe o console, o projetor, a fita — e cuide da bateria para voltar."
-obj.m04.home,Whatever is still down there at 04:12 stays there.,O que estiver lá embaixo às 04:12 fica lá.
-obj.m04.home.full,Bring the robot home before the Eco: what is still in Line K at 04:12 stays there.,Traga o robô de volta antes do Eco: o que estiver na Linha K às 04:12 fica lá.
-obj.m04.home_cells,The battery is going. Line K has power — at a price.,A bateria está acabando. A linha K tem energia — a um preço.
-obj.m04.home_cells.full,"Bring the robot home before the Eco. Low on battery? The K cells (west spur, first junction) recharge it, but drawing on K brings the Eco forward.","Traga o robô de volta antes do Eco. Pouca bateria? As células K (ramal oeste, 1º cruzamento) recarregam, mas puxar de K adianta o Eco."
+obj.m04.wait,Room K goes deeper than the plan shows.,A Sala K vai mais fundo do que a planta mostra.
+obj.m04.wait.full,"Send the robot down: workshop lift, service tunnel, the duct to Room K, and the ramp on its south wall.","Mande o robô lá para baixo: elevador da oficina, túnel de serviço, o duto até a Sala K e a rampa na parede sul dela."
+obj.m04.chain,"Down below, the signal fades fast.","Lá embaixo, o sinal se perde rápido."
+obj.m04.chain.full,In the gallery the signal dies fast. Drop repeaters ({robot_repeater}) where the tunnels turn: the map in the corner shows each one's range.,"Na galeria, o sinal morre rápido. Deixe repetidores ({robot_repeater}) nas curvas dos túneis: o mapa no canto mostra o alcance de cada um."
+obj.m04.lab,The plan is wrong about the south tunnel.,A planta está errada sobre o túnel sul.
+obj.m04.lab.full,The plan's south tunnel is blocked. Find the way the plan doesn't show.,O túnel sul da planta está bloqueado. Ache o caminho que a planta não mostra.
+obj.m04.inside,Lab 49/K. Someone used to work here. Look around.,Laboratório 49/K. Alguém trabalhava aqui. Investigue.
+obj.m04.inside.full,"You're in lab 49/K. Examine the console, the projector and the tape, and watch the battery so you can get back.","Você está no laboratório 49/K. Examine o console, o projetor e a fita, e cuide da bateria para conseguir voltar."
+obj.m04.home,Whatever is still down there at 04:12 stays there.,O que ficar lá embaixo às 04:12 não volta mais.
+obj.m04.home.full,Bring the robot back before the Eco: whatever is on Line K at 04:12 stays there.,Traga o robô de volta antes do Eco: o que estiver na Linha K às 04:12 fica lá para sempre.
+obj.m04.home_cells,"The battery is running out. Line K has power, at a price.","A bateria está no fim. A linha K tem energia, mas cobra um preço."
+obj.m04.home_cells.full,"Bring the robot back before the Eco. Low battery? The K cells (west branch, first crossing) recharge it, but drawing from K brings the Eco closer.","Traga o robô de volta antes do Eco. Bateria fraca? As células K (ramal oeste, primeiro cruzamento) recarregam, mas puxar energia da K adianta o Eco."
 station.k49_open,Door K-49 stands open: a shaft goes down with the K cable.,A porta K-49 está aberta: um poço desce junto com o cabo K.
 note.hellem_leaves,Hellem walks to the blast door. She does not look back.,A Hellem vai até a porta blindada. Não olha para trás.
 tunnel.k_ramp,LINE K ↓,LINHA K ↓
@@ -993,12 +993,12 @@ end.piece.tape_k,the K tape (day 4: play it on the tape deck),a fita K (dia 4: t
 end.piece.drawer,drawer 214 (day 5: find it and open it),a gaveta 214 (dia 5: ache-a e abra-a)
 end.piece.lab,the lab's video or master tape (day 6: record it or bring it home),o vídeo ou a fita-mestra do laboratório (dia 6: grave-o ou traga-a de volta)
 end.prototype5,End of DEAD AIR. Thank you for playing.,Fim de DEAD AIR. Obrigado por jogar.
-obj.m05.wait,It will talk. What do I have against it?,Ele vai falar. O que eu tenho contra ele?
-obj.m05.wait.full,Listen. It will talk. Answer its claims on the radio with evidence — and check where each piece came through.,Escute. Ele vai falar. Responda às afirmações dele no rádio com provas — e confira por onde cada prova veio.
-obj.m05.choose,"Before 04:12. All of it, or nothing.","Antes das 04:12. Tudo, ou nada."
-obj.m05.choose.full,"Before 04:12: cut line K at every point (S-49, the K-49 shaft, the lab) after taking at least two of its claims, or bring the ENSAIO down and broadcast over the Echo.","Antes das 04:12: corte a linha K em todos os pontos (S-49, o poço da K-49, o laboratório) depois de derrubar pelo menos duas afirmações dele, ou derrube o ENSAIO e transmita por cima do Eco."
-obj.m05.d1,The first night is open.,A primeira noite está aberta.
-obj.m05.d1.full,The D1 23:46 frame is open. The radio can reach it now.,O quadro de D1 23:46 está aberto. O rádio alcança ele agora.
+obj.m05.wait,He's going to speak. Gather proof against him.,Ele vai falar. Junte provas contra ele.
+obj.m05.wait.full,"Listen: he's going to speak. Answer each of his claims on the radio with a piece of proof, and check where each proof came from.","Escute: ele vai falar. Responda a cada afirmação dele no rádio com uma prova, e confira de onde veio cada prova."
+obj.m05.choose,Before 04:12: all or nothing.,Antes das 04:12: tudo ou nada.
+obj.m05.choose.full,"Before 04:12, choose: knock down at least two of his claims and cut line K at every point (S-49, the K-49 shaft and the lab), or knock down the ENSAIO and broadcast over the Eco.","Antes das 04:12, escolha: derrube pelo menos duas afirmações dele e corte a linha K em todos os pontos (S-49, o poço da K-49 e o laboratório), ou derrube o ENSAIO e transmita por cima do Eco."
+obj.m05.d1,The first night is within reach again.,A primeira noite voltou a ficar ao alcance.
+obj.m05.d1.full,The D1 23:46 frame is open. The radio can reach it now.,O quadro de D1 23:46 está aberto. Agora o rádio consegue alcançá-lo.
 cam.place.station,RK-7 RADIO ROOM,RK-7 SALA DE RÁDIO
 robot.gone,NO ROBOT — lost in line K last night,SEM ROBÔ — perdido na Linha K ontem
 station.k49_welded,Door K-49 is welded shut. Someone with a torch could open it.,A porta K-49 está soldada. Alguém com um maçarico conseguiria abrir.
@@ -1163,10 +1163,10 @@ credits.author.roles,"Design, programming, 3D modelling, 2D art, sound and music
 settings.max_fps,Frame rate limit,Limite de quadros
 settings.max_fps.none,None,Sem limite
 note.cam03_irregular,CAM-03: IRREGULAR SIGNAL,CAM-03: SINAL IRREGULAR
-obj.eco_started,It has begun.,Começou.
-obj.eco_started.full,The Echo has begun. The night ends in moments.,O Eco começou. A noite acaba em instantes.
-obj.m05.eco,It has begun. Hold on.,Começou. Aguenta.
-obj.m05.eco.full,The Echo has begun. Hold to what you chose until it passes.,O Eco começou. Mantenha o que você escolheu até ele passar.
+obj.eco_started,The Eco is here. Hold on.,O Eco chegou. Aguente firme.
+obj.eco_started.full,The Eco has started. Hold on: the night ends any moment now.,O Eco começou. Aguente firme: a noite termina a qualquer momento.
+obj.m05.eco,The Eco has started. Hold on.,O Eco começou. Aguente firme.
+obj.m05.eco.full,The Eco has started. Keep to your choice until it's over.,O Eco começou. Mantenha a sua escolha até ele passar.
 ui.zoom_in,click the paper: lean in,clique no papel: aproximar
 ui.zoom_out,click the middle or {focus_exit}: lean back · click near an edge: look there,clique no meio ou {focus_exit}: afastar · clique perto da borda: olhar ali
 ui.zoom_in_feed,click a screen: lean in,clique numa tela: aproximar
@@ -1227,12 +1227,12 @@ station.k49_behind,"Behind the shelf, a steel door. It is not on the station pla
 robot.tip_repeater,Weak signal. {robot_repeater} drops a repeater here and carries the link further.,Sinal fraco. {robot_repeater} deixa um repetidor aqui e leva o sinal mais longe.
 robot.map_antenna,K-49 ANTENNA,ANTENA K-49
 robot.map_rack,SALA K RACK,RACK SALA K
-obj.m04.find_door,The K cable disappears in the archive.,O cabo K some no arquivo.
-obj.m04.find_door.full,"The K cable goes into the archive's west wall, behind the shelves. Look through the gap and drag the shelf out.","O cabo K entra na parede oeste do Arquivo, atrás das estantes. Olhe pela fresta e arraste a estante."
-obj.m04.open_door,A welded door in the archive.,Uma porta soldada no arquivo.
-obj.m04.open_door.full,Ask Hellem to open door K-49 with the torch (intercom).,Peça à Hellem para abrir a porta K-49 com o maçarico (interfone).
-obj.m04.antenna,Sala K's rack won't carry the signal down there.,O rack da Sala K não leva o sinal lá embaixo.
-obj.m04.antenna.full,Ask Hellem to lower the antenna down the K-49 shaft; without it no repeater holds the chain.,"Peça à Hellem para descer a antena pelo poço da K-49; sem ela, nenhum repetidor segura a corrente."
+obj.m04.find_door,Cable K disappears into the Archive. Find where it goes.,O cabo K some dentro do Arquivo. Descubra para onde ele vai.
+obj.m04.find_door.full,"Cable K goes into the Archive's west wall, behind the shelves. Look through the gap and drag the shelf aside.","O cabo K entra na parede oeste do Arquivo, atrás das estantes. Olhe pela fresta e arraste a estante."
+obj.m04.open_door,There's a welded door in the Archive.,Tem uma porta soldada no Arquivo.
+obj.m04.open_door.full,"Over the intercom, ask Hellem to open door K-49 with the torch.","Pelo interfone, peça à Hellem para abrir a porta K-49 com o maçarico."
+obj.m04.antenna,The signal from Room K's rack doesn't reach down below.,O sinal do rack da Sala K não chega lá embaixo.
+obj.m04.antenna.full,"Ask Hellem to lower the antenna down the K-49 shaft. Without it, no repeater can hold the signal.","Peça à Hellem para descer a antena pelo poço da K-49. Sem ela, nenhum repetidor segura o sinal."
 robot.dials_plate_signal_up,↑ SIGNAL · BATTERY ↓,↑ SINAL · BATERIA ↓
 robot.dials_plate_battery_up,↑ BATTERY · SIGNAL ↓,↑ BATERIA · SINAL ↓
 station.take_key,Take the key,Pegar a chave

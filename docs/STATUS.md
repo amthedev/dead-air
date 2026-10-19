@@ -2,6 +2,11 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — dicas reescritas
+
+- As 98 linhas de objetivo (`obj.*`, `data/i18n/ui.csv`) em PT e EN, a pedido dos jogadores ("muito secas", "mal formuladas"). Por padrão (dicas sutis) as noites 2–5 só mostravam a linha curta, que apontava sem dizer ("lá embaixo", "o cabo", "Começou."). Agora a curta é uma frase completa com o quê e onde, sem resolver o puzzle; a completa sem construções truncadas, no tom de conversa do guia de estilo pt-BR da Microsoft (caloroso, claro, pronto para ajudar; nada de tradução palavra por palavra). "PROPONHA UMA ROTA" corrigido para o rótulo real do botão, PROPOR UMA ROTA.
+- As falas de dica da Hellem (nudges) ficaram: são gravadas pela atriz.
+
 ## 19/10/2026 — vozes "bugadas" consertadas
 
 - **Causa:** as tomadas do site são WAV de 24 bits e o leitor do jogo (`VoiceLines._wav_from_bytes`) só lia 8/16: as vozes baixadas pelo VoiceSync tocavam como chiado alto, três vezes mais lentas, por cima das embutidas. No perfil do Allan eram 85 falas da Hellem. Agora lê 24/32 bits (e usa o leitor do Godot primeiro).
