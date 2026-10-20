@@ -49,6 +49,16 @@ var _looking_down: bool = false   # the eyes at his feet: the light lowered to h
 var light_on: bool = false   # the flashlight switched on (its beam shows once it is in the hand)
 var note_cb := func(_text: String) -> void: pass   # (the station's note line, set by it)
 var console: Console = null           # focused console
+## Hands on a job (the upkeep's: pouring, the filter): he stands where the job put him and looks
+## around as he likes, but walks nowhere and reaches for nothing else until it is done.
+var task_lock: bool = false
+## Where his eyes sit back from the head while his hands work close to his face (the filter held up
+## before it): his own space, eased in and out. Only the camera moves (Allan, 15/10: "ajuste só da
+## câmera"); the body does what its clip does.
+var task_eyes := Vector3.ZERO
+var _task_eyes_now := Vector3.ZERO
+const HAUL_SPEED := 0.7   # of the walk, with a full can of diesel hanging from the right fist
+var haul_speed: float = HAUL_SPEED   # (an empty can weighs nothing: UpkeepRoom sets it)
 var _hover: Interactable = null
 var _pitch: float = 0.0
 var _tween: Tween
@@ -182,7 +192,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover.use(self)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("flashlight"):
-		if not get_tree().get_nodes_in_group("held_tool").is_empty() and not light_on:   # (body in one hand, nozzle in the other)
+		if (body.hauling or task_lock) and not light_on:   # (the flashlight lives in the right fist: the can is in it)
+			note_cb.call(tr("torch.hands_can"))
+		elif not get_tree().get_nodes_in_group("held_tool").is_empty() and not light_on:   # (body in one hand, nozzle in the other)
 			note_cb.call(tr("torch.hands_full"))
 		elif Sim.sim and (Sim.sim.mind.charging or Sim.sim.mind.flashlight_dead()) and not light_on:
 			AudioDirector.play_sfx("click", -8.0, 0.8)   # (the switch, and nothing: in its charger, or flat)
@@ -260,12 +272,15 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	var input := Vector2.ZERO
 	if console == null and not get_tree().paused:
-		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if not task_lock:
+			input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		if stick != Vector2.ZERO:
 			var s := float(Settings.get_value("controls/stick_sensitivity")) * delta
 			_look(-stick.x * s, -stick.y * s)
-	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
+	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") and not body.hauling else WALK_SPEED
+	if body.hauling:
+		speed = WALK_SPEED * haul_speed
 	if Sim.sim:   # (foul air: heavy legs, no running)
 		speed = lerpf(speed, WALK_SPEED * 0.55, Sim.sim.mind.air)
 	var dir := (global_transform.basis * Vector3(input.x, 0, input.y)).normalized()
@@ -421,6 +436,8 @@ func _follow_head(delta: float) -> void:
 	# Looking down at a wall, the eyes cannot lean out over the chest: they stay up instead of
 	# sinking into it (14/10 finishing audit: the view filled with the inside of the vest).
 	eye.y += minf(wanted - Vector2(eye.x, eye.z).length(), 0.14 * down) * 0.8
+	_task_eyes_now = _task_eyes_now.lerp(task_eyes, minf(1.0, 4.0 * delta))
+	eye += _task_eyes_now
 	head.position = _clear_of_walls(head.position.lerp(eye, minf(1.0, 18.0 * delta)), EYE_CLEAR * 0.5)
 
 
@@ -457,6 +474,18 @@ func _footsteps(delta: float, _moving: bool) -> void:
 		AudioDirector.play_sfx("step", -6.0 if running else -8.0, randf_range(0.9, 1.1))   # (at -14 the room tone buried them)
 
 
+## Steps him to `feet` facing `yaw` (and the eyes `pitch`) over `seconds`, the way a job puts him where
+## his hands reach it (a console's glide, for the body). Returns the tween.
+func step_to(feet: Vector3, yaw: float, pitch: float, seconds: float = 0.45) -> Tween:
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "global_position", Vector3(feet.x, global_position.y, feet.z), seconds)
+	tw.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, yaw), seconds)
+	tw.tween_method(func(p: float) -> void:
+		_pitch = p
+		head.rotation.x = p, _pitch, pitch, seconds)
+	return tw
+
+
 func _look(yaw: float, pitch: float) -> void:
 	if Settings.get_value("controls/invert_y"):
 		pitch = -pitch
@@ -466,7 +495,7 @@ func _look(yaw: float, pitch: float) -> void:
 
 
 func _update_hover() -> void:
-	if not get_tree().get_nodes_in_group("held_tool").is_empty():   # (hands full: no prompts)
+	if task_lock or not get_tree().get_nodes_in_group("held_tool").is_empty():   # (hands full: no prompts)
 		_hover = null
 		_prompt.text = ""
 		return

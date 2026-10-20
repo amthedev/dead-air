@@ -1279,3 +1279,31 @@ end.failed,The night was lost. It has to be played again.,A noite foi perdida. E
 upkeep.sign.filter,AIR FILTER,FILTRO DE AR
 upkeep.sign.diesel,DIESEL,DIESEL
 end.try_again,Try the night again,Tentar a noite de novo
+upkeep.take,Take the can,Pegar o galão
+upkeep.take213,Take the tagged can,Pegar o galão com etiqueta
+upkeep.take_empty,Pick up the empty can,Pegar o galão vazio
+upkeep.put_back,Put the can back on the shelf,Devolver o galão à prateleira
+upkeep.pour,Pour the can into the day tank,Despejar o galão no tanque
+upkeep.tank,Day tank,Tanque de diesel
+upkeep.tank_reading,The sight glass: the tank is at %d%%.,O visor: o tanque está em %d%%.
+upkeep.can_empty,The can is empty. [Q] sets it down.,O galão está vazio. [Q] larga no chão.
+upkeep.full_hint,"A full can goes into the tank, or back on its shelf.","Galão cheio vai pro tanque, ou de volta à prateleira."
+upkeep.filter_take,Take the filter out,Tirar o filtro
+upkeep.dark_pour,The diesel comes out dark and thick. It smells burnt.,"O diesel sai escuro, grosso. Cheira a queimado."
+upkeep.dregs,Drain the drum's dregs into the can,Escorrer o resto do tambor no galão
+upkeep.dregs_doing,The last of the drum runs into the can… (stay down),O fundo do tambor escorre pro galão… (fique abaixado)
+upkeep.drum_dry,The drum is dry. Not one more drop tonight.,O tambor secou. Nem mais uma gota esta noite.
+upkeep.cans_left,There are still cans on the racks.,Ainda há galões nas prateleiras.
+upkeep.log_read,Read the diesel log,Ler o registro de diesel
+upkeep.log.title,DIESEL LOG,REGISTRO DE DIESEL
+upkeep.log.stock,Week's stock: %d cans. On the racks: %d.,Estoque da semana: %d galões. Nas prateleiras: %d.
+upkeep.log.empty,(no can taken yet),(nenhum galão tirado ainda)
+upkeep.log.line,Can %d — %s,Galão %d — %s
+upkeep.log.line213,Can 213 — %s,Galão 213 — %s
+upkeep.log.dregs,Drum dregs — %s,Resto do tambor — %s
+upkeep.tag213,SHIFT 213,TURNO 213
+upkeep.debris.hair,Caught in the filter's pleats: a long dark hair.,"Preso nas dobras do filtro: um fio de cabelo comprido, escuro."
+upkeep.debris.label,"A scrap of tape label falls out of the filter: ""K-4…"". The rest is burnt.","Cai do filtro um pedaço de etiqueta de fita: ""K-4…"". O resto está queimado."
+upkeep.debris.label_text,K-4,K-4
+torch.hands_can,"The can is in your right hand, where the flashlight goes.","O galão está na mão direita, onde fica a lanterna."
+upkeep.no_room,There is no room to stand and reach it from here.,Não há espaço para ficar de pé e alcançar daqui.

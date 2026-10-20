@@ -1,7 +1,7 @@
 {
 	"failed_outcomes": ["ignorado"],
 	"id": "m02",
-	"upkeep": {"stock": 15},
+	"upkeep": {"stock": 15, "debris": "hair"},
 	"title_key": "m02.title",
 	"day": 4,
 	"start": "01:28",

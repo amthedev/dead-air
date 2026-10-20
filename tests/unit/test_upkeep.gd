@@ -169,6 +169,8 @@ func test_the_pallet_runs_bare_and_the_drum_gives_its_dregs_once() -> void:
 	sim.upkeep.cans = 0
 	assert_false(bool(sim.apply({"type": "upkeep.take_can"})["ok"]), "no cans left")
 	sim.upkeep.fuel = 0.0
+	assert_false(bool(sim.apply({"type": "upkeep.pump"})["ok"]), "the dregs need an empty can under the tap")
+	assert_true(bool(sim.apply({"type": "upkeep.pick_empty"})["ok"]), "one he set down")
 	assert_true(bool(sim.apply({"type": "upkeep.pump"})["ok"]), "the old drum, scraped")
 	assert_eq(sim.upkeep.held, Upkeep.DREGS)
 	sim.apply({"type": "upkeep.refuel"})
@@ -176,7 +178,8 @@ func test_the_pallet_runs_bare_and_the_drum_gives_its_dregs_once() -> void:
 	sim.apply({"type": "upkeep.drop_empty"})
 	assert_false(bool(sim.apply({"type": "upkeep.pump"})["ok"]), "once a night")
 	var with_cans := Simulation.create("m01")
-	assert_false(bool(with_cans.apply({"type": "upkeep.pump"})["ok"]), "not while the pallet has cans")
+	with_cans.apply({"type": "upkeep.pick_empty"})
+	assert_false(bool(with_cans.apply({"type": "upkeep.pump"})["ok"]), "not while the racks have cans")
 
 
 func test_what_one_night_burns_the_next_does_not_have() -> void:
@@ -304,7 +307,9 @@ func _week(load: float) -> Dictionary:
 					starves.erase(st)
 			if up.fuel < Upkeep.LOW:
 				var which := Upkeep.DARK if up.can213 == "here" else Upkeep.FULL
-				if bool(up.take_can(which, "--")["ok"]) or bool(up.pump_dregs("--")["ok"]):
+				if not bool(up.take_can(which, "--")["ok"]):
+					up.pick_empty()
+				if up.held in [Upkeep.FULL, Upkeep.DARK] or bool(up.pump_dregs("--")["ok"]):
 					up.refuel(sim.power)
 					up.drop_empty()
 					if up.cans == 0 and bare_at == "":

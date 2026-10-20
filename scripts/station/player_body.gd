@@ -41,6 +41,19 @@ const POSES := {
 const FIRST_PERSON_ARM := {"TORCH_IDLE": "TORCH_IDLE_1P", "TORCH_WALK": "TORCH_WALK_1P",
 	"TORCH_TURN_LEFT": "TORCH_TURN_LEFT_1P", "TORCH_TURN_RIGHT": "TORCH_TURN_RIGHT_1P"}
 const POSE_CLIP := "retarget_clip"
+## The power room's upkeep (Allan, 20/10: a counted can carried to the day tank and poured; the filter
+## taken out, beaten clean, put back). Meshy clips on his rig: the library's "Carry Water Bucket Walk"
+## (the can in the right fist, the left arm out for balance) and "Male Bend Over Pick Up", and his own
+## text-to-motion pouring and filter-beating. Key -> [library, clip name].
+const TASK_POSES := {
+	"CAN_WALK": ["res://assets/animations/pose_op_can.res", "Carry_Water_Bucket_Walk"],
+	"CAN_PICK": ["res://assets/animations/pose_op_can.res", "Male_Bend_Over_Pick_Up"],
+	"POUR": ["res://assets/animations/pose_op_pour.res", "retarget_clip"],
+	"FILTER": ["res://assets/animations/pose_op_filter.res", "retarget_clip"],
+}
+## Standing with the can: his calm standing pose, the right arm held as the carrying walk holds it.
+const CAN_ARM_AT := 0.6   # (seconds into the carrying walk: the arm straight down with the weight)
+static var _ref_speed := {}   # the ground a walk clip covers at its own speed (m/s), measured off its hips
 const SCREEN_LOW := 0.55      # first person: the fist this far from the middle of the view to its bottom edge
 const VIEW_SIDE := 0.16       # and this far to the right of the eyes (m)
 const VIEW_AHEAD := 0.34      # and ahead of them
@@ -116,6 +129,11 @@ var _closing: float = 0.0
 ## Meshy clips as the flashlight's, the right fist up in front holding the horn where the flashlight
 ## would be (the flashlight put away), the left arm down at his side carrying the body by its handle.
 var carrying: bool = false
+## A can of diesel hanging from the right fist: the carrying walk and its standing pose; the flashlight
+## put away (it lives in that fist), the first-person arm not drawn (only the can shows, as the horn).
+var hauling: bool = false
+var _task := ""                   # a one-shot work clip playing (task()): the walk leaves the body to it
+var _right_hands: Array[BoneAttachment3D] = []   # first person, others
 var _grip := Vector3.ZERO        # where the barrel runs through the right fist, in the flashlight's own space
 var _left_hands: Array[BoneAttachment3D] = []   # first person, others
 
@@ -198,14 +216,37 @@ func hold_light(cam: Transform3D, fov: float, room: float, _side_room: float, on
 	_hold = move_toward(_hold, 1.0 if _lit else 0.0, delta / POSE_BLEND)
 	_frame_arm(cam, fov, delta)
 	_turn_lenses(cam, delta)
+	var busy := carrying or hauling or _task != ""
 	for i in _lamps.size():
-		_lamps[i].visible = _visible_body.visible and not carrying
-		_glass[i].visible = on and _hold >= 1.0 and not carrying
+		_lamps[i].visible = _visible_body.visible and not busy
+		_glass[i].visible = on and _hold >= 1.0 and not busy
 	# Carrying the extinguisher, his arm is not drawn in his own view — only the horn shows, the way
 	# only the flashlight's light shows (Allan: "melhor deixar sem a mão aparecer"). The shadow and
 	# the other cameras still see the whole body with the extinguisher in its hands.
 	if _visible_body.visible:
-		_view_arm.visible = not carrying
+		_view_arm.visible = not busy
+	_arms_out_of_view(hauling or _task != "")
+
+
+## His own eyes' copy of the body without its arms, while his hands are on a job or a can (the upkeep):
+## only what they hold shows, as with the extinguisher (Allan: "melhor deixar sem a mão aparecer");
+## the shadow and every other camera still see them on it. Built once, swapped in and out.
+var _armless: Dictionary = {}   # MeshInstance3D -> [with arms, without]
+var _arms_hidden := false
+
+
+func _arms_out_of_view(hide: bool) -> void:
+	if hide == _arms_hidden:
+		return
+	_arms_hidden = hide
+	var sk := _visible_body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for mi: MeshInstance3D in _visible_body.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null:
+			continue
+		if not _armless.has(mi):
+			var bones := ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]
+			_armless[mi] = [mi.mesh, HandRig.arm_part(mi, sk, bones, [], false)]   # (the sleeves too: they hung before his eyes)
+		mi.mesh = _armless[mi][1 if hide else 0]
 
 
 ## The first-person right arm, as games show it: its own copy of the body with only the right arm's
@@ -363,10 +404,12 @@ func _make_body(shadow_mode: int, hide_head: bool) -> Node3D:
 		(mi as MeshInstance3D).cast_shadow = shadow_mode
 		(mi as MeshInstance3D).layers = 1 << ((LAYER_FIRST_PERSON if hide_head else LAYER_THIRD_PERSON) - 1)
 	var ap := body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-	for key: String in POSES.keys() + FIRST_PERSON_ARM.values():
+	for key: String in POSES.keys() + FIRST_PERSON_ARM.values() + TASK_POSES.keys() + ["CAN_IDLE"]:
 		ap.add_animation_library(key.to_lower(), _pose_library(key))
-	for clip: String in [IDLE, WALK, RUN, TURN_LEFT, TURN_RIGHT] + (POSES.keys() + FIRST_PERSON_ARM.values()).map(func(k: String) -> String: return _pose(k)):
+	for clip: String in [IDLE, WALK, RUN, TURN_LEFT, TURN_RIGHT] + (POSES.keys() + FIRST_PERSON_ARM.values() + ["CAN_WALK", "CAN_IDLE"]).map(func(k: String) -> String: return _pose(k)):
 		ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	for key: String in ["CAN_PICK", "POUR", "FILTER"]:
+		ap.get_animation(_pose(key)).loop_mode = Animation.LOOP_NONE
 	_players.append(ap)
 	var skel := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	if hide_head:
@@ -402,6 +445,11 @@ static func others_mask() -> int:
 func drive(local_velocity: Vector3, delta: float, moving: bool = true) -> void:
 	var flat := Vector2(local_velocity.x, local_velocity.z)
 	var speed := flat.length()
+	if _task != "":   # (a work clip plays out on its own; the legs stay as it has them)
+		_leg_yaw = lerp_angle(_leg_yaw, 0.0, 8.0 * delta)
+		for body in [_visible_body, _shadow_body, _view_arm]:
+			(body as Node3D).rotation.y = PI + _leg_yaw
+		return
 	_blend = STOP_BLEND if not moving else POSE_BLEND   # (slowing down: the walk's steps slow with him, then he stands)
 	# How fast the player turns on the spot (radians per second), from the body's facing.
 	var yaw := global_rotation.y
@@ -416,6 +464,9 @@ func drive(local_velocity: Vector3, delta: float, moving: bool = true) -> void:
 			else:
 				_play(TURN_LEFT if _turn_rate > 0.0 else TURN_RIGHT, turn)
 			_settle = move_toward(_settle, 0.0, delta / SETTLE_OUT)
+		elif hauling:
+			_play(_pose("CAN_IDLE"), 1.0)
+			_settle = move_toward(_settle, 1.0, delta)
 		else:
 			_play(_pose("TORCH_IDLE" if _lit else "LOW_IDLE"), 1.0)
 			_settle = move_toward(_settle, 1.0, delta)
@@ -427,8 +478,10 @@ func drive(local_velocity: Vector3, delta: float, moving: bool = true) -> void:
 		var target := clampf(atan2(-dir.x, -dir.y), deg_to_rad(-75.0), deg_to_rad(75.0))
 		_leg_yaw = lerp_angle(_leg_yaw, target, 8.0 * delta)
 		var sign := -1.0 if backwards else 1.0
-		_running = speed > (RUN_DOWN if _running else RUN_UP)   # (a margin: no flicking between the two)
-		if _running:
+		_running = speed > (RUN_DOWN if _running else RUN_UP) and not hauling   # (a margin: no flicking between the two)
+		if hauling:
+			_play(_pose("CAN_WALK"), sign * speed / float(_ref_speed.get("CAN_WALK", 0.7)))
+		elif _running:
 			_play(RUN, sign * speed / RUN_SPEED_REF)
 		else:
 			if _lit:
@@ -469,7 +522,15 @@ static func _pose_library(key: String) -> AnimationLibrary:
 	if _libraries.has(key):
 		return _libraries[key]
 	var clip: Animation
-	if key == "TORCH_WALK":
+	if TASK_POSES.has(key):
+		var spec: Array = TASK_POSES[key]
+		clip = ((load(spec[0]) as AnimationLibrary).get_animation(spec[1]) as Animation).duplicate(true) as Animation
+		_trim_rest_frame(clip)
+		var travel := _in_place(clip)
+		_ref_speed[key] = travel / maxf(clip.length, 0.01)
+	elif key == "CAN_IDLE":
+		clip = _with_held_right_arm(_pose_library("LOW_IDLE"), _pose_library("CAN_WALK"), CAN_ARM_AT)
+	elif key == "TORCH_WALK":
 		clip = _with_right_arm(_pose_library("LOW_WALK"), "TORCH_IDLE")
 	elif key in ["TORCH_TURN_LEFT", "TORCH_TURN_RIGHT"]:   # (the turns' own arm swung out straight, the lens to the ceiling)
 		var turn := ((load(POSES[key]) as AnimationLibrary).get_animation(POSE_CLIP) as Animation).duplicate(true) as Animation
@@ -508,14 +569,45 @@ static func _right_arm(path: String) -> bool:
 	return false
 
 
+## `base`'s clip with the right arm held still as `arm`'s clip has it at `at` seconds.
+static func _with_held_right_arm(base: AnimationLibrary, arm: AnimationLibrary, at: float) -> Animation:
+	var clip := (base.get_animation(POSE_CLIP) as Animation).duplicate(true) as Animation
+	var src := arm.get_animation(POSE_CLIP) as Animation
+	for t in range(clip.get_track_count() - 1, -1, -1):
+		if _right_arm(str(clip.track_get_path(t))):
+			clip.remove_track(t)
+	for t in src.get_track_count():
+		if not _right_arm(str(src.track_get_path(t))) or src.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var n := clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(n, src.track_get_path(t))
+		clip.rotation_track_insert_key(n, 0.0, src.rotation_track_interpolate(t, at))
+	return clip
+
+
+## Meshy's clips open on a frame of the rig's rest pose before the motion (the hands 1–1.5 m off in
+## one frame): their first key is set to the second's, so nothing jumps.
+static func _trim_rest_frame(clip: Animation) -> void:
+	for t in clip.get_track_count():
+		var kind := clip.track_get_type(t)
+		if clip.track_get_key_count(t) < 2 or (kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_POSITION_3D):
+			continue
+		if clip.track_get_key_time(t, 1) > 0.1:
+			continue
+		clip.track_set_key_value(t, 0, clip.track_get_key_value(t, 1))
+
+
 ## Takes the hips' travel over the ground and their turn about the vertical out of `clip`, evenly.
-static func _in_place(clip: Animation) -> void:
+## Returns how far the hips travelled (m).
+static func _in_place(clip: Animation) -> float:
+	var travel := 0.0
 	for t in clip.get_track_count():
 		if not str(clip.track_get_path(t)).to_lower().ends_with(":hips"):
 			continue
 		if clip.track_get_type(t) == Animation.TYPE_POSITION_3D:
 			var drift := clip.position_track_interpolate(t, clip.length) - clip.position_track_interpolate(t, 0.0)
 			drift.y = 0.0
+			travel = drift.length()
 			for k in clip.track_get_key_count(t):
 				var at := clip.track_get_key_time(t, k) / clip.length
 				clip.track_set_key_value(t, k, (clip.track_get_key_value(t, k) as Vector3) - drift * at)
@@ -525,6 +617,7 @@ static func _in_place(clip: Animation) -> void:
 			for k in clip.track_get_key_count(t):
 				var at := clip.track_get_key_time(t, k) / clip.length
 				clip.track_set_key_value(t, k, Quaternion(Vector3.UP, -yaw * at) * (clip.track_get_key_value(t, k) as Quaternion))
+	return travel
 
 
 ## A looping clip whose last pose is not its first (Meshy's: the feet and hands jumped 30–40 cm
@@ -564,6 +657,69 @@ func _play(clip: String, speed_scale: float) -> void:
 			ap.play(own, _blend)
 		ap.speed_scale = speed_scale
 	_clip = clip
+
+
+## A work clip played once from `from` (the upkeep's: CAN_PICK, POUR, FILTER), at `speed` (negative:
+## backwards, as setting a can down is picking it up played back). The walk leaves the body to it
+## until end_task(). The body's other copies play it in step.
+func task(key: String, from: float = 0.0, speed: float = 1.0, blend: float = POSE_BLEND) -> void:
+	_task = key
+	var clip := _pose(key)
+	for ap in _players:
+		ap.play(clip, blend, 1.0)
+		ap.seek(from, true)
+		ap.speed_scale = speed
+	_clip = clip
+
+
+## Where the work clip is (seconds), and its length.
+func task_time() -> float:
+	return _players[0].current_animation_position if _task != "" else 0.0
+
+
+func task_length(key: String) -> float:
+	return (_players[0].get_animation(_pose(key)) as Animation).length
+
+
+## Its pace (0 holds it where it is: the pour held while the can empties; negative plays it back).
+func task_speed(speed: float) -> void:
+	for ap in _players:
+		ap.speed_scale = speed
+
+
+func end_task(blend: float = POSE_BLEND) -> void:
+	_task = ""
+	_blend = blend
+	_clip = ""   # (the walk picks its clip again on the next frame)
+	for ap in _players:
+		ap.speed_scale = 1.0
+
+
+func busy() -> bool:
+	return _task != ""
+
+
+## A node in the right fist (as left_fist): its origin in the middle of the fist, +X across the palm
+## along the thumb's side, +Y back up the hand towards the wrist. What hangs from the right fist (the
+## can by its handle) or is held in both (the filter) goes by this.
+func right_fist(first_person: bool) -> Node3D:
+	if _right_hands.is_empty():
+		for body: Node3D in [_visible_body, _shadow_body]:
+			var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+			var attach := BoneAttachment3D.new()
+			attach.bone_name = "RightHand"
+			sk.add_child(attach)
+			var unit := 1.0 / sk.global_transform.basis.get_scale().x
+			var ax := HandRig.axes(sk, "Right")
+			var f: Vector3 = ax[0]
+			var thumb: Vector3 = ax[2]
+			var palm: Vector3 = ax[1]
+			var at := (thumb * FIST.x + f * FIST.y + palm * FIST.z)
+			var spot := Node3D.new()
+			spot.transform = Transform3D(Basis(thumb, -f, thumb.cross(-f)).orthonormalized().scaled(Vector3.ONE * unit), at)
+			attach.add_child(spot)
+			_right_hands.append(attach)
+	return _right_hands[0 if first_person else 1].get_child(0) as Node3D
 
 
 class GripAim:

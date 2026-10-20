@@ -56,7 +56,9 @@ func _ready() -> void:
 	_streams["torch"] = _wav(_torch(1.0), true)          # an oxy-cutting torch's roar
 	_streams["tape"] = _wav(_tape(1.0), true)            # reel-to-reel transport hiss + flutter
 	_streams["creak_loop"] = _wav(_creak_loop(3.6), true)  # a heavy steel hinge groaning while a leaf swings (drive volume/pitch by speed)
-	_streams["airless"] = _wav(_airless(4.0), true)      # foul air / no ventilation: a dull pressure in the head and a thin ringing in the ears (drive volume by the CO2 level)
+	_streams["airless"] = _wav(_airless(4.0), true)
+	_streams["glug"] = _wav(_glug(3.2), true)          # diesel out of a can's spout into the day tank: the stream, the air glugging back in, the tank's hollow (loop)
+	_streams["slosh"] = _wav(_slosh())                 # a full can's diesel shifting inside it as he walks      # foul air / no ventilation: a dull pressure in the head and a thin ringing in the ears (drive volume by the CO2 level)
 	_streams["fire"] = _streams["torch"]                 # (until its own recording: assets/audio/sfx/fire.ogg)
 	_streams["spray"] = _streams["vent"]                 # an extinguisher's discharge (sfx/spray.ogg)
 	_streams["knock"] = _streams["thunk"]                # knuckles on a wall (sfx/knock.ogg)
@@ -731,6 +733,49 @@ class _Resonator:
 		y2 = y1
 		y1 = y
 		return y
+
+
+## Diesel poured from a can into a tank: a steady stream hissing out of the spout, the air pushing
+## back into the can in uneven glugs (each a short low bubble that rises in pitch as it frees itself),
+## and the tank's hollow ring under it. A seamless loop; the station drives its level by how much is left.
+func _glug(length: float) -> PackedFloat32Array:
+	var out := _buf(length + 0.3)
+	var hiss := 0.0
+	var tank := _Resonator.new(140.0, 0.996)
+	var next := 0.05
+	var bub_t := -1.0
+	var bub_f := 220.0
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		hiss += (randf_range(-1.0, 1.0) - hiss) * _lp_coef(2600.0)
+		if t >= next:   # the next glug: air back into the can, unevenly
+			bub_t = 0.0
+			bub_f = randf_range(170.0, 300.0)
+			next = t + randf_range(0.18, 0.42)
+		var bub := 0.0
+		if bub_t >= 0.0:
+			bub_t += 1.0 / RATE
+			phase += TAU * bub_f * (1.0 + 2.2 * bub_t / 0.07) / RATE   # (it rises as it breaks free)
+			bub = sin(phase) * exp(-bub_t / 0.035) * smoothstep(0.0, 0.004, bub_t)
+			if bub_t > 0.25:
+				bub_t = -1.0
+		var stream := hiss * (0.55 + 0.15 * sin(TAU * 3.1 * t))
+		out[i] = stream * 0.3 + bub * 0.55 + tank.process(stream * 0.4 + bub * 0.3) * 0.25
+	return _seamless(out, 0.3)
+
+
+## A full can's diesel shifting as he walks: a low liquid lurch inside thin steel, and its slap back.
+func _slosh() -> PackedFloat32Array:
+	var out := _buf(0.45)
+	var wash := 0.0
+	var can := _Resonator.new(420.0, 0.985)
+	for i in out.size():
+		var t := float(i) / RATE
+		wash += (randf_range(-1.0, 1.0) - wash) * _lp_coef(900.0)
+		var env := smoothstep(0.0, 0.05, t) * exp(-t / 0.12) + 0.6 * exp(-absf(t - 0.2) / 0.03) * float(t > 0.17)
+		out[i] = (wash * 1.4 + can.process(wash) * 0.35) * env * 0.8
+	return out
 
 
 ## Foul air, no ventilation: not a thing in the room but a feeling in the head — a dull low pressure

@@ -153,11 +153,17 @@ func put_back() -> Dictionary:
 		diesel_log.pop_back()   # (the line he had written for it is struck out)
 	elif held == DARK:
 		can213 = "here"
-	elif held == DREGS:
-		dregs_used = false
 	else:
 		return {"ok": false, "reason": "nothing"}
 	held = ""
+	return {"ok": true}
+
+
+## An empty can picked up off the floor (one he set down).
+func pick_empty() -> Dictionary:
+	if held != "":
+		return {"ok": false, "reason": "hands_full"}
+	held = EMPTY
 	return {"ok": true}
 
 
@@ -169,10 +175,11 @@ func drop_empty() -> Dictionary:
 	return {"ok": true}
 
 
-## The drum scraped: its last dregs pumped by hand into a can, once a night, only with the pallet bare.
+## The drum scraped: its last dregs run from its tap into the empty can in his hand, once a night,
+## only with the racks bare.
 func pump_dregs(at: String) -> Dictionary:
-	if held != "":
-		return {"ok": false, "reason": "hands_full"}
+	if held != EMPTY:
+		return {"ok": false, "reason": "need_can"}
 	if on_pallet() > 0:
 		return {"ok": false, "reason": "cans_left"}
 	if dregs_used:

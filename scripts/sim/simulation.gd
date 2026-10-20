@@ -286,7 +286,9 @@ func apply(intent: Dictionary) -> Dictionary:
 			return upkeep.put_back()
 		"upkeep.drop_empty":   # the empty can set down
 			return upkeep.drop_empty()
-		"upkeep.pump":   # the old drum's last dregs pumped into a can (once a night, the pallet bare)
+		"upkeep.pick_empty":   # an empty can picked up off the floor
+			return upkeep.pick_empty()
+		"upkeep.pump":   # the old drum's last dregs run into the empty can in hand (once a night, the racks bare)
 			return upkeep.pump_dregs(MissionClock.format(clock.time_s))
 		"upkeep.refuel":   # the can in hand poured into the generator's tank
 			var r := upkeep.refuel(power)

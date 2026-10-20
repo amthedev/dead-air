@@ -347,7 +347,8 @@ func _build_lights() -> void:
 			[Vector3(3.5, 2.2, -1.13), Vector3(0, 0, 1)], [Vector3(10.0, 2.2, 1.13), Vector3(0, 0, -1)],
 			[Vector3(3.88, 2.3, -1.75), Vector3(-1, 0, 0)],    # beside the bridge sensors (not above: long wall shadow)
 			[Vector3(-10.88, 2.3, 4.7), Vector3(1, 0, 0)],     # over the power panel
-			[Vector3(-9.4, 2.3, 1.37), Vector3(0, 0, 1)]]:     # archive-side energy wall
+			[Vector3(-9.4, 2.3, 1.37), Vector3(0, 0, 1)],      # archive-side energy wall (over the west diesel rack)
+			[Vector3(-5.85, 2.3, 1.37), Vector3(0, 0, 1)]]:    # over the east diesel rack (the stock has to be seen: UpkeepRoom)
 		_room_lights.append(b.wall_lamp(self, spec[0], spec[1]))
 	# Workshop: a cold fluorescent tube over the bench.
 	_tube = b.tube_light(self, Vector3(8.6, 2.6, 4.6))
@@ -780,7 +781,7 @@ func _dress_cc0() -> void:
 	Kit.place(self, "old_military_compressor", Vector3(-5.35, 0, 6.3), 180.0, 1.0, "prop", true)   # its origin is 4 m off the mesh
 	Kit.place(self, "Barrel_01", Vector3(-10.45, 0, 6.95), 0.0)
 	Kit.place(self, "Barrel_01", Vector3(-10.4, 0, 6.3), 40.0)
-	Kit.place(self, "metal_jerrycan_green", Vector3(-6.9, 0, 7.15), 12.0)
+	# (the diesel cans are counted now: they stand on the racks by the door, UpkeepRoom)
 	var extinguisher := Extinguisher.new()   # (the one that puts out the panel: PanelFire)
 	extinguisher.name = "Extinguisher"
 	extinguisher.position = Vector3(-7.0, 0, 1.55)
@@ -2260,71 +2261,18 @@ func _fire_tick(delta: float) -> void:   # (real seconds: see PanelFire)
 			Sim.sim.upkeep.update(delta, Sim.sim.power, Sim.sim.fire.burning())
 
 
-## The upkeep's two places in the power room (Upkeep): the diesel drums in the corner, a can from them
-## poured into the tank (it takes a few seconds, the player held there), and the ventilation's filter
-## housing on the wall, its filter taken out and beaten clean.
-const UPKEEP_POUR := 4.0     # seconds pouring a can
-const UPKEEP_CLEAN := 5.0    # seconds cleaning the filter
+## The upkeep in the power room, done with his body (UpkeepRoom): the week's cans on their racks, the
+## day tank they are poured into, the filter taken out, beaten clean and pushed back.
 var _filter_at := Vector3(-10.84, 1.55, 5.62)   # on the west wall (face at -10.9), between the panel and the drums
-var _upkeep_busy := false
+var _upkeep_room: UpkeepRoom
 
 
 func _build_upkeep() -> void:
-	var b := StationBuilder
-	var refuel := Interactable.new("upkeep.refuel", Vector3(0.8, 1.1, 1.1))   # (the two drums in the corner)
-	refuel.position = Vector3(-10.42, 0.55, 6.62)
-	b.stencil(self, "upkeep.sign.diesel", Vector3(-10.88, 1.3, 6.62), Vector3(1, 0, 0), 48)
-	add_child(refuel)
-	refuel.used.connect(func(_p: Node) -> void: _upkeep_job("upkeep.refuel", UPKEEP_POUR, refuel.global_position, "drip"))
-	# Housing: painted sheet metal flush on the wall (x -10.90 … -10.78); in its face a dark opening
-	# behind a lip, and angled louvres across it (they stay within the lip's depth).
-	var sheet := b.paint(Color(0.32, 0.35, 0.31), 0.6, 0.3)
-	var box := b.box(self, Vector3(0.12, 0.55, 0.62), _filter_at, sheet)
-	box.name = "FilterHousing"
-	var hole := b.box(self, Vector3(0.004, 0.43, 0.5), _filter_at + Vector3(0.062, 0, 0), b.paint(Color(0.02, 0.02, 0.02), 0.9, 0.0))
-	hole.name = "FilterGrille"
-	var face := 0.06 + 0.015   # the lip's middle, 3 cm deep out of the housing's face
-	for lip: Array in [[Vector3(0.03, 0.025, 0.55), Vector3(face, 0.2275, 0)], [Vector3(0.03, 0.025, 0.55), Vector3(face, -0.2275, 0)],
-			[Vector3(0.03, 0.43, 0.025), Vector3(face, 0, 0.2625)], [Vector3(0.03, 0.43, 0.025), Vector3(face, 0, -0.2625)]]:
-		b.box(self, lip[0], _filter_at + lip[1], sheet)
-	var slat_mat := b.paint(Color(0.24, 0.26, 0.23), 0.65, 0.3)
-	for i in 8:   # its louvres, tipped 40° so the opening is only glimpsed between them
-		var slat := b.box(self, Vector3(0.03, 0.01, 0.5), _filter_at + Vector3(face, -0.18 + i * 0.0514, 0), slat_mat)
-		slat.rotation_degrees.z = 40.0
-	b.stencil(self, "upkeep.sign.filter", Vector3(-10.885, _filter_at.y + 0.37, _filter_at.z), Vector3(1, 0, 0), 32)   # (on the wall, over the box)
-	var clean := Interactable.new("upkeep.clean", Vector3(0.4, 0.7, 0.9))
-	clean.position = _filter_at + Vector3(0.2, 0, 0)
-	add_child(clean)
-	clean.used.connect(func(_p: Node) -> void: _upkeep_job("upkeep.clean", UPKEEP_CLEAN, _filter_at, "scrape"))
-
-
-## A job done with the hands: the player stands at it for `seconds` (moving, he stops), then it is done.
-func _upkeep_job(intent: String, seconds: float, at: Vector3, sound: String) -> void:
-	if _upkeep_busy or Sim.sim == null:
-		return
-	var up: Upkeep = Sim.sim.upkeep
-	if intent == "upkeep.refuel" and up.fuel >= 99.0:
-		note(tr("upkeep.tank_full"), 3.0)
-		return
-	if intent == "upkeep.clean" and up.filter >= 95.0 and not Sim.sim.power.jammed.has("ventilation"):
-		note(tr("upkeep.filter_clean"), 3.0)
-		return
-	_upkeep_busy = true
-	var stand := player.global_position
-	note(tr(intent + "_doing"), seconds)
-	AudioDirector.play_at(sound, at, self, -6.0, 0.8)
-	var t := get_tree().create_timer(seconds, false)
-	t.timeout.connect(func() -> void:
-		_upkeep_busy = false
-		if not is_inside_tree() or Sim.sim == null:
-			return
-		if player.global_position.distance_to(stand) > 0.8:   # (walked off: not done)
-			note(tr("upkeep.interrupted"), 3.0)
-			return
-		var r := Sim.intent({"type": intent})
-		if bool(r.get("ok", false)):
-			note(tr(intent + "_done"), 3.5)
-			AudioDirector.play_at("clank", at, self, -8.0, 1.0))
+	var room := UpkeepRoom.new()
+	room.name = "Upkeep"
+	add_child(room)
+	room.setup(self)
+	_upkeep_room = room
 
 
 func _wire_fire() -> void:

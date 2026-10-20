@@ -1,0 +1,19 @@
+{
+  "id": "01a15b19-deed-7620-bff8-e3d943640035",
+  "type": "text-to-motion",
+  "name": "",
+  "status": "SUCCEEDED",
+  "created_at": 1792529785097,
+  "progress": 100,
+  "started_at": 1792529785105,
+  "finished_at": 1792529794423,
+  "expires_at": 1792788994423,
+  "task_error": null,
+  "result": {
+    "motion_url": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a15b19-deed-7620-bff8-e3d943640035/output/clip.fbx?Expires=1792788994&Signature=GF4Lvjn-DjWngJRYFdvObBv8ACtDL5DDE5-CakAdy26Kt1bXUCgEpfWY62sW3~nnmkBvTFpWVxo9cbEVVnFHA1obHiS8xxqAlKF4AWUu0fDKk1zbU5hUaAU0rQg0exQKreUlzIDT96~w0DjABQmY13prDIJx~G7Ag~Mfw1TbwELpinksc~nKi3eN6SWAcvZh6DBZK~YVPLMj7frinAP0SyDeb6Mcw7ggeNknml0zrmg4qQuyX41V7zrY5zbADU42voI~18lC7uJMUm14GsnzpJb60Z66bbgGDVcXRbRGGMEOrl80DxFlDV4koZ-zc85eGJttYOGPN4ZgCaoXpbggUQ__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "motion_format": "fbx",
+    "duration_ms": 9000,
+    "mode": "prime"
+  },
+  "consumed_credits": 10
+}
