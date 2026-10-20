@@ -84,3 +84,20 @@ O Allan trocou de conta e as mensagens sumiram das sessões. Este arquivo diz, p
   - decisão do Allan: push do `00c3485` (ou deixar ir junto no próximo push das outras sessões);
   - quando alguma sessão criar gatilho com nome de som novo, criar o stream no director (padrão: som no batente/contato, via sinais do `Motion`: `hit_stop`+`thud_db`, `clicked`, `gave`);
   - opcional: trocar os aliases (`fire`, `breath`, etc.) por síntese própria ou por `.ogg` reais quando fizer sentido.
+
+## Lançamento: site, itch.io, launcher, servidor (a sessão do Claude que cuidou da venda)
+- Históricos: `d86c3130-…`, `fcdb9b12-…`, `00ce1a5f-…`, `e9fad141-…`.
+- **Feito (17–18/10):**
+  - **Capítulo 2:** três caixas de fusível com placas trocadas, blecaute de 2 min (b49c741); estante K-49 empurrada pelo jogador, porta soldada, antena obrigatória no capítulo 4; curva do túnel e água alagada;
+  - **jogador automático:** `dev/autoplay.tscn` (lógica, ~1 min) e `dev/autoplay_game.tscn` (jogo de verdade, fotos e travadas) jogam as 5 noites seguidas;
+  - **site** `deadair.squareweb.app` (antes deadair-dublagem): página no estilo "maze", contagem para a Steam no meio da página (18/11/2026), plataformas e requisitos, perguntas, menu de celular, doação pelo LivePix, painel em `/aladim` (Licenças, Colaborações, Dublagem, **Erros**);
+  - **itch.io** `allanmt-dev.itch.io/dead-air`: página pública, US$ 4,93; a descrição não fala de IA nem de créditos (a caixinha "AI disclosure" do itch segue marcada);
+  - **launcher:** o itch vende só o launcher; depois do login ele baixa o jogo (release do GitHub `amthedev/dead-air-releases`, apontado por `admin_cli.py content`). Ativação pelo **link da compra do itch** (o servidor confere na API do itch) ou por chave DEADAIR-…; o login passa ao jogo por `user://handoff.cfg`; o mesmo computador assume a própria sessão (`device`);
+  - **Windows/Linux:** os templates recusam `--main-pack`; o launcher se copia como DeadAirGame ao lado de DeadAirGame.pck (achado rodando o .exe no Wine em Docker: imagem `deadair-wine`, `colima start --vz-rosetta`);
+  - **erros dos jogadores** vão sozinhos para o servidor (`ErrorReporter`, aba Erros, `admin_cli.py reports`);
+  - instalador Windows (NSIS, `tools/installer/deadair.nsi`);
+  - dublagem: todas as tomadas da Hellem (90) e do Lucas Gabriel (64) marcadas "usar".
+- **Pendente:**
+  - **quadrados pretos em grade** na imagem do PC do Lucas (AMD Radeon RX 550, Windows), perto da Hellem, sumindo quando ela sai (print de 18/10 01:51). Suspeitas: iluminação em clusters do Forward+ em placa AMD antiga, ou SSIL/SDFGI. Ideia: modo de compatibilidade (`--rendering-method mobile` ou sem SSIL/SDFGI) para placas antigas;
+  - trocar a chave da API do itch e a ADMIN_KEY (as duas apareceram no chat).
+
