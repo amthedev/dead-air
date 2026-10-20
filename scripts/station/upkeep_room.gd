@@ -237,7 +237,7 @@ func refresh() -> void:
 	_area213.enabled = up.can213 == "here" and hands == "" and _job == ""
 	_area213.visible = _area213.enabled
 	if _tank_area:
-		_tank_area.prompt_key = "upkeep.pour" if hands in [Upkeep.FULL, Upkeep.DARK, Upkeep.DREGS] else "upkeep.tank"
+		_tank_area.prompt_key = "upkeep.pour" if hands in [Upkeep.FULL, Upkeep.DARK, Upkeep.DREGS, Upkeep.HOLLOW] else "upkeep.tank"
 		_tank_area.enabled = _job == ""
 	if _filter_area:
 		_filter_area.enabled = hands == "" and _job == "" and not up.filter_out
@@ -517,9 +517,10 @@ func _build_log() -> void:
 func log_text() -> String:
 	var up := Sim.sim.upkeep
 	var lines: Array[String] = [tr("upkeep.log.stock") % [up.cans + _taken_cans(up), up.on_pallet()], ""]
-	if up.diesel_log.is_empty():
+	var entries := up.log_lines()   # (with the line for a can not yet taken, some nights)
+	if entries.is_empty():
 		lines.append(tr("upkeep.log.empty"))
-	for e: Dictionary in up.diesel_log:
+	for e: Dictionary in entries:
 		match str(e.get("who", "")):
 			"213":
 				lines.append(tr("upkeep.log.line213") % str(e["t"]))
@@ -588,7 +589,7 @@ func _use_tank() -> void:
 	if up.held == Upkeep.EMPTY:
 		station.note(tr("upkeep.can_empty"), 3.0)
 		return
-	if not up.held in [Upkeep.FULL, Upkeep.DARK, Upkeep.DREGS]:
+	if not up.held in [Upkeep.FULL, Upkeep.DARK, Upkeep.DREGS, Upkeep.HOLLOW]:
 		station.note(tr("upkeep.tank_reading") % roundi(up.fuel), 3.0)
 		return
 	if up.fuel >= 99.0:
@@ -606,7 +607,7 @@ func _use_tank() -> void:
 	if not _job_ok("pour"):
 		return
 	_pour_from = up.fuel
-	_pour_to = minf(100.0, up.fuel + {Upkeep.FULL: Upkeep.CAN, Upkeep.DARK: Upkeep.DARK_CAN, Upkeep.DREGS: Upkeep.DREG}[up.held])
+	_pour_to = minf(100.0, up.fuel + {Upkeep.FULL: Upkeep.CAN, Upkeep.DARK: Upkeep.DARK_CAN, Upkeep.DREGS: Upkeep.DREG, Upkeep.HOLLOW: 0.0}[up.held])
 	player.body.task("POUR", 0.0, 1.0, 0.4)
 
 
@@ -982,7 +983,13 @@ func _step_pour(delta: float) -> void:
 	var hang_at := Transform3D(up_b, r - up_b * Vector3(_can_box.get_center().x, _can_box.end.y, _can_box.get_center().z))
 	var held_at := Transform3D(basis, mid - basis * _can_box.get_center())
 	_held.global_transform = hang_at.interpolate_with(held_at, into)
-	var running := t > POUR_TIP.y - 0.3 and t < POUR_BACK.x + 0.2
+	var hollow := Sim.sim.upkeep.held == Upkeep.HOLLOW
+	if hollow and not _released and t > POUR_TIP.y - 0.3:
+		_released = true   # (tipped over the funnel: nothing; a hollow knock inside the can)
+		AudioDirector.play_at("clank", _held.global_position, self, -6.0, 1.4)
+		station.note(tr("upkeep.hollow"), 5.0)
+		Sim.intent({"type": "upkeep.refuel"})
+	var running := not hollow and t > POUR_TIP.y - 0.3 and t < POUR_BACK.x + 0.2
 	player.body.task_speed(POUR_SLOW if t > POUR_HOLD.x and t < POUR_HOLD.y else 1.0)
 	if running:
 		var spout := _held.global_transform * _cap_local

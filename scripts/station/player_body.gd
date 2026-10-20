@@ -224,13 +224,14 @@ func hold_light(cam: Transform3D, fov: float, room: float, _side_room: float, on
 	# only the flashlight's light shows (Allan: "melhor deixar sem a mão aparecer"). The shadow and
 	# the other cameras still see the whole body with the extinguisher in its hands.
 	if _visible_body.visible:
-		_view_arm.visible = not busy
+		_view_arm.visible = not carrying   # (with the extinguisher only the horn shows; on a can or the filter, his forearms do)
 	_arms_out_of_view(hauling or _task != "")
 
 
-## His own eyes' copy of the body without its arms, while his hands are on a job or a can (the upkeep):
-## only what they hold shows, as with the extinguisher (Allan: "melhor deixar sem a mão aparecer");
-## the shadow and every other camera still see them on it. Built once, swapped in and out.
+## His own eyes' copy of the body without its upper arms, while his hands are on a job or a can (the
+## upkeep): the sleeves and shoulders hung before his eyes (finishing audit, 20/10); his forearms and
+## gloves on what they hold stay (Allan, 20/10: "mostra os antebraços"). The shadow and every other
+## camera still see the whole arm. Built once, swapped in and out.
 var _armless: Dictionary = {}   # MeshInstance3D -> [with arms, without]
 var _arms_hidden := false
 
@@ -239,14 +240,15 @@ func _arms_out_of_view(hide: bool) -> void:
 	if hide == _arms_hidden:
 		return
 	_arms_hidden = hide
-	var sk := _visible_body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	for mi: MeshInstance3D in _visible_body.find_children("*", "MeshInstance3D", true, false):
-		if mi.skin == null:
-			continue
-		if not _armless.has(mi):
-			var bones := ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]
-			_armless[mi] = [mi.mesh, HandRig.arm_part(mi, sk, bones, [], false)]   # (the sleeves too: they hung before his eyes)
-		mi.mesh = _armless[mi][1 if hide else 0]
+	for pair in [[_visible_body, "LeftArm"], [_view_arm, "RightArm"]]:
+		var body := pair[0] as Node3D
+		var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+			if mi.skin == null:
+				continue
+			if not _armless.has(mi):
+				_armless[mi] = [mi.mesh, HandRig.arm_part(mi, sk, [pair[1]], [], false)]   # (the upper arm: the forearm and glove stay)
+			mi.mesh = _armless[mi][1 if hide else 0]
 
 
 ## The first-person right arm, as games show it: its own copy of the body with only the right arm's

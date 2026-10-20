@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 7   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses; 5: the hand-started generator (generator_ready, generator_warm); 6: the upkeep (Upkeep: diesel, filter; PowerGrid.fuel_out, jammed); 7: the week's diesel cans, the can in hand, the log, the filter out
+const SAVE_VERSION := 8   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses; 5: the hand-started generator (generator_ready, generator_warm); 6: the upkeep (Upkeep: diesel, filter; PowerGrid.fuel_out, jammed); 7: the week's diesel cans, the can in hand, the log, the filter out; 8: power requests, the log's prophecy, the hollow can
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -200,6 +200,7 @@ func advance(game_dt: float) -> void:
 		_update_k(dt)
 		_update_accumulators(dt)
 		_update_meters(dt)
+		_update_requests(dt)
 		_update_task(dt)
 		_update_claims()
 		_release_her_words()
@@ -281,7 +282,7 @@ func apply(intent: Dictionary) -> Dictionary:
 		intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
 	match str(intent.get("type", "")):
 		"upkeep.take_can":   # a can off the pallet into the hand ("which": full, or dark: the TURNO 213 one)
-			return upkeep.take_can(str(intent.get("which", Upkeep.FULL)), MissionClock.format(clock.time_s))
+			return upkeep.take_can(str(intent.get("which", Upkeep.FULL)), MissionClock.format(clock.time_s), power.fuel_out or not power.breaker_ok)
 		"upkeep.put_back":   # the full can back on the pallet
 			return upkeep.put_back()
 		"upkeep.drop_empty":   # the empty can set down
@@ -297,7 +298,7 @@ func apply(intent: Dictionary) -> Dictionary:
 				world.set_flag("upkeep.dark_poured", true)
 			return r
 		"upkeep.take_filter":   # the ventilation's filter out of its housing (the fan stops)
-			return upkeep.take_filter()
+			return upkeep.take_filter(power)
 		"upkeep.put_filter":   # back in, beaten clean (or as it was: "cleaned": false)
 			return upkeep.put_filter(power, bool(intent.get("cleaned", true)))
 		"upkeep.clean":   # the ventilation's filter out, cleaned, back in (in one go)
@@ -799,6 +800,8 @@ func run_effects(effects: Array) -> void:
 					upkeep.filter = minf(upkeep.filter, float(value))
 				"ghost_refuel":   # a can gone and the tank lower, logged in his hand: once nobody is watching
 					upkeep.queue_ghost(value as Dictionary)
+				"power_request":   # someone out there asks for a load kept on a while (the week's diesel decides who gets it)
+					_request_power(value as Dictionary)
 				"dread":   # a spell of the things that are not there, light or no light
 					mind.dread = maxf(mind.dread, float(value))
 				_:
@@ -811,7 +814,7 @@ static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "station_fuse", "feeder", "feeder_hold", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
-		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock", "ignite", "starve", "clog", "ghost_refuel", "dread"]
+		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock", "ignite", "starve", "clog", "ghost_refuel", "power_request", "dread"]
 
 
 func _say(key: String) -> void:
@@ -929,7 +932,48 @@ func _update_meters(dt: float) -> void:
 			v += float(def["gain_rate"]) * dt
 		else:
 			v -= float(def["loss_rate"]) * dt
+		if id == "co2" and upkeep.filter_out:   # (the duct open behind the filter: the foul air comes in faster while he cleans it)
+			v += float(def["gain_rate"]) * dt * DUCT_PULL
 		meters[id] = clampf(v, 0.0, float(def.get("max", 1e9)))
+
+
+## Someone out there asks for a load to be kept on (Allan, 20/10: "racionar gente"): with the week's
+## diesel counted, who gets the light is the player's to decide. `value`: {"id", "load", "minutes" it
+## must stay powered, "answer" minutes to switch it on if it is off, and the effects for "kept",
+## "cut" (it went dark before the time: switched off, or the generator ran dry) and "ignored"}.
+const DUCT_PULL := 2.0
+var requests: Dictionary = {}   # id -> {load, need (game s still to run), answer (game s left to switch it on), kept, cut, ignored}
+
+
+func _request_power(value: Dictionary) -> void:
+	requests[str(value["id"])] = {"load": str(value["load"]), "need": float(value.get("minutes", 10)) * 60.0,
+		"answer": float(value.get("answer", 3)) * 60.0, "on": false,
+		"kept": value.get("kept", []), "cut": value.get("cut", []), "ignored": value.get("ignored", [])}
+
+
+func _update_requests(dt: float) -> void:
+	for id in requests.keys():
+		var r: Dictionary = requests[id]
+		var lit := power.is_powered(str(r["load"]))
+		if not bool(r["on"]):
+			if lit:
+				r["on"] = true
+			else:
+				r["answer"] = float(r["answer"]) - dt
+				if float(r["answer"]) <= 0.0:
+					requests.erase(id)
+					run_effects(r["ignored"])
+				continue
+		if not lit:
+			requests.erase(id)
+			world.set_flag("request.%s" % id, "cut")
+			run_effects(r["cut"])
+			continue
+		r["need"] = float(r["need"]) - dt
+		if float(r["need"]) <= 0.0:
+			requests.erase(id)
+			world.set_flag("request.%s" % id, "kept")
+			run_effects(r["kept"])
 
 
 ## Mara's state inside the station from the CO2 meter: "ok" | "drowsy" | "asleep".
@@ -1496,6 +1540,7 @@ func to_dict() -> Dictionary:
 		"world": world.to_dict(),
 		"power": power.to_dict(),
 		"fire": fire.to_dict(),
+		"requests": requests.duplicate(true),
 		"upkeep": upkeep.to_dict(),
 		"mind": mind.to_dict(),
 		"signals": signals.to_dict(),
@@ -1525,6 +1570,7 @@ func from_dict(d: Dictionary) -> void:
 	power.from_dict(d["power"])
 	fire.from_dict(d.get("fire", {}))
 	upkeep.from_dict(d.get("upkeep", {}))
+	requests = (d.get("requests", {}) as Dictionary).duplicate(true)
 	mind.from_dict(d.get("mind", {}))
 	signals.from_dict(d["signals"])
 	mara.from_dict(d["mara"])

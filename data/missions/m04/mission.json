@@ -1,7 +1,7 @@
 {
 	"failed_outcomes": ["fora_de_alcance"],
 	"id": "m04",
-	"upkeep": {"stock": 9},
+	"upkeep": {"stock": 9, "hollow": true},
 	"title_key": "m04.title",
 	"day": 6,
 	"start": "02:50",

@@ -43,6 +43,7 @@ const FULL := "full"
 const DARK := "dark"         # the TURNO 213 can
 const DREGS := "dregs"       # a can with the drum's dregs in it
 const EMPTY := "empty"
+const HOLLOW := "hollow"     # a can from the stack that was never full: it weighs like one in the dark
 ## The world flags the week's diesel is carried in between nights (data/locks.json "persist").
 const W_CANS := "upkeep.cans"
 const W_LOG := "upkeep.log"
@@ -57,6 +58,10 @@ var dregs_used := false      ## the drum scraped this night
 var filter_out := false      ## the filter is out of its housing (being cleaned)
 var diesel_log: Array = []   ## the week's diesel log: {"t": "03:10", "n": 5, "who": "op"|"ghost"|"213"|"dregs"}
 var ghost: Dictionary = {}   ## a refuel by nobody, pending until nobody is watching
+var prophecy := ""           ## a line already in the log for a can not yet taken ("03:35"), "" none
+var prophecy_kept := false   ## the can it foretold has been taken (at or after its time)
+var hollow_pending := false  ## one can of tonight's stack is empty: the first one taken in the dark
+var _vent_was_jammed := false   # (the fan was already stalled before the filter came out)
 var _warned_fuel := false
 var _warned_filter := false
 
@@ -68,6 +73,8 @@ func setup(data: Dictionary) -> void:
 	fuel = float(data.get("fuel", 100.0))
 	if bool(data.get("extra_can", false)):
 		can213 = "here"
+	prophecy = str(data.get("prophecy", ""))
+	hollow_pending = bool(data.get("hollow", false))
 
 
 ## The week's diesel as the nights before left it (the persistent world). A night with no record
@@ -128,7 +135,7 @@ func on_pallet() -> int:
 
 
 ## A can off the pallet into the hand. `which`: FULL (the stock) or DARK (the TURNO 213 can).
-func take_can(which: String, at: String) -> Dictionary:
+func take_can(which: String, at: String, dark: bool = false) -> Dictionary:
 	if held != "":
 		return {"ok": false, "reason": "hands_full"}
 	if which == DARK:
@@ -142,7 +149,12 @@ func take_can(which: String, at: String) -> Dictionary:
 		return {"ok": false, "reason": "none"}
 	cans -= 1
 	held = FULL
+	if hollow_pending and dark:   # (in the dark the empty one is taken for a full one: nothing tells them apart by feel)
+		hollow_pending = false
+		held = HOLLOW
 	diesel_log.append({"t": at, "n": _taken() + 1, "who": "op"})
+	if prophecy != "" and not prophecy_kept and at.contains(":") and MissionClock.parse(at) >= MissionClock.parse(prophecy):
+		prophecy_kept = true   # (he has taken it: the can, the number and the time the log already had)
 	return {"ok": true, "held": held}
 
 
@@ -192,6 +204,9 @@ func pump_dregs(at: String) -> Dictionary:
 
 ## The can in hand poured into the tank. A starved generator then comes back up (it warms again).
 func refuel(power: PowerGrid) -> Dictionary:
+	if held == HOLLOW:   # (tipped over the funnel, and nothing comes)
+		held = EMPTY
+		return {"ok": false, "reason": "hollow"}
 	if not held in [FULL, DARK, DREGS]:
 		return {"ok": false, "reason": "no_can"}
 	if fuel >= 99.0:
@@ -210,10 +225,13 @@ func refuel(power: PowerGrid) -> Dictionary:
 
 
 ## The filter taken out of its housing: the fan stops, the duct is open behind it.
-func take_filter() -> Dictionary:
+func take_filter(power: PowerGrid = null) -> Dictionary:
 	if filter_out:
 		return {"ok": false, "reason": "out"}
 	filter_out = true
+	if power:   # (out of its housing the fan stands: no air moves while he cleans it)
+		_vent_was_jammed = power.jammed.has("ventilation")
+		power.jammed["ventilation"] = true
 	return {"ok": true, "filter": filter}
 
 
@@ -227,6 +245,8 @@ func put_filter(power: PowerGrid, beaten: bool = true) -> Dictionary:
 		_warned_filter = false
 		power.jammed.erase("ventilation")
 		cleaned.emit()
+	elif not _vent_was_jammed:
+		power.jammed.erase("ventilation")   # (back as it was: the fan turns again, clogging as before)
 	return {"ok": true, "cleaned": beaten}
 
 
@@ -259,6 +279,15 @@ func apply_ghost(at: String) -> Dictionary:
 	return {"ok": true, "entry": entry}
 
 
+## The log's lines as they read now: what was taken, and the line for a can not yet taken when the
+## log already has it (the prophecy), numbered as the next can will be.
+func log_lines() -> Array:
+	var out := diesel_log.duplicate(true)
+	if prophecy != "" and not prophecy_kept:
+		out.append({"t": prophecy, "n": _taken() + 1, "who": "op"})
+	return out
+
+
 ## Cans the operator (or "he") has taken this week, counted from the log.
 func _taken() -> int:
 	var n := 0
@@ -270,7 +299,8 @@ func _taken() -> int:
 
 func to_dict() -> Dictionary:
 	return {"fuel": fuel, "filter": filter, "cans": cans, "held": held, "can213": can213,
-		"dregs_used": dregs_used, "filter_out": filter_out, "log": diesel_log.duplicate(true), "ghost": ghost.duplicate()}
+		"dregs_used": dregs_used, "filter_out": filter_out, "log": diesel_log.duplicate(true), "ghost": ghost.duplicate(),
+		"prophecy": prophecy, "prophecy_kept": prophecy_kept, "hollow": hollow_pending, "vent_was_jammed": _vent_was_jammed}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -283,5 +313,9 @@ func from_dict(d: Dictionary) -> void:
 	filter_out = bool(d.get("filter_out", false))
 	diesel_log = (d.get("log", []) as Array).duplicate(true)
 	ghost = (d.get("ghost", {}) as Dictionary).duplicate()
+	prophecy = str(d.get("prophecy", prophecy))
+	prophecy_kept = bool(d.get("prophecy_kept", false))
+	hollow_pending = bool(d.get("hollow", hollow_pending))
+	_vent_was_jammed = bool(d.get("vent_was_jammed", false))
 	_warned_fuel = fuel < LOW
 	_warned_filter = filter < FILTER_WARN

@@ -460,6 +460,41 @@
 			]
 		},
 		{
+			"id": "request_ward",
+			"at": "02:50",
+			"do": [
+				{
+					"teo_say": "m03.teo.ward_ask"
+				},
+				{
+					"power_request": {
+						"id": "ward",
+						"load": "ward_lights",
+						"minutes": 10,
+						"answer": 3,
+						"kept": [
+							{
+								"teo_say": "m03.teo.ward_kept"
+							}
+						],
+						"cut": [
+							{
+								"teo_say": "m03.teo.ward_cut"
+							},
+							{
+								"dread": 0.45
+							}
+						],
+						"ignored": [
+							{
+								"teo_say": "m03.teo.ward_ignored"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
 			"id": "crisis_starve_1",
 			"at": "03:10",
 			"do": [

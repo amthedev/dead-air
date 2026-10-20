@@ -1,6 +1,6 @@
 {
 	"id": "m05",
-	"upkeep": {"stock": 5},
+	"upkeep": {"stock": 5, "prophecy": "03:35"},
 	"title_key": "m05.title",
 	"day": 7,
 	"start": "02:40",

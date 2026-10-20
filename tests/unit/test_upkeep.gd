@@ -332,3 +332,97 @@ func test_a_week_with_everything_on_runs_the_pallet_bare() -> void:
 	var w := _week(1.0)
 	assert_ne(str(w["bare"]), "", "it runs out: %s" % [w])
 	assert_ne(str(w["bare"]), "m05", "and before the last night: %s" % [w])
+
+
+## The log writes the future (night 5): a line for a can not yet taken, numbered as the next one; it
+## is the can he takes at that time.
+func test_the_log_already_has_a_can_not_yet_taken() -> void:
+	var sim := Simulation.create("m05")
+	assert_eq(sim.upkeep.prophecy, "03:35")
+	var lines := sim.upkeep.log_lines()
+	assert_eq(lines.size(), 1, "one line before any can is taken")
+	assert_eq(str(lines[0]["t"]), "03:35")
+	assert_eq(int(lines[0]["n"]), 1, "numbered as the next can")
+	sim.apply({"type": "upkeep.take_can"})   # (taken before its time: the line stays, now the next number)
+	assert_eq(int(sim.upkeep.log_lines().back()["n"]), 2)
+	sim.apply({"type": "upkeep.put_back"})
+	sim.advance(sim.time_until("03:36"))
+	sim.apply({"type": "upkeep.take_can"})
+	assert_true(sim.upkeep.prophecy_kept, "taken at its time: the line was this can")
+	assert_eq(sim.upkeep.log_lines().size(), sim.upkeep.diesel_log.size(), "no line left ahead of him")
+
+
+## The hollow can (night 4): taken in the dark, it weighs like a full one and pours nothing.
+func test_a_can_taken_in_the_dark_is_hollow_on_night_four() -> void:
+	var sim := Simulation.create("m04")
+	sim.upkeep.fuel = 30.0
+	sim.apply({"type": "upkeep.take_can"})
+	assert_eq(sim.upkeep.held, Upkeep.FULL, "with the light on, a full can")
+	sim.apply({"type": "upkeep.refuel"})
+	sim.apply({"type": "upkeep.drop_empty"})
+	sim.power.fuel_out = true   # (the generator dry: the station dark)
+	sim.apply({"type": "upkeep.take_can"})
+	assert_eq(sim.upkeep.held, Upkeep.HOLLOW)
+	var fuel := sim.upkeep.fuel
+	var r := sim.apply({"type": "upkeep.refuel"})
+	assert_false(bool(r["ok"]))
+	assert_eq(str(r["reason"]), "hollow")
+	assert_eq(sim.upkeep.fuel, fuel, "nothing went in")
+	assert_eq(sim.upkeep.held, Upkeep.EMPTY)
+	assert_false(Simulation.create("m02").upkeep.hollow_pending, "only night 4")
+
+
+## Cleaning costs air: the fan stands while the filter is out and the open duct lets the foul air in.
+func test_the_filter_out_lets_the_foul_air_in() -> void:
+	var a := Simulation.create("m02")
+	var b := Simulation.create("m02")
+	for s in [a, b]:
+		_flat_out(s)
+		s.apply({"type": "power.switch", "load": "ventilation", "on": true})
+	b.apply({"type": "upkeep.take_filter"})
+	assert_false(b.power.is_powered("ventilation"), "no air moves while it is out")
+	a.advance(60.0)
+	b.advance(60.0)
+	assert_gt(float(b.meters["co2"]), float(a.meters["co2"]) + 60.0)
+	b.apply({"type": "upkeep.put_filter"})
+	assert_true(b.power.is_powered("ventilation") or not b.power.breaker_ok, "the fan turns again")
+
+
+## Rationing people (Allan, 20/10): a load asked for and kept on long enough, or cut, or ignored.
+func _ask(sim: Simulation, load: String) -> void:
+	sim.run_effects([{"power_request": {"id": "t", "load": load, "minutes": 2, "answer": 1,
+		"kept": [{"set_flag": {"t.kept": true}}], "cut": [{"set_flag": {"t.cut": true}}], "ignored": [{"set_flag": {"t.ignored": true}}]}}])
+
+
+func test_a_request_kept_on() -> void:
+	var sim := Simulation.create("m03")
+	_flat_out(sim)
+	_ask(sim, "lights")
+	sim.advance(150.0)
+	assert_true(bool(sim.world.flag("t.kept")))
+	assert_eq(str(sim.world.flag("request.t")), "kept")
+
+
+func test_a_request_cut_when_the_generator_runs_dry() -> void:
+	var sim := Simulation.create("m03")
+	_flat_out(sim)
+	_ask(sim, "lights")
+	sim.advance(30.0)
+	sim.power.fuel_out = true
+	sim.advance(5.0)
+	assert_true(bool(sim.world.flag("t.cut")), "the diesel ran out: they were left in the dark")
+
+
+func test_a_request_ignored() -> void:
+	var sim := Simulation.create("m03")
+	_flat_out(sim)
+	_ask(sim, "ward_lights")   # (off: he never switches it on)
+	sim.advance(90.0)
+	assert_true(bool(sim.world.flag("t.ignored")))
+
+
+func test_teo_asks_for_the_ward_and_hellem_for_the_lights() -> void:
+	assert_string_contains(FileAccess.get_file_as_string("res://data/missions/m03/events.json"), "\"ward_lights\"")
+	assert_string_contains(FileAccess.get_file_as_string("res://data/missions/m04/events.json"), "\"power_request\"")
+	var sim := Simulation.create("m03")
+	assert_false(sim.power.is_switched("ward_lights"), "the ward starts dark")

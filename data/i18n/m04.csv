@@ -42,3 +42,6 @@ m04.mara.nudge_find_door_2,"The shelf against the archive's west wall. Look thro
 m04.mara.nudge_open_door_1,That welded door. Ask me on the intercom: with the workshop torch I can open it.,Aquela porta soldada. Me pede pelo interfone: com o maçarico da oficina eu abro.
 m04.mara.nudge_antenna_1,"Without the antenna, the robot won't get past the ramp. Ask me to lower it down the shaft.","Sem a antena, o robô não passa da rampa. Me pede pra descer ela pelo poço."
 m04.mara.nudge_antenna_2,On the intercom: 'lower the antenna'. Ninety seconds and the robot hears us down there.,Pelo interfone: 'descer a antena'. Noventa segundos e o robô ouve a gente lá embaixo.
+m04.mara.lights_ask,{operator}... don't let the station go dark tonight. Not after that video. Fifteen minutes. Just keep the lights on.,{operator}... não deixa a estação apagar hoje. Não depois daquele vídeo. Quinze minutos. Só mantém a luz acesa.
+m04.mara.lights_kept,...Thank you. I can breathe again.,...Obrigada. Consigo respirar de novo.
+m04.mara.lights_cut,You let it go dark. ...I know. The diesel. I know.,Você deixou apagar. ...Eu sei. O diesel. Eu sei.

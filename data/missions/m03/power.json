@@ -113,6 +113,7 @@
 				}
 			]
 		},
+		{"id": "ward_lights", "units": 2, "default_on": false, "priority": 4, "feeder": "A", "label_key": "power.ward_lights"},
 		{
 			"id": "relay_se03",
 			"units": 2,

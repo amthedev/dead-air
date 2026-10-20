@@ -433,6 +433,47 @@
 			]
 		},
 		{
+			"id": "request_lights",
+			"at": "03:00",
+			"do": [
+				{
+					"mara_say": "m04.mara.lights_ask"
+				},
+				{
+					"power_request": {
+						"id": "lights",
+						"load": "lights",
+						"minutes": 15,
+						"answer": 2,
+						"kept": [
+							{
+								"mara_say": "m04.mara.lights_kept"
+							},
+							{
+								"trust": 3
+							}
+						],
+						"cut": [
+							{
+								"mara_say": "m04.mara.lights_cut"
+							},
+							{
+								"trust": -6
+							}
+						],
+						"ignored": [
+							{
+								"mara_say": "m04.mara.lights_cut"
+							},
+							{
+								"trust": -6
+							}
+						]
+					}
+				}
+			]
+		},
+		{
 			"id": "crisis_starve_0",
 			"at": "03:05",
 			"do": [

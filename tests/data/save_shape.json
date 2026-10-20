@@ -1,5 +1,5 @@
 {
-	"save_version": 7,
+	"save_version": 8,
 	"shape": [
 		"accumulators",
 		"clock",
@@ -67,6 +67,7 @@
 		"power.phantom_units",
 		"power.reclose_left",
 		"power.state",
+		"requests",
 		"robot",
 		"robot.battery",
 		"robot.docked",
@@ -93,7 +94,11 @@
 		"upkeep.fuel",
 		"upkeep.ghost",
 		"upkeep.held",
+		"upkeep.hollow",
 		"upkeep.log",
+		"upkeep.prophecy",
+		"upkeep.prophecy_kept",
+		"upkeep.vent_was_jammed",
 		"world",
 		"world.facts",
 		"world.flags",

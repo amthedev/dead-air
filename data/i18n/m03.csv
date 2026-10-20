@@ -66,3 +66,7 @@ m03.mara.nudge_key_1,The cabinet's locked and the key isn't on the ring. Ask me 
 m03.mara.nudge_key_2,My light's on the floor behind the shelves. The key's down there. Walk over and pick it up.,Minha luz está no chão atrás da estante. A chave está ali. Chega perto e pega.
 m03.mara.nudge_unlock_1,You've got the key. The steel cabinet in the archive — unlock it.,Você está com a chave. O arquivo de aço — destranca.
 m03.mara.lie_feeder,"That log is wrong. At 23:47 I was across the city. ...Someone typed my badge in. Leave it.","Esse registro tá errado. Às 23:47 eu tava do outro lado da cidade. ...Alguém digitou meu crachá. Deixa isso pra lá."
+m03.teo.ward_ask,"The ward lights went out down here. Eleven people in the dark, two of them kids. Can you run power to the ward circuit? Ten minutes, just till they sleep.","As luzes da enfermaria apagaram aqui embaixo. Onze pessoas no escuro, duas são crianças. Dá pra mandar energia pro circuito da enfermaria? Dez minutos, só até elas dormirem."
+m03.teo.ward_kept,They're asleep. Thank you. I know what that cost you up there.,Dormiram. Obrigado. Eu sei quanto isso te custou aí em cima.
+m03.teo.ward_cut,"It went dark again. ...They're crying. It's fine. It's fine, I've got them.","Apagou de novo. ...Elas estão chorando. Tudo bem. Tudo bem, eu seguro elas."
+m03.teo.ward_ignored,Okay. I get it. You need it more up there.,Tá. Entendi. Você precisa mais aí em cima.
