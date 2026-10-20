@@ -1,0 +1,16 @@
+{
+  "id": "01a14af7-29d1-7294-a5a6-4daa4c61ac2f",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset, single object, plain background, three-quarter view. A military angle-head flashlight (L-shaped, like the classic army MX-991): a vertical cylindrical olive-drab metal body about 18 cm tall standing upright, with a belt clip on the back and a ribbed tail cap at the bottom; at the top the head bends 90 degrees forward into a short round lens housing with a clear glass lens and a silver reflector, the lens facing the viewer. Worn paint with scratches and bare metal edges, small black switch on the side. No hands, no text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792259074524,
+  "started_at": 1792259074529,
+  "finished_at": 1792259099352,
+  "expires_at": 1792518299352,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a14af7-29d1-7294-a5a6-4daa4c61ac2f_0.png?Expires=1792518299&Signature=ikBtEvBLufJFqr3sD7VgRbzm3PwSsc~TIQHwGDZNQ-3PJxBYEuMgrxwudCInR8K-wDHVWK8L-2Vdu95RZRKV8O6jzP7lP-L2uS2EcrxFZvgVXeMrbrWDhO29R2eB7YmZLrBaDnhtoYOTYMFOnfR9A0RWQalssVmWyB3J~Z4FZee5QTV-7ZPmTG7AAJwRvZ6-Vn-eCcyXXJFZKhv84L93bEo52f8G7ssQRfauBnVe7jMBihy8cyTYiwCdQzi7p8x0lYVOcMAE7K9zRiRYjpQYmzpn08NOgNT5lIcsyeJ2-pWUK~rIEcz0Giym0VJX4MWKEAIvGhA4AMyYKIoQn1amFQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

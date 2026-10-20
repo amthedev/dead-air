@@ -26,7 +26,7 @@ func test_the_handoff_carries_the_mode_and_the_process() -> void:
 	License.session = "sessao-de-teste"
 	License.user = "teste"
 	License.write_handoff("launcher")
-	var h := License.peek_handoff()
+	var h: Dictionary = License.peek_handoff()
 	assert_eq(str(h.get("mode", "")), "launcher", "the launcher is the one who takes it")
 	assert_eq(int(h.get("pid", 0)), OS.get_process_id(), "the game that asked")
 	assert_eq(str(h.get("key", "")), "DEADAIR-TESTE-TESTE-0001")
@@ -53,7 +53,7 @@ func test_a_handoff_written_for_the_game_is_not_taken_by_the_launcher() -> void:
 	License.key = "DEADAIR-TESTE-TESTE-0003"
 	License.session = "sessao-de-teste"
 	License.write_handoff("game")
-	var h := License.peek_handoff()
+	var h: Dictionary = License.peek_handoff()
 	assert_eq(str(h.get("mode", "")), "game")
 
 
@@ -64,7 +64,7 @@ func test_the_handoff_carries_the_launcher() -> void:
 	License.key = "DEADAIR-TESTE-TESTE-0004"
 	License.session = "sessao-de-teste"
 	License.write_handoff("game", "/Aplicativos/X.app/Contents/MacOS/X")
-	var h := License.peek_handoff()
+	var h: Dictionary = License.peek_handoff()
 	assert_eq(str(h.get("launcher", "")), "/Aplicativos/X.app/Contents/MacOS/X")
 	assert_true(License.take_handoff())
 	assert_eq(License.handoff_launcher, "/Aplicativos/X.app/Contents/MacOS/X")

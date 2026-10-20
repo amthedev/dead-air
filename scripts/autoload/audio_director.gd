@@ -56,12 +56,13 @@ func _ready() -> void:
 	_streams["torch"] = _wav(_torch(1.0), true)          # an oxy-cutting torch's roar
 	_streams["tape"] = _wav(_tape(1.0), true)            # reel-to-reel transport hiss + flutter
 	_streams["creak_loop"] = _wav(_creak_loop(3.6), true)  # a heavy steel hinge groaning while a leaf swings (drive volume/pitch by speed)
+	_streams["airless"] = _wav(_airless(4.0), true)      # foul air / no ventilation: a dull pressure in the head and a thin ringing in the ears (drive volume by the CO2 level)
 	_streams["fire"] = _streams["torch"]                 # (until its own recording: assets/audio/sfx/fire.ogg)
-	_streams["spray"] = _streams["vent"]
+	_streams["spray"] = _streams["vent"]                 # an extinguisher's discharge (sfx/spray.ogg)
 	_streams["knock"] = _streams["thunk"]                # knuckles on a wall (sfx/knock.ogg)
 	_streams["whisper"] = _streams["static"]             # something whispered at one ear (sfx/whisper.ogg)
 	_streams["breath"] = _streams["vent"]                # his own laboured breathing (sfx/breath.ogg)
-	_streams["heartbeat"] = _streams["thunk"]            # his heart pounding (sfx/heartbeat.ogg)                 # an extinguisher's discharge (sfx/spray.ogg)
+	_streams["heartbeat"] = _streams["thunk"]            # his heart pounding (sfx/heartbeat.ogg)
 	_streams["babble"] = _wav(_babble(3.0), true)        # Hellem's radio voice (kept synthetic by design)
 	# --- the Eco ------------------------------------------------------------------------------
 	_streams["eco"] = _wav(_eco(5.0))
@@ -730,6 +731,25 @@ class _Resonator:
 		y2 = y1
 		y1 = y
 		return y
+
+
+## Foul air, no ventilation: not a thing in the room but a feeling in the head — a dull low pressure
+## that swells slowly as if the ears were blocked, with a thin high ring (tinnitus) drifting over it
+## that fades in and out. A seamless loop; the station drives its volume by how bad the air is.
+func _airless(length: float) -> PackedFloat32Array:
+	var out := _buf(length + 0.3)
+	# two close sub tones beat slowly against each other: a pressure that comes and goes
+	var ring := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var pressure := sin(TAU * 41.0 * t) * 0.6 + sin(TAU * 43.5 * t) * 0.6   # ~2.5 Hz beat
+		pressure *= 0.5 + 0.5 * sin(TAU * 0.13 * t)                              # a slower swell on top
+		# the ear-ring: a thin tone wandering around 3.1 kHz, breathing in and out
+		var ring_hz := 3100.0 + 120.0 * sin(TAU * 0.07 * t)
+		ring += (sin(TAU * ring_hz * t) - ring) * 0.4
+		var ring_env := 0.03 * (0.4 + 0.6 * maxf(0.0, sin(TAU * 0.11 * t)))
+		out[i] = pressure * 0.4 + ring * ring_env
+	return _seamless(out, 0.3)
 
 
 ## The Eco: a downward sub sweep under a swelling wall of static that cuts to nothing.

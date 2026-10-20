@@ -6,7 +6,7 @@ OUT=${TRAILER_DIR:-dev/out/trailer2}/cards
 mkdir -p $OUT
 card() {   # card <name> <line> <sub>
 	/Users/allanmatheus/jogo/tools/godot_slot.sh $GODOT --path . --resolution 1920x1080 res://dev/capture.tscn -- \
-		--scene=res://dev/title_card.tscn --out=$OUT/$1.png --wait=0.6 "--line=$2" "--sub=$3" 2>&1 | grep -E 'saved' 
+		--scene=res://dev/title_card.tscn --out=$OUT/$1.png --wait=0.6 "--line=$2" "--sub=$3" 2>&1 | grep -E 'saved'
 }
 card s1 "2049. UMA CIDADE INTEIRA FICOU EM SILÊNCIO." "NINGUÉM SABE O QUE ACONTECEU"
 card s2 "VOCÊ OPERA A ÚLTIMA ESTAÇÃO QUE AINDA ESCUTA." "RK-7 · RETRANSMISSÃO SUBTERRÂNEA"

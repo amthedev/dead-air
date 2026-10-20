@@ -182,7 +182,7 @@ func feed() -> Dictionary:
 ## The game that asked for the update is on its way out: the launcher waits for it to be gone
 ## before it replaces the pack (on Windows the running game holds the file).
 func _wait_old_game() -> void:
-	var pid := License.handoff_pid
+	var pid: int = License.handoff_pid
 	if pid <= 0 or pid == OS.get_process_id():
 		return
 	var waited := 0.0

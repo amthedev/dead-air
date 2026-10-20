@@ -178,30 +178,27 @@ func test_the_plan_does_not_see_through_walls() -> void:
 	assert_false(plan.clear(Vector2(0, -9), Vector2(-9, -9)), "not through the wall")
 
 
-func test_the_console_draws_the_plan_and_saves_it() -> void:
-	Sim.new_game("m02")
+func test_the_console_shows_the_gallery_map_and_saves_exploration() -> void:
+	Sim.new_game("m04")
 	var station: Station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	var console := station.consoles["robot"] as RobotConsole
 	var robot := console.tunnel.robot
 	console.lift_state = "down"
-	robot.global_position = console.tunnel.to_global(Vector3(0, 0, -8.0))
+	# N0 on the Line K plan, below the surface and within radio range of Sala K.
+	robot.global_position = console.tunnel.to_global(Vector3(-8.4, -2.0, -27.0))
 	robot.set_light("lamp")
 	await wait_physics_frames(2)
 	console._refresh(0.1)
-	assert_true(console._plan_view.visible, "the plan shows in the tunnel")
-	assert_true(console.plan.is_revealed(Vector2(0, -8)))
-	assert_false(console.plan.is_revealed(Vector2(16, -40)), "not the canal leg")
-	var plan_box := Rect2(console._plan_view.position, console._plan_view.size)
-	assert_true(Rect2(Vector2(28, 8), Vector2(640 - 56, 480 - 16)).encloses(plan_box), "inside the CRT's curve: %s" % plan_box)
-	var tele := Rect2(console._telemetry.position, console._telemetry.get_minimum_size())
-	assert_false(tele.intersects(plan_box), "under the telemetry")
-	var state := console.get_state()
-	assert_true(state.has("plan"))
-	console.plan.revealed.clear()
-	console.set_state(state)
-	assert_true(console.plan.is_revealed(Vector2(0, -8)), "restored from the save")
+	assert_true(Sim.sim.robot_in_k)
+	assert_gt(Sim.sim.k_explored.size(), 0, "the robot reports the edge it reached")
+	assert_true(console._map.visible, "the gallery map shows underground")
+	assert_eq(console._map.size, Vector2(132, 170))
+	var state := Sim.sim.to_dict()
+	var restored := Simulation.create("m04")
+	restored.from_dict(state)
+	assert_eq(restored.k_explored, Sim.sim.k_explored, "explored edges persist in the save")
 
 
 func test_the_lamp_down_the_duct_maps_its_length() -> void:
@@ -213,23 +210,19 @@ func test_the_lamp_down_the_duct_maps_its_length() -> void:
 	assert_gt(in_duct.size(), 4, "the cable along the duct's wall is drawn once the duct is lit")
 
 
-func test_with_the_link_down_the_plan_keeps_the_last_place_and_learns_nothing() -> void:
-	Sim.new_game("m02")
+func test_the_gallery_map_hides_while_the_lab_video_plays() -> void:
+	Sim.new_game("m04")
 	var station: Station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	var console := station.consoles["robot"] as RobotConsole
 	var robot := console.tunnel.robot
 	console.lift_state = "down"
-	robot.global_position = console.tunnel.to_global(Vector3(0, 0, -6.0))
+	robot.global_position = console.tunnel.to_global(Vector3(-8.4, -2.0, -27.0))
 	robot.set_light("lamp")
 	await wait_physics_frames(2)
 	console._refresh(0.1)
-	assert_almost_eq(console._plan_robot.y, -6.0, 0.01)
-	var known := console.plan.revealed.size()
-	console._strength = 0.0
-	robot.global_position = console.tunnel.to_global(Vector3(0, 0, -20.0))
-	console._update_plan(robot, 0.1)
-	assert_almost_eq(console._plan_robot.y, -6.0, 0.01, "the dot stays where the feed last put it")
-	assert_eq(console.plan.revealed.size(), known, "nothing mapped without the feed")
-	assert_false(console.plan.is_revealed(Vector2(0, -20)))
+	assert_true(console._map.visible)
+	Sim.sim.world.set_flag("lab.playing", true)
+	console._refresh(0.1)
+	assert_false(console._map.visible, "the map gives way to the live video")

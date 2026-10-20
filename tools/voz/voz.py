@@ -72,54 +72,28 @@ def measure_noise(raw):
     return round(min(vals), 1) if vals else -60.0
 
 
-def chain(noise_db, smart=False):
+def chain(noise_db):
     # The noise filter's floor sits a little above what the room measured (its range: -80..-20 dB).
-    noise = noise_db if noise_db is not None else -55.0
-    nf = max(-80.0, min(-20.0, noise + 3.0))
-    # A noisy room (a fan, the street: -40 dB and up) gets a stronger reduction, and the silence is
-    # cut a little above its own floor (at a fixed -45 dB the room's hiss read as voice: nothing cut).
-    nr = 14 if noise < -50.0 else (20 if noise < -42.0 else 26)
-    if smart:   # (the room's fingerprint already taken out: only a light polish here)
-        nr = 6
-    cut = max(-45.0, noise + 7.0)
+    nf = max(-80.0, min(-20.0, (noise_db if noise_db is not None else -55.0) + 3.0))
     return ",".join([
         "highpass=f=80",
-        f"afftdn=nr={nr}:nf={nf}:tn=1",
-        "agate=threshold=%.4f:ratio=3:attack=5:release=180" % (10 ** ((noise + 6.0) / 20.0)),
+        f"afftdn=nr=14:nf={nf}:tn=1",
         "equalizer=f=200:width_type=o:w=1.2:g=-2.5",
         "equalizer=f=3500:width_type=o:w=1.5:g=3",
         "deesser=i=0.35",
         "acompressor=threshold=-22dB:ratio=3:attack=6:release=90:makeup=3",
         # trim the silence at the start, and (reversed) at the end
-        f"silenceremove=start_periods=1:start_threshold={cut}dB:start_silence=0.06",
-        f"areverse,silenceremove=start_periods=1:start_threshold={cut}dB:start_silence=0.12,areverse",
+        "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.06",
+        "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse",
         "afade=t=in:d=0.03",
         "loudnorm=I=-16:TP=-1.5:LRA=9",
         "aresample=48000",
     ])
 
 
-def denoise(raw):
-    """The smart pass (denoise.py): the room's fingerprint from the calibration taken out of the take.
-    Returns a clean wav, or the raw take when there is no calibration or the pass fails."""
-    noise_raw = os.path.join(DATA, "silencio.raw")
-    if not os.path.exists(noise_raw):
-        return raw
-    take_wav = os.path.join(DATA, "_take.wav")
-    noise_wav = os.path.join(DATA, "_noise.wav")
-    clean_wav = os.path.join(DATA, "_clean.wav")
-    ff(["-i", raw, "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", take_wav])
-    ff(["-i", noise_raw, "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", noise_wav])
-    r = subprocess.run(["uv", "run", "--quiet", "--with", "noisereduce", "--with", "soundfile", "python3",
-                        os.path.join(HERE, "denoise.py"), take_wav, noise_wav, clean_wav], capture_output=True, text=True)
-    return clean_wav if r.returncode == 0 and os.path.exists(clean_wav) else raw
-
-
 def process(i, raw, st):
     out = os.path.join(DATA, f"frase_{i + 1:02d}.wav")
-    src = denoise(raw)
-    smart = src != raw
-    r = ff(["-i", src, "-ac", "1", "-af", chain(st.get("noise_db"), smart), "-c:a", "pcm_s16le", out])
+    r = ff(["-i", raw, "-ac", "1", "-af", chain(st.get("noise_db")), "-c:a", "pcm_s16le", out])
     if r.returncode != 0:
         raise RuntimeError(r.stderr[-400:])
     return out

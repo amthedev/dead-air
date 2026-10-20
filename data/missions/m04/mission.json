@@ -439,8 +439,8 @@
 			],
 			"lab_projector": [
 				-12.4,
-				-1.94,
-				-127.14
+				-1.9,
+				-131.2
 			],
 			"lab_tape": [
 				-18.4,
@@ -515,11 +515,6 @@
 			"outcome": "fora_de_alcance"
 		}
 	],
-	"report_variants": {
-		"fora_de_alcance": [
-			{"when": {"all": [{"discovered": "X2"}, {"robot_battery_lte": 0}]}, "variant": "battery"}
-		]
-	},
 	"result_flags": {
 		"robot_lost": "robot.lost",
 		"hellem_left": "hellem.left",

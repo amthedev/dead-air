@@ -51,9 +51,12 @@ func test_warmup() -> void:
 	assert_false(grid.is_ready("sg_n2"), "warmup restarts after a power cut")
 
 
-func test_ventilation_restarts_and_sheds_newest_low_priority_loads() -> void:
+func test_ventilation_restarts_and_sheds_the_newest_low_priority_load() -> void:
 	watch_signals(grid)
 	grid.set_switch("ventilation", false)
+	# The robot charger now draws two units, so drop one camera to leave enough room for
+	# both loads before ventilation's higher-priority automatic restart.
+	grid.set_switch("cam03", false)
 	assert_eq(grid.set_switch("pump", true), "ok")
 	assert_eq(grid.set_switch("robot_charger", true), "ok")
 	assert_eq(grid.demand(), 12)
@@ -62,11 +65,12 @@ func test_ventilation_restarts_and_sheds_newest_low_priority_loads() -> void:
 	grid.update(1.0)
 	assert_true(grid.is_switched("ventilation"))
 	assert_true(grid.breaker_ok, "a priority restart sheds instead of tripping")
-	assert_signal_emit_count(grid, "load_shed", 2)
+	assert_signal_emit_count(grid, "load_shed", 1)
 	assert_eq(get_signal_parameters(grid, "load_shed", 0), ["robot_charger"], "newest first")
-	assert_eq(get_signal_parameters(grid, "load_shed", 1), ["pump"])
+	assert_true(grid.is_switched("pump"), "the older load keeps running")
 	assert_true(grid.is_switched("lights"), "older loads keep running")
-	assert_eq(grid.demand(), 10)
+	assert_false(grid.is_switched("cam03"), "the camera left off to make room stays off")
+	assert_eq(grid.demand(), 12)
 
 
 func test_round_trip() -> void:

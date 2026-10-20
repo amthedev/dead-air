@@ -274,21 +274,6 @@ func test_never_reaching_the_lab() -> void:
 	sim.advance(sim.time_until("04:15"))
 	assert_eq(sim.outcome, "fora_de_alcance")
 	assert_false(sim.world.is_flag("robot.lost"), "it never left the station")
-	assert_eq(EndingCard.report_variant(sim.outcome, sim), "", "the plan's wrong turn is the lesson")
-
-
-## Playtest 03, night 4: the robot found the west gallery and died on its way to the lab; the
-## report said "the plan is wrong, the way turns west", which the player had already found.
-func test_out_of_battery_in_the_west_gallery_says_so() -> void:
-	_to_gallery()
-	_drive(_route(["N1", "N3", "N6"]))
-	assert_true(sim.signals.is_discovered("X2"))
-	sim.robot.battery = 0.0
-	sim.advance(sim.time_until("04:15"))
-	assert_eq(sim.outcome, "fora_de_alcance")
-	assert_eq(EndingCard.report_variant(sim.outcome, sim), "battery")
-	var report := "\n".join(EndingCard.report(sim.outcome, sim))
-	assert_string_contains(report, str(TranslationServer.translate("end.fora_de_alcance.other.battery")))
 
 
 func test_teo_sees_the_robot_from_the_platform() -> void:

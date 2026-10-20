@@ -24,7 +24,7 @@ m03.teo.t15,Fifteen minutes. Everyone's got their shoes on.,Quinze minutos. Todo
 m03.teo.leaving,We're going. Watch us on that camera.,Estamos indo. Olha a gente nessa câmera.
 m03.teo.leaving_late,We can't wait any longer. We're going through the tram.,Não dá pra esperar mais. Vamos pelo bonde.
 m03.teo.leaving_yard,"We're going. Out the back, by the yard. Your camera won't see us now.","Estamos indo. Pelos fundos, pelo pátio. A sua câmera não vai ver a gente agora."
-m03.teo.leaving_late_yard,"We can't wait any longer. We're going, by the yard.","Não dá pra esperar mais. Vamos pelo pátio."
+m03.teo.leaving_late_yard,"We can't wait any longer. We're going, by the yard.",Não dá pra esperar mais. Vamos pelo pátio.
 m03.teo.at_tram,At the tram. Caio's got the bar in the door.,No bonde. O Caio já enfiou a barra na porta.
 m03.teo.fire,"—a LIGHT, blue, it's— it's burning, the tram's on fire— back, BACK—","—uma LUZ, azul, tá— tá pegando fogo, o bonde— pra trás, PRA TRÁS—"
 m03.teo.gate_closed,The metro gate came down by itself. We can't get through. Going back inside.,A grade do metrô desceu sozinha. Não dá pra passar. Voltando pra dentro.
@@ -62,7 +62,7 @@ m03.mara.nudge_se07_2,"They leave at half past three. The frame says three thirt
 m03.mara.key_go,"The archive cabinet? It's locked, and the key's not on the ring. Let me look for it — it has to be in here somewhere.","O arquivo de aço? Está trancado, e a chave não está no molho. Deixa eu procurar — tem que estar aqui em algum canto."
 m03.mara.key_found,"{operator}, here — my light. It slid down behind the shelves, on the floor. Come and get it.","{operator}, aqui — minha luz. Ela escorregou atrás da estante, no chão. Vem pegar."
 m03.key_taken,"The archive key. Cold, and the teeth are worn smooth.","A chave do arquivo. Gelada, e os dentes estão gastos."
-m03.mara.nudge_key_1,Ask me to look for the archive key — I'll find where it fell.,Me pede pra procurar a chave do arquivo — eu acho onde ela caiu.
+m03.mara.nudge_key_1,The cabinet's locked and the key isn't on the ring. Ask me to look — I'll find where it fell.,O arquivo está trancado e a chave não está no molho. Me pede pra procurar — eu acho onde ela caiu.
 m03.mara.nudge_key_2,My light's on the floor behind the shelves. The key's down there. Walk over and pick it up.,Minha luz está no chão atrás da estante. A chave está ali. Chega perto e pega.
 m03.mara.nudge_unlock_1,You've got the key. The steel cabinet in the archive — unlock it.,Você está com a chave. O arquivo de aço — destranca.
 m03.mara.lie_feeder,"That log is wrong. At 23:47 I was across the city. ...Someone typed my badge in. Leave it.","Esse registro tá errado. Às 23:47 eu tava do outro lado da cidade. ...Alguém digitou meu crachá. Deixa isso pra lá."
