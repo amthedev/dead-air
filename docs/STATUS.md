@@ -2,6 +2,36 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — o botão "Atualizar" atualiza de verdade (pedido do Allan)
+
+- **O defeito:** o aviso de "atualização disponível" no menu abria a página do itch.io (a página de
+  venda) no navegador. Para atualizar, o jogador tinha que sair do jogo, rodar o launcher de novo e
+  digitar a senha. A causa: o link publicado em `/api/admin/update` era o da loja e o botão só
+  abria esse link — o aviso e a instalação eram coisas separadas.
+- **Agora:** o aviso abre uma janela (`scripts/ui/update_dialog.gd`) com a versão que o jogador tem,
+  a que está pronta, o que mudou e o tamanho do download. O botão **ATUALIZAR AGORA** entrega a
+  sessão ao launcher, o launcher volta, baixa o pacote novo e abre o jogo de novo: **sem sair do
+  jogo e sem digitar a senha**.
+  - O launcher passa o próprio caminho ao jogo (`--launcher=`) e o deixa também no handoff (no
+    Windows a linha de comando não sempre carrega nada, 18/10). O jogo o usa para chamá-lo de volta
+    (`ContentPack.start_launcher`: no macOS o `.app`, nos outros sistemas o programa).
+  - O handoff (`user://handoff.cfg`) agora carrega o modo (`game`/`launcher`), o PID de quem escreveu
+    e o caminho do launcher. O launcher espera o jogo antigo fechar antes de trocar o pacote (no
+    Windows o jogo segura o arquivo) e aceita a sessão pelo handoff sem pedir a senha, quando o
+    modo é `launcher`.
+  - Sem launcher (cópia completa do jogo, o build do editor), o botão abre a página do download,
+    como antes.
+  - O texto do aviso mudou: "Atualização disponível (2.6) — atualizar".
+- **Servidor** (`~/dead-air-dublagem`): `admin_cli.py release <versão> <url do pacote> [--notes] [--size]
+  [--sha256] [--page]` publica o pacote e o aviso de uma vez (o `publish` sozinho mudava só o
+  aviso, e o `--url` dele é um link a mais, não o botão). Testado contra um servidor local.
+- **Para a atualização automática chegar ao PC do jogador** o **launcher novo tem que subir no
+  itch.io** (é ele que baixa o pacote) e o pacote novo no servidor (release do GitHub). Com o
+  launcher antigo o botão volta a abrir a página.
+- Testes: `tests/unit/test_update_flow.gd` (7). Janela vista em captura (`dev/out/update_dialog.png`).
+- **Falta:** exportar o launcher novo (presets "Launcher Windows/Linux/macOS") e o pacote novo, e
+  publicar (é a parte do Allan: o itch e a release do GitHub são dele).
+
 ## 19/10/2026 — versão 2.5 no ar
 
 - **No ar pelo launcher: GitHub release v2.5.** As vozes de rádio no volume das vozes (o "Volume do rádio" agora só mexe no chiado).

@@ -119,6 +119,13 @@ func _ready() -> void:
 	License.activated.connect(_on_activated)
 	License.kicked.connect(_on_failed)
 
+	# The game asked for the update and handed the session over: the launcher takes the job (it
+	# downloads the new pack and opens the game again), no password asked (19/10).
+	var handoff := License.peek_handoff()
+	if str(handoff.get("mode", "")) == "launcher" and License.take_handoff():
+		print("license_gate: the session came with the handoff (%s)" % License.user)
+		_on_signed_in.call_deferred(License.user)
+		return
 	if ContentPack.present() and License.take_handoff():   # opened by the launcher: already signed in
 		_on_signed_in.call_deferred(License.user)
 		return

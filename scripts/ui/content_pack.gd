@@ -21,6 +21,47 @@ const PROBE := "res://assets/models/characters/operator.glb"
 var _http: HTTPRequest
 
 
+## The launcher that opened this game (the path it was started with). "" when this copy is the
+## whole game (a full build), which has nothing to update in place.
+static func launcher_path() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--launcher="):
+			return arg.trim_prefix("--launcher=")
+	# The command line did not always carry it (on Windows the session itself did not come either,
+	# 18/10): the launcher leaves its path in the handoff it wrote for the game.
+	return License.handoff_launcher
+
+
+## The .app a macOS program lives in (".../X.app/Contents/MacOS/X" -> ".../X.app"); the path as it
+## is on the other systems.
+static func app_bundle(exe: String) -> String:
+	if OS.get_name() != "macOS":
+		return exe
+	var dir := exe.get_base_dir()
+	if dir.get_file() == "MacOS" and dir.get_base_dir().get_file() == "Contents":
+		return dir.get_base_dir().get_base_dir()
+	return exe
+
+
+## Starts the launcher again, the way the update asks for: on macOS the .app (so it opens like an
+## app, with its icon), elsewhere the program itself. False when it did not start.
+static func start_launcher(exe: String) -> bool:
+	if exe == "" or not FileAccess.file_exists(exe):
+		return false
+	if OS.get_name() == "macOS":
+		var app := app_bundle(exe)
+		if app != exe and DirAccess.dir_exists_absolute(app):
+			return OS.execute("open", ["-a", app]) == 0
+	return OS.create_process(exe, PackedStringArray()) > 0
+
+
+## True when the pack on the server is another version than the one running (an empty version on
+## the server means there is nothing to download yet).
+static func needs_update(have: String, feed: Dictionary) -> bool:
+	var v := str(feed.get("version", ""))
+	return v != "" and v != have
+
+
 ## The game's files are here already (a full build, or the pack mounted earlier this run).
 static func present() -> bool:
 	return ResourceLoader.exists(PROBE)
@@ -32,15 +73,18 @@ func ensure() -> String:
 	if present():
 		return ""
 	status.emit("Procurando o jogo no servidor...")
-	var feed := await _feed()
-	if feed.has("error"):
-		return str(feed["error"])
-	var version := str(feed.get("version", ""))
-	var url := str(feed.get("url", ""))
-	var size := int(feed.get("size", 0))
+	var answer := await feed()
+	if answer.has("error"):
+		return str(answer["error"])
+	var version := str(answer.get("version", ""))
+	var url := str(answer.get("url", ""))
+	var size := int(answer.get("size", 0))
 	if version == "" or url == "":
 		return "O jogo ainda não está disponível no servidor. Tente de novo mais tarde."
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
+	# The game that asked for the update is still closing: on Windows it holds the pack open, so
+	# the launcher waits for it to be gone before it touches the file (19/10).
+	await _wait_old_game()
 	# Windows and Linux: the official export templates refuse --main-pack ("compiled without support
 	# for path overrides": the game died at once, with no log; found running the Windows build under
 	# Wine, 18/10). There the game is a copy of this program next to a pack of the same name, which
@@ -58,7 +102,7 @@ func ensure() -> String:
 			return err
 		status.emit("Conferindo o arquivo...")
 		await get_tree().process_frame
-		var sha := str(feed.get("sha256", ""))
+		var sha := str(answer.get("sha256", ""))
 		if sha != "" and FileAccess.get_sha256(path) != sha:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 			return "O download veio corrompido. Tente de novo."
@@ -86,8 +130,11 @@ func ensure() -> String:
 			args.append_array(["--rendering-driver", driver])
 		if OS.get_environment("DEAD_AIR_GAME_HEADLESS") == "1":   # (a test of the whole path without a screen)
 			args.append("--headless")
-		args.append_array(["--", "--session=%s:%s:%s" % [License.key, License.session, License.user]])
-		License.write_handoff()
+		# The session, and the path of the launcher that opened the game: the game asks it to come
+		# back when the player updates (19/10).
+		args.append_array(["--", "--session=%s:%s:%s" % [License.key, License.session, License.user],
+			"--launcher=%s" % OS.get_executable_path()])
+		License.write_handoff("game", OS.get_executable_path())
 		var pid := OS.create_process(exe, args)
 		if pid <= 0:
 			continue
@@ -113,7 +160,9 @@ func _complete(path: String, size: int) -> bool:
 	return f != null and (size <= 0 or f.get_length() == size)
 
 
-func _feed() -> Dictionary:
+## The server's answer: where the game's pack is (version, url, size, sha256). Only a live
+## licence gets it.
+func feed() -> Dictionary:
 	var http := HTTPRequest.new()
 	add_child(http)
 	var headers := PackedStringArray(["X-Key: " + License.key, "X-Session: " + License.session])
@@ -128,6 +177,18 @@ func _feed() -> Dictionary:
 		return {"error": "Sua sessão expirou. Entre de novo."}
 	var data: Variant = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
 	return data if data is Dictionary else {"error": "Resposta inválida do servidor."}
+
+
+## The game that asked for the update is on its way out: the launcher waits for it to be gone
+## before it replaces the pack (on Windows the running game holds the file).
+func _wait_old_game() -> void:
+	var pid := License.handoff_pid
+	if pid <= 0 or pid == OS.get_process_id():
+		return
+	var waited := 0.0
+	while OS.is_process_running(pid) and waited < 60.0:
+		await get_tree().create_timer(0.25).timeout
+		waited += 0.25
 
 
 func _download(url: String, path: String, size: int) -> String:

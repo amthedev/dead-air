@@ -1236,7 +1236,20 @@ obj.m04.antenna.full,"Ask Hellem to lower the antenna down the K-49 shaft. Witho
 robot.dials_plate_signal_up,↑ SIGNAL · BATTERY ↓,↑ SINAL · BATERIA ↓
 robot.dials_plate_battery_up,↑ BATTERY · SIGNAL ↓,↑ BATERIA · SINAL ↓
 station.take_key,Take the key,Pegar a chave
-menu.update,Update available (%s) — download,Atualização disponível (%s) — baixar
+menu.update,Update available (%s) — update,Atualização disponível (%s) — atualizar
+update.title,UPDATE,ATUALIZAÇÃO
+update.have,You have version %s,Você tem a versão %s
+update.new,version %s is ready,a versão %s está pronta
+update.notes,WHAT CHANGED,O QUE MUDOU
+update.no_notes,nothing written yet,nada escrito ainda
+update.size,Download: %s,Baixar: %s
+update.same,You already have the newest version.,Você já tem a versão mais recente.
+update.no_pack,The new version is not on the server yet.,A versão nova ainda não está no servidor.
+update.no_page,There is no page with the download yet.,Ainda não há página com o download.
+update.do,UPDATE NOW,ATUALIZAR AGORA
+update.later,LATER,DEPOIS
+update.working,Updating… the launcher opens and downloads the new version.,Atualizando… o launcher abre e baixa a versão nova.
+update.error_launcher,Could not open the launcher. Open it again from your shortcut.,Não foi possível abrir o launcher. Abra de novo pelo atalho.
 credits.voices,Voice cast,Dublagem
 credits.voice.operator,Lucas Gabriel — the operator,Lucas Gabriel — o operador
 credits.voice.hellem,Virgília — Hellem,Virgília — Hellem
