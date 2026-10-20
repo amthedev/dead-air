@@ -158,14 +158,36 @@ static func device_id() -> String:
 const HANDOFF := "user://handoff.cfg"
 const HANDOFF_S := 120.0
 
+## What the handoff is for: "game" (the launcher hands the login to the game it opens) or
+## "launcher" (the game asks the launcher to come back and install the update, 19/10).
+var handoff_mode: String = ""
+## The process that wrote the handoff: the launcher waits for it to be gone before it touches the
+## pack (on Windows the running game holds the file).
+var handoff_pid: int = 0
+## The launcher that wrote it (the game asks it to come back when the player updates). The command
+## line did not always carry it (on Windows the session itself did not come either, 18/10), so it
+## travels in the handoff as well.
+var handoff_launcher: String = ""
 
-func write_handoff() -> void:
+
+func write_handoff(mode: String = "game", launcher: String = "") -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("s", "key", key)
 	cfg.set_value("s", "session", session)
 	cfg.set_value("s", "user", user)
 	cfg.set_value("s", "at", Time.get_unix_time_from_system())
+	cfg.set_value("s", "mode", mode)
+	cfg.set_value("s", "pid", OS.get_process_id())
+	cfg.set_value("s", "launcher", launcher)
 	cfg.save(HANDOFF)
+
+
+## The handoff, read but not taken (the launcher looks before it decides to take it).
+func peek_handoff() -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(HANDOFF) != OK:
+		return {}
+	return _handoff_of(cfg)
 
 
 ## The launcher's session, if it just handed one over (then the file is gone).
@@ -174,10 +196,26 @@ func take_handoff() -> bool:
 	if cfg.load(HANDOFF) != OK:
 		return false
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(HANDOFF))
-	if Time.get_unix_time_from_system() - float(cfg.get_value("s", "at", 0.0)) > HANDOFF_S:
+	var h := _handoff_of(cfg)
+	if h.is_empty():
 		return false
-	adopt(str(cfg.get_value("s", "key", "")), str(cfg.get_value("s", "session", "")), str(cfg.get_value("s", "user", "")))
+	adopt(str(h["key"]), str(h["session"]), str(h["user"]))
+	handoff_mode = str(h["mode"])
+	handoff_pid = int(h["pid"])
+	handoff_launcher = str(h["launcher"])
 	return session != ""
+
+
+## What the file holds, or {} when it is old (the session is good for HANDOFF_S seconds only).
+func _handoff_of(cfg: ConfigFile) -> Dictionary:
+	if Time.get_unix_time_from_system() - float(cfg.get_value("s", "at", 0.0)) > HANDOFF_S:
+		return {}
+	return {"key": str(cfg.get_value("s", "key", "")),
+			"session": str(cfg.get_value("s", "session", "")),
+			"user": str(cfg.get_value("s", "user", "")),
+			"mode": str(cfg.get_value("s", "mode", "game")),
+			"pid": int(cfg.get_value("s", "pid", 0)),
+			"launcher": str(cfg.get_value("s", "launcher", ""))}
 
 
 ## The session the launcher signed in with, handed to the game it opened (ContentPack): no second login.
