@@ -1,39 +1,472 @@
 {
 	"events": [
-		{"id": "k_dead", "at": "02:51", "when": {"flag": "k.cut"}, "do": [{"mara_say": "m04.mara.k_dead"}]},
-		{"id": "start_line", "at": "02:50:30", "do": [{"mara_say": "m04.mara.start"}]},
-		{"id": "plan", "at": "02:50:10", "do": [{"discover": "P1"}]},
-		{"id": "teo_call", "at": "03:05",
-			"when": {"any": [{"flag": "carry.m03", "eq": "aurora"}, {"flag": "carry.m03", "eq": "viaduto"}]},
-			"do": [{"set_flag": {"teo.calling": true}}, {"teo_say": "m04.teo.call"}]},
-		{"id": "k49_find", "at": "02:51:20",
-			"when": {"all": [{"not": {"flag": "k.cut"}}, {"not": {"flag": "k49.found"}}]},
-			"do": [{"mara_say": "m04.mara.k49_find"}]},
-		{"id": "k49_hint", "at": "02:51:20",
-			"when": {"all": [{"not": {"flag": "k.cut"}}, {"flag": "k49.found"}, {"not": {"flag": "k49.open"}}, {"not": {"mara_task": "cut_k49"}}]},
-			"do": [{"mara_say": "m04.mara.k49_hint"}]},
-		{"id": "after_door", "when": {"all": [{"flag": "k49.open"}, {"not": {"flag": "k.antenna"}}, {"not": {"mara_task": "lower_antenna"}}]},
-			"do": [{"mara_say": "m04.mara.after_door"}]},
-		{"id": "lost_no_antenna", "when": {"all": [{"flag": "robot.backtracked"}, {"not": {"flag": "k.antenna"}}]},
-			"do": [{"mara_say": "m04.mara.lost_no_antenna"}]},
-		{"id": "lost_repeater", "when": {"all": [{"flag": "robot.backtracked_antenna"}, {"not": {"flag": "lab.reached"}}]},
-			"do": [{"mara_say": "m04.mara.lost_repeater"}]},
-		{"id": "cells_hint", "when": {"all": [{"robot_in_k": true}, {"not": {"flag": "k.fed"}}]}, "do": [{"mara_say": "m04.mara.cells_hint"}]},
-		{"id": "battery_low", "when": {"all": [{"robot_in_k": true}, {"robot_battery_lte": 30}]},
-			"do": [{"if": {"flag": "k.fed"}, "then": [{"mara_say": "m04.mara.battery"}], "else": [{"mara_say": "m04.mara.battery_cells"}]}]},
-		{"id": "k_fed", "when": {"flag": "k.fed"}, "do": [{"mara_say": "m04.mara.k_fed"}]},
-		{"id": "tape_home", "when": {"all": [{"flag": "robot.has_tape"}, {"robot_docked": true}]},
-			"do": [{"set_flag": {"lab.tape_home": true}}, {"mara_say": "m04.mara.tape_home"}, {"if": {"flag": "mara.in_station"}, "then": [{"discover": "L2"}]}]},
-		{"id": "hellem_hears", "when": {"all": [{"discovered_for": "L2", "gte": 22}, {"flag": "mara.in_station"}, {"not": {"mara_condition": "asleep"}}]},
-			"do": [{"if": {"trust_gte": 60},
-				"then": [{"mara_say": "m04.mara.confess"}, {"discover": "H1"}, {"set_flag": {"hellem.confessed": true}}],
-				"else": [{"mara_say": "m04.mara.leave"}, {"set_flag": {"hellem.left": true, "mara.in_station": false}}, {"emit": "hellem_leaves"}]}]},
-		{"id": "mara_drowsy", "when": {"mara_condition": "drowsy"}, "do": [{"mara_say": "m02.mara.air"}]},
-		{"id": "eco_early", "when": {"all": [{"flag": "k.fed"}, {"clock_after": "04:06"}]},
-			"do": [{"if": {"robot_in_k": true}, "then": [{"set_flag": {"robot.lost": true}}, {"emit": "robot_lost"}]}, {"eco": true}]},
-		{"id": "eco", "at": "04:12", "when": {"not": {"flag": "event.eco_early"}},
-			"do": [{"if": {"robot_in_k": true}, "then": [{"set_flag": {"robot.lost": true}}, {"emit": "robot_lost"}]}, {"eco": true}]},
-		{"id": "react_name", "when": {"all": [{"flag": "mara.in_station"}, {"discovered_for": "L2", "gte": 12}]}, "do": [{"emit": "hellem_react_stunned"}]},
-		{"id": "react_scar", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "hellem.scar"}]}, "do": [{"emit": "hellem_react_overwhelmed"}]}
+		{
+			"id": "k_dead",
+			"at": "02:51",
+			"when": {
+				"flag": "k.cut"
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.k_dead"
+				}
+			]
+		},
+		{
+			"id": "start_line",
+			"at": "02:50:30",
+			"do": [
+				{
+					"mara_say": "m04.mara.start"
+				}
+			]
+		},
+		{
+			"id": "plan",
+			"at": "02:50:10",
+			"do": [
+				{
+					"discover": "P1"
+				}
+			]
+		},
+		{
+			"id": "teo_call",
+			"at": "03:05",
+			"when": {
+				"any": [
+					{
+						"flag": "carry.m03",
+						"eq": "aurora"
+					},
+					{
+						"flag": "carry.m03",
+						"eq": "viaduto"
+					}
+				]
+			},
+			"do": [
+				{
+					"set_flag": {
+						"teo.calling": true
+					}
+				},
+				{
+					"teo_say": "m04.teo.call"
+				}
+			]
+		},
+		{
+			"id": "k49_find",
+			"at": "02:51:20",
+			"when": {
+				"all": [
+					{
+						"not": {
+							"flag": "k.cut"
+						}
+					},
+					{
+						"not": {
+							"flag": "k49.found"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.k49_find"
+				}
+			]
+		},
+		{
+			"id": "k49_hint",
+			"at": "02:51:20",
+			"when": {
+				"all": [
+					{
+						"not": {
+							"flag": "k.cut"
+						}
+					},
+					{
+						"flag": "k49.found"
+					},
+					{
+						"not": {
+							"flag": "k49.open"
+						}
+					},
+					{
+						"not": {
+							"mara_task": "cut_k49"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.k49_hint"
+				}
+			]
+		},
+		{
+			"id": "after_door",
+			"when": {
+				"all": [
+					{
+						"flag": "k49.open"
+					},
+					{
+						"not": {
+							"flag": "k.antenna"
+						}
+					},
+					{
+						"not": {
+							"mara_task": "lower_antenna"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.after_door"
+				}
+			]
+		},
+		{
+			"id": "lost_no_antenna",
+			"when": {
+				"all": [
+					{
+						"flag": "robot.backtracked"
+					},
+					{
+						"not": {
+							"flag": "k.antenna"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.lost_no_antenna"
+				}
+			]
+		},
+		{
+			"id": "lost_repeater",
+			"when": {
+				"all": [
+					{
+						"flag": "robot.backtracked_antenna"
+					},
+					{
+						"not": {
+							"flag": "lab.reached"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.lost_repeater"
+				}
+			]
+		},
+		{
+			"id": "cells_hint",
+			"when": {
+				"all": [
+					{
+						"robot_in_k": true
+					},
+					{
+						"not": {
+							"flag": "k.fed"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.cells_hint"
+				}
+			]
+		},
+		{
+			"id": "battery_low",
+			"when": {
+				"all": [
+					{
+						"robot_in_k": true
+					},
+					{
+						"robot_battery_lte": 30
+					}
+				]
+			},
+			"do": [
+				{
+					"if": {
+						"flag": "k.fed"
+					},
+					"then": [
+						{
+							"mara_say": "m04.mara.battery"
+						}
+					],
+					"else": [
+						{
+							"mara_say": "m04.mara.battery_cells"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "k_fed",
+			"when": {
+				"flag": "k.fed"
+			},
+			"do": [
+				{
+					"mara_say": "m04.mara.k_fed"
+				}
+			]
+		},
+		{
+			"id": "tape_home",
+			"when": {
+				"all": [
+					{
+						"flag": "robot.has_tape"
+					},
+					{
+						"robot_docked": true
+					}
+				]
+			},
+			"do": [
+				{
+					"set_flag": {
+						"lab.tape_home": true
+					}
+				},
+				{
+					"mara_say": "m04.mara.tape_home"
+				},
+				{
+					"if": {
+						"flag": "mara.in_station"
+					},
+					"then": [
+						{
+							"discover": "L2"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "hellem_hears",
+			"when": {
+				"all": [
+					{
+						"discovered_for": "L2",
+						"gte": 22
+					},
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"not": {
+							"mara_condition": "asleep"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"if": {
+						"trust_gte": 60
+					},
+					"then": [
+						{
+							"mara_say": "m04.mara.confess"
+						},
+						{
+							"discover": "H1"
+						},
+						{
+							"set_flag": {
+								"hellem.confessed": true
+							}
+						}
+					],
+					"else": [
+						{
+							"mara_say": "m04.mara.leave"
+						},
+						{
+							"set_flag": {
+								"hellem.left": true,
+								"mara.in_station": false
+							}
+						},
+						{
+							"emit": "hellem_leaves"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "mara_drowsy",
+			"when": {
+				"mara_condition": "drowsy"
+			},
+			"do": [
+				{
+					"mara_say": "m02.mara.air"
+				}
+			]
+		},
+		{
+			"id": "eco_early",
+			"when": {
+				"all": [
+					{
+						"flag": "k.fed"
+					},
+					{
+						"clock_after": "04:06"
+					}
+				]
+			},
+			"do": [
+				{
+					"if": {
+						"robot_in_k": true
+					},
+					"then": [
+						{
+							"set_flag": {
+								"robot.lost": true
+							}
+						},
+						{
+							"emit": "robot_lost"
+						}
+					]
+				},
+				{
+					"eco": true
+				}
+			]
+		},
+		{
+			"id": "eco",
+			"at": "04:12",
+			"when": {
+				"not": {
+					"flag": "event.eco_early"
+				}
+			},
+			"do": [
+				{
+					"if": {
+						"robot_in_k": true
+					},
+					"then": [
+						{
+							"set_flag": {
+								"robot.lost": true
+							}
+						},
+						{
+							"emit": "robot_lost"
+						}
+					]
+				},
+				{
+					"eco": true
+				}
+			]
+		},
+		{
+			"id": "react_name",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"discovered_for": "L2",
+						"gte": 12
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_stunned"
+				}
+			]
+		},
+		{
+			"id": "react_scar",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"flag": "hellem.scar"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_overwhelmed"
+				}
+			]
+		},
+		{
+			"id": "crisis_starve_0",
+			"at": "03:05",
+			"do": [
+				{
+					"starve": 8
+				}
+			]
+		},
+		{
+			"id": "crisis_clog_1",
+			"at": "03:25",
+			"do": [
+				{
+					"clog": 6
+				}
+			]
+		},
+		{
+			"id": "crisis_ignite_2",
+			"at": "03:35",
+			"do": [
+				{
+					"ignite": true
+				}
+			]
+		},
+		{
+			"id": "crisis_dread_3",
+			"at": "03:58",
+			"do": [
+				{
+					"dread": 0.75
+				}
+			]
+		}
 	]
 }

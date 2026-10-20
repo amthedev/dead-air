@@ -203,8 +203,89 @@
 				}
 			]
 		},
-		{"id": "react_meter", "at": "01:30", "when": {"all": [{"flag": "mara.in_station"}, {"not": {"flag": "k.cut"}}]}, "do": [{"emit": "hellem_react_alarm"}]},
-		{"id": "react_tape_k", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "tape.k_loop"}]}, "do": [{"emit": "hellem_react_listen"}]},
-		{"id": "react_isolated", "when": {"all": [{"flag": "mara.in_station"}, {"k_on_bus": false}]}, "do": [{"emit": "hellem_react_stunned"}]}
+		{
+			"id": "react_meter",
+			"at": "01:30",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"not": {
+							"flag": "k.cut"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_alarm"
+				}
+			]
+		},
+		{
+			"id": "react_tape_k",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"flag": "tape.k_loop"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_listen"
+				}
+			]
+		},
+		{
+			"id": "react_isolated",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"k_on_bus": false
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_stunned"
+				}
+			]
+		},
+		{
+			"id": "crisis_clog_0",
+			"at": "02:00",
+			"do": [
+				{
+					"clog": 6
+				}
+			]
+		},
+		{
+			"id": "crisis_ignite_1",
+			"at": "02:55",
+			"do": [
+				{
+					"ignite": true
+				}
+			]
+		},
+		{
+			"id": "crisis_dread_2",
+			"at": "03:35",
+			"do": [
+				{
+					"dread": 0.65
+				}
+			]
+		}
 	]
 }

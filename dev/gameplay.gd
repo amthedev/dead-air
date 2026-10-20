@@ -6,7 +6,7 @@ extends Node
 ## off by the same calls the game makes. No HUD, no notes, no subtitles, no voices.
 ##   tools/godot_slot.sh $GODOT --path . --write-movie dev/out/gameplay/<clip>.avi --fixed-fps 60 \
 ##       --resolution 1920x1080 res://dev/gameplay.tscn -- --clip=<clip>
-## Clips: cadeira, corredor, apagao, fogo, ar, eco. Each quits itself when done.
+## Clips: cadeira, corredor, apagao, fogo, ar, eco, susto, soco. Each quits itself when done.
 
 const CLIPS := {
 	"cadeira": {"mission": "m01", "seconds": 13.0, "dark": true},
@@ -15,6 +15,8 @@ const CLIPS := {
 	"fogo": {"mission": "m01", "seconds": 27.0},
 	"ar": {"mission": "m02", "seconds": 15.0},
 	"eco": {"mission": "m01", "seconds": 14.0, "advance_to": "04:11:52"},
+	"susto": {"mission": "m01", "seconds": 12.5, "dark": true},
+	"soco": {"mission": "m01", "seconds": 6.5, "dark": true},
 }
 
 var station: Station
@@ -234,6 +236,183 @@ func corredor() -> void:
 	_hold_dread = -1.0
 	Sim.sim.mind.battery = 9.0
 	player.light_on = true
+
+
+## For the social cut's jump scare (Allan, 19/10: "um susto do caralho"): the corridor in the beam;
+## far down it, at the edge of the light, the other Hellem standing still; the flashlight dies; it
+## comes back and she is gone; the breath out; he turns round, and she is right there, her face a
+## hand from his, in his own beam. The cut ends on her (the edit adds the hit and the scream).
+func susto() -> void:
+	_lights(false)
+	_place(Vector3(10.0, 0, 0.1), 90.0, -2.0)
+	Sim.sim.mind.battery = 9.0
+	player.light_on = true
+	_hold_dread = 0.4
+	await _at(0.6)
+	_walk("move_forward", 2.2)
+	await _at(2.2)
+	var far := _ghost(player.global_position + Vector3(-4.6, 0, 0.3), 0.35)
+	await _at(5.2)
+	_hold_dread = 0.85
+	Sim.sim.mind.battery = 6.0   # (the beam stutters)
+	await _at(6.0)
+	player.light_on = false   # (it dies: the dark, his heart)
+	Sim.sim.mind.battery = 0.0
+	await _at(7.4)
+	far.queue_free()
+	Sim.sim.mind.battery = 9.0
+	player.light_on = true   # (back: no one there)
+	_hold_dread = 0.5
+	_turn(rad_to_deg(_yaw) + 4.0, -1.0, 1.4)
+	await _at(9.4)
+	var behind := -player.global_transform.basis.z   # (where he faces now: she goes the other way)
+	behind.y = 0.0
+	_ghost(player.global_position - behind.normalized() * 0.78, 0.9)
+	_sway = 0.4
+	_turn(rad_to_deg(_yaw) + 180.0, -5.0, 0.5)   # (round, and she is there)
+
+
+## The social cut's punch line (Allan, 19/10: after the scare she gives him a big punch in the face,
+## then from her eyes we watch him go down "parecendo uma batata"). Both moves are Meshy library
+## clips on the game's own rigs (Right Uppercut from Guard on Hellem, Shot and Fall Backward on the
+## operator; dev/social_models, not shipped). Her fist is followed bone by bone: the hit lands on the
+## frame her right hand is nearest his face, never before; then the view is hers.
+const UPPERCUT := "res://dev/social_models/hellem_uppercut.glb"
+const FALL := "res://dev/social_models/operator_fall.glb"
+
+
+func soco() -> void:
+	_lights(false)
+	_place(Vector3(7.6, 0, 0.1), -90.0, -12.0)
+	Sim.sim.mind.battery = 9.0
+	player.light_on = true
+	_sway = 0.4
+	await get_tree().process_frame
+	var fwd := -player.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var her := _ghost(player.global_position + fwd * 0.62, 0.9, UPPERCUT)
+	var anim := her.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var clip := anim.get_animation_list()[0]
+	anim.play(clip)
+	anim.speed_scale = 0.0   # (her guard, held)
+	var hand := _bone(her, "righthand")
+	# Where in her clip the fist is nearest his chin (past the wind-up): sampled pose by pose first.
+	var chin := player.camera.global_position + Vector3(0, -0.12, 0)
+	var length := anim.get_animation(clip).length
+	var hit_at := 0.0
+	var best := INF
+	var k := 0.25
+	while k < length:
+		anim.seek(k, true)
+		var d: float = (hand.call() as Vector3).distance_to(chin)
+		if d < best:
+			best = d
+			hit_at = k
+		k += 1.0 / 60.0
+	anim.seek(0.0, true)
+	await _at(0.5)
+	anim.speed_scale = 1.15
+	while anim.current_animation_position < hit_at and _t < 2.5:
+		await get_tree().process_frame
+	_hit_t = _t
+	print("soco: hit at %.2f s (clip %.2f s), fist %.2f m from his chin" % [_t, hit_at, best])
+	_turn(rad_to_deg(_yaw) - 9.0, 28.0, 0.12)   # (his head snaps back and up)
+	player.camera.rotation.z = deg_to_rad(-8.0)
+	await _at(_hit_t + 0.22)
+	_her_view(her)
+
+
+var _hit_t := 0.0
+
+
+## Over her shoulder: the operator (his own model, the fall clip) where he stood, going down backwards.
+func _her_view(her: Node3D) -> void:
+	var at := player.global_position
+	var her_pos := her.global_position
+	var eye := her_pos + Vector3(0, 1.56, 0)
+	player.visible = false   # (his first-person arms and torch out; his whole body stands in)
+	var him := (load(FALL) as PackedScene).instantiate() as Node3D
+	station.add_child(him)
+	him.global_position = at
+	him.look_at(Vector3(her_pos.x, at.y, her_pos.z), Vector3.UP, true)
+	var a := him.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	a.play(a.get_animation_list()[0])
+	a.seek(0.15, true)
+	a.speed_scale = 1.3
+	var fill := OmniLight3D.new()   # (her torch-less dark: a cold light over him so he reads)
+	fill.light_color = Color(0.72, 0.8, 0.95)
+	fill.light_energy = 0.8
+	fill.omni_range = 4.0
+	station.add_child(fill)
+	var cam := Camera3D.new()
+	cam.fov = player.camera.fov
+	station.add_child(cam)
+	# Just behind her right shoulder: her fist still up in the frame, him going down past it.
+	var d := (at - her_pos)
+	d.y = 0.0
+	d = d.normalized()
+	var right := d.cross(Vector3.UP)
+	cam.global_position = eye - d * 0.7 + right * 0.62 - Vector3(0, 0.1, 0)
+	fill.global_position = cam.global_position + Vector3(0, 0.6, 0) + d * 0.6
+	cam.look_at(at + Vector3(0, 1.1, 0))
+	cam.current = true
+	# The view follows him down to the floor.
+	var down := at + d * 1.0 + Vector3(0, 0.2, 0)
+	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_interval(0.4)
+	t.tween_method(func(k: float) -> void: cam.look_at((at + Vector3(0, 1.1, 0)).lerp(down, k)), 0.0, 1.0, 1.4)
+
+
+## A bone's world position, read live (for the hit's timing).
+func _bone(model: Node3D, name_part: String) -> Callable:
+	for sk in model.find_children("*", "Skeleton3D", true, false):
+		var skel := sk as Skeleton3D
+		for i in skel.get_bone_count():
+			if skel.get_bone_name(i).to_lower().replace("_", "").contains(name_part):
+				return func() -> Vector3: return skel.global_transform * skel.get_bone_global_pose(i).origin
+	return func() -> Vector3: return model.global_position + Vector3(0, 1.4, 0)
+
+
+## The other Hellem standing here, facing the eyes: pale and dim, nothing lit in her but what the
+## flashlight reaches (CitySet's model; the epilogue's apparition does the same).
+func _ghost(at: Vector3, glow: float, model: String = "") -> Node3D:
+	var her := (CitySet.MARA if model == "" else load(model) as PackedScene).instantiate() as Node3D
+	station.add_child(her)
+	her.global_position = Vector3(at.x, player.global_position.y, at.z)
+	var eye := player.camera.global_position
+	her.look_at(Vector3(eye.x, her.global_position.y, eye.z), Vector3.UP, true)
+	for mi in her.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var src := m.get_active_material(0) as BaseMaterial3D
+		var dim := StandardMaterial3D.new()
+		if src:
+			dim.albedo_texture = src.albedo_texture
+			dim.normal_enabled = src.normal_enabled
+			dim.normal_texture = src.normal_texture
+		dim.albedo_color = Color(0.5, 0.5, 0.52)
+		dim.roughness = 0.9
+		m.material_override = dim
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ap := her.find_children("*", "AnimationPlayer", true, false)
+	if not ap.is_empty() and model == "":
+		var anim := ap[0] as AnimationPlayer
+		for clip in anim.get_animation_list():
+			if str(clip).to_lower().contains("idle"):
+				anim.play(clip)
+				anim.speed_scale = 0.3   # (barely breathing)
+				break
+	# A cold light from under her chin, up her face: all of her the dark lets show.
+	var under := OmniLight3D.new()
+	under.light_color = Color(0.72, 0.82, 1.0)
+	under.light_energy = glow
+	under.omni_range = 0.9
+	under.omni_attenuation = 1.6
+	under.shadow_enabled = false   # (the nose's own shadow up the face read as a hole)
+	her.add_child(under)
+	var to_eye := (Vector3(eye.x, 0, eye.z) - Vector3(at.x, 0, at.z)).normalized()
+	under.global_position = her.global_position + Vector3(0, 1.3, 0) + to_eye * 0.38
+	return her
 
 
 ## The generator coughing on its last diesel; the lights stutter and die; the dark; the light.

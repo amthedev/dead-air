@@ -1,31 +1,513 @@
 {
 	"events": [
-		{"id": "start_line", "at": "02:20:40", "do": [{"mara_say": "m03.mara.start"}]},
-		{"id": "teo_known", "when": {"flag": "carry.teo_heard", "gte": 1}, "do": [{"set_flag": {"teo.located": true, "teo.known": true}}]},
-		{"id": "teo_call", "at": "02:26", "when": {"not": {"flag": "teo.contacted"}}, "do": [{"set_flag": {"teo.calling": true}}, {"teo_say": "m03.teo.call"}]},
-		{"id": "hellem_teo", "at": "02:31", "when": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}, "do": [{"mara_say": "m03.mara.teo_calling"}]},
-		{"id": "teo_call_2", "at": "02:38", "when": {"not": {"flag": "teo.contacted"}}, "do": [{"teo_say": "m03.teo.call_2"}]},
-		{"id": "se07_live", "at": "02:44", "do": [{"set_fact": {"tracao.aurora": "ligada"}}, {"discover": "A1"}, {"emit": "se07_live"}]},
-		{"id": "hellem_se07", "at": "02:46", "do": [{"mara_say": "m03.mara.se07"}]},
-		{"id": "tram_lights", "at": "02:52", "when": {"all": [{"flag": "teo.contacted"}, {"fact": "tracao.aurora", "eq": "ligada"}]},
-			"do": [{"teo_say": "m03.teo.tram_lights"}, {"if": {"all": [{"flag": "radio.tuned", "eq": "teo"}, {"power_on": "radio"}]}, "then": [{"discover": "A2"}]}]},
-		{"id": "teo_call_3", "at": "03:00", "when": {"not": {"flag": "teo.contacted"}}, "do": [{"teo_say": "m03.teo.call_2"}]},
-		{"id": "hellem_r5", "when": {"discovered": "R5"}, "do": [{"mara_say": "m03.mara.saw_r5"}]},
-		{"id": "hellem_t1", "when": {"discovered": "T1"}, "do": [{"mara_say": "m03.mara.t1"}]},
-		{"id": "teo_t15", "at": "03:15", "when": {"all": [{"flag": "teo.contacted"}, {"group_state": "idle"}, {"not": {"flag": "group.plan", "eq": "ficar"}}]}, "do": [{"teo_say": "m03.teo.t15"}]},
-		{"id": "leave", "at": "03:30", "when": {"all": [{"group_state": "idle"}, {"not": {"flag": "group.hold"}}, {"not": {"flag": "group.plan", "eq": "ficar"}}]},
-			"do": [{"if": {"flag": "group.plan", "eq": "viaduto"}, "then": [{"teo_say": "m03.teo.leaving_yard"}, {"group_route": "viaduto"}], "else": [{"teo_say": "m03.teo.leaving"}, {"group_route": "aurora"}]}]},
-		{"id": "rehearsal_missed", "at": "03:36", "when": {"not": {"group_route": "aurora"}}, "do": [{"set_flag": {"aurora.diverged": true}}]},
-		{"id": "leave_late", "at": "03:50", "when": {"all": [{"group_state": "idle"}, {"flag": "group.hold"}, {"not": {"flag": "group.plan", "eq": "ficar"}}]},
-			"do": [{"if": {"flag": "group.plan", "eq": "viaduto"}, "then": [{"teo_say": "m03.teo.leaving_late_yard"}, {"group_route": "viaduto"}], "else": [{"teo_say": "m03.teo.leaving_late"}, {"group_route": "aurora"}]}]},
-		{"id": "leave_replanned", "when": {"all": [{"clock_after": "03:30:30"}, {"group_state": "idle"}, {"not": {"flag": "group.plan", "eq": "ficar"}}, {"not": {"flag": "group.hold"}}]},
-			"do": [{"teo_say": "m03.teo.leaving_replanned"}, {"if": {"flag": "group.plan", "eq": "viaduto"}, "then": [{"group_route": "viaduto"}], "else": [{"group_route": "aurora"}]}]},
-		{"id": "hellem_fire", "when": {"flag": "aurora.merged"}, "do": [{"mara_say": "m03.mara.fire"}]},
-		{"id": "hellem_safe", "when": {"flag": "group.safe"}, "do": [{"mara_say": "m03.mara.safe"}]},
-		{"id": "mara_drowsy", "when": {"mara_condition": "drowsy"}, "do": [{"mara_say": "m02.mara.air"}]},
-		{"id": "eco", "at": "04:12", "do": [{"eco": true}]},
-		{"id": "react_r5", "when": {"all": [{"flag": "mara.in_station"}, {"discovered": "R5"}]}, "do": [{"emit": "hellem_react_stunned"}]},
-		{"id": "react_drawer", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "found.drawer214"}]}, "do": [{"emit": "hellem_react_overwhelmed"}]},
-		{"id": "react_fire", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "aurora.merged"}]}, "do": [{"emit": "hellem_react_alarm"}]}
+		{
+			"id": "start_line",
+			"at": "02:20:40",
+			"do": [
+				{
+					"mara_say": "m03.mara.start"
+				}
+			]
+		},
+		{
+			"id": "teo_known",
+			"when": {
+				"flag": "carry.teo_heard",
+				"gte": 1
+			},
+			"do": [
+				{
+					"set_flag": {
+						"teo.located": true,
+						"teo.known": true
+					}
+				}
+			]
+		},
+		{
+			"id": "teo_call",
+			"at": "02:26",
+			"when": {
+				"not": {
+					"flag": "teo.contacted"
+				}
+			},
+			"do": [
+				{
+					"set_flag": {
+						"teo.calling": true
+					}
+				},
+				{
+					"teo_say": "m03.teo.call"
+				}
+			]
+		},
+		{
+			"id": "hellem_teo",
+			"at": "02:31",
+			"when": {
+				"all": [
+					{
+						"flag": "teo.calling"
+					},
+					{
+						"not": {
+							"flag": "teo.contacted"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m03.mara.teo_calling"
+				}
+			]
+		},
+		{
+			"id": "teo_call_2",
+			"at": "02:38",
+			"when": {
+				"not": {
+					"flag": "teo.contacted"
+				}
+			},
+			"do": [
+				{
+					"teo_say": "m03.teo.call_2"
+				}
+			]
+		},
+		{
+			"id": "se07_live",
+			"at": "02:44",
+			"do": [
+				{
+					"set_fact": {
+						"tracao.aurora": "ligada"
+					}
+				},
+				{
+					"discover": "A1"
+				},
+				{
+					"emit": "se07_live"
+				}
+			]
+		},
+		{
+			"id": "hellem_se07",
+			"at": "02:46",
+			"do": [
+				{
+					"mara_say": "m03.mara.se07"
+				}
+			]
+		},
+		{
+			"id": "tram_lights",
+			"at": "02:52",
+			"when": {
+				"all": [
+					{
+						"flag": "teo.contacted"
+					},
+					{
+						"fact": "tracao.aurora",
+						"eq": "ligada"
+					}
+				]
+			},
+			"do": [
+				{
+					"teo_say": "m03.teo.tram_lights"
+				},
+				{
+					"if": {
+						"all": [
+							{
+								"flag": "radio.tuned",
+								"eq": "teo"
+							},
+							{
+								"power_on": "radio"
+							}
+						]
+					},
+					"then": [
+						{
+							"discover": "A2"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "teo_call_3",
+			"at": "03:00",
+			"when": {
+				"not": {
+					"flag": "teo.contacted"
+				}
+			},
+			"do": [
+				{
+					"teo_say": "m03.teo.call_2"
+				}
+			]
+		},
+		{
+			"id": "hellem_r5",
+			"when": {
+				"discovered": "R5"
+			},
+			"do": [
+				{
+					"mara_say": "m03.mara.saw_r5"
+				}
+			]
+		},
+		{
+			"id": "hellem_t1",
+			"when": {
+				"discovered": "T1"
+			},
+			"do": [
+				{
+					"mara_say": "m03.mara.t1"
+				}
+			]
+		},
+		{
+			"id": "teo_t15",
+			"at": "03:15",
+			"when": {
+				"all": [
+					{
+						"flag": "teo.contacted"
+					},
+					{
+						"group_state": "idle"
+					},
+					{
+						"not": {
+							"flag": "group.plan",
+							"eq": "ficar"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"teo_say": "m03.teo.t15"
+				}
+			]
+		},
+		{
+			"id": "leave",
+			"at": "03:30",
+			"when": {
+				"all": [
+					{
+						"group_state": "idle"
+					},
+					{
+						"not": {
+							"flag": "group.hold"
+						}
+					},
+					{
+						"not": {
+							"flag": "group.plan",
+							"eq": "ficar"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"if": {
+						"flag": "group.plan",
+						"eq": "viaduto"
+					},
+					"then": [
+						{
+							"teo_say": "m03.teo.leaving_yard"
+						},
+						{
+							"group_route": "viaduto"
+						}
+					],
+					"else": [
+						{
+							"teo_say": "m03.teo.leaving"
+						},
+						{
+							"group_route": "aurora"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "rehearsal_missed",
+			"at": "03:36",
+			"when": {
+				"not": {
+					"group_route": "aurora"
+				}
+			},
+			"do": [
+				{
+					"set_flag": {
+						"aurora.diverged": true
+					}
+				}
+			]
+		},
+		{
+			"id": "leave_late",
+			"at": "03:50",
+			"when": {
+				"all": [
+					{
+						"group_state": "idle"
+					},
+					{
+						"flag": "group.hold"
+					},
+					{
+						"not": {
+							"flag": "group.plan",
+							"eq": "ficar"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"if": {
+						"flag": "group.plan",
+						"eq": "viaduto"
+					},
+					"then": [
+						{
+							"teo_say": "m03.teo.leaving_late_yard"
+						},
+						{
+							"group_route": "viaduto"
+						}
+					],
+					"else": [
+						{
+							"teo_say": "m03.teo.leaving_late"
+						},
+						{
+							"group_route": "aurora"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "leave_replanned",
+			"when": {
+				"all": [
+					{
+						"clock_after": "03:30:30"
+					},
+					{
+						"group_state": "idle"
+					},
+					{
+						"not": {
+							"flag": "group.plan",
+							"eq": "ficar"
+						}
+					},
+					{
+						"not": {
+							"flag": "group.hold"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"teo_say": "m03.teo.leaving_replanned"
+				},
+				{
+					"if": {
+						"flag": "group.plan",
+						"eq": "viaduto"
+					},
+					"then": [
+						{
+							"group_route": "viaduto"
+						}
+					],
+					"else": [
+						{
+							"group_route": "aurora"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "hellem_fire",
+			"when": {
+				"flag": "aurora.merged"
+			},
+			"do": [
+				{
+					"mara_say": "m03.mara.fire"
+				}
+			]
+		},
+		{
+			"id": "hellem_safe",
+			"when": {
+				"flag": "group.safe"
+			},
+			"do": [
+				{
+					"mara_say": "m03.mara.safe"
+				}
+			]
+		},
+		{
+			"id": "mara_drowsy",
+			"when": {
+				"mara_condition": "drowsy"
+			},
+			"do": [
+				{
+					"mara_say": "m02.mara.air"
+				}
+			]
+		},
+		{
+			"id": "eco",
+			"at": "04:12",
+			"do": [
+				{
+					"eco": true
+				}
+			]
+		},
+		{
+			"id": "react_r5",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"discovered": "R5"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_stunned"
+				}
+			]
+		},
+		{
+			"id": "react_drawer",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"flag": "found.drawer214"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_overwhelmed"
+				}
+			]
+		},
+		{
+			"id": "react_fire",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"flag": "aurora.merged"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_alarm"
+				}
+			]
+		},
+		{
+			"id": "crisis_clog_0",
+			"at": "02:40",
+			"do": [
+				{
+					"clog": 6
+				}
+			]
+		},
+		{
+			"id": "crisis_starve_1",
+			"at": "03:10",
+			"do": [
+				{
+					"starve": 8
+				}
+			]
+		},
+		{
+			"id": "crisis_ignite_2",
+			"at": "03:35",
+			"do": [
+				{
+					"ignite": true
+				}
+			]
+		},
+		{
+			"id": "crisis_dread_3",
+			"at": "03:55",
+			"do": [
+				{
+					"dread": 0.7
+				}
+			]
+		},
+		{
+			"id": "hellem_lie_feeder",
+			"when": {
+				"all": [
+					{
+						"flag": "found.drawer214"
+					}
+				]
+			},
+			"do": [
+				{
+					"mara_say": "m03.mara.lie_feeder"
+				},
+				{
+					"trust": -4
+				},
+				{
+					"set_flag": {
+						"hellem.lied_feeder": true
+					}
+				}
+			]
+		}
 	]
 }

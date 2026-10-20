@@ -129,16 +129,45 @@
 				"timeout": 150
 			},
 			{
-				"do": "fade",
-				"color": [
-					0.93,
-					0.95,
-					1.0
-				],
-				"seconds": 3.0
+				"do": "seize"
 			},
 			{
-				"after": 3.2,
+				"do": "rewind"
+			},
+			{
+				"after": 2.6,
+				"do": "note",
+				"key": "epi.scare.shift215",
+				"seconds": 5
+			},
+			{
+				"after": 1.2,
+				"do": "hush",
+				"seconds": 0.8
+			},
+			{
+				"after": 1.0,
+				"do": "voice",
+				"stream": "res://assets/audio/scare/voice_n5_again.wav",
+				"db": 4.0
+			},
+			{
+				"after": 2.4,
+				"do": "turn_around",
+				"seconds": 1.4
+			},
+			{
+				"after": 1.5,
+				"do": "double"
+			},
+			{
+				"after": 2.2,
+				"do": "unhush"
+			},
+			{
+				"do": "release"
+			},
+			{
 				"do": "end"
 			}
 		],
@@ -219,17 +248,45 @@
 				"seconds": 7
 			},
 			{
-				"after": 6.0,
-				"do": "fade",
-				"color": [
-					0,
-					0,
-					0
-				],
-				"seconds": 3.0
+				"do": "seize"
 			},
 			{
-				"after": 3.2,
+				"do": "rewind"
+			},
+			{
+				"after": 2.6,
+				"do": "note",
+				"key": "epi.scare.shift215",
+				"seconds": 5
+			},
+			{
+				"after": 1.2,
+				"do": "hush",
+				"seconds": 0.8
+			},
+			{
+				"after": 1.0,
+				"do": "voice",
+				"stream": "res://assets/audio/scare/voice_n5_again.wav",
+				"db": 4.0
+			},
+			{
+				"after": 2.4,
+				"do": "turn_around",
+				"seconds": 1.4
+			},
+			{
+				"after": 1.5,
+				"do": "double"
+			},
+			{
+				"after": 2.2,
+				"do": "unhush"
+			},
+			{
+				"do": "release"
+			},
+			{
 				"do": "end"
 			}
 		],
@@ -397,17 +454,45 @@
 				"timeout": 150
 			},
 			{
-				"after": 1.0,
-				"do": "fade",
-				"color": [
-					0,
-					0,
-					0
-				],
-				"seconds": 3.0
+				"do": "seize"
 			},
 			{
-				"after": 3.2,
+				"do": "rewind"
+			},
+			{
+				"after": 2.6,
+				"do": "note",
+				"key": "epi.scare.shift215",
+				"seconds": 5
+			},
+			{
+				"after": 1.2,
+				"do": "hush",
+				"seconds": 0.8
+			},
+			{
+				"after": 1.0,
+				"do": "voice",
+				"stream": "res://assets/audio/scare/voice_n5_again.wav",
+				"db": 4.0
+			},
+			{
+				"after": 2.4,
+				"do": "turn_around",
+				"seconds": 1.4
+			},
+			{
+				"after": 1.5,
+				"do": "double"
+			},
+			{
+				"after": 2.2,
+				"do": "unhush"
+			},
+			{
+				"do": "release"
+			},
+			{
 				"do": "end"
 			}
 		],
@@ -462,6 +547,91 @@
 			},
 			{
 				"after": 3.2,
+				"do": "end"
+			}
+		],
+		"_dev_scare": [
+			{
+				"do": "seize"
+			},
+			{
+				"do": "rewind"
+			},
+			{
+				"after": 2.6,
+				"do": "note",
+				"key": "epi.scare.shift215",
+				"seconds": 5
+			},
+			{
+				"after": 1.2,
+				"do": "hush",
+				"seconds": 0.8
+			},
+			{
+				"after": 1.0,
+				"do": "voice",
+				"stream": "res://assets/audio/scare/voice_n5_again.wav",
+				"db": 4.0
+			},
+			{
+				"after": 2.4,
+				"do": "turn_around",
+				"seconds": 1.4
+			},
+			{
+				"after": 1.5,
+				"do": "double"
+			},
+			{
+				"after": 2.2,
+				"do": "unhush"
+			},
+			{
+				"do": "release"
+			},
+			{
+				"do": "end"
+			}
+		]
+	},
+	"m01": {
+		"*": [
+			{
+				"do": "seize"
+			},
+			{
+				"after": 1.0,
+				"do": "hush",
+				"seconds": 2.5
+			},
+			{
+				"after": 5.5,
+				"do": "voice",
+				"stream": "res://assets/audio/scare/voice_n1_dont_let_her_in.wav",
+				"db": 6.0
+			},
+			{
+				"after": 1.35,
+				"do": "blowout"
+			},
+			{
+				"after": 0.12,
+				"do": "apparition",
+				"seconds": 0.4
+			},
+			{
+				"after": 0.45,
+				"do": "black"
+			},
+			{
+				"after": 1.8,
+				"do": "unhush"
+			},
+			{
+				"do": "release"
+			},
+			{
 				"do": "end"
 			}
 		]

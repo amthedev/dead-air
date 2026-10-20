@@ -69,27 +69,53 @@ static func _load_file(path: String) -> AudioStream:
 			return _wav_from_bytes(bytes)
 
 
-## A minimal WAV reader (PCM 16-bit, the server's format): enough to play a recorded take.
+## A WAV from the server: its takes are 24-bit PCM (19/10: read as 8-bit they played as loud noise
+## three times too slow, "a voz da Hellem bugada"). Godot's own reader first; else 16-bit as is,
+## 24-bit and 32-bit (int or float) brought down to 16.
 static func _wav_from_bytes(bytes: PackedByteArray) -> AudioStream:
 	if bytes.size() < 44 or bytes.slice(0, 4).get_string_from_ascii() != "RIFF":
 		return null
+	var native := AudioStreamWAV.load_from_buffer(bytes)
+	if native != null and native.data.size() > 0:
+		return native
+	var fmt := bytes.decode_u16(20)   # 1 PCM, 3 float
 	var channels := bytes.decode_u16(22)
 	var rate := bytes.decode_u32(24)
 	var bits := bytes.decode_u16(34)
-	# find the "data" chunk
 	var i := 12
 	while i + 8 <= bytes.size():
 		var cid := bytes.slice(i, i + 4).get_string_from_ascii()
 		var size := bytes.decode_u32(i + 4)
 		if cid == "data":
+			var raw := bytes.slice(i + 8, mini(i + 8 + int(size), bytes.size()))
 			var wav := AudioStreamWAV.new()
-			wav.format = AudioStreamWAV.FORMAT_16_BITS if bits == 16 else AudioStreamWAV.FORMAT_8_BITS
 			wav.mix_rate = int(rate)
 			wav.stereo = channels >= 2
-			wav.data = bytes.slice(i + 8, i + 8 + int(size))
+			if bits == 8:
+				wav.format = AudioStreamWAV.FORMAT_8_BITS
+				wav.data = raw
+			else:
+				wav.format = AudioStreamWAV.FORMAT_16_BITS
+				wav.data = raw if bits == 16 else _to_16_bits(raw, bits, fmt == 3)
 			return wav
-		i += 8 + int(size)
+		i += 8 + int(size) + (int(size) & 1)
 	return null
+
+
+## 24- or 32-bit samples (little-endian; 32 may be float) as 16-bit PCM.
+static func _to_16_bits(raw: PackedByteArray, bits: int, is_float: bool) -> PackedByteArray:
+	var step := bits / 8
+	var n := raw.size() / step
+	var out := PackedByteArray()
+	out.resize(n * 2)
+	for k in n:
+		var v: int
+		if is_float and bits == 32:
+			v = int(clampf(raw.decode_float(k * 4), -1.0, 1.0) * 32767.0)
+		else:
+			v = raw.decode_s16(k * step + step - 2)   # (the top two bytes of each sample)
+		out.encode_s16(k * 2, v)
+	return out
 
 
 ## Seconds the recorded line lasts (0 without a recording).

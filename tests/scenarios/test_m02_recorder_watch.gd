@@ -43,9 +43,10 @@ func _play(seconds: float, focused: bool, pace: float = 1.0) -> float:
 
 func test_k2_comes_with_the_first_jump_seen() -> void:
 	_until("01:30:01")   # the phantom load is on the paper
-	_to_phase(RecorderWatch.PULSE_PERIOD - 3.0)   # 3 game seconds (1.5 real) before a jump
+	_to_phase(RecorderWatch.PULSE_PERIOD - 3.0)   # 3 game seconds (1.25 real at 2.4×) before a jump
 	var took := _play(10.0, true)
-	assert_between(took, 1.5 + RecorderWatch.SEE_JUMP - 0.05, 1.5 + RecorderWatch.SEE_JUMP + 0.1,
+	var before_jump := 3.0 / sim.clock.scale   # the game seconds to the jump, in real time
+	assert_between(took, before_jump + RecorderWatch.SEE_JUMP - 0.05, before_jump + RecorderWatch.SEE_JUMP + 0.1,
 		"recorded once the third pen has been seen going up, a beat after the jump begins")
 	assert_eq(seen_by, RecorderWatch.BY_JUMP)
 
@@ -131,12 +132,13 @@ func test_short_looks_add_up() -> void:
 
 func test_the_ticks_fill_up_to_the_moment_k2_comes() -> void:
 	_until("01:30:01")
-	_to_phase(RecorderWatch.PULSE_PERIOD - 8.0)   # the jump 4 real s away, before the fallback
+	_to_phase(RecorderWatch.PULSE_PERIOD - 8.0)   # the jump 8 game s (3.33 real at 2.4×) away, before the fallback
 	var before := watch.progress(sim, sim.clock.scale)
 	_play(2.0, true)
 	var half := watch.progress(sim, sim.clock.scale)
+	var to_jump := 8.0 / sim.clock.scale   # real seconds to the jump
 	assert_almost_eq(before, 0.0, 0.01)
-	assert_almost_eq(half, 2.0 / (4.0 + RecorderWatch.SEE_JUMP), 0.05, "halfway to the jump seen, not to the fallback")
+	assert_almost_eq(half, 2.0 / (to_jump + RecorderWatch.SEE_JUMP), 0.05, "halfway to the jump seen, not to the fallback")
 
 
 ## The whole chain of night 2 to K3 with three short looks at the recorder, one across a jump.

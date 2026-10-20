@@ -182,6 +182,7 @@ func _ready() -> void:
 	if merge_geometry and not OS.get_cmdline_user_args().has("--nomerge"):   # dev A/B switch
 		StationBuilder.merge_static(self)
 		_build_occluders()
+	_small_casters_off.call_deferred()   # (after the props built on the first frame too)
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
@@ -220,7 +221,7 @@ func _ready() -> void:
 	_apply_dev_args()
 	if fresh and Sim.sim.intent_log.is_empty() and OS.get_cmdline_user_args().is_empty() \
 			and DisplayServer.get_name() != "headless":   # no card in dev captures and tests
-		_chapter_card()
+		play_opening()
 	_wire_fire.call_deferred()
 	for spot: Vector3 in DRIP_SPOTS:   # (a leak over each: the drop seen falling, heard as it lands)
 		var drip := DripSpot.new()
@@ -532,6 +533,12 @@ func _world_aabb(vi: VisualInstance3D) -> AABB:
 ##   medium — no SDFGI, soft-filtered shadows, SSIL
 ##   low    — no SDFGI/SSIL, cheaper shadows and fog: the Steam Deck / weak-laptop target
 func apply_quality(level: String) -> void:
+	# An older AMD card (a player's RX 550, 2 GB, 18/10/2026: black blocks and lag even on "low") gets
+	# a lighter "low" whatever is chosen: no volumetric fog, SSAO or SSR, and a small shadow atlas,
+	# so the picture fits its video memory.
+	var weak := Settings.older_amd()
+	if weak:
+		level = "low"
 	var high := level == "high"
 	var low := level == "low"
 	# SDFGI (iluminação global dinâmica) é o efeito mais caro do "alto". No Mac (Metal/Apple Silicon)
@@ -540,13 +547,13 @@ func apply_quality(level: String) -> void:
 	var sdfgi_ok := high and not OS.has_feature("macos")
 	_env.sdfgi_enabled = sdfgi_ok
 	_env.ssil_enabled = high
-	_env.ssr_enabled = not low
+	_env.ssr_enabled = not low and not Settings.older_amd()   # (black blocks on a player's RX 550)
 	_env.ssr_max_steps = 64 if high else 40
 	_env.ssr_fade_in = 0.15
 	_env.ssr_fade_out = 2.0
 	_env.ssr_depth_tolerance = 0.25
-	_env.ssao_enabled = true
-	_env.volumetric_fog_enabled = true
+	_env.ssao_enabled = not weak
+	_env.volumetric_fog_enabled = not weak
 	# Measured (playtest 1, 1080p-equivalent on the M4): SSAO ~5 ms and volumetric fog ~3.5 ms were
 	# the biggest costs; medium/low use half-resolution, cheaper versions of both.
 	RenderingServer.environment_set_ssao_quality(
@@ -560,7 +567,7 @@ func apply_quality(level: String) -> void:
 	# 8192 on medium/high: with a dozen shadowed lamps, the wide pendants (72° cones) landed in small
 	# atlas tiles and drew blocky shadows (found with dev/probe_shadow_light; +150 MB, no measurable
 	# frame cost on the M4).
-	get_viewport().positional_shadow_atlas_size = 8192 if not low else 4096
+	get_viewport().positional_shadow_atlas_size = 2048 if weak else (8192 if not low else 4096)
 	var vp := get_viewport()
 	vp.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1   # the nearest lamp: a whole quadrant
 	vp.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
@@ -575,6 +582,49 @@ func apply_quality(level: String) -> void:
 		l.light_size = float(l.get_meta("base_size")) if high else 0.0
 		if low and l.light_energy < 0.6:
 			l.shadow_enabled = false   # dim emergency lamps and CRT glows: no shadows on low
+
+
+## The set's small pieces (files, papers, pens, boxes under ~25 cm) cast no shadow of their own
+## (19/10 perf: 693 of them were drawn again into every lamp's shadow map, 6000 draw calls a frame
+## on the M4; without them 2800, +17 % fps on low, and no visible change: SSAO still darkens what
+## lies under them and the shelves keep their shadows). Nothing anyone carries, Hellem or the robot.
+const SMALL_CASTER := 0.35   # m, the diagonal of a piece's box
+
+
+func _small_casters_off() -> void:
+	for m in find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		if (mi.global_transform.basis * mi.get_aabb().size).abs().length() >= SMALL_CASTER or _moves(mi) or _in_lamp(mi):
+			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Part of a light fitting (its cage, shade, bracket): their shadows are the shape of the lamp's
+## light on the walls, kept.
+func _in_lamp(n: Node) -> bool:
+	if str(n.get_meta("qa", "")) == "lamp":
+		return true
+	var p := n.get_parent()
+	for i in 4:
+		if p == null or p == self:
+			return false
+		for c in p.get_children():
+			if c is Light3D:
+				return true
+		p = p.get_parent()
+	return false
+
+
+## Part of something that moves or is carried (the player, Hellem, the robot, the extinguisher).
+func _moves(n: Node) -> bool:
+	var p := n.get_parent()
+	while p and p != self:
+		if p is CharacterBody3D or p is MaraActor or p is Extinguisher or p is RobotBody:
+			return true
+		p = p.get_parent()
+	return false
 
 
 ## Save/load: everything the station's nodes hold that the Simulation does not.
@@ -1076,8 +1126,12 @@ func _build_k_shaft(door: Node3D) -> void:
 	riser_use.used.connect(func(_p: Node) -> void:
 		if not Sim.sim.world.is_flag("k49.open"):
 			note(tr("station.k49_welded"), 3.0)
-		elif try_lock("k_riser", door.to_global(Vector3(-1.12, RISER_Y + 0.3, -0.3))) and Sim.sim.act_available("cut_riser"):
-			Sim.intent({"type": "act", "id": "cut_riser"}))
+		elif try_lock("k_riser", door.to_global(Vector3(-1.12, RISER_Y + 0.3, -0.3))) and Sim.sim.act_available("cut_riser") \
+				and get_node_or_null("RiserCut") == null:
+			# A scene, not a button (Allan, 18/10): the cutters into his hand, the squeeze, the snap.
+			var scene := RiserCut.new(self, door.to_global(Vector3(-1.12, RISER_Y + 0.22, -0.3)))
+			scene.snapped.connect(func() -> void: Sim.intent({"type": "act", "id": "cut_riser"}))
+			add_child(scene))
 
 
 func _update_k_door(sim: Simulation) -> void:
@@ -1938,6 +1992,20 @@ func _build_occluders() -> void:
 
 ## Opening card of a fresh chapter: number, title, day and time, fading into the station; then
 ## the chapter's one-line situation as a note.
+## The night's opening (data/cutscenes.json): its city, the station, the narration and the visual
+## manual, then the card as before. Nights without one go straight to the card.
+func play_opening(part: String = "") -> void:
+	var shots := Cutscene.shots_for(str(Sim.sim.mission_id), part)
+	if shots.is_empty() or get_node_or_null("Cutscene"):
+		if part == "":
+			_chapter_card()
+		return
+	var scene := Cutscene.new(self, shots)
+	if part == "":
+		scene.finished.connect(_chapter_card)
+	add_child(scene)
+
+
 func _chapter_card() -> void:
 	var sim := Sim.sim
 	var layer := CanvasLayer.new()
@@ -2719,6 +2787,15 @@ func _apply_dev_args() -> void:
 			"hellem":   # dev: hold Hellem in a pose (sit:<clip> | stand:<clip> | fall), chapter 2
 				if _mara:
 					_mara.dev_pose.call_deferred(parts[1])
+			"opening":   # dev: the night's opening (or "manual": only its manual) in a capture
+				play_opening.call_deferred("" if parts[1] == "1" else parts[1])
+			"risercut":   # dev: the operator at the K-49 shaft, cutting the K cable (the night-five scene)
+				var kdoor := get_node_or_null("KDoor") as Node3D
+				if kdoor:
+					player.global_position = kdoor.to_global(Vector3(0.6, 0, 0.3))
+					player.global_position.y = 0.0
+					get_tree().create_timer(float(parts[1])).timeout.connect(func() -> void:
+						add_child(RiserCut.new(self, kdoor.to_global(Vector3(-1.12, RISER_Y + 0.22, -0.3)))))
 			"epilogue":   # dev: end the night here with this outcome and play its epilogue (nothing saved)
 				Sim.sim.outcome = parts[1]
 				Sim.sim.ended = true

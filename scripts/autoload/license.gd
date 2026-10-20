@@ -15,7 +15,7 @@ signal sign_in_failed(message: String)
 signal activated(message: String)
 signal kicked(message: String)   ## a sessão caiu (outra entrou, ou a chave foi revogada)
 
-const DEFAULT_SERVER := "https://deadair-dublagem.squareweb.app"
+const DEFAULT_SERVER := "https://deadair.squareweb.app"
 
 var server: String = DEFAULT_SERVER
 var key: String = ""
@@ -102,18 +102,28 @@ func _post(action: String, body: Dictionary) -> Dictionary:
 	return data
 
 
+## Our activation key (DEADAIR-…) or the itch.io purchase link (its download key is case-sensitive:
+## sent as typed; the server answers with the licence's own key, kept from then on).
+static func _typed_key(a_key: String) -> String:
+	var k := a_key.strip_edges()
+	return k.to_upper() if k.to_upper().begins_with("DEADAIR-") else k
+
+
 func activate(a_key: String, a_user: String, a_password: String) -> void:
-	var d := await _post("activate", {"key": a_key.to_upper().strip_edges(), "user": a_user.strip_edges(), "password": a_password})
+	var d := await _post("activate", {"key": _typed_key(a_key), "user": a_user.strip_edges(), "password": a_password})
 	if d.get("ok", false):
+		if str(d.get("key", "")) != "":
+			key = str(d["key"])
+			_store_key()
 		activated.emit(str(d.get("message", "Conta criada. Agora é só entrar.")))
 	else:
 		sign_in_failed.emit(str(d.get("error", "Não foi possível ativar.")))
 
 
 func sign_in(a_key: String, a_user: String, a_password: String) -> void:
-	var d := await _post("login", {"key": a_key.to_upper().strip_edges(), "user": a_user.strip_edges(), "password": a_password})
+	var d := await _post("login", {"key": _typed_key(a_key), "user": a_user.strip_edges(), "password": a_password, "device": device_id()})
 	if d.get("ok", false):
-		key = a_key.to_upper().strip_edges()
+		key = str(d.get("key", _typed_key(a_key)))
 		user = str(d.get("user", a_user.strip_edges()))
 		session = str(d.get("session", ""))
 		_hb_interval = float(d.get("heartbeat", 45))
@@ -123,6 +133,98 @@ func sign_in(a_key: String, a_user: String, a_password: String) -> void:
 		signed_in.emit(user)
 	else:
 		sign_in_failed.emit(str(d.get("error", "Não foi possível entrar.")))
+
+
+## This computer, for the server: a login from the same one takes the session over instead of being
+## refused as "in use elsewhere" (the launcher opening the game, a crash, a quick restart).
+static func device_id() -> String:
+	var path := "user://device.id"
+	if FileAccess.file_exists(path):
+		var f := FileAccess.open(path, FileAccess.READ)
+		var id := f.get_as_text().strip_edges()
+		if id.length() >= 16:
+			return id
+	var crypto := Crypto.new()
+	var fresh := crypto.generate_random_bytes(16).hex_encode()
+	var w := FileAccess.open(path, FileAccess.WRITE)
+	if w:
+		w.store_string(fresh)
+	return fresh
+
+
+## The session handed to the game the launcher opens (ContentPack), in a file: on Windows the
+## command line did not carry it (a friend's notebook, 18/10: the game showed the login again and
+## the server said the account was in use). Good for HANDOFF_S seconds, read once.
+const HANDOFF := "user://handoff.cfg"
+const HANDOFF_S := 120.0
+
+## What the handoff is for: "game" (the launcher hands the login to the game it opens) or
+## "launcher" (the game asks the launcher to come back and install the update, 19/10).
+var handoff_mode: String = ""
+## The process that wrote the handoff: the launcher waits for it to be gone before it touches the
+## pack (on Windows the running game holds the file).
+var handoff_pid: int = 0
+## The launcher that wrote it (the game asks it to come back when the player updates). The command
+## line did not always carry it (on Windows the session itself did not come either, 18/10), so it
+## travels in the handoff as well.
+var handoff_launcher: String = ""
+
+
+func write_handoff(mode: String = "game", launcher: String = "") -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("s", "key", key)
+	cfg.set_value("s", "session", session)
+	cfg.set_value("s", "user", user)
+	cfg.set_value("s", "at", Time.get_unix_time_from_system())
+	cfg.set_value("s", "mode", mode)
+	cfg.set_value("s", "pid", OS.get_process_id())
+	cfg.set_value("s", "launcher", launcher)
+	cfg.save(HANDOFF)
+
+
+## The handoff, read but not taken (the launcher looks before it decides to take it).
+func peek_handoff() -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(HANDOFF) != OK:
+		return {}
+	return _handoff_of(cfg)
+
+
+## The launcher's session, if it just handed one over (then the file is gone).
+func take_handoff() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(HANDOFF) != OK:
+		return false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(HANDOFF))
+	var h := _handoff_of(cfg)
+	if h.is_empty():
+		return false
+	adopt(str(h["key"]), str(h["session"]), str(h["user"]))
+	handoff_mode = str(h["mode"])
+	handoff_pid = int(h["pid"])
+	handoff_launcher = str(h["launcher"])
+	return session != ""
+
+
+## What the file holds, or {} when it is old (the session is good for HANDOFF_S seconds only).
+func _handoff_of(cfg: ConfigFile) -> Dictionary:
+	if Time.get_unix_time_from_system() - float(cfg.get_value("s", "at", 0.0)) > HANDOFF_S:
+		return {}
+	return {"key": str(cfg.get_value("s", "key", "")),
+			"session": str(cfg.get_value("s", "session", "")),
+			"user": str(cfg.get_value("s", "user", "")),
+			"mode": str(cfg.get_value("s", "mode", "game")),
+			"pid": int(cfg.get_value("s", "pid", 0)),
+			"launcher": str(cfg.get_value("s", "launcher", ""))}
+
+
+## The session the launcher signed in with, handed to the game it opened (ContentPack): no second login.
+func adopt(a_key: String, a_session: String, a_user: String) -> void:
+	key = a_key
+	session = a_session
+	user = a_user
+	_hb_accum = 0.0
+	set_process(true)
 
 
 func sign_out() -> void:

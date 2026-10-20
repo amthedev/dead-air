@@ -49,7 +49,6 @@ var _next_sound := 6.0
 var _next_figure := 10.0
 var _breath: AudioStreamPlayer
 var _heart: AudioStreamPlayer
-var _airless: AudioStreamPlayer
 var _t := 0.0
 
 
@@ -109,11 +108,6 @@ void fragment() {
 	_heart.bus = "SFX"
 	_heart.volume_db = -80.0
 	add_child(_heart)
-	_airless = AudioStreamPlayer.new()   # the ring of foul air: it comes up before the breathing, with the CO2
-	_airless.stream = AudioDirector.stream("airless")
-	_airless.bus = "SFX"
-	_airless.volume_db = -80.0
-	add_child(_airless)
 
 
 ## Dark here: the station's lights are off and the flashlight is not lighting the way.
@@ -137,7 +131,6 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("air", mind.air)
 		m.set_shader_parameter("dread", maxf(0.0, (mind.dread - 0.3) / 0.7))
 		m.set_shader_parameter("pulse", pulse)
-	_loop(_airless, mind.air > 0.03, lerpf(-30.0, -9.0, mind.air))
 	_loop(_breath, mind.air > 0.15, lerpf(-22.0, -6.0, mind.air))
 	_loop(_heart, mind.stage() >= 3, -8.0)
 	_show_battery(mind)

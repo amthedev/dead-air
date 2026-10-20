@@ -36,17 +36,25 @@ def shade(im, side="left", strength=0.75, reach=0.6):
     black = Image.new("RGB", (w, h), (4, 4, 5))
     return Image.composite(black, im, g)
 
+LOGO_SRC = ROOT + "/assets/brand/logo.png"   # a logo oficial (DEAD AIR + a onda que vira flatline), fundo já transparente
+
+
 def logo(text_h):
-    """The logotype on a transparent canvas, a soft shadow under it."""
-    font = ImageFont.truetype(FONT, int(text_h * 1.32))
-    box = font.getbbox("DEAD AIR")
-    w, h = box[2] - box[0] + text_h // 2, box[3] - box[1] + text_h // 2
-    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).text((text_h // 4 - box[0] + 3, text_h // 4 - box[1] + 4), "DEAD AIR", font=font, fill=(0, 0, 0, 200))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(max(2, text_h // 14)))
+    """A logo oficial numa camada transparente, com uma sombra suave por baixo.
+    `text_h` é a altura só das letras; a imagem (letras + onda) fica ~1,9x isso."""
+    src = Image.open(LOGO_SRC).convert("RGBA")
+    target_h = int(text_h * 1.9)
+    s = target_h / src.height
+    lg = src.resize((max(1, round(src.width * s)), target_h), Image.LANCZOS)
+    pad = max(2, text_h // 10)
+    layer = Image.new("RGBA", (lg.width + pad * 2, lg.height + pad * 2), (0, 0, 0, 0))
+    shadow = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+    sh = Image.new("RGBA", lg.size, (0, 0, 0, 0))
+    sh.putalpha(lg.getchannel("A").point(lambda a: int(a * 0.8)))
+    shadow.alpha_composite(sh, (pad + 3, pad + 4))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(max(2, text_h // 12)))
     layer.alpha_composite(shadow)
-    ImageDraw.Draw(layer).text((text_h // 4 - box[0], text_h // 4 - box[1]), "DEAD AIR", font=font, fill=INK + (255,))
+    layer.alpha_composite(lg, (pad, pad))
     return layer
 
 def put(im, lg, x, y):

@@ -72,8 +72,13 @@ func _ready() -> void:
 	for c in _station.player.get_children():
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false   # no crosshair or prompts in the trailer
-	_station._subtitles.visible = false       # nor system notes
-	_station._subtitles.offset = Vector2(0, 100000)   # (it shows itself again each frame it is not paused)
+	# Nor subtitles and notes: the layer shows itself again every frame (it follows the pause), so
+	# it stops for good here.
+	var subs := _station._subtitles
+	subs.process_mode = Node.PROCESS_MODE_DISABLED
+	if RenderingServer.frame_pre_draw.is_connected(subs._follow_pause):
+		RenderingServer.frame_pre_draw.disconnect(subs._follow_pause)
+	subs.visible = false
 	_station.hint.visible = false             # nor the optional objective line
 	if mute_voices:
 		AudioServer.set_bus_mute(AudioServer.get_bus_index("Voice"), true)

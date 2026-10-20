@@ -2,8 +2,10 @@
 
 Registro exigido pela divulgação de IA da Steam (docs/STEAM.md). Atualize sempre que trocar um arquivo em `assets/audio/voice/pt_BR/`.
 
-- **Gravadas por atriz (Hellem Virgilia), 52 falas da Hellem:** tomadas escolhidas pelo Allan, só com o silêncio das pontas aparado.
-- **Sintetizadas com IA (Chatterbox, local, em `~/ai`):** todas as outras. A Hellem tem uma voz de referência própria; Teo, operador e voz desconhecida foram clonados da voz do Allan (gravada por ele, com autorização). O ENSAIO e as transmissões usam a voz do operador.
+- **Gravadas por atriz (Hellem Virgilia), 178 falas da Hellem (19/10/2026):** as tomadas dela no site de dublagem, refeitas por `tools/import_server_voices.py` a partir das gravações do site (a primeira importação comia pausas e terminava falas em cima da palavra): chiado tirado pelo perfil medido em cada tomada, grave cortado, de-esser, compressor leve, silêncio só das pontas, fim suave, -19 LUFS em duas passadas. `m01.mara.safe` é uma legenda de narração ("O tempo passa até o Eco…"): a tomada só tinha ruído de sala, então não tem voz.
+- **Sintetizadas com IA a partir da voz da atriz (Chatterbox, local, referência = 17 s das gravações dela):** as 15 falas da Hellem ainda sem gravação (13 de dicas das noites 3–5, `m03.mara.lie_feeder`) e a primeira frase de `m04.mara.confess` ("Aquele registro da gaveta. Eu menti pra você sobre ele."), colada antes da gravação dela.
+- **Gravadas por dublador (Lucas Gabriel), 64 falas do operador / ENSAIO (19/10/2026):** todas as tomadas dele no site de dublagem (`m05.ensaio.*` e as três transcrições das fitas, `tapes.*_transcript`), importadas por `tools/import_server_voices.py`: grave cortado, chiado reduzido, um pouco de presença, de-esser, compressor leve, silêncio das pontas aparado e volume igualado (-19 LUFS).
+- **Sintetizadas com IA (Chatterbox, local, em `~/ai`):** todas as outras. A Hellem tem uma voz de referência própria; Teo e voz desconhecida foram clonados da voz do Allan (gravada por ele, com autorização), assim como as duas falas do operador ainda sem gravação (`m05.ensaio.silent`, `tapes.lab_master_transcript`).
 - **Efeitos sonoros por IA (Stable Audio Open, local):** os `.ogg` de `assets/audio/sfx/` gerados em 16/10/2026; os demais são síntese procedural do `AudioDirector`.
 
 ## Falas gravadas pela atriz
@@ -60,3 +62,70 @@ Registro exigido pela divulgação de IA da Steam (docs/STEAM.md). Atualize semp
 - `m02.mara.meter_odd`
 - `m02.mara.on_it`
 - `m02.mara.sleepy`
+
+## Falas gravadas pelo dublador do operador
+
+- `m05.ensaio.broadcast_strong`
+- `m05.ensaio.broadcast_weak`
+- `m05.ensaio.burn`
+- `m05.ensaio.claim_E1`
+- `m05.ensaio.claim_E2`
+- `m05.ensaio.claim_E3`
+- `m05.ensaio.claim_E4`
+- `m05.ensaio.claim_E5`
+- `m05.ensaio.cut_lab`
+- `m05.ensaio.cut_riser`
+- `m05.ensaio.cut_station`
+- `m05.ensaio.d1`
+- `m05.ensaio.dodge`
+- `m05.ensaio.dodge_E1`
+- `m05.ensaio.dodge_E2`
+- `m05.ensaio.dodge_E3`
+- `m05.ensaio.dodge_E4`
+- `m05.ensaio.dodge_E5`
+- `m05.ensaio.dying`
+- `m05.ensaio.eco`
+- `m05.ensaio.epi_loop`
+- `m05.ensaio.focus_board`
+- `m05.ensaio.focus_cameras`
+- `m05.ensaio.focus_field`
+- `m05.ensaio.focus_power`
+- `m05.ensaio.focus_robot`
+- `m05.ensaio.focus_tapes`
+- `m05.ensaio.holds`
+- `m05.ensaio.lose_E1`
+- `m05.ensaio.lose_E2`
+- `m05.ensaio.lose_E3`
+- `m05.ensaio.lose_E4`
+- `m05.ensaio.lose_E5`
+- `m05.ensaio.losing`
+- `m05.ensaio.m01_ferida`
+- `m05.ensaio.m01_none`
+- `m05.ensaio.m01_rota_longa`
+- `m05.ensaio.m01_silencio`
+- `m05.ensaio.m01_travessia`
+- `m05.ensaio.m02_corte`
+- `m05.ensaio.m02_ignorado`
+- `m05.ensaio.m02_isolado`
+- `m05.ensaio.m02_none`
+- `m05.ensaio.m03_aurora`
+- `m05.ensaio.m03_ficaram`
+- `m05.ensaio.m03_incendio`
+- `m05.ensaio.m03_none`
+- `m05.ensaio.m03_perdidos`
+- `m05.ensaio.m03_viaduto`
+- `m05.ensaio.m04_cego`
+- `m05.ensaio.m04_fita`
+- `m05.ensaio.m04_fora`
+- `m05.ensaio.m04_gravado`
+- `m05.ensaio.m04_none`
+- `m05.ensaio.m04_visto`
+- `m05.ensaio.offer_strong`
+- `m05.ensaio.offer_weak`
+- `m05.ensaio.open`
+- `m05.ensaio.other`
+- `m05.ensaio.strike`
+- `m05.ensaio.tonight`
+- `tapes.k_loop_d7_transcript`
+- `tapes.k_loop_transcript`
+- `tapes.tx_transcript`

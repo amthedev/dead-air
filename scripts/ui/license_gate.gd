@@ -15,6 +15,8 @@ var _msg: Label
 var _btn_in: Button
 var _btn_act: Button
 var _busy: bool = false
+var _bar: ProgressBar
+var _retry: Button
 
 
 func _ready() -> void:
@@ -59,7 +61,7 @@ func _ready() -> void:
 
 	col.add_child(_spacer(10))
 
-	_key = _field(col, "Chave de ativação", "DEADAIR-XXXX-XXXX-XXXX")
+	_key = _field(col, "Link da compra no itch.io (ou chave de ativação)", "cole aqui o link de download da sua compra")
 	_user = _field(col, "Usuário", "seu nome de usuário")
 	_pass = _field(col, "Senha", "sua senha", true)
 
@@ -81,6 +83,25 @@ func _ready() -> void:
 	_msg.custom_minimum_size = Vector2(440, 44)
 	col.add_child(_msg)
 
+	# The game's download after login (ContentPack: the launcher from itch.io carries only this screen).
+	_bar = ProgressBar.new()
+	_bar.custom_minimum_size = Vector2(440, 18)
+	_bar.show_percentage = false
+	_bar.visible = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = UiTheme.PHOSPHOR
+	fill.set_corner_radius_all(4)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(1, 1, 1, 0.08)
+	back.set_corner_radius_all(4)
+	_bar.add_theme_stylebox_override("fill", fill)
+	_bar.add_theme_stylebox_override("background", back)
+	col.add_child(_bar)
+	_retry = _button("TENTAR DE NOVO", UiTheme.AMBER)
+	_retry.visible = false
+	_retry.pressed.connect(_install_and_enter)
+	col.add_child(_retry)
+
 	var quit := Label.new()
 	quit.text = "Pressione Esc para sair"
 	quit.add_theme_font_override("font", UiTheme.mono())
@@ -98,6 +119,33 @@ func _ready() -> void:
 	License.activated.connect(_on_activated)
 	License.kicked.connect(_on_failed)
 
+	# The game asked for the update and handed the session over: the launcher takes the job (it
+	# downloads the new pack and opens the game again), no password asked (19/10).
+	var handoff: Dictionary = License.peek_handoff()
+	if str(handoff.get("mode", "")) == "launcher" and License.take_handoff():
+		print("license_gate: the session came with the handoff (%s)" % License.user)
+		_on_signed_in.call_deferred(License.user)
+		return
+	if ContentPack.present() and License.take_handoff():   # opened by the launcher: already signed in
+		_on_signed_in.call_deferred(License.user)
+		return
+	if not ContentPack.present() and FileAccess.file_exists(License.HANDOFF):
+		push_error("license_gate: opened with a session handed over but without the game's files (main pack: %s)" % ProjectSettings.globalize_path("res://"))
+	for arg in OS.get_cmdline_user_args():   # opened by the launcher after the download: already signed in
+		if arg.begins_with("--session=") and ContentPack.present():
+			var q := arg.trim_prefix("--session=").split(":")
+			if q.size() == 3:
+				License.adopt(q[0], q[1], q[2])
+				_on_signed_in.call_deferred(q[2])
+				return
+	for arg in OS.get_cmdline_user_args():   # dev only (a debug build): --login=KEY:user:password signs in at once
+		if arg.begins_with("--login="):   # (fills the fields; the server still checks them)
+			var p := arg.trim_prefix("--login=").split(":")
+			if p.size() == 3:
+				_key.text = p[0]
+				_user.text = p[1]
+				_pass.text = p[2]
+				_on_enter.call_deferred()
 	if License.user != "":
 		_user.grab_focus()
 	else:
@@ -166,6 +214,7 @@ func _set_busy(on: bool, what: String) -> void:
 
 
 func _show(text: String, color: Color) -> void:
+	print("license_gate: ", text)
 	_msg.text = text
 	_msg.add_theme_color_override("font_color", color)
 
@@ -193,10 +242,43 @@ func _on_activate() -> void:
 
 
 func _on_activated(message: String) -> void:
+	_key.text = License.key   # (the purchase link becomes the licence the server made for it)
 	_show(message, UiTheme.PHOSPHOR)
 
 
 func _on_signed_in(_user_name: String) -> void:
+	_install_and_enter()
+
+
+## The game downloaded and mounted if this is the launcher (ContentPack), then the menu.
+func _install_and_enter() -> void:
+	_retry.visible = false
+	if not ContentPack.present():
+		_set_busy(true, "Preparando o jogo...")
+		_btn_in.visible = false
+		_btn_act.visible = false
+		var pack := ContentPack.new()
+		add_child(pack)
+		pack.status.connect(func(t: String) -> void: _show(t, UiTheme.PHOSPHOR))
+		pack.progress.connect(func(done: int, total: int) -> void:
+			_bar.visible = true
+			_bar.max_value = maxf(1.0, float(total))
+			_bar.value = float(done)
+			if total > 0:
+				_show("Baixando o jogo... %d%% (%.0f de %.0f MB)" % [int(100.0 * done / total), done / 1048576.0, total / 1048576.0], UiTheme.PHOSPHOR))
+		var err := await pack.ensure()
+		if err == "quit":   # the game opened in its own process
+			return
+		pack.queue_free()
+		_bar.visible = false
+		if err != "":
+			_busy = false
+			_show(err, Color(0.9, 0.3, 0.3))
+			_retry.visible = true
+			return
+	_show(tr("menu.loading"), UiTheme.PHOSPHOR)   # (the menu's 3D room holds the screen while it readies)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 

@@ -230,6 +230,8 @@ func test_the_next_beat_is_the_nearest_thing_on_the_clock() -> void:
 	sim.world.set_flag("k.cut", true)
 	assert_eq(sim.next_beat_at(), MissionClock.parse("02:00"), "Teo's first broadcast (the phantom steps are off with K cut)")
 	_until("03:22")
+	assert_eq(sim.next_beat_at(), MissionClock.parse("03:35"), "then the night's last crisis (a spell of dread)")
+	_until("03:36")
 	assert_eq(sim.next_beat_at(), MissionClock.parse("04:12"), "then the Eco")
 
 

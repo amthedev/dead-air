@@ -100,6 +100,9 @@ func _ready() -> void:
 		_new_shift(true)
 	if OS.get_cmdline_user_args().has("--name"):      # dev: the operator's name
 		_ask_name(func() -> void: pass, true)
+	if OS.get_cmdline_user_args().has("--update"):   # dev: the update window, with a made-up notice
+		_open_update({"version": "9.9", "notes": "As vozes do Teo foram regravadas e o quadro da rede ganhou uma linha nova.", "url": "https://allanmt-dev.itch.io/dead-air"},
+			{"version": "9.9", "url": "https://exemplo/DeadAir-9.9.pck", "size": 1590849472, "sha256": ""})
 
 
 ## Darkness on the left behind the words, a vignette, a faint drift of scanlines.
@@ -221,7 +224,7 @@ func _title_label(color: Color) -> Label:
 
 ## "Night 3 — The Impossible City", for the Continue entry.
 ## A newer build the admin published (VoiceSync.latest_update) shows a clickable notice in the menu,
-## opening the download page. It runs in the background: no update, server down or offline, nothing
+## opening the update window. It runs in the background: no update, server down or offline, nothing
 ## appears. (Only a logged-in buyer reaches this menu, so the licence session is there.)
 func _check_update() -> void:
 	if License.session == "":
@@ -231,12 +234,17 @@ func _check_update() -> void:
 	var here := str(ProjectSettings.get_setting("application/config/version", ""))
 	if version == "" or version == here or not is_instance_valid(_foot):
 		return
-	var notice := _link(tr("menu.update") % version, func() -> void:
-		var url := str(feed.get("url", ""))
-		if url != "":
-			OS.shell_open(url))
+	var notice := _link(tr("menu.update") % version, func() -> void: _open_update(feed))
 	notice.add_theme_color_override("font_color", UiTheme.AMBER)
 	_foot.add_child(notice)
+
+
+## The update window: the notes, the version that is ready and the button that installs it (the
+## launcher comes back, downloads the new pack and opens the game again).
+func _open_update(feed: Dictionary, content: Dictionary = {}) -> void:
+	var dialog := UpdateDialog.new(feed, content)
+	add_child(dialog)
+	dialog.closed.connect(func() -> void: dialog.queue_free())
 
 
 func _night_line(resume: Dictionary) -> String:
@@ -337,6 +345,19 @@ func _leave(then: Callable) -> void:
 	t.tween_property(_fade, "color:a", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
 	t.tween_callback(func() -> void:
 		AudioDirector.stop_all_loops()
+		# Said on the black before the station is built: building it and readying its look holds
+		# the screen (the first time on a machine, a minute), and a black screen read as a crash.
+		var wait := Label.new()
+		wait.text = tr("menu.loading")
+		wait.add_theme_font_override("font", UiTheme.mono())
+		wait.add_theme_font_size_override("font_size", 18)
+		wait.add_theme_color_override("font_color", Color(MenuTheme.DIM, 0.8))
+		wait.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		wait.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		wait.position.y -= 80.0
+		_fade.add_child(wait)
+		await RenderingServer.frame_post_draw   # (it has to be on the screen before the hold)
+		await RenderingServer.frame_post_draw
 		then.call())
 
 

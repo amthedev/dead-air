@@ -2,6 +2,104 @@
 
 _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve conseguir continuar só a partir dele._
 
+## 19/10/2026 — o botão "Atualizar" atualiza de verdade (pedido do Allan)
+
+- **O defeito:** o aviso de "atualização disponível" no menu abria a página do itch.io (a página de
+  venda) no navegador. Para atualizar, o jogador tinha que sair do jogo, rodar o launcher de novo e
+  digitar a senha. A causa: o link publicado em `/api/admin/update` era o da loja e o botão só
+  abria esse link — o aviso e a instalação eram coisas separadas.
+- **Agora:** o aviso abre uma janela (`scripts/ui/update_dialog.gd`) com a versão que o jogador tem,
+  a que está pronta, o que mudou e o tamanho do download. O botão **ATUALIZAR AGORA** entrega a
+  sessão ao launcher, o launcher volta, baixa o pacote novo e abre o jogo de novo: **sem sair do
+  jogo e sem digitar a senha**.
+  - O launcher passa o próprio caminho ao jogo (`--launcher=`) e o deixa também no handoff (no
+    Windows a linha de comando não sempre carrega nada, 18/10). O jogo o usa para chamá-lo de volta
+    (`ContentPack.start_launcher`: no macOS o `.app`, nos outros sistemas o programa).
+  - O handoff (`user://handoff.cfg`) agora carrega o modo (`game`/`launcher`), o PID de quem escreveu
+    e o caminho do launcher. O launcher espera o jogo antigo fechar antes de trocar o pacote (no
+    Windows o jogo segura o arquivo) e aceita a sessão pelo handoff sem pedir a senha, quando o
+    modo é `launcher`.
+  - Sem launcher (cópia completa do jogo, o build do editor), o botão abre a página do download,
+    como antes.
+  - O texto do aviso mudou: "Atualização disponível (2.6) — atualizar".
+- **Servidor** (`~/dead-air-dublagem`): `admin_cli.py release <versão> <url do pacote> [--notes] [--size]
+  [--sha256] [--page]` publica o pacote e o aviso de uma vez (o `publish` sozinho mudava só o
+  aviso, e o `--url` dele é um link a mais, não o botão). Testado contra um servidor local.
+- **Para a atualização automática chegar ao PC do jogador** o **launcher novo tem que subir no
+  itch.io** (é ele que baixa o pacote) e o pacote novo no servidor (release do GitHub). Com o
+  launcher antigo o botão volta a abrir a página.
+- Testes: `tests/unit/test_update_flow.gd` (7). Janela vista em captura (`dev/out/update_dialog.png`).
+- **Falta:** exportar o launcher novo (presets "Launcher Windows/Linux/macOS") e o pacote novo, e
+  publicar (é a parte do Allan: o itch e a release do GitHub são dele).
+
+## 19/10/2026 — versão 2.5 no ar
+
+- **No ar pelo launcher: GitHub release v2.5.** As vozes de rádio no volume das vozes (o "Volume do rádio" agora só mexe no chiado).
+
+## 19/10/2026 — vozes de rádio no volume das vozes
+
+- **Sem voz nenhuma na 2.4 (Allan, MacBook):** o pacote tinha as vozes; o perfil dele estava com Rádio = 0 (e Geral = 5 %). As falas gravadas no rádio tocavam no canal "Radio", o do chiado: zerar o chiado calava a Hellem e o ENSAIO, e o volume das vozes não as alcançava.
+- Agora tocam no canal "VoiceRadio" (a mesma banda, saturação e compressor do rádio), que envia para "Voice"; o "Radio" ficou só com o chiado e o burburinho. Rótulos: "Volume do chiado do rádio" e "Volume das vozes (inclusive no rádio)". Teste em `tests/unit/test_voice_buses.gd`.
+
+## 19/10/2026 — versão 2.4 no ar
+
+- **No ar pelo launcher: GitHub release v2.4.** O conserto das vozes "bugadas" (WAV de 24 bits lidos como 8; Hellem e Lucas reimportados limpos) e as dicas reescritas. Quem tinha a 2.3 recebe pelo launcher; as cópias ruins baixadas antes somem na abertura do jogo.
+
+## 19/10/2026 — dicas reescritas
+
+- As 98 linhas de objetivo (`obj.*`, `data/i18n/ui.csv`) em PT e EN, a pedido dos jogadores ("muito secas", "mal formuladas"). Por padrão (dicas sutis) as noites 2–5 só mostravam a linha curta, que apontava sem dizer ("lá embaixo", "o cabo", "Começou."). Agora a curta é uma frase completa com o quê e onde, sem resolver o puzzle; a completa sem construções truncadas, no tom de conversa do guia de estilo pt-BR da Microsoft (caloroso, claro, pronto para ajudar; nada de tradução palavra por palavra). "PROPONHA UMA ROTA" corrigido para o rótulo real do botão, PROPOR UMA ROTA.
+- As falas de dica da Hellem (nudges) ficaram: são gravadas pela atriz.
+
+## 19/10/2026 — vozes "bugadas" consertadas
+
+- **Causa:** as tomadas do site são WAV de 24 bits e o leitor do jogo (`VoiceLines._wav_from_bytes`) só lia 8/16: as vozes baixadas pelo VoiceSync tocavam como chiado alto, três vezes mais lentas, por cima das embutidas. No perfil do Allan eram 85 falas da Hellem. Agora lê 24/32 bits (e usa o leitor do Godot primeiro).
+- **E o VoiceSync:** apaga já na abertura (sem login) toda cópia baixada de uma fala que o jogo traz tratada, e compara os carimbos com 1 s de folga (o servidor arredonda; a 2.3 baixava tudo de novo por um décimo de milésimo).
+- **Hellem refeita** das 178 tomadas do site (a importação anterior comia pausas e cortava fins); Lucas refeito com o mesmo tratamento (chiado por perfil medido em cada tomada, `tools/voice_denoise.py`, volume em duas passadas). `m01.mara.safe` sem voz (legenda; a tomada era só ruído).
+- Testes: 617/617 (o de vozes que "dependia deste Mac" falhava por esse bug).
+
+## 19/10/2026 — versão 2.3 no ar
+
+- **No ar pelo launcher: GitHub release v2.3** (8f333e1; `admin_cli content 2.3`, link conferido): a 2.2 mais as aberturas das noites contando a história (por enquanto só com legenda); o manual andando pela estação foi para Pausa > Manual em vídeo.
+
+## 19/10/2026 — versão 2.2 publicada (no lugar da 2.1)
+
+- **No ar pelo launcher: GitHub release v2.2** (sessão PROMPT_MESTRE), com o que seria a 2.1: o desempenho (MetalFX a 0,65 nas telas Retina do Mac, peças pequenas sem sombra própria; +65 % no Alto no M4) e o operador / ENSAIO com a voz do Lucas Gabriel (64 tomadas do site, tratadas; o VoiceSync não baixa por cima de uma voz já tratada). Mais o manual em vídeo andando pela estação e a narração do Allan nas aberturas.
+- O release v2.1 existe no GitHub mas o servidor nunca apontou para ele: a 2.2 saiu logo depois, com tudo dele.
+
+## 19/10/2026 — versão 1.9 publicada (sessão PROMPT_MESTRE)
+
+- **No ar pelo launcher (servidor → GitHub release v1.9):**
+  - modo leve para AMD antiga (1.5);
+  - os dois sustos: fim da noite 1 e da noite 5 (1.7);
+  - crises de toda noite (`ignite`/`starve`/`clog`/`dread` nos events.json) (1.7);
+  - corte do cabo K como cena (`scripts/station/riser_cut.gd`) (1.8);
+  - culpa da Hellem: a prova na gaveta 214, a mentira na noite 3 e a confissão na noite 4 (1.8);
+  - clímax no último Eco (1.8);
+  - a Hellem com a voz da atriz nas 179 falas e as 15 restantes geradas da voz dela (1.9);
+  - o ramo `dificuldade` juntado ao `main` (1.9).
+- **Publicar uma versão:**
+  1. Exportar o pacote: `$GODOT --headless --path . --export-pack "Linux" builds/content/DeadAir-X.pck`.
+  2. Criar o release: `gh release create vX --repo amthedev/dead-air-releases`.
+  3. Apontar o servidor: `admin_cli.py content X <url> --size --sha256`.
+  - O itch só muda se o launcher mudar.
+- **Não juntado:** o ramo `origin/claude/exciting-hypatia-alr7mb` (14/10: acústica por sala). Ele conflita com 8 arquivos centrais e com o áudio refeito depois; fica para a sessão de som refazer.
+
+## Junção das sessões + builds (17/10)
+
+**main = f63ca11.** Juntei o trabalho de todas as sessões paralelas sobre a base play-merge (já testada) e fiz fast-forward de `origin/main` (b49c741 → f63ca11). Suíte **592/592 passando** headless. O que entrou e as incompatibilidades resolvidas:
+- **Gerador manual:** desligar no painel exige ir ao gerador e ligar à mão (`start_generator_by_hand`), aí 4 s de recarga antes de voltar a energia (`power_grid.generator_live`, `generator_ready`/`generator_warm`). `SAVE_VERSION` 4→5.
+- **Fusíveis caem no chão** com física quando o robô os tira; o robô pega do chão e recoloca (`tunnel_set`).
+- **Vozes pelo servidor:** `VoiceSync` baixa as vozes escolhidas pra `user://voice/` depois do login; `voice_lines` lê o `user://` primeiro; menu avisa de atualização (`/api/update`). Autoload `VoiceSync`, `config/version="1.0"`.
+- **Nome:** DEAD AIR: LAST TRANSMISSION (menu, trava, créditos, export_presets, project).
+- **Créditos de dublagem:** Lucas Gabriel (operador), Virgília (Hellem), VT (Teo), Allan Matheus (voz desconhecida).
+- **Aperto de tempo** (Allan): relógio m02 2.0→2.4, m03→2.3, m05→2.2; robot_charger 1→2U em m02/m03. Testes do gravador e do lockout atualizados pro relógio 2.4 (valores derivados da escala).
+
+**Builds gerados** em `/Users/allanmatheus/jogo-play/builds/` (fora do git): Windows (`DeadAir.exe` + `.pck` 1,5 G), Linux (`DeadAir.x86_64` + `.pck`), macOS (`DeadAir.app` 1,7 G). O `.app` do Mac abre e chega ao menu sem erro de script. Templates de export 4.6.2 instalados; presets em `export_presets.cfg`.
+
+**Controle do servidor por API** (Allan, 17/10): `~/dead-air-dublagem/admin_cli.py` controla tudo com a `ADMIN_KEY` (overview, lines, choose, publish, licenses, new-keys). Ver memória `server-admin`.
+
+**Falta (decisão/ação do Allan):** jogar a campanha nos builds; aprovar texto/preço da página do itch; trocar a `ADMIN_KEY` (ficou exposta no chat). Assinatura e publicação no itch são só do Allan.
+
 ## Fase atual
 
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**
@@ -9,6 +107,30 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 - **Nomes:** a Mara agora é **Hellem**; o operador tem o nome que o jogador escolhe (`player/name`, token `{operator}` nos textos).
 - **Saldo do Meshy:** total 1556 em 13/10/2026 (conta 1 com a chave nova do Allan; conta 2 = 13). Renovam em 11/11/2026.
 - **Acabamento obrigatório** (pedido do Allan, 13/10): antes de cada commit visual, rodar o inspetor de `docs/ACABAMENTO.md`.
+
+## Rodada de revisão para loja (17/10, pedido do Allan: revisores críticos até "pronto para loja")
+
+- Relatórios da 1ª rodada em `docs/revisao/` (R1 visual, R2 mecânicas, R3 design). Corrigido nesta rodada: pó do extintor, bico aberto e mangueira; fogo do painel em línguas de chama; luz de emergência no apagão; vulto como silhueta escura, longe da luz e da Hellem; sons imaginários que não imitam pistas; "reduzir efeitos" no véu e no susto; extintor sem lanterna na mesma mão e sem apagar através da parede; extintores decorativos removidos; lanterna visível no carregador; caneca com café; loops da Hellem sem emenda; quadro de sinais sem texto vazando; "(interfone)" com ela na mesma sala; final Silêncio exige o debate (domínio ≤ 3); afirmações no ritmo do jogador; slide do protocolo de ciclo; coda do final oculto; a outra Hellem na CAM-01 às 03:25; divulgação de IA corrigida (`docs/STEAM.md`) e origem das vozes (`docs/VOZES_ORIGEM.md`).
+- Falta a decisão do Allan: aprovar o texto proposto da página (docs/STEAM.md §5), o preço e as vozes em inglês.
+- **2ª rodada (17/10):** relatórios `docs/revisao/R2_visual.md`, `R2b_mecanicas.md` e `R3b_design.md` (os três disseram NÃO). Corrigido depois:
+  - **Visual:** fogo em shader (línguas de chama) com fuligem e sombra suave; extintor nas mãos (cilindro na mão esquerda pela alça, bico no punho direito, nas mesmas poses do Meshy da lanterna); jato contínuo; facho da lanterna segue a lente olhando para baixo; texto do quadro quebrando dentro do cartão; vulto só contra fundo com alguma luz.
+  - **Mecânicas:** noite 5 não fica "resolvida" com afirmação aberta ou por vir; a Hellem não fala dormindo; não "dorme" lá embaixo na Linha K; soltar o B e o religador não esquentam o painel; rádio portátil depois que ela vai embora; "não rearma"; ENSAIO morrendo não ganha força; religar a K desfaz o corte; replay esfria o painel; aviso de painel quente; como usar o extintor.
+  - **Design:** objetivos completos de volta no modo "Completas" e na noite 1; o fim da noite 5 lista as peças que faltaram; o rádio diz se o domínio do ENSAIO é forte para voltar pelos cortes; inglês toca a voz em português com legenda; 24 falas que faltavam agora têm voz; dia certo no cartão do fim e na presença da Steam.
+- Falta: noite 5 jogada por um humano (o Allan), texto e preço da página (proposta no `R3b_design.md` §3), a pose de beber da Hellem e o pé dela deslizando (médios).
+- **3ª rodada (17/10):** relatórios `docs/revisao/R3_visual.md`, `R3_mecanicas.md` e `R3c_design.md` (os três disseram NÃO). Corrigido depois:
+  - **Bloqueador:** a Hellem dormindo agora segura só as falas dela (e as provas que vêm delas), não o evento inteiro; a fita da noite 4 chegava a não voltar.
+  - **Noite 5:** só a afirmação que o jogador pode provar segura o fim da noite; depois dos cortes, errar ainda sobe o domínio, até 3; uma fala de erro própria para cada afirmação (com voz).
+  - **Visual:** uma mangueira por cópia (1ª e 3ª pessoa), sem atravessar as pernas; fogo com 9 chamas encostadas no painel, fuligem desde o começo e luz que se apaga devagar; pó mais contínuo, visível já na boca do bico e na frente das chamas; olhando para baixo, a lanterna desce para o lado e o facho sai da lente; o vulto surge e some aos poucos; cartão do quadro em inglês.
+  - **Mecânicas e textos:** o extintor largado nunca cai dentro de um móvel; caixa desligada não tapa a mira; o rádio portátil é ensinado uma vez; a Hellem acelera e freia ao andar; textos sem "voz de homem"; peças da semana dizem como guardar; capa da loja sem a silhueta (dev/out/store, aprovação do Allan).
+- **4ª rodada (17/10):** relatórios `docs/revisao/R4_visual.md`, `R4_mecanicas.md` e `R4_design.md` (NÃO, mas sem bloqueador de mecânica). Corrigido depois: lanterna olhando para baixo (o sinal estava invertido; teste novo); prova ainda por achar segura o relógio da noite 5 (a da Hellem só com ela acordada, a do Teo só se ele chamar); a Hellem dormindo não ouve a fita da noite 4; falas seguradas que só reagiam somem depois de 10 min; respostas diretas dela também esperam; fogo em pares de chamas fixas na face do painel; corneta com a mangueira entrando por trás do punho; mangueira de 1,3 m; a Hellem vira no lugar antes de andar e se vira para o destino ao chegar; rádio portátil ensinado uma vez por jogador; textos da fita K e do "fogo apagou"; 5 screenshots novas em inglês (dev/out/store/screenshot_*.png); STEAM.md com a proposta de texto (aguarda o Allan).
+- **Decisão do Allan:** numa campanha muito fraca (Hellem foi embora sem cortar a K-49, Teo perdido) a noite 5 não tem final bom possível. Intencional ("cada noite pesa") ou dar uma saída (ex.: o robô corta as soldas)?
+- **5ª rodada (17/10):** `docs/revisao/R5_visual.md` (NÃO), `R5_mecanicas.md` (NÃO) e `R5_design.md` (**SIM**: nada grave do lado do programador). Corrigido depois: a Hellem girando para sempre ao sair de "home" (trecho de caminho de comprimento zero; teste novo); fogo encostado na face da malha do painel (estava 27 cm à frente) e o jato ainda alcança (o próprio painel não conta como parede); fuligem mais forte; facho aceso ao olhar para baixo e voltar; a lanterna gira no punho para a lente olhar para onde ele olha (teste); jato do extintor em riscos alinhados ao voo; corneta da cópia de fora mirando como a de dentro; prova da Hellem só segura a noite 5 se algum evento ainda puder revelá-la; a armadilha do gerador com ela dormindo não tira confiança calada; tarefa cancelada quando ela sai da estação; "Rearmar" some com o painel em chamas; [Q] num menu não larga o extintor; o jato não enche o registro de ações; screenshots novas (debate do ENSAIO no lugar do rádio vazio).
+- **6ª rodada (17/10):** `R6_mecanicas.md` **SIM** (584 testes na cópia limpa, nenhum grave), design já **SIM** na R5, `R6_visual.md` NÃO só pelo fogo. Corrigido depois: chamas refeitas no shader (ruído deformando o corpo, pontas rasgadas, brasa na base, variação por dentro), na proporção certa (esticadas viravam faixas), 7 cm à frente da face e cruzadas a ±20°, luz do fogo mais longe e mais fraca; a rajada do jato guarda o primeiro instante (replay); aviso quando uma afirmação respondível fica aberta 2 min.
+- **7ª rodada (17/10):** `R7_visual.md` NÃO (o fogo de frente parecia papel; o pó subia sem tocar o fogo a 1,6 m ou menos). Corrigido depois, com o pedido do Allan ("faísca, a labareda indo pra cima, consumir o painel, bastante fumaça"): chamas de uma imagem fotográfica de fogo feita no Meshy (text-to-image, 9 créditos; `assets/textures/fx/fire_tongues.png`, shader aditivo `flame_tex.gdshader` que tremula e alterna as chamas); línguas que se soltam e sobem; faíscas de curto-circuito em rajadas, caindo e quicando no chão, com estalo; a fuligem cresce e escurece o painel enquanto queima; fumaça espessa cinza-escura que sobe e se espalha pelo teto; o pó do extintor só bate no chão (o campo de altura tomava o tampo do painel por chão).
+- **Fechamento (17/10):** fogo do painel e do bonde com chama filmada (CGHEVEN, CC0); fuligem visível subindo sobre os mostradores; pó do extintor alcança o fogo de perto (sem turbulência); o vulto virou um senhor (homenagem ao pai do Allan, em pé ou sentado nas cadeiras); facho segue a lente ao subir o braço. Revisores: mecânicas e design SIM; visual com os graves corrigidos depois da R8.
+- **Versões geradas** de uma cópia limpa do GitHub: `builds/windows/DeadAir.exe` e `builds/linux/DeadAir.x86_64` (1,6 GB cada; templates 4.6.2 instalados). O pacote abre sem erros.
+- **PR #1** (audio-realista → main) aberto em https://github.com/amthedev/dead-air/pull/1, sem conflitos: o push direto no main precisa da aprovação do Allan.
+- Médios conhecidos que ficaram: corneta do extintor parece uma bola preta em 1ª pessoa; pés da Hellem deslizam um pouco ao começar/parar de andar.
 
 ## Dificuldade (pedido do Allan, 18/10)
 
@@ -21,6 +143,21 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
   - cada serviço segura o jogador no lugar por 4–5 s; o console de energia mostra DIESEL e FILTRO.
 - **Alucinações mais frequentes:** o medo sobe mais rápido (`PlayerMind`), sons a cada 5–12 s e vultos a cada 9–20 s.
 - Versão do save: 6.
+- **Cenas de gameplay para divulgação** (18/10): `tools/gameplay_record.sh [-v] [corte ...]` grava os cortes em primeira pessoa, sem HUD nem texto (`dev/gameplay.tscn`: cadeira, apagão, corredor, fogo, ar, eco; e, das tomadas do trailer, o olho da CAM-03, o bonde na CAM-04 e o robô), a 60 fps em 1920x1080 (`-v`: a versão vertical 1080x1920, recortada do meio do MP4 horizontal), e converte cada um para MP4 em `~/Downloads/DEAD_AIR_gameplay`, apagando o AVI na hora.
+- **O vulto do velho** não olha mais para os lados (pedido do Allan, 18/10): em pé ele usa dois movimentos do Meshy feitos para ele (text-to-motion), "Stare" (parado, respirando, olhando fixo) e, de perto, "Tilt" (a cabeça inclina devagar para o lado e fica). As animações foram extraídas para `assets/models/characters/elder_anims/` por `dev/extract_elder_anims.gd`.
+
+## Desempenho (19/10, medido no M4, estação, quatro vistas)
+
+- **Mac com tela Retina:** o 3D passa a ser desenhado a 0,65 da resolução e reconstruído pelo MetalFX (`Settings.retina_mac`), só quando o jogador ainda não mexeu na escala. Antes era a resolução cheia (5,4 milhões de pixels por quadro). Visual comparado lado a lado: igual, com o texto do rádio legível.
+- **Peças pequenas sem sombra própria** (`Station._small_casters_off`, menos de 35 cm de diagonal): pastas, papéis e caixinhas eram redesenhados dentro do mapa de sombra de cada lâmpada. Ficam de fora: luminárias (a sombra delas desenha a luz na parede), personagens, robô e o que se carrega.
+- **Alto:** rádio 22,9 → 38,9 fps; corredor 21,4 → 35,3; sala de força 26,9 → 44,0; câmeras 28,3 → 47,3. **Baixo:** 39,5–48,9 → 47,0–52,8.
+- Testado e descartado: sombra em paraboloide duplo (vaza luz no teto e na parede do corredor) e corte de sombra por distância (sem ganho: a estação é pequena).
+## Vozes do servidor (19/10)
+
+- **Operador / ENSAIO com a voz do Lucas Gabriel:** as 64 tomadas dele no site (61 falas do ENSAIO e as 3 transcrições das fitas) substituíram as geradas por IA. Ficam por IA só `m05.ensaio.silent` e `tapes.lab_master_transcript`, que ninguém gravou.
+- **Hellem:** já estava com as 179 tomadas da atriz (importadas na madrugada de 19/10); nenhuma foi regravada depois.
+- `ADMIN_KEY=... python3 tools/import_server_voices.py` baixa as tomadas pela API de admin, trata (grave, chiado, presença, de-esser, compressor, silêncio das pontas, -19 LUFS) e grava em `assets/audio/voice/pt_BR/`. Precisa do `oggenc` (`brew install vorbis-tools`).
+- `data/voice_bundle.json` diz qual tomada do servidor cada voz embutida é: o VoiceSync não baixa de novo, crua, uma tomada que o jogo já traz tratada (e apaga a cópia crua baixada antes). Escolher outra tomada no painel continua chegando ao jogo sem atualização.
 
 ## Próxima tarefa
 
@@ -33,9 +170,10 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
    - subir os depots;
    - responder o questionário de IA e o de classificação;
    - publicar.
-3. **Fase 5, a minha parte que falta:**
-   - testar o jogo no PC do amigo (RTX 2050) com a versão de Windows;
-   - depois de ter o App ID, gerar as versões com ele.
+3. **Fase 5, o que falta:**
+   - o Allan aprovar o PR #1 (vai para o main);
+   - testar `builds/windows` no PC do amigo (RTX 2050);
+   - depois de ter o App ID, gerar as versões com ele (os templates já estão instalados).
 
 ## Como rodar
 

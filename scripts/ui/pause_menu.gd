@@ -71,6 +71,11 @@ func _ready() -> void:
 		get_tree().reload_current_scene())
 	_restart = restart
 	_button(tr("pause.manual"), open_manual)
+	_button(tr("pause.manual_video"), func() -> void:   # (the manual seen working: Cutscene)
+		close()
+		var station := get_tree().get_first_node_in_group("station") as Station
+		if station:
+			station.play_opening.call_deferred("manual"))
 	_button(tr("pause.settings"), func() -> void:
 		_main.visible = false
 		_objective.visible = false   # the settings take the whole width

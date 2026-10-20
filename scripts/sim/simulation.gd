@@ -765,6 +765,17 @@ func run_effects(effects: Array) -> void:
 					locks.unlock(str(value))
 				"blackout":   # the breaker out and locked for this many seconds (the generator trap)
 					power.trip(float(value))
+				# The night's own crises (Allan, 18/10: "dá pra zerar sem o gerador pegar fogo, sem
+				# alucinação, sem desligar a ventilação"): they come whatever the player does.
+				"ignite":   # the panel catches fire from the night's own overload
+					if not fire.burning():
+						fire._ignite()
+				"starve":   # the generator's tank down to its last few %: it sputters, a can is needed
+					upkeep.fuel = minf(upkeep.fuel, float(value))
+				"clog":   # the ventilation's filter nearly choked: clean it or the air goes foul
+					upkeep.filter = minf(upkeep.filter, float(value))
+				"dread":   # a spell of the things that are not there, light or no light
+					mind.dread = maxf(mind.dread, float(value))
 				_:
 					push_error("Simulation: unknown effect %s" % key)
 	_holding_her_words = was_holding
@@ -775,7 +786,7 @@ static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "station_fuse", "feeder", "feeder_hold", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
-		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock"]
+		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock", "ignite", "starve", "clog", "dread"]
 
 
 func _say(key: String) -> void:

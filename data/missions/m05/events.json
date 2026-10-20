@@ -841,11 +841,163 @@
 				}
 			]
 		},
-		{"id": "react_voice", "at": "02:41", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_alarm"}]},
-		{"id": "react_past", "at": "02:41:30", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_listen"}]},
-		{"id": "react_accused", "at": "03:05", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_overwhelmed"}]},
-		{"id": "react_fake", "at": "03:25", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_stunned"}]},
-		{"id": "react_dying", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "k.cut.lab"}]}, "do": [{"emit": "hellem_react_listen"}]},
-		{"id": "react_silent", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "ensaio.hold", "lte": 0}]}, "do": [{"emit": "hellem_react_stunned"}]}
+		{
+			"id": "react_voice",
+			"at": "02:41",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_alarm"
+				}
+			]
+		},
+		{
+			"id": "react_past",
+			"at": "02:41:30",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_listen"
+				}
+			]
+		},
+		{
+			"id": "react_accused",
+			"at": "03:05",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_overwhelmed"
+				}
+			]
+		},
+		{
+			"id": "react_fake",
+			"at": "03:25",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_stunned"
+				}
+			]
+		},
+		{
+			"id": "react_dying",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"flag": "k.cut.lab"
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_listen"
+				}
+			]
+		},
+		{
+			"id": "react_silent",
+			"when": {
+				"all": [
+					{
+						"flag": "mara.in_station"
+					},
+					{
+						"flag": "ensaio.hold",
+						"lte": 0
+					}
+				]
+			},
+			"do": [
+				{
+					"emit": "hellem_react_stunned"
+				}
+			]
+		},
+		{
+			"id": "crisis_ignite_0",
+			"at": "02:55",
+			"do": [
+				{
+					"ignite": true
+				}
+			]
+		},
+		{
+			"id": "crisis_clog_1",
+			"at": "03:15",
+			"do": [
+				{
+					"clog": 6
+				}
+			]
+		},
+		{
+			"id": "crisis_starve_2",
+			"at": "03:35",
+			"do": [
+				{
+					"starve": 8
+				}
+			]
+		},
+		{
+			"id": "crisis_dread_3",
+			"at": "03:55",
+			"do": [
+				{
+					"dread": 0.85
+				}
+			]
+		},
+		{
+			"id": "climax_fire",
+			"at": "04:12:30",
+			"do": [
+				{
+					"ignite": true
+				},
+				{
+					"dread": 0.95
+				}
+			]
+		},
+		{
+			"id": "climax_taunt",
+			"at": "04:13:30",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.climax"
+				}
+			]
+		}
 	]
 }

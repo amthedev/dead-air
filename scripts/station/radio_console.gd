@@ -148,14 +148,17 @@ func _build() -> void:
 	_build_right()
 	_static = AudioDirector.loop_3d("static", self, "Radio", -18.0)
 	_static.position = Vector3(0.3, 1.0, 0.2)
-	_voice = AudioDirector.loop_3d("babble", self, "Voice", -80.0)
+	_voice = AudioDirector.loop_3d("babble", self, "Radio", -80.0)   # (voices over the air: through the set, as the recorded lines)
 	_voice.position = _static.position
 	_recorded = AudioStreamPlayer.new()
-	_recorded.bus = "Radio"   # (band-limited, a little overdriven, compressed: a voice through a set)
+	# Through the set (band-limited, a little overdriven, compressed), on the voices' own volume: on
+	# "Radio" (the band's static and babble) a player who turned the static off lost every voice on the
+	# air with it (Allan, 19/10: "sem voz nenhuma"; his Radio slider was at 0).
+	_recorded.bus = "VoiceRadio"
 	_recorded.volume_db = RADIO_VOICE_DB
 	add_child(_recorded)
 	_in_person = AudioStreamPlayer3D.new()
-	_in_person.bus = "Voice"
+	_in_person.bus = "Voice"   # (dry: she is beside you, not on the air)
 	_in_person.volume_db = PERSON_VOICE_DB
 	_in_person.unit_size = 4.0
 	# A recording waiting its turn keeps the babble off until the line before it is done.
