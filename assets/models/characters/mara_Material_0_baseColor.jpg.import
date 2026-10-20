@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqgdwx3xxa02h"
 path.s3tc="res://.godot/imported/mara_Material_0_baseColor.jpg-23f1196c3c089f312765fd7b40bd619d.s3tc.ctex"
+path.etc2="res://.godot/imported/mara_Material_0_baseColor.jpg-23f1196c3c089f312765fd7b40bd619d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/characters/mara_Material_0_baseColor.jpg"
-dest_files=["res://.godot/imported/mara_Material_0_baseColor.jpg-23f1196c3c089f312765fd7b40bd619d.s3tc.ctex"]
+dest_files=["res://.godot/imported/mara_Material_0_baseColor.jpg-23f1196c3c089f312765fd7b40bd619d.s3tc.ctex", "res://.godot/imported/mara_Material_0_baseColor.jpg-23f1196c3c089f312765fd7b40bd619d.etc2.ctex"]
 
 [params]
 

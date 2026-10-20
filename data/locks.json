@@ -40,10 +40,30 @@
 		},
 		"sala_k_fuse": {
 			"initial": "locked",
-			"unlock": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}}]},
+			"unlock": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}},
+				{"discovered": "K2"}, {"discovered": "K6"}, {"any": [{"discovered": "K4"}, {"discovered": "K5"}]}]},
 			"done": {"flag": "k.cut"},
-			"use_when_locked": {"line": "locks.sala_k_fuse.locked", "sfx": "thunk"},
+			"use_when_locked": {"line": "locks.sala_k_fuse.locked", "sfx": "thunk",
+				"lines": [{"if": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}}]}, "line": "locks.sala_k_fuse.unsure"}]},
 			"after_done": {"line": "locks.sala_k_fuse.done", "sfx": "click"}
+		},
+		"sala_k_fuse_a": {
+			"initial": "locked",
+			"unlock": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}},
+				{"discovered": "K2"}, {"discovered": "K6"}, {"any": [{"discovered": "K4"}, {"discovered": "K5"}]}]},
+			"done": {"flag": "k.cut"},
+			"use_when_locked": {"line": "locks.sala_k_fuse.locked", "sfx": "thunk",
+				"lines": [{"if": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}}]}, "line": "locks.sala_k_fuse.unsure"}]},
+			"after_done": {"line": "locks.sala_k_fuse.station", "sfx": "click"}
+		},
+		"sala_k_fuse_k": {
+			"initial": "locked",
+			"unlock": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}},
+				{"discovered": "K2"}, {"discovered": "K6"}, {"any": [{"discovered": "K4"}, {"discovered": "K5"}]}]},
+			"done": {"flag": "k.cut"},
+			"use_when_locked": {"line": "locks.sala_k_fuse.locked", "sfx": "thunk",
+				"lines": [{"if": {"all": [{"mission_gte": "m02"}, {"not": {"mission_gte": "m03"}}]}, "line": "locks.sala_k_fuse.unsure"}]},
+			"after_done": {"line": "locks.sala_k_fuse.station", "sfx": "click"}
 		},
 		"k_ramp_gate": {
 			"initial": "locked",
@@ -83,8 +103,9 @@
 		},
 		"archive_cabinet": {
 			"initial": "locked",
-			"unlock": {"mission_gte": "m03"},
-			"use_when_locked": {"line": "locks.archive_cabinet.locked", "sfx": "rattle"}
+			"unlock": {"any": [{"flag": "found.cabinet_key"}, {"mission_gte": "m04"}]},
+			"use_when_locked": {"line": "locks.archive_cabinet.locked", "sfx": "rattle"},
+			"persist": ["flag:found.cabinet_key"]
 		},
 		"cabinet_drawer": {
 			"initial": "locked",
@@ -123,7 +144,7 @@
 		},
 		"k49_shelf": {
 			"initial": "locked",
-			"done": {"any": [{"flag": "k49.found"}, {"discovered": "K5"}, {"mission_gte": "m04"}]}
+			"done": {"flag": "k49.found"}
 		},
 		"k49_door": {
 			"initial": "locked",

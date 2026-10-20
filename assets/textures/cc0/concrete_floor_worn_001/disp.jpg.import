@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cen8dodd5y1lp"
 path.s3tc="res://.godot/imported/disp.jpg-b39644901c0997fb2bdc7cad51194d78.s3tc.ctex"
+path.etc2="res://.godot/imported/disp.jpg-b39644901c0997fb2bdc7cad51194d78.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/concrete_floor_worn_001/disp.jpg"
-dest_files=["res://.godot/imported/disp.jpg-b39644901c0997fb2bdc7cad51194d78.s3tc.ctex"]
+dest_files=["res://.godot/imported/disp.jpg-b39644901c0997fb2bdc7cad51194d78.s3tc.ctex", "res://.godot/imported/disp.jpg-b39644901c0997fb2bdc7cad51194d78.etc2.ctex"]
 
 [params]
 

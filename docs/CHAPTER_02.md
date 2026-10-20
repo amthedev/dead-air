@@ -29,22 +29,19 @@ Um registrador de carga, num monitor da **Sala de Rádio** (ao lado do rádio), 
 
 ### 2.2 Experimento a dois (Hellem como agente)
 
-Pelo interfone do rádio, o jogador pede tarefas à Hellem. Ela vai até o lugar e executa: anda de verdade pela estação, leva tempo e pode errar.
+Pelo interfone, pelo rádio portátil [V] ou falando com ela de perto [E], o jogador pede tarefas à Hellem. Ela anda de verdade pela estação, leva tempo e pode errar. **Os pedidos só aparecem depois que o jogador descobre o motivo deles** (Allan, 15/10: oferecidos desde o início, eles resolviam a noite sozinhos):
 
-| Tarefa | Onde | Tempo | Pode falhar se... |
+| Tarefa | Aparece quando | Tempo | O que ela faz |
 |---|---|---|---|
-| Desligar ou religar o alimentador B | Sala de Energia | 40 s | Ela está sonolenta (ar ruim) |
-| Rearmar o disjuntor geral | Sala de Energia | 40 s | — |
-| Ler o amperímetro em voz alta | Sala de Energia | 30 s | Confiança < 30: ela diz "faça você" |
-| Seguir o cabo K com a lanterna | Corredor → Arquivo | 90 s | — (ela acha a porta lacrada) |
-| Segurar a porta do Arquivo enquanto o robô passa | Arquivo | contínuo | Ela fica presa ali |
+| Ir até a alavanca do B e esperar | K1 ou K2 (você viu a carga a mais) | 40 s | Fica na alavanca, esperando o seu "agora" |
+| **Agora! Abre o B** | Ela está na alavanca | 1 s | Segura o B aberto **20 s** (a alavanca é pesada) e solta |
+| Religar o alimentador B | B aberto | 40 s | — |
+| Rearmar o disjuntor geral | Disjuntor desarmado | 40 s | — |
+| Seguir o cabo sem rótulo | K2 (o registrador mostrou a 3ª pena) | 90 s | Segue até o arquivo e **conta o que viu sem concluir**: a etiqueta (K4) e a porta (K5) só entram no quadro quando **você** vai olhar. Confiança < 30: "faça você" |
 
-**O experimento central:**
-1. O jogador fica na Sala de Rádio, de olho nas câmeras e no registrador.
-2. Pede à Hellem, pelo interfone, para segurar o alimentador B desligado.
-3. CAM-01 e CAM-02 apagam. **A CAM-03 continua no ar**, pulsando com K: ela nunca esteve no B. É K que alimenta a CAM-03 (sinal K8).
+O amperímetro, o jogador lê sozinho no painel de energia (K1).
 
-Sozinho, o jogador não consegue: o religador fecha o B antes que ele volte à Sala de Rádio. Com a Hellem, consegue, se ela confiar nele e estiver acordada.
+**O experimento central (K8):** a CAM-03 só pula de quadro nos pulsos de K, a cada 40 s. Ela segura o B só 20 s: se o "agora" vier na hora errada, o pulso cai fora e o teste não prova nada ("não aguento, soltei"). O jogador olha o registrador, espera o pulso se aproximar e dá o "agora". Com um pulso de K dentro do B aberto e a CAM-03 no ar, K8 é provado.
 
 ### 2.3 Ar ruim
 

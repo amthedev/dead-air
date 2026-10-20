@@ -1,0 +1,16 @@
+{
+  "id": "01a1499a-12ff-746c-9e7b-ade7019e09c6",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game character concept, full body, A-pose, front view, plain white background. A Brazilian man in his early sixties, slightly heavy build, kind tired face with deep lines, short grey hair receding at the temples, short grey stubble beard, warm brown eyes. Wearing a simple faded blue button-up work shirt with sleeves rolled to the forearms, dark grey trousers, worn brown leather belt, scuffed brown work boots, an old wristwatch. Realistic proportions, natural skin, cinematic lighting, no accessories in hands.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792236197155,
+  "started_at": 1792236197167,
+  "finished_at": 1792236218705,
+  "expires_at": 1792495418705,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a1499a-12ff-746c-9e7b-ade7019e09c6_0.png?Expires=1792495418&Signature=n4quvXCu4NNbDPfy8ru9ut1rLw3YIQp4CDx99I1Yw01dPspsBui2x9gWIe4~QT~~Sr~LQNdZeLkJLS0EODFimxJi5ywOydhfSeqGmg6JEoVbi56FecYM6mEWeX4XlO16OiCkth25IZcMd4SuFaTdiIbajnHkbXDmALfFE1GjLBNHHtRKArsHrudL9uqOUiskUoQdCbCZUp~1iSOJfluywPwEr-2075jaI2Un9nVE4JZn-hYxUERFPhCBgrKxz-xXLAshNQJ3bV9D8loSzWlJ7csAwuARibCCtB7DQ-PvOWhNhmqOvLMBC67wVN-I7AN0Q--2woc4lHdkvmwrheoOsw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

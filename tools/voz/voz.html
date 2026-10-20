@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravador de Voz · DEAD AIR</title>
+<style>
+:root{--bg:#0d0e0d;--panel:#161816;--line:#2a2d29;--text:#e6e2d6;--dim:#8b8a80;--accent:#d9826b;--ok:#7fb48a;--rec:#e0483d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;letter-spacing:.12em;margin:0;font-weight:700}
+header .sp{flex:1}
+select,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}
+button:hover{border-color:#4a4e48}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a0f0b;font-weight:700}
+button.rec{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:340px 1fr;min-height:calc(100vh - 60px)}
+aside{border-right:1px solid var(--line);overflow:auto}
+.item{padding:12px 18px;border-bottom:1px solid var(--line);cursor:pointer}
+.item.cur{background:#1d201c;box-shadow:inset 3px 0 var(--accent)}
+.item .top{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin-bottom:4px}
+.item .txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ok{color:var(--ok)}.warn{color:var(--accent)}
+section{padding:28px 40px;display:flex;flex-direction:column;gap:22px}
+.prompt{font-size:34px;line-height:1.3;font-weight:600;min-height:180px;padding:26px 30px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.prompt.recording{border-color:var(--rec);box-shadow:0 0 0 2px #e0483d33}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.meter{height:10px;flex:1;min-width:200px;background:#222;border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#e3c56b 70%,var(--rec))}
+.hint{color:var(--dim);font-size:13px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+textarea{width:100%;min-height:70px;font:inherit;color:var(--text);background:#111311;border:1px solid var(--line);border-radius:8px;padding:10px}
+input[type=number]{width:80px;font:inherit;color:var(--text);background:#111311;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+video{max-height:60vh;border-radius:10px;background:#000}
+#msg{min-height:20px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>DEAD AIR · GRAVADOR DE VOZ</h1>
+  <div class="sp"></div>
+  <select id="mic" title="Microfone"></select>
+  <button id="cal">Calibrar microfone (3 s de silêncio)</button>
+  <span id="calv" class="hint"></span>
+</header>
+<main>
+  <aside id="list"></aside>
+  <section>
+    <div class="row hint"><span id="pos"></span><span>·</span><span id="when"></span></div>
+    <div id="prompt" class="prompt"></div>
+    <div class="row">
+      <button id="rec" class="rec">● Gravar</button>
+      <button id="play">▶ Ouvir</button>
+      <button id="prev">← Anterior</button>
+      <button id="next">Próxima →</button>
+      <div class="meter"><i id="lvl"></i></div>
+    </div>
+    <div class="hint"><kbd>espaço</kbd> grava/para · <kbd>←</kbd> <kbd>→</kbd> muda de frase · <kbd>enter</kbd> ouve. Gravar de novo substitui a gravação da frase.</div>
+    <div class="box">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Texto da frase</b>
+        <span class="hint">começa no vídeo em <input id="cue" type="number" step="0.5" min="0"> s</span></div>
+      <textarea id="edit"></textarea>
+      <div class="row" style="margin-top:8px"><button id="savetxt">Salvar texto</button><span class="hint">Mudar o texto não apaga a gravação.</span></div>
+    </div>
+    <div class="row">
+      <button id="build" class="primary">Montar o vídeo com a voz</button>
+      <span id="msg" class="hint"></span>
+    </div>
+    <video id="out" controls hidden></video>
+  </section>
+</main>
+<script>
+let st = null, cur = 0, rec = null, chunks = [], stream = null, ctx = null, an = null, raf = 0;
+const $ = id => document.getElementById(id);
+const fmt = s => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}${(s % 1).toFixed(1).slice(1)}`; };
+
+async function api(path, body, type) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", body, headers: type ? {"Content-Type": type} : {}});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || r.status);
+  return j;
+}
+async function refresh(j) { st = j || await api("/api/state"); draw(); }
+
+function draw() {
+  $("calv").textContent = st.noise_db == null ? "ainda não calibrado" : `ruído da sala: ${st.noise_db} dB`;
+  $("list").innerHTML = st.lines.map((l, i) => {
+    const s = st.starts[i], over = false, late = false;   // (the lines follow one another: no cue to miss)
+    return `<div class="item ${i === cur ? "cur" : ""}" data-i="${i}">
+      <div class="top"><span>${i + 1}. entra em ${fmt(s)}${late ? ` <span class="warn">(atrasou ${(s - l.cue).toFixed(1)} s)</span>` : ""}</span>
+      <span class="${l.dur ? (over ? "warn" : "ok") : ""}">${l.dur ? `${l.dur.toFixed(1)} s${over ? " · longa" : " ✓"}` : "falta gravar"}</span></div>
+      <div class="txt">${l.text}</div></div>`;
+  }).join("");
+  document.querySelectorAll(".item").forEach(e => e.onclick = () => { cur = +e.dataset.i; draw(); });
+  const l = st.lines[cur];
+  $("prompt").textContent = l.text;
+  $("edit").value = l.text;
+  $("cue").value = l.cue;
+  $("pos").textContent = `Frase ${cur + 1} de ${st.lines.length}`;
+  const next = st.lines[cur + 1];
+  const last = st.lines.length - 1, endv = st.lines[last].dur ? st.starts[last] + st.lines[last].dur : null;
+  $("when").textContent = `entra em ${fmt(st.starts[cur])}` + (endv ? ` · a voz termina em ${fmt(endv)}` : "");
+  $("play").disabled = !l.take;
+  $("prev").disabled = cur === 0;
+  $("next").disabled = cur === st.lines.length - 1;
+}
+
+async function mics() {
+  const s = await navigator.mediaDevices.getUserMedia({audio: true}); s.getTracks().forEach(t => t.stop());
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+  $("mic").innerHTML = devs.map(d => `<option value="${d.deviceId}">${d.label || "Microfone"}</option>`).join("");
+  const saved = localStorage.getItem("mic"); if (saved && devs.some(d => d.deviceId === saved)) $("mic").value = saved;
+}
+$("mic").onchange = () => { try { localStorage.setItem("mic", $("mic").value); } catch (e) {} };
+
+async function open() {
+  // The browser's own processing off: the program treats the voice the same way every time.
+  stream = await navigator.mediaDevices.getUserMedia({audio: {deviceId: $("mic").value ? {exact: $("mic").value} : undefined,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
+  ctx = new AudioContext(); an = ctx.createAnalyser(); an.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const tick = () => { an.getFloatTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v));
+    $("lvl").style.width = `${Math.min(100, p * 140)}%`; raf = requestAnimationFrame(tick); };
+  tick();
+}
+function close() { cancelAnimationFrame(raf); $("lvl").style.width = "0"; stream && stream.getTracks().forEach(t => t.stop()); ctx && ctx.close(); stream = ctx = null; }
+
+function record(onStop) {
+  chunks = [];
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => onStop(new Blob(chunks, {type: rec.mimeType}));
+  rec.start();
+}
+
+async function toggle() {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  try { await open(); } catch (e) { return say("Não consegui abrir o microfone: " + e.message); }
+  $("prompt").classList.add("recording"); $("rec").textContent = "■ Parar"; say("Gravando… fale a frase e aperte espaço.");
+  const i = cur;
+  record(async blob => {
+    close(); rec = null; $("prompt").classList.remove("recording"); $("rec").textContent = "● Gravar";
+    say("Tratando a voz…");
+    try { await refresh(await api(`/api/take/${i}`, blob, blob.type)); say(`Frase ${i + 1} gravada (${st.lines[i].dur.toFixed(1)} s).`); playTake(i); }
+    catch (e) { say("Erro: " + e.message); }
+  });
+}
+
+$("cal").onclick = async () => {
+  try { await open(); } catch (e) { return say("Não consegui abrir o microfone: " + e.message); }
+  say("Silêncio por 3 segundos…"); $("cal").disabled = true;
+  record(async blob => { close(); rec = null; $("cal").disabled = false;
+    try { const j = await api("/api/calibrate", blob, blob.type); st.noise_db = j.noise_db; draw(); say(`Calibrado: ruído da sala ${j.noise_db} dB. Pode gravar.`); }
+    catch (e) { say("Erro: " + e.message); } });
+  setTimeout(() => rec && rec.stop(), 3000);
+};
+
+let player = null;
+function playTake(i) { if (!st.lines[i].take) return; player && player.pause(); player = new Audio(`/audio/frase_${String(i + 1).padStart(2, "0")}.wav?${Date.now()}`); player.play(); }
+$("rec").onclick = toggle;
+$("play").onclick = () => playTake(cur);
+$("prev").onclick = () => { if (cur > 0) { cur--; draw(); } };
+$("next").onclick = () => { if (cur < st.lines.length - 1) { cur++; draw(); } };
+$("savetxt").onclick = async () => {
+  const lines = st.lines.map((l, i) => ({text: i === cur ? $("edit").value : l.text, cue: i === cur ? +$("cue").value : l.cue}));
+  await refresh(await api("/api/lines", JSON.stringify(lines), "application/json")); say("Texto salvo.");
+};
+$("build").onclick = async () => {
+  $("build").disabled = true; say("Montando o vídeo… (uns segundos)");
+  try {
+    const j = await api("/api/build", "");
+    say(`Pronto: ${j.video} e só a voz em ${j.voz}.` + (j.passaram.length ? ` Atenção: a(s) frase(s) ${j.passaram.join(", ")} passaram do tempo e empurraram a seguinte.` : "")
+      + (j.fim > j.video_len ? ` A voz termina em ${j.fim} s, depois do vídeo (${j.video_len} s).` : ""));
+    await api("/api/open", "");
+  } catch (e) { say("Erro: " + e.message); }
+  $("build").disabled = false;
+};
+function say(t) { $("msg").textContent = t; }
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.code === "ArrowRight") $("next").click();
+  else if (e.code === "ArrowLeft") $("prev").click();
+  else if (e.code === "Enter") playTake(cur);
+});
+(async () => { await refresh(); try { await mics(); } catch (e) { say("Permita o microfone no navegador para gravar."); } })();
+</script>
+</body>
+</html>

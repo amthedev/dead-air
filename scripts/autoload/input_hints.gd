@@ -8,7 +8,7 @@ var gamepad: bool = false
 const PAD_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_START: "Start",
-	JOY_BUTTON_LEFT_STICK: "L3",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_BACK: "Back",
 }
 
 
@@ -48,6 +48,6 @@ func move() -> String:
 func format(text: String) -> String:
 	if text.contains("{move}"):
 		text = text.replace("{move}", move())
-	for action in ["interact", "focus_exit", "wait_time", "sprint", "flashlight", "pause", "robot_repeater", "robot_light", "robot_return"]:
+	for action in ["interact", "focus_exit", "wait_time", "sprint", "flashlight", "pause", "robot_repeater", "robot_light", "robot_return", "walkie"]:
 		text = text.replace("{%s}" % action, verb(action))
 	return text

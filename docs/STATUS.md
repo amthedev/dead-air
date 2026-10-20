@@ -10,6 +10,18 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 - **Saldo do Meshy:** total 1556 em 13/10/2026 (conta 1 com a chave nova do Allan; conta 2 = 13). Renovam em 11/11/2026.
 - **Acabamento obrigatório** (pedido do Allan, 13/10): antes de cada commit visual, rodar o inspetor de `docs/ACABAMENTO.md`.
 
+## Dificuldade (pedido do Allan, 18/10)
+
+- **Noite perdida = jogar de novo.** Cada `mission.json` tem `failed_outcomes` (m01 `silencio`; m02 `ignorado`; m03 `incendio`, `perdidos`; m04 `fora_de_alcance`; os finais do m05 não mudaram). Perdeu: nada é gravado na campanha, o "Continuar" volta para a mesma noite e a tela final só oferece "Tentar a noite de novo", "voltar à decisão" e o menu (`Simulation.failed()`, `SaveSystem.stay_on`).
+- **Sem confirmação nas cargas:** um clique liga; acima da capacidade, o disjuntor cai na hora (`load_rows.gd`).
+- **Painel pega fogo mais fácil:** cada desarme esquenta 0,6 (dois em ~8 min queimam) e, depois de um desarme, manter o painel no limite da capacidade continua esquentando (fogo em menos de 2 min; painel frio no limite não esquenta, porque as noites 4 e 5 já começam em 12/12). O aviso "cheiro de queimado" vem junto com o primeiro desarme (`PanelFire.LOAD_HEAT`, sinal `hot`).
+- **Manutenção** (`scripts/sim/upkeep.gd`, em segundos reais, na sala de força):
+  - diesel: o gerador gasta conforme a carga (tanque cheio = 14 min no máximo); abaixo de 18% engasga (as luzes piscam); a 0 morre até alguém pôr um galão (+45%, nos tambores com a placa DIESEL);
+  - filtro de ar: entope com a ventilação ligada (10 min, 4× mais rápido com o painel pegando fogo); a 0 o ventilador trava até alguém limpar (a caixa "FILTRO DE AR" na parede oeste);
+  - cada serviço segura o jogador no lugar por 4–5 s; o console de energia mostra DIESEL e FILTRO.
+- **Alucinações mais frequentes:** o medo sobe mais rápido (`PlayerMind`), sons a cada 5–12 s e vultos a cada 9–20 s.
+- Versão do save: 6.
+
 ## Próxima tarefa
 
 1. **O Allan jogar a campanha inteira em ordem** (1 → 5), pelo menu. O capítulo 5 cita as escolhas reais das noites anteriores, e o final oculto exige as cinco peças guardadas. No capítulo 3: dá para entender que a CAM-04 pula entre duas versões? Montar a linha do tempo foi gostoso ou confuso?

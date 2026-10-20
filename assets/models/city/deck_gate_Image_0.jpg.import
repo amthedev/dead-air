@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbj3jwq2tkqga"
 path.s3tc="res://.godot/imported/deck_gate_Image_0.jpg-8c5002c0f25f38695f3123a7b389c669.s3tc.ctex"
+path.etc2="res://.godot/imported/deck_gate_Image_0.jpg-8c5002c0f25f38695f3123a7b389c669.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/city/deck_gate_Image_0.jpg"
-dest_files=["res://.godot/imported/deck_gate_Image_0.jpg-8c5002c0f25f38695f3123a7b389c669.s3tc.ctex"]
+dest_files=["res://.godot/imported/deck_gate_Image_0.jpg-8c5002c0f25f38695f3123a7b389c669.s3tc.ctex", "res://.godot/imported/deck_gate_Image_0.jpg-8c5002c0f25f38695f3123a7b389c669.etc2.ctex"]
 
 [params]
 

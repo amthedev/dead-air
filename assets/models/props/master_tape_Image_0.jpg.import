@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt0klk3p3pg7a"
 path.s3tc="res://.godot/imported/master_tape_Image_0.jpg-a6c3301f2787655bf4f888b13fc8fc30.s3tc.ctex"
+path.etc2="res://.godot/imported/master_tape_Image_0.jpg-a6c3301f2787655bf4f888b13fc8fc30.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/master_tape_Image_0.jpg"
-dest_files=["res://.godot/imported/master_tape_Image_0.jpg-a6c3301f2787655bf4f888b13fc8fc30.s3tc.ctex"]
+dest_files=["res://.godot/imported/master_tape_Image_0.jpg-a6c3301f2787655bf4f888b13fc8fc30.s3tc.ctex", "res://.godot/imported/master_tape_Image_0.jpg-a6c3301f2787655bf4f888b13fc8fc30.etc2.ctex"]
 
 [params]
 

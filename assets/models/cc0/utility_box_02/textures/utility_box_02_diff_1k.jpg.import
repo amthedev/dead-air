@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://df8mcpl4p2ghs"
 path.s3tc="res://.godot/imported/utility_box_02_diff_1k.jpg-1050f4ce657e8d79b4e782c462902423.s3tc.ctex"
+path.etc2="res://.godot/imported/utility_box_02_diff_1k.jpg-1050f4ce657e8d79b4e782c462902423.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/utility_box_02/textures/utility_box_02_diff_1k.jpg"
-dest_files=["res://.godot/imported/utility_box_02_diff_1k.jpg-1050f4ce657e8d79b4e782c462902423.s3tc.ctex"]
+dest_files=["res://.godot/imported/utility_box_02_diff_1k.jpg-1050f4ce657e8d79b4e782c462902423.s3tc.ctex", "res://.godot/imported/utility_box_02_diff_1k.jpg-1050f4ce657e8d79b4e782c462902423.etc2.ctex"]
 
 [params]
 

@@ -405,6 +405,10 @@
 		{
 			"id": "claim_E2",
 			"at": "03:05",
+			"early": {
+				"flag": "claim.E1",
+				"eq": "won"
+			},
 			"do": [
 				{
 					"ensaio_say": "m05.ensaio.claim_E2"
@@ -422,6 +426,10 @@
 		{
 			"id": "claim_E3",
 			"at": "03:20",
+			"early": {
+				"flag": "claim.E2",
+				"eq": "won"
+			},
 			"do": [
 				{
 					"ensaio_say": "m05.ensaio.claim_E3"
@@ -439,6 +447,10 @@
 		{
 			"id": "claim_E4",
 			"at": "03:35",
+			"early": {
+				"flag": "claim.E3",
+				"eq": "won"
+			},
 			"do": [
 				{
 					"ensaio_say": "m05.ensaio.claim_E4"
@@ -456,6 +468,10 @@
 		{
 			"id": "claim_E5",
 			"at": "03:50",
+			"early": {
+				"flag": "claim.E4",
+				"eq": "won"
+			},
 			"do": [
 				{
 					"ensaio_say": "m05.ensaio.claim_E5"
@@ -568,6 +584,31 @@
 			"do": [
 				{
 					"ensaio_say": "m05.fake.call"
+				},
+				{
+					"set_flag": {
+						"double.cam01": true
+					}
+				}
+			]
+		},
+		{
+			"id": "the_other_one",
+			"at": "03:26",
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.other"
+				}
+			]
+		},
+		{
+			"id": "the_other_one_gone",
+			"at": "03:35",
+			"do": [
+				{
+					"set_flag": {
+						"double.cam01": false
+					}
 				}
 			]
 		},
@@ -603,6 +644,31 @@
 			]
 		},
 		{
+			"id": "all_cut_held",
+			"when": {
+				"all": [
+					{
+						"flag": "k.cut.station"
+					},
+					{
+						"flag": "k.cut.riser"
+					},
+					{
+						"flag": "k.cut.lab"
+					},
+					{
+						"flag": "ensaio.hold",
+						"gte": 4
+					}
+				]
+			},
+			"do": [
+				{
+					"ensaio_say": "m05.ensaio.holds"
+				}
+			]
+		},
+		{
 			"id": "all_cut",
 			"when": {
 				"all": [
@@ -614,6 +680,10 @@
 					},
 					{
 						"flag": "k.cut.lab"
+					},
+					{
+						"flag": "ensaio.hold",
+						"lte": 3
 					}
 				]
 			},
@@ -770,6 +840,12 @@
 					"emit": "d1_window"
 				}
 			]
-		}
+		},
+		{"id": "react_voice", "at": "02:41", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_alarm"}]},
+		{"id": "react_past", "at": "02:41:30", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_listen"}]},
+		{"id": "react_accused", "at": "03:05", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_overwhelmed"}]},
+		{"id": "react_fake", "at": "03:25", "when": {"all": [{"flag": "mara.in_station"}]}, "do": [{"emit": "hellem_react_stunned"}]},
+		{"id": "react_dying", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "k.cut.lab"}]}, "do": [{"emit": "hellem_react_listen"}]},
+		{"id": "react_silent", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "ensaio.hold", "lte": 0}]}, "do": [{"emit": "hellem_react_stunned"}]}
 	]
 }

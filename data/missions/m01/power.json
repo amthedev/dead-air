@@ -2,21 +2,115 @@
 	"capacity": 12,
 	"trip_lockout_seconds": 30,
 	"loads": [
-		{"id": "radio", "units": 3, "default_on": true, "priority": 5, "label_key": "power.radio"},
-		{"id": "ventilation", "units": 2, "default_on": true, "priority": 10, "max_off_seconds": 600, "label_key": "power.ventilation"},
-		{"id": "lights", "units": 1, "default_on": true, "priority": 3, "label_key": "power.lights"},
-		{"id": "cam01", "units": 1, "default_on": true, "priority": 2, "label_key": "power.cam01"},
-		{"id": "cam02", "units": 1, "default_on": true, "priority": 2, "label_key": "power.cam02"},
-		{"id": "cam03", "units": 1, "default_on": true, "priority": 2, "label_key": "power.cam03"},
-		{"id": "board", "units": 1, "default_on": true, "priority": 4, "label_key": "power.board"},
-		{"id": "sg_n2", "units": 2, "warmup_seconds": 240, "priority": 1, "label_key": "power.sg_n2"},
-		{"id": "pump", "units": 3, "priority": 1, "label_key": "power.pump"},
-		{"id": "gate_walkway", "units": 1, "pulse_seconds": 60, "priority": 6, "label_key": "power.gate_walkway",
-			"on_pulse_done": [{"set_fact": {"ponte.portao_passarela": "aberto"}}]},
-		{"id": "gate_deck", "units": 1, "pulse_seconds": 60, "priority": 6, "label_key": "power.gate_deck",
-			"on_pulse_done": [{"set_fact": {"ponte.portao_pista": "aberto"}}]},
-		{"id": "elevator", "units": 3, "pulse_seconds": 210, "priority": 6, "label_key": "power.elevator"},
-		{"id": "tape_deck", "units": 1, "priority": 1, "label_key": "power.tape_deck"},
-		{"id": "robot_charger", "units": 1, "priority": 1, "label_key": "power.robot_charger"}
+		{
+			"id": "radio",
+			"units": 3,
+			"default_on": true,
+			"priority": 5,
+			"label_key": "power.radio"
+		},
+		{
+			"id": "ventilation",
+			"units": 2,
+			"default_on": true,
+			"priority": 10,
+			"max_off_seconds": 600,
+			"label_key": "power.ventilation"
+		},
+		{
+			"id": "lights",
+			"units": 1,
+			"default_on": true,
+			"priority": 3,
+			"label_key": "power.lights"
+		},
+		{
+			"id": "cam01",
+			"units": 1,
+			"default_on": true,
+			"priority": 2,
+			"label_key": "power.cam01"
+		},
+		{
+			"id": "cam02",
+			"units": 1,
+			"default_on": true,
+			"priority": 2,
+			"label_key": "power.cam02"
+		},
+		{
+			"id": "cam03",
+			"units": 1,
+			"default_on": true,
+			"priority": 2,
+			"label_key": "power.cam03"
+		},
+		{
+			"id": "board",
+			"units": 1,
+			"default_on": true,
+			"priority": 4,
+			"label_key": "power.board"
+		},
+		{
+			"id": "sg_n2",
+			"units": 2,
+			"warmup_seconds": 240,
+			"priority": 1,
+			"label_key": "power.sg_n2"
+		},
+		{
+			"id": "pump",
+			"units": 3,
+			"priority": 1,
+			"label_key": "power.pump"
+		},
+		{
+			"id": "gate_walkway",
+			"units": 1,
+			"pulse_seconds": 60,
+			"priority": 6,
+			"label_key": "power.gate_walkway",
+			"on_pulse_done": [
+				{
+					"set_fact": {
+						"ponte.portao_passarela": "aberto"
+					}
+				}
+			]
+		},
+		{
+			"id": "gate_deck",
+			"units": 1,
+			"pulse_seconds": 60,
+			"priority": 6,
+			"label_key": "power.gate_deck",
+			"on_pulse_done": [
+				{
+					"set_fact": {
+						"ponte.portao_pista": "aberto"
+					}
+				}
+			]
+		},
+		{
+			"id": "elevator",
+			"units": 3,
+			"pulse_seconds": 210,
+			"priority": 6,
+			"label_key": "power.elevator"
+		},
+		{
+			"id": "tape_deck",
+			"units": 1,
+			"priority": 1,
+			"label_key": "power.tape_deck"
+		},
+		{
+			"id": "robot_charger",
+			"units": 2,
+			"priority": 1,
+			"label_key": "power.robot_charger"
+		}
 	]
 }

@@ -7,6 +7,7 @@ var _root: Control
 var _text: RichTextLabel
 var _night: Label
 var _title: Label
+var _failed := false
 var _outcome: String = ""
 var _scroll: ScrollContainer
 var _mission: String = "m01"
@@ -70,6 +71,21 @@ func _buttons() -> void:
 	for c in _row.get_children():
 		c.queue_free()
 	var next := SaveSystem.next_chapter()
+	if _failed:   # only the night again (from its start, or from its decision), or the menu
+		var retry := MenuTheme.entry_button(tr("end.try_again"))
+		retry.pressed.connect(func() -> void:
+			get_tree().paused = false
+			SaveSystem.replay(_mission)
+			get_tree().reload_current_scene())
+		_row.add_child(retry)
+		_decision_button()
+		var back := MenuTheme.entry_button(tr("end.menu"))
+		back.pressed.connect(func() -> void:
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+		_row.add_child(back)
+		retry.grab_focus.call_deferred()
+		return
 	var go := MenuTheme.entry_button(tr("end.next_night" if next != "" and next != "end" else "end.new_journey"))
 	if next != "" and next != "end":
 		go.pressed.connect(func() -> void:
@@ -89,6 +105,17 @@ func _buttons() -> void:
 		SaveSystem.replay(_mission)
 		get_tree().reload_current_scene())
 	_row.add_child(again)
+	_decision_button()
+	var menu := MenuTheme.entry_button(tr("end.menu"))
+	menu.pressed.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	_row.add_child(menu)
+	go.grab_focus.call_deferred()
+
+
+## The night again from its last decision point, with the moment it goes back to.
+func _decision_button() -> void:
 	# The night again from its last decision point (audit 15/10: a whole night is 36 to 82 real
 	# minutes to try one decision another way), with the moment it goes back to.
 	var point := SaveSystem.decision_point(_mission)
@@ -110,12 +137,6 @@ func _buttons() -> void:
 		pad.add_child(detail)
 		box.add_child(pad)
 		_row.add_child(box)
-	var menu := MenuTheme.entry_button(tr("end.menu"))
-	menu.pressed.connect(func() -> void:
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
-	_row.add_child(menu)
-	go.grab_focus.call_deferred()
 
 
 ## "03:14, before proposing a route to Hellem": when the decision point is and what it is before.
@@ -139,6 +160,23 @@ static func report(outcome: String, sim: Simulation) -> Array[String]:
 		out.append("[color=#8a8f86]%s %s[/color]" % [TranslationServer.translate("end.other_way"), _fill_facts(TranslationServer.translate(other), sim)])
 	if sim:
 		out.append("[color=#8a8f86]%s[/color]" % (TranslationServer.translate("end.signals") % [sim.signals.discovered_ids().size(), sim.signals.ids().size()]))
+	return out
+
+
+## The week's pieces night five's hidden frame asks for (m05 acts.send_d1) that the campaign did not
+## keep, by name ("Hellem's recorder (day 3)"); empty with all of them.
+static func missing_pieces(sim: Simulation) -> Array[String]:
+	var out: Array[String] = []
+	if sim == null:
+		return out
+	var w := sim.world
+	for spec: Array in [["carry.recorder", "end.piece.recorder"], ["carry.teo_heard", "end.piece.teo"], ["carry.tape_k", "end.piece.tape_k"],
+			["carry.drawer_214", "end.piece.drawer"]]:
+		var v: Variant = w.flag(spec[0])
+		if v == null or (v is bool and not v) or ((v is int or v is float) and float(v) < 1.0):
+			out.append(str(TranslationServer.translate(spec[1])))
+	if not w.is_flag("carry.lab_video") and not w.is_flag("carry.lab_tape"):
+		out.append(str(TranslationServer.translate("end.piece.lab")))
 	return out
 
 
@@ -179,14 +217,22 @@ static func _report_key(base: String, variant: String) -> String:
 func show_outcome(outcome: String, results: Dictionary) -> void:
 	_outcome = outcome
 	_mission = Sim.sim.mission_id if Sim.sim else "m01"
-	SaveSystem.advance_after(_mission)   # the story goes on: "Continue" now starts the next night
+	_failed = Sim.sim != null and Sim.sim.failed()
+	if _failed:   # (lost: the story stays on this night; "Continue" plays it again)
+		SaveSystem.stay_on(_mission)
+	else:
+		SaveSystem.advance_after(_mission)   # the story goes on: "Continue" now starts the next night
 	_buttons()
 	var lines: Array[String] = []
 	var n := SaveSystem.CHAPTERS.find(_mission) + 1
-	_night.text = (tr("menu.night") % [n, tr("%s.title" % _mission)]).to_upper() if n > 0 else ""
+	var day := int(Sim.sim.mission_data().get("day", n + 2)) if Sim.sim else n + 2   # (the day the clocks say, as the menu: R3b)
+	_night.text = (tr("menu.night") % [day, tr("%s.title" % _mission)]).to_upper() if n > 0 else ""
 	_title.text = tr("end.%s.title" % outcome)
 	lines.append(tr("end.%s.body" % outcome))
 	lines.append("")
+	if _failed:
+		lines.append("[color=#d9826b]%s[/color]" % tr("end.failed"))
+		lines.append("")
 	if results.has("hold"):   # chapter 5: the end
 		var coda := "end.%s.coda" % outcome
 		if tr(coda) != coda:
@@ -195,6 +241,9 @@ func show_outcome(outcome: String, results: Dictionary) -> void:
 		var hellem := "end.m05.hellem_lost" if results.get("hellem_lost", false) else ("end.m05.hellem_here" if results.get("in_station", false) else "end.m05.hellem_left")
 		lines.append("[color=#8a8f86]%s[/color]" % tr(hellem))
 		lines.append("[color=#8a8f86]%s[/color]" % (tr("end.m05.hold") % int(results.get("hold", 0) if results.get("hold") != null else 0)))
+		var missing := missing_pieces(Sim.sim) if outcome != "antes" else []
+		if not missing.is_empty():   # (what the week did not keep: no one has to replay it all to find out; R3b)
+			lines.append("[color=#8a8f86]%s[/color]" % (tr("end.m05.missing") % ", ".join(missing)))
 		lines.append("")
 		lines.append("[color=#8a8f86]%s[/color]" % tr("end.prototype5"))
 		_present(lines)

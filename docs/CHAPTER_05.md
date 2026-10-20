@@ -51,7 +51,7 @@ Dá para chegar a domínio 2 sem nada guardado. O 0 exige a campanha.
 
 ### 2.2 Os três pontos da Linha K (final "Silêncio")
 
-Cortar a Linha K **em todos os pontos** antes das 04:12:
+Cortar a Linha K **em todos os pontos** antes das 04:12, **com o domínio do ENSAIO em 3 ou menos** (revisão R3, 17/10: o debate deixou de ser opcional para o final bom). Com os três cortes e o domínio acima de 3, ele avisa "Eu não estou nos fios" (`m05.ensaio.holds`), a noite não se dá por resolvida e, se terminar assim, o final é Operador, com o relatório explicando que ele voltou por cada corte (`end.operador.decided.held`). As provas desta noite (F) continuam valendo: são verdadeiras, e recusá-las faria a regra das fontes contradizer o próprio jogo.
 
 | Ponto | Como |
 |---|---|

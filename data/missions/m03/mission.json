@@ -1,23 +1,110 @@
 {
+	"failed_outcomes": ["incendio", "perdidos"],
 	"id": "m03",
 	"title_key": "m03.title",
 	"day": 5,
 	"start": "02:20",
 	"eco_at": "04:12",
-	"settled_when": {"any": [{"group_state": "arrived"}, {"group_state": "lost"}, {"group_route": "after_fire"}]},
-	"idle_when": {"all": [{"not": {"all": [{"flag": "teo.calling"}, {"not": {"flag": "teo.contacted"}}]}}, {"any": [{"group_state": "arrived"}, {"group_state": "lost"}, {"all": [{"group_state": "en_route"}, {"group_route": "viaduto"}]}, {"flag": "group.plan", "eq": "ficar"}, {"all": [{"flag": "group.plan", "eq": "viaduto"}, {"fact": "hospital.portao_patio", "eq": "aberto"}, {"group_state": "idle"}, {"not": {"flag": "group.hold"}}]}]}]},
+	"settled_when": {
+		"any": [
+			{
+				"group_state": "arrived"
+			},
+			{
+				"group_state": "lost"
+			},
+			{
+				"group_route": "after_fire"
+			}
+		]
+	},
+	"idle_when": {
+		"all": [
+			{
+				"not": {
+					"all": [
+						{
+							"flag": "teo.calling"
+						},
+						{
+							"not": {
+								"flag": "teo.contacted"
+							}
+						}
+					]
+				}
+			},
+			{
+				"any": [
+					{
+						"group_state": "arrived"
+					},
+					{
+						"group_state": "lost"
+					},
+					{
+						"all": [
+							{
+								"group_state": "en_route"
+							},
+							{
+								"group_route": "viaduto"
+							}
+						]
+					},
+					{
+						"flag": "group.plan",
+						"eq": "ficar"
+					},
+					{
+						"all": [
+							{
+								"flag": "group.plan",
+								"eq": "viaduto"
+							},
+							{
+								"fact": "hospital.portao_patio",
+								"eq": "aberto"
+							},
+							{
+								"group_state": "idle"
+							},
+							{
+								"not": {
+									"flag": "group.hold"
+								}
+							}
+						]
+					}
+				]
+			}
+		]
+	},
 	"end_after_eco_seconds": 120,
-	"time_scale": 2.0,
+	"time_scale": 2.3,
 	"trust_start": 55,
 	"mara_in_station": true,
 	"carry_from": "m02",
 	"cam03_on_k": true,
-	"cameras": ["cam04", "cam02", "cam03"],
-	"field_relays": ["relay_se07", "relay_se03", "gate_patio"],
+	"cameras": [
+		"cam04",
+		"cam02",
+		"cam03"
+	],
+	"field_relays": [
+		"relay_se07",
+		"relay_se03",
+		"gate_patio"
+	],
 	"carry": {
 		"trust_from": "trust",
 		"trust_offsets": {},
-		"flags": {"teo_heard": "carry.teo_heard", "k_cut": "k.cut", "tape_k": "carry.tape_k"}
+		"flags": {
+			"teo_heard": "carry.teo_heard",
+			"k_cut": "k.cut",
+			"tape_k": "carry.tape_k",
+			"leg": "hellem.leg"
+		}
 	},
 	"facts": {
 		"aurora.bonde": "intacto",
@@ -31,63 +118,252 @@
 		"cam04.feed": "duas_versoes"
 	},
 	"meters": [
-		{"id": "co2", "gain_when": {"not": {"power_on": "ventilation"}}, "gain_rate": 1.0, "loss_rate": 1.0, "max": 2400}
+		{
+			"id": "co2",
+			"gain_when": {
+				"not": {
+					"power_on": "ventilation"
+				}
+			},
+			"gain_rate": 1.0,
+			"loss_rate": 1.0,
+			"max": 2400
+		}
 	],
-	"co2_limits": {"drowsy": 900, "asleep": 1500},
+	"co2_limits": {
+		"drowsy": 900,
+		"asleep": 1500
+	},
 	"feeds": {
 		"cam04": {
 			"live": "R1",
-			"other": ["R5", "R3", "R2", "R4"],
+			"other": [
+				"R5",
+				"R3",
+				"R2",
+				"R4"
+			],
 			"period": 24,
-			"requires": {"flag": "teo.located"},
-			"steady_when": {"any": [{"flag": "aurora.diverged"}, {"flag": "aurora.merged"}]}
+			"requires": {
+				"flag": "teo.located"
+			},
+			"steady_when": {
+				"any": [
+					{
+						"flag": "aurora.diverged"
+					},
+					{
+						"flag": "aurora.merged"
+					}
+				]
+			}
 		}
 	},
 	"tasks": {
-		"find_plan": {"seconds": 60, "once": true, "start_line": "m03.mara.archive_go",
-			"do": [{"discover": "A0"}, {"discover": "G214"}, {"set_flag": {"found.drawer214": true}}], "done_line": "m03.mara.drawer"},
-		"look_cam04": {"seconds": 30, "once": true, "requires": {"discovered": "R5"}, "start_line": "m03.mara.look_go",
-			"do": [{"set_flag": {"hellem.saw_double": true}}, {"trust": 5}], "done_line": "m03.mara.double"}
+		"find_plan": {
+			"seconds": 60,
+			"once": true,
+			"start_line": "m03.mara.key_go",
+			"do": [
+				{
+					"set_flag": {
+						"cabinet_key.spotted": true
+					}
+				}
+			],
+			"done_line": "m03.mara.key_found"
+		},
+		"look_cam04": {
+			"seconds": 30,
+			"once": true,
+			"requires": {
+				"discovered": "R5"
+			},
+			"start_line": "m03.mara.look_go",
+			"do": [
+				{
+					"set_flag": {
+						"hellem.saw_double": true
+					}
+				},
+				{
+					"trust": 5
+				}
+			],
+			"done_line": "m03.mara.double"
+		}
 	},
 	"teo_answer": [
-		{"set_flag": {"teo.contacted": true, "teo.located": true, "teo.calling": false}},
-		{"teo_say": "m03.teo.where"},
-		{"teo_say": "m03.teo.plan"},
-		{"discover": "A3"}
+		{
+			"set_flag": {
+				"teo.contacted": true,
+				"teo.located": true,
+				"teo.calling": false
+			}
+		},
+		{
+			"teo_say": "m03.teo.where"
+		},
+		{
+			"teo_say": "m03.teo.plan"
+		},
+		{
+			"discover": "A3"
+		}
 	],
 	"teo_ask": [
-		{"when": {"fact": "aurora.bonde", "neq": "intacto"}, "line": "m03.teo.ask_fire"},
-		{"when": {"fact": "tracao.aurora", "eq": "ligada"}, "line": "m03.teo.ask_lights", "do": [{"discover": "A2"}]},
-		{"when": {}, "line": "m03.teo.ask_quiet"}
+		{
+			"when": {
+				"fact": "aurora.bonde",
+				"neq": "intacto"
+			},
+			"line": "m03.teo.ask_fire"
+		},
+		{
+			"when": {
+				"fact": "tracao.aurora",
+				"eq": "ligada"
+			},
+			"line": "m03.teo.ask_lights",
+			"do": [
+				{
+					"discover": "A2"
+				}
+			]
+		},
+		{
+			"when": {},
+			"line": "m03.teo.ask_quiet"
+		}
 	],
-	"analysis_hints": {"aurora.bonde": "m03.hint.timeline", "aurora.grade": "m03.hint.timeline", "aurora.grupo": "m03.hint.timeline"},
+	"analysis_hints": {
+		"aurora.bonde": "m03.hint.timeline",
+		"aurora.grade": "m03.hint.timeline",
+		"aurora.grupo": "m03.hint.timeline"
+	},
 	"accumulators": [
 		{
 			"id": "se07_reclose",
 			"_doc": "The ENSAIO closes SE-07 again ten minutes after it is tripped (as it did by itself at 02:44), until the group is past the tram: a trip only holds if it is timed for when they reach it (R2 03:33 in the montage, Teo's 03:30).",
-			"gain_when": {"all": [{"discovered": "A1"}, {"fact": "tracao.aurora", "eq": "desligada"}, {"not": {"flag": "aurora.diverged"}}]},
+			"gain_when": {
+				"all": [
+					{
+						"discovered": "A1"
+					},
+					{
+						"fact": "tracao.aurora",
+						"eq": "desligada"
+					},
+					{
+						"not": {
+							"flag": "aurora.diverged"
+						}
+					}
+				]
+			},
 			"gain_rate": 1.0,
 			"loss_rate": 100000.0,
 			"target": 600,
 			"repeat": true,
-			"on_complete": [{"set_fact": {"tracao.aurora": "ligada"}}, {"stamp_fact": "se07.reclosed_at"}, {"emit": "se07_reclosed"}]
+			"on_complete": [
+				{
+					"set_fact": {
+						"tracao.aurora": "ligada"
+					}
+				},
+				{
+					"stamp_fact": "se07.reclosed_at"
+				},
+				{
+					"emit": "se07_reclosed"
+				}
+			]
 		},
-		{"id": "tram_burn", "gain_when": {"fact": "aurora.bonde", "eq": "em_chamas"}, "gain_rate": 1.0, "loss_rate": 0.0, "target": 600,
-			"on_complete": [{"set_fact": {"aurora.bonde": "queimado"}}]}
+		{
+			"id": "tram_burn",
+			"gain_when": {
+				"fact": "aurora.bonde",
+				"eq": "em_chamas"
+			},
+			"gain_rate": 1.0,
+			"loss_rate": 0.0,
+			"target": 600,
+			"on_complete": [
+				{
+					"set_fact": {
+						"aurora.bonde": "queimado"
+					}
+				}
+			]
+		}
 	],
 	"outcome_rules": [
-		{"when": {"group_route": "after_fire"}, "outcome": "incendio"},
-		{"when": {"group_state": "lost"}, "outcome": "perdidos"},
-		{"when": {"group_route": "aurora"}, "outcome": "aurora"},
-		{"when": {"group_route": "viaduto"}, "outcome": "viaduto"},
-		{"when": {}, "outcome": "ficaram"}
+		{
+			"when": {
+				"group_route": "after_fire"
+			},
+			"outcome": "incendio"
+		},
+		{
+			"when": {
+				"group_state": "lost"
+			},
+			"outcome": "perdidos"
+		},
+		{
+			"when": {
+				"group_route": "aurora"
+			},
+			"outcome": "aurora"
+		},
+		{
+			"when": {
+				"group_route": "viaduto"
+			},
+			"outcome": "viaduto"
+		},
+		{
+			"when": {},
+			"outcome": "ficaram"
+		}
 	],
 	"report_variants": {
-		"perdidos": [{"when": {"flag": "group.hold"}, "variant": "waited"}],
-		"incendio": [{"when": {"flag": "se07.late"}, "variant": "late"}],
-		"ficaram": [{"when": {"not": {"flag": "group.plan", "eq": "ficar"}}, "variant": "waited"}]
+		"perdidos": [
+			{
+				"when": {
+					"flag": "group.hold"
+				},
+				"variant": "waited"
+			}
+		],
+		"incendio": [
+			{
+				"when": {
+					"flag": "se07.late"
+				},
+				"variant": "late"
+			}
+		],
+		"ficaram": [
+			{
+				"when": {
+					"not": {
+						"flag": "group.plan",
+						"eq": "ficar"
+					}
+				},
+				"variant": "waited"
+			}
+		]
 	},
 	"result_flags": {
-		"k_cut": "k.cut","group_safe": "group.safe", "drawer_214": "found.drawer214", "saw_double": "hellem.saw_double",
-		"montage": "timeline.aurora.ok", "teo_contacted": "teo.contacted", "plan": "group.plan"}
+		"k_cut": "k.cut",
+		"group_safe": "group.safe",
+		"drawer_214": "found.drawer214",
+		"saw_double": "hellem.saw_double",
+		"montage": "timeline.aurora.ok",
+		"teo_contacted": "teo.contacted",
+		"plan": "group.plan",
+		"leg": "hellem.leg"
+	}
 }

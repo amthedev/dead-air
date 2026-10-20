@@ -86,6 +86,7 @@ func _ready() -> void:
 		for e in _entries:
 			if quiet != "" and e.text == quiet:
 				e.grab_focus()
+	_check_update()   # a newer build published on the server shows a notice (it does not block the menu)
 	if OS.get_cmdline_user_args().has("--settings"):   # dev: open straight on the settings
 		_open_settings()
 		var tabs := _settings.find_children("*", "TabContainer", true, false)
@@ -146,6 +147,14 @@ func _build_menu() -> void:
 		_ghosts.append(ghost)
 	_title = _title_label(INK)
 	holder.add_child(_title)
+	# The subtitle under the title, in the same stencil but small: DEAD AIR / LAST TRANSMISSION.
+	var subtitle := Label.new()
+	subtitle.text = "LAST TRANSMISSION"
+	subtitle.add_theme_font_override("font", UiTheme.stencil())
+	subtitle.add_theme_font_size_override("font_size", 30 if _compact else 38)
+	subtitle.add_theme_color_override("font_color", Color(INK, 0.85))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_main.add_child(subtitle)
 	var tagline := Label.new()
 	tagline.text = tr("menu.tagline")
 	tagline.add_theme_font_size_override("font_size", 24)
@@ -211,6 +220,25 @@ func _title_label(color: Color) -> Label:
 
 
 ## "Night 3 — The Impossible City", for the Continue entry.
+## A newer build the admin published (VoiceSync.latest_update) shows a clickable notice in the menu,
+## opening the download page. It runs in the background: no update, server down or offline, nothing
+## appears. (Only a logged-in buyer reaches this menu, so the licence session is there.)
+func _check_update() -> void:
+	if License.session == "":
+		return
+	var feed: Dictionary = await VoiceSync.latest_update()
+	var version := str(feed.get("version", ""))
+	var here := str(ProjectSettings.get_setting("application/config/version", ""))
+	if version == "" or version == here or not is_instance_valid(_foot):
+		return
+	var notice := _link(tr("menu.update") % version, func() -> void:
+		var url := str(feed.get("url", ""))
+		if url != "":
+			OS.shell_open(url))
+	notice.add_theme_color_override("font_color", UiTheme.AMBER)
+	_foot.add_child(notice)
+
+
 func _night_line(resume: Dictionary) -> String:
 	var mission := str(resume.get("mission", ""))
 	var from_save := resume.has("slot")
@@ -220,7 +248,8 @@ func _night_line(resume: Dictionary) -> String:
 	var n := SaveSystem.CHAPTERS.find(mission) + 1
 	if n <= 0:
 		return ""
-	var line := tr("menu.night") % [n, tr("%s.title" % mission)]
+	var day := int((JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s/mission.json" % mission)) as Dictionary).get("day", n + 2))
+	var line := tr("menu.night") % [day, tr("%s.title" % mission)]   # (the day, as the chapter card and the clocks say it: "Noite 3" next to "Dia 5" did not add up)
 	# "where you left it" on a line of its own: on one line it ran over the console in the room
 	# behind the menu (playtest 15/10, 1280×720).
 	return line + "\n" + tr("menu.resume_where") if from_save else line
@@ -383,19 +412,10 @@ func _dialog(title_text: String, body_text: String, ok_text: String, on_ok: Call
 	(ok if focus_ok else back).grab_focus.call_deferred()
 
 
-## Asked once, the first time a night begins, by a new week or by "Continue" (13/10 UX audit: the objective line was off by default,
-## at the bottom of the settings): show what the night asks of you now, at the top of the screen?
-## It can be changed in the settings any time.
+## The objective line used to be asked about before the first night; it is on by default now, its
+## notes the operator's own questions, never the answer (Allan, 15/10), so nothing is asked.
 func _ask_hints(then: Callable) -> void:
-	if bool(Settings.get_value("game/asked_objective")):
-		then.call()
-		return
-	Settings.set_value("game/asked_objective", true)
-	_dialog(tr("menu.hints_title"), tr("menu.hints_body"), tr("menu.hints_yes"), func() -> void:
-		Settings.set_value("game/objective", true)
-		then.call(), tr("menu.hints_no"), func() -> void:
-		Settings.set_value("game/objective", false)
-		then.call(), true)   # Enter takes the help (playtest 13/10: it declined it)
+	then.call()
 
 
 ## The player names the operator once (the station logs it, and the story uses it); asked again

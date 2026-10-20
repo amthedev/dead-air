@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://db8wh5780kwas"
 path.s3tc="res://.godot/imported/steel_frame_shelves_01_nor_gl_2k.jpg-b557f3ec4d5de35c62e7f4e9844d0565.s3tc.ctex"
+path.etc2="res://.godot/imported/steel_frame_shelves_01_nor_gl_2k.jpg-b557f3ec4d5de35c62e7f4e9844d0565.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/steel_frame_shelves_01/textures/steel_frame_shelves_01_nor_gl_2k.jpg"
-dest_files=["res://.godot/imported/steel_frame_shelves_01_nor_gl_2k.jpg-b557f3ec4d5de35c62e7f4e9844d0565.s3tc.ctex"]
+dest_files=["res://.godot/imported/steel_frame_shelves_01_nor_gl_2k.jpg-b557f3ec4d5de35c62e7f4e9844d0565.s3tc.ctex", "res://.godot/imported/steel_frame_shelves_01_nor_gl_2k.jpg-b557f3ec4d5de35c62e7f4e9844d0565.etc2.ctex"]
 
 [params]
 

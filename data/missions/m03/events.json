@@ -23,6 +23,9 @@
 		{"id": "hellem_fire", "when": {"flag": "aurora.merged"}, "do": [{"mara_say": "m03.mara.fire"}]},
 		{"id": "hellem_safe", "when": {"flag": "group.safe"}, "do": [{"mara_say": "m03.mara.safe"}]},
 		{"id": "mara_drowsy", "when": {"mara_condition": "drowsy"}, "do": [{"mara_say": "m02.mara.air"}]},
-		{"id": "eco", "at": "04:12", "do": [{"eco": true}]}
+		{"id": "eco", "at": "04:12", "do": [{"eco": true}]},
+		{"id": "react_r5", "when": {"all": [{"flag": "mara.in_station"}, {"discovered": "R5"}]}, "do": [{"emit": "hellem_react_stunned"}]},
+		{"id": "react_drawer", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "found.drawer214"}]}, "do": [{"emit": "hellem_react_overwhelmed"}]},
+		{"id": "react_fire", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "aurora.merged"}]}, "do": [{"emit": "hellem_react_alarm"}]}
 	]
 }

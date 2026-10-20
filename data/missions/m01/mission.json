@@ -1,4 +1,5 @@
 {
+	"failed_outcomes": ["silencio"],
 	"id": "m01",
 	"title_key": "m01.title",
 	"day": 3,

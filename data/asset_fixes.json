@@ -440,6 +440,14 @@
 		],
 		"drop_islands": 0.004
 	},
+	"res://assets/models/props/leg_splint.glb": {
+		"metallic": 0.0,
+		"smooth": [
+			4,
+			30
+		],
+		"drop_islands": 0.004
+	},
 	"res://assets/models/props/flashlight_angle.glb": {
 		"metallic": 0.1,
 		"normal_scale": 0.8,

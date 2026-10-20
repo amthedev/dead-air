@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://50v0nloq0joj"
 path.bptc="res://.godot/imported/industrial_storage_cart_arm_2k.jpg-ec47efda35f2c620c38f821c742738c6.bptc.ctex"
+path.astc="res://.godot/imported/industrial_storage_cart_arm_2k.jpg-ec47efda35f2c620c38f821c742738c6.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/industrial_storage_cart/textures/industrial_storage_cart_arm_2k.jpg"
-dest_files=["res://.godot/imported/industrial_storage_cart_arm_2k.jpg-ec47efda35f2c620c38f821c742738c6.bptc.ctex"]
+dest_files=["res://.godot/imported/industrial_storage_cart_arm_2k.jpg-ec47efda35f2c620c38f821c742738c6.bptc.ctex", "res://.godot/imported/industrial_storage_cart_arm_2k.jpg-ec47efda35f2c620c38f821c742738c6.astc.ctex"]
 
 [params]
 

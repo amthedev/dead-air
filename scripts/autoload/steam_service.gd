@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 func presence_text() -> String:
 	if Sim.sim == null or Sim.sim.ended:
 		return tr("presence.menu")
-	return tr("presence.night") % [int(str(Sim.sim.mission_id).trim_prefix("m")), MissionClock.format(Sim.sim.clock.time_s)]
+	return tr("presence.night") % [int(Sim.sim.mission_data().get("day", 0)), MissionClock.format(Sim.sim.clock.time_s)]   # (the day, as the game says it)
 
 
 func _on_night_ended(outcome: String) -> void:

@@ -1,0 +1,16 @@
+{
+  "id": "01a15115-8855-7716-b080-096d6a33eb05",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset, single object, plain background, three-quarter view. An improvised splint for a lower leg, standing upright: two short weathered wooden slats about 35 cm long, one on each side, held by several wraps of grey duct tape and strips of torn, dirty white cloth bandage, forming a hollow tube where a shin would be (no leg inside, the tube empty). Grimy, stained with dust and a little dried blood. No text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792361728099,
+  "started_at": 1792361728105,
+  "finished_at": 1792361763791,
+  "expires_at": 1792620963791,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a15115-8855-7716-b080-096d6a33eb05_0.png?Expires=1792620963&Signature=WnimKu-pUGJrdKzMZXIiHlerhMeUK7oX413zyA~Pqs6s3SB0UKUREMFSv2ljdSkqfS6KOXkKCjDPKKWdlMFLd~H8QyMpJ~fcvgHsYV1SZiRG3P7K-3q3yIEs2Iz4LvJDxbfJJm5kJjQp-dYHkBZCup~FFYkr7mwxOduy5nKGrwtHY4lM~J-2Ja1D6juNke4NmF7OK~U0kp3t82JBEQ~pSZHWi6rryBk7XJWA9Rx1jwruzXUb15APrtmRYfQRK-bZGq-GCJEXt9yUsMAfxiaybWWmUQD7~0BT8lWpf8eV4I4kAGaT82CNt6bpcQ51LU-PoiJp9w-kjpM1MEIZcewpcA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -367,25 +367,87 @@ static func grip_point(pivot: Node3D) -> Vector3:
 	return pivot.global_transform * (pivot.get_meta("grip") as Vector3)
 
 
-## The operator reaches for a part for a moment (a switch flipping, a knob turning).
+## The operator's hand closed on what it went for (ConsoleArms says so on the frame it gets there):
+## the part may move from then on, not before (docs/ACABAMENTO.md: the effect after its cause).
+## `pivot` is the part reached for, or null for a grip the console holds all along (the levers).
+signal hand_touched(side: String, pivot: Node3D)
+signal hand_released(side: String)
+
+const REACH_GIVE_UP := 0.8   # seconds: a hand that has not got there by then lets the part go anyway
+
+var _touching: Dictionary = {}   # side → true while that hand is on its grip (ConsoleArms)
+
+
+## Game time in ms, as the physics steps it (a movie recorded at a fixed rate keeps its timing).
+static func _hand_now() -> int:
+	return Engine.get_physics_frames() * 1000 / maxi(Engine.physics_ticks_per_second, 1)
+
+
+## The operator reaches for a part (a switch flipping, a knob turning) and holds it `seconds` from
+## the moment the hand is on it. Reaching again for the part the hand is on keeps it there.
 func reach(side: String, pivot: Node3D, seconds: float = 0.6) -> void:
-	if pivot:
-		_reaches[side] = {"pivot": pivot, "until": Time.get_ticks_msec() + int(seconds * 1000.0)}
+	if pivot == null:
+		return
+	var now := _hand_now()
+	var r: Dictionary = _reaches.get(side, {})
+	var on: bool = r.get("pivot") == pivot and is_reaching(side) and int(r.get("touched", -1)) >= 0
+	_reaches[side] = {"pivot": pivot, "since": now, "hold": int(seconds * 1000.0), "touched": now if on else -1}
 
 
 func is_reaching(side: String) -> bool:
-	return _reaches.has(side) and int(_reaches[side]["until"]) > Time.get_ticks_msec()
+	if not _reaches.has(side):
+		return false
+	var r: Dictionary = _reaches[side]
+	var now := _hand_now()
+	if int(r["touched"]) < 0:
+		return now - int(r["since"]) < int(REACH_GIVE_UP * 1000.0)
+	return now - int(r["touched"]) < int(r["hold"])
+
+
+## The hand of `side` is on its grip (on `pivot`, when one is given): a part waits for this to move.
+## Nobody at the console (or the hand gave up getting there), nothing waits.
+func touching(side: String, pivot: Node3D = null) -> bool:
+	if not _touching.get(side, false):
+		return false
+	return pivot == null or (_reaches.has(side) and _reaches[side]["pivot"] == pivot)
+
+
+## The part may move now: the hand is on it, or no hand is coming for it (not focused, or it gave up).
+func part_free(side: String, pivot: Node3D) -> bool:
+	return not focused or touching(side, pivot) or not is_reaching(side)
+
+
+## ConsoleArms: the hand of `side` reached its grip (true) or left it (false).
+func set_hand_contact(side: String, on: bool) -> void:
+	if on == bool(_touching.get(side, false)):
+		return
+	_touching[side] = on
+	var r: Dictionary = _reaches.get(side, {})
+	if on:
+		if not r.is_empty() and int(r["touched"]) < 0 and is_reaching(side):
+			r["touched"] = _hand_now()
+		hand_touched.emit(side, r.get("pivot") if is_reaching(side) else null)
+	else:
+		hand_released.emit(side)
 
 
 ## Where the operator's hands go while focused here (world space): {"left": Vector3, "right": Vector3};
 ## a missing side rests on the desk. Consoles with levers held all the time override this.
 func hand_targets(_cam: Transform3D) -> Dictionary:
 	var out := {}
-	var now := Time.get_ticks_msec()
 	for side in _reaches:
-		var r: Dictionary = _reaches[side]
-		if int(r["until"]) > now and is_instance_valid(r["pivot"]):
-			out[side] = grip_point(r["pivot"])
+		if is_reaching(side) and is_instance_valid(_reaches[side]["pivot"]):
+			out[side] = grip_point(_reaches[side]["pivot"])
+	return out
+
+
+## The part each hand is going for (side → its pivot), for the glove to close on its shape.
+## Consoles holding grips of their own (the levers) may override this.
+func hand_parts() -> Dictionary:
+	var out := {}
+	for side in _reaches:
+		if is_reaching(side) and is_instance_valid(_reaches[side]["pivot"]):
+			out[side] = _reaches[side]["pivot"]
 	return out
 
 

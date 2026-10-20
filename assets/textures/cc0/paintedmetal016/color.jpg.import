@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv4uwk8geq32a"
 path.s3tc="res://.godot/imported/color.jpg-a3b39672075be48e6e66f0b1763014db.s3tc.ctex"
+path.etc2="res://.godot/imported/color.jpg-a3b39672075be48e6e66f0b1763014db.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/paintedmetal016/color.jpg"
-dest_files=["res://.godot/imported/color.jpg-a3b39672075be48e6e66f0b1763014db.s3tc.ctex"]
+dest_files=["res://.godot/imported/color.jpg-a3b39672075be48e6e66f0b1763014db.s3tc.ctex", "res://.godot/imported/color.jpg-a3b39672075be48e6e66f0b1763014db.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ho37gu0621ya"
 path.s3tc="res://.godot/imported/color.jpg-f8fcdc0c4acf8742e3a2eb724ea0c110.s3tc.ctex"
+path.etc2="res://.godot/imported/color.jpg-f8fcdc0c4acf8742e3a2eb724ea0c110.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/concrete_tiles/color.jpg"
-dest_files=["res://.godot/imported/color.jpg-f8fcdc0c4acf8742e3a2eb724ea0c110.s3tc.ctex"]
+dest_files=["res://.godot/imported/color.jpg-f8fcdc0c4acf8742e3a2eb724ea0c110.s3tc.ctex", "res://.godot/imported/color.jpg-f8fcdc0c4acf8742e3a2eb724ea0c110.etc2.ctex"]
 
 [params]
 

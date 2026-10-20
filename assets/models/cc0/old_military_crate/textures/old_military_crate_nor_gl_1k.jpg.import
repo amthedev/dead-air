@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqy6aif6nvoel"
 path.s3tc="res://.godot/imported/old_military_crate_nor_gl_1k.jpg-9212a8d316969e499c91236a13ab5bf2.s3tc.ctex"
+path.etc2="res://.godot/imported/old_military_crate_nor_gl_1k.jpg-9212a8d316969e499c91236a13ab5bf2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/old_military_crate/textures/old_military_crate_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/old_military_crate_nor_gl_1k.jpg-9212a8d316969e499c91236a13ab5bf2.s3tc.ctex"]
+dest_files=["res://.godot/imported/old_military_crate_nor_gl_1k.jpg-9212a8d316969e499c91236a13ab5bf2.s3tc.ctex", "res://.godot/imported/old_military_crate_nor_gl_1k.jpg-9212a8d316969e499c91236a13ab5bf2.etc2.ctex"]
 
 [params]
 

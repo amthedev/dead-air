@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3byf06gwspdv"
 path.s3tc="res://.godot/imported/walkway_gate_Image_1.jpg-cd6bd02a73fb659a6003572e34466a3e.s3tc.ctex"
+path.etc2="res://.godot/imported/walkway_gate_Image_1.jpg-cd6bd02a73fb659a6003572e34466a3e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/city/walkway_gate_Image_1.jpg"
-dest_files=["res://.godot/imported/walkway_gate_Image_1.jpg-cd6bd02a73fb659a6003572e34466a3e.s3tc.ctex"]
+dest_files=["res://.godot/imported/walkway_gate_Image_1.jpg-cd6bd02a73fb659a6003572e34466a3e.s3tc.ctex", "res://.godot/imported/walkway_gate_Image_1.jpg-cd6bd02a73fb659a6003572e34466a3e.etc2.ctex"]
 
 [params]
 

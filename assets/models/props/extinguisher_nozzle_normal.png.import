@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b83quhwglttyq"
 path.s3tc="res://.godot/imported/extinguisher_nozzle_normal.png-7e2be12301be9703f6e63efa0d666430.s3tc.ctex"
+path.etc2="res://.godot/imported/extinguisher_nozzle_normal.png-7e2be12301be9703f6e63efa0d666430.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/extinguisher_nozzle_normal.png"
-dest_files=["res://.godot/imported/extinguisher_nozzle_normal.png-7e2be12301be9703f6e63efa0d666430.s3tc.ctex"]
+dest_files=["res://.godot/imported/extinguisher_nozzle_normal.png-7e2be12301be9703f6e63efa0d666430.s3tc.ctex", "res://.godot/imported/extinguisher_nozzle_normal.png-7e2be12301be9703f6e63efa0d666430.etc2.ctex"]
 
 [params]
 

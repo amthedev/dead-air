@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4p24tdlif8mv"
 path.bptc="res://.godot/imported/cardboard_box_01_arm_1k.jpg-df7a2b9b7a101ee8fa47457c21ecf979.bptc.ctex"
+path.astc="res://.godot/imported/cardboard_box_01_arm_1k.jpg-df7a2b9b7a101ee8fa47457c21ecf979.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/cardboard_box_01/textures/cardboard_box_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/cardboard_box_01_arm_1k.jpg-df7a2b9b7a101ee8fa47457c21ecf979.bptc.ctex"]
+dest_files=["res://.godot/imported/cardboard_box_01_arm_1k.jpg-df7a2b9b7a101ee8fa47457c21ecf979.bptc.ctex", "res://.godot/imported/cardboard_box_01_arm_1k.jpg-df7a2b9b7a101ee8fa47457c21ecf979.astc.ctex"]
 
 [params]
 

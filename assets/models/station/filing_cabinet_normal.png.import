@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d28hf8mdp3jf4"
 path.s3tc="res://.godot/imported/filing_cabinet_normal.png-9de77f14a087e1beba917e5952ab6f9b.s3tc.ctex"
+path.etc2="res://.godot/imported/filing_cabinet_normal.png-9de77f14a087e1beba917e5952ab6f9b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/filing_cabinet_normal.png"
-dest_files=["res://.godot/imported/filing_cabinet_normal.png-9de77f14a087e1beba917e5952ab6f9b.s3tc.ctex"]
+dest_files=["res://.godot/imported/filing_cabinet_normal.png-9de77f14a087e1beba917e5952ab6f9b.s3tc.ctex", "res://.godot/imported/filing_cabinet_normal.png-9de77f14a087e1beba917e5952ab6f9b.etc2.ctex"]
 
 [params]
 

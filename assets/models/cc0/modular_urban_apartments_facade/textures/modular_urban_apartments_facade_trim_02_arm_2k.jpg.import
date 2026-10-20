@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3votkgvd0hvr"
 path.bptc="res://.godot/imported/modular_urban_apartments_facade_trim_02_arm_2k.jpg-34b6546ab3de6ce17ba52ddc9a7a6d20.bptc.ctex"
+path.astc="res://.godot/imported/modular_urban_apartments_facade_trim_02_arm_2k.jpg-34b6546ab3de6ce17ba52ddc9a7a6d20.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_arm_2k.jpg"
-dest_files=["res://.godot/imported/modular_urban_apartments_facade_trim_02_arm_2k.jpg-34b6546ab3de6ce17ba52ddc9a7a6d20.bptc.ctex"]
+dest_files=["res://.godot/imported/modular_urban_apartments_facade_trim_02_arm_2k.jpg-34b6546ab3de6ce17ba52ddc9a7a6d20.bptc.ctex", "res://.godot/imported/modular_urban_apartments_facade_trim_02_arm_2k.jpg-34b6546ab3de6ce17ba52ddc9a7a6d20.astc.ctex"]
 
 [params]
 

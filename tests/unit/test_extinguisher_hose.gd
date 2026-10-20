@@ -62,10 +62,11 @@ func test_powder_comes_out_of_the_horn_and_stops_with_the_trigger() -> void:
 	ext._spray(true)
 	assert_true(ext._jet.emitting)
 	assert_true(ext._cloud.emitting)
-	# its mouth points where the crosshair does
-	var fwd := -player.camera.global_basis.z
+	# its mouth, in his raised right fist, points at what the crosshair looks at 3 m ahead
+	var target := player.camera.global_transform * Vector3(0, 0, -3.0)
 	var out := -ext._mouth.global_basis.z
-	assert_gt(fwd.dot(out), 0.99, "the horn aims ahead")
+	assert_gt((target - ext._mouth.global_position).normalized().dot(out), 0.99, "the horn aims where he looks")
+	assert_gt(-player.camera.global_basis.z.dot(out), 0.9, "ahead, not off to the side")
 	ext._spray(false)
 	assert_false(ext._jet.emitting)
 

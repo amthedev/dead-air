@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1hom1f7ql1dd"
 path.s3tc="res://.godot/imported/k_rack_normal.png-50ede1964f202c2326055d574a6ffa23.s3tc.ctex"
+path.etc2="res://.godot/imported/k_rack_normal.png-50ede1964f202c2326055d574a6ffa23.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tunnel/k_rack_normal.png"
-dest_files=["res://.godot/imported/k_rack_normal.png-50ede1964f202c2326055d574a6ffa23.s3tc.ctex"]
+dest_files=["res://.godot/imported/k_rack_normal.png-50ede1964f202c2326055d574a6ffa23.s3tc.ctex", "res://.godot/imported/k_rack_normal.png-50ede1964f202c2326055d574a6ffa23.etc2.ctex"]
 
 [params]
 

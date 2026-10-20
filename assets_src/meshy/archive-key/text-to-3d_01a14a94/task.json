@@ -1,0 +1,29 @@
+{
+  "id": "01a14a94-c5db-775a-8eee-597be4b0f06a",
+  "type": "text-to-3d-preview",
+  "mode": "preview",
+  "name": "",
+  "model_type": "standard",
+  "seed": 4279239590,
+  "prompt": "a small worn steel cabinet key, 1970s filing-cabinet key, flat bow with a round hole, short barrel and simple bit, dull tarnished metal with grime in the grooves, single key, plain, realistic, on a neutral background",
+  "texture_prompt": "",
+  "texture_image_url": "",
+  "status": "SUCCEEDED",
+  "created_at": 1792252627984,
+  "progress": 100,
+  "started_at": 1792252628792,
+  "finished_at": 1792252679642,
+  "task_error": null,
+  "model_urls": {
+    "glb": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a14a94-c5db-775a-8eee-597be4b0f06a/output/model.glb?Expires=4945795200&Signature=dIjaiYPqwqRud9bInSdbX0ok-y78YFrSoAn4Gc-6XFC-Z6kuckacgv9KVyW8eJJIadueavzGx6hep16HuktLh8Hbguc1YdEilwGuJ9CtBMsMSKUizRxle4s9-MIz~YsJJM64WVU6jo6ObfBZ52J6-hY9~oJ8YtNjmJB5KCaNAO1GFdoYiGRYDuXLo-A81twsZIJmZb5tZEDdHauVmWQDBUoykJydAaYVVwR~oSSkNEUg5FR3hJVaG1lkbXInjsU13RtEszs~fSMBKsZW3UFP8PDbMchduh0HUPUfrc4EqHGO7fEcjeFnj7j-eyxZvoo9l1JzzshmV8PlaGJ3hzl~sw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "fbx": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a14a94-c5db-775a-8eee-597be4b0f06a/output/model.fbx?Expires=4945795200&Signature=gssKZNqQAa8vOO0c3r6DXkmu9GGqQR95PQjWX-6sICXzES8Q3Sqo96Q8Uv2nBi5gCRyc5rKNUFhNejzEOyYbUQk9MP2pIsnnH4bT~f8lSGOndZMv14ufwDELgv9TOoI-SFquD9~ePMwNLYni0k0lVNXfuZf4cBpmqafLCtdmCAMECRhtcx7Gh-pZvRC1Q8zo~vs9hm8q-FaPE6czLUX3MGcG0-JhFHQdJK8iTs7otXhKF2ldp-nS9GjmaUlnbmOeb17e9Tkx0N2eP5x0EkXmk9f7jvetBjrIHlYSqB621rhMRWw7UJOid2WOALXoyDYY2ISFn1vMkxU689SUWngHlA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "usdz": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a14a94-c5db-775a-8eee-597be4b0f06a/output/model.usdz?Expires=4945795200&Signature=c3ozd3lHXgziCtfDXonE0M8nD3UwfoBe3uVVqEwRWiDL0IZNLDWbxB7bfJqtF3Xow3jXHM4GY18FTB3CR697awQJx3D4SoLTTmspls4Fl6YGdp5Kktr4U7dwDfKn8k5Eea2YDfW97GosKb28ngi5EuRw62Gry8BNJMbGTtmFk3iR~Eaw6VAkhA2UdWgNleDq0dn0XLFvVGzJGR7L0gvIhVOZ-zqvwMFKKoRfaj3XQcjYF2RzewYJC48a9dIeHSdzG98cfgubpJ5unfUpoJwNJElrAmkjl9OsqpqfHQnQD1hc3Zkr~j7UZViCCjbf5rtyDZ182cRb5rYzLoBiC-ey5g__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "obj": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a14a94-c5db-775a-8eee-597be4b0f06a/output/model.obj?Expires=4945795200&Signature=JDiHFfEaKUJAHTl5~OblfD3q-KH2qvrhUt2LC9hizh-u5Tr7k--JUdubE5PTD1wApI41ehQ8yIMyd6R5OZ7AbR6lkkfyWGvBbKJXy363vJU-q2rP~FISv1WzIAUaQRR8ugu8ufUiiJQSbLnf8DUbGKe~76E4i2Aowm4mdgxwIMSQSby5pF2cpK5oUpkcmds0KTgSa4Qofg0dlcL-MRhSl7WzkNw4cyRPjUeKEnq52ABR0-yLqtOxEjAp6w7O~WkHK2s2iPPlNZlfPts6IR4slvkPTksJoZ6azXmOk7Ncu8DvsU-H867SskoRe7gF6oqYrhfm8lLSCKfuXAFhjP0XzA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "stl": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a14a94-c5db-775a-8eee-597be4b0f06a/output/model.stl?Expires=4945795200&Signature=XfjwZkaXnuVWUNzjTtxhKEPQ4b3UD6d1tWT930ZAMTVk-7pPp0-sCPVi0ozVpu9d8QTcYkW9ww3PwsJfD2mpIDBb-QeJ-kHsYQY9cKURs2tS7uphvn49hAwxnvCd1RLtyAT241WOPXX3DhFAoSaDM7NAhWWR7Dz2LdagOV~FbxKRwVr1GWM5IEGmCyglb5ApOI14heEG6NXPTCXKdCoAwn9J3JgwgNK6iLqbUpnFDJyeTGIRNuz9mpbbTfF5U8FqHXbpuuLF5x1IwnfNPj9G8aryH9JfVVABTBl0HL0S3ro6W97jPRe7rjGJpR2QUjn-78nHkm7ZXc9WhqtkXo7WAw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  },
+  "thumbnail_url": "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/tasks/01a14a94-c5db-775a-8eee-597be4b0f06a/output/preview.png?Expires=4945795200&Signature=czdjGsd6GWWSO35Qj~UuHuo6oZaORx3vU5ccmOLQAtgNTvLw9McfPjivJXrGomcPtnu5edZ5OesvAsqOJhGlEr0POll0wjNz8fu-MtTpyFVFqxa168yaN~ghOzsd30KiWmKY~9Nrnlzlg9QyHNp4X2jzoGXPQxCwATBz1sdnDY8cTMDSs8fBK4L1D4JS-7I6pKsWRuCAcaKhtx54k6YbIChaJ9b0yEtq6FZz9AnTyMH~YhtAdMZpCW4yi-yZVU5RrIJuBQtGPrR4p57Xov2s4SS05ZFRH38lG76Op64ZVGGki71SsTF8AAJNsMjjIDKqNsaHRigdf5jbwqiJSqnY3g__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "texture_urls": [],
+  "consumed_credits": 25,
+  "ultra_mode": true,
+  "geometry_resolution": "4k"
+}

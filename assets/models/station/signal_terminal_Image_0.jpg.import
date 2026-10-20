@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1tgcdssf16cf"
 path.s3tc="res://.godot/imported/signal_terminal_Image_0.jpg-4a3d63c3a7c5bb67042a03adeab1e5ee.s3tc.ctex"
+path.etc2="res://.godot/imported/signal_terminal_Image_0.jpg-4a3d63c3a7c5bb67042a03adeab1e5ee.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/signal_terminal_Image_0.jpg"
-dest_files=["res://.godot/imported/signal_terminal_Image_0.jpg-4a3d63c3a7c5bb67042a03adeab1e5ee.s3tc.ctex"]
+dest_files=["res://.godot/imported/signal_terminal_Image_0.jpg-4a3d63c3a7c5bb67042a03adeab1e5ee.s3tc.ctex", "res://.godot/imported/signal_terminal_Image_0.jpg-4a3d63c3a7c5bb67042a03adeab1e5ee.etc2.ctex"]
 
 [params]
 

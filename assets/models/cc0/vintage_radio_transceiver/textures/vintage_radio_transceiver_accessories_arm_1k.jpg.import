@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://2k8xqy3pfk6k"
 path.bptc="res://.godot/imported/vintage_radio_transceiver_accessories_arm_1k.jpg-bbc8e222edf185f24ddf4c2d67cf64dd.bptc.ctex"
+path.astc="res://.godot/imported/vintage_radio_transceiver_accessories_arm_1k.jpg-bbc8e222edf185f24ddf4c2d67cf64dd.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/vintage_radio_transceiver/textures/vintage_radio_transceiver_accessories_arm_1k.jpg"
-dest_files=["res://.godot/imported/vintage_radio_transceiver_accessories_arm_1k.jpg-bbc8e222edf185f24ddf4c2d67cf64dd.bptc.ctex"]
+dest_files=["res://.godot/imported/vintage_radio_transceiver_accessories_arm_1k.jpg-bbc8e222edf185f24ddf4c2d67cf64dd.bptc.ctex", "res://.godot/imported/vintage_radio_transceiver_accessories_arm_1k.jpg-bbc8e222edf185f24ddf4c2d67cf64dd.astc.ctex"]
 
 [params]
 

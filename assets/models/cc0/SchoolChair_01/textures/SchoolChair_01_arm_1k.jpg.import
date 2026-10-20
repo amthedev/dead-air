@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://frqo63r37nqe"
 path.bptc="res://.godot/imported/SchoolChair_01_arm_1k.jpg-f8dba89386ced757a72a9079d6747e5f.bptc.ctex"
+path.astc="res://.godot/imported/SchoolChair_01_arm_1k.jpg-f8dba89386ced757a72a9079d6747e5f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/SchoolChair_01/textures/SchoolChair_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/SchoolChair_01_arm_1k.jpg-f8dba89386ced757a72a9079d6747e5f.bptc.ctex"]
+dest_files=["res://.godot/imported/SchoolChair_01_arm_1k.jpg-f8dba89386ced757a72a9079d6747e5f.bptc.ctex", "res://.godot/imported/SchoolChair_01_arm_1k.jpg-f8dba89386ced757a72a9079d6747e5f.astc.ctex"]
 
 [params]
 

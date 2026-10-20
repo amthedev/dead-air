@@ -9,7 +9,11 @@ extends Node3D
 ## the corridor → the other door → the other spot.
 
 const WALK_SPEED := 1.1
+const GAIT_UP := 0.5        # seconds from a standstill to her full walking pace
+const TURN_FIRST := 1.0      # radians (~57°): facing further than this from her way, she turns first
+const GAIT_DOWN := 0.7      # metres from where she stops, she starts slowing
 const DROWSY_SPEED := 0.55
+const LIMP_SPEED := 0.365   # the hurt leg: the limp's own pace (WALK_PACE["Injured_Walk"], measured on its planted feet), so her feet don't slide
 const SPOTS := {
 	"home": {"pos": Vector3(1.9, 0, -4.0), "face": Vector3(-1, 0, -0.3)},
 	"panel": {"pos": Vector3(-9.7, 0, 3.75), "face": Vector3(-1, 0, 0)},
@@ -50,14 +54,19 @@ const WORK_CLIPS := [["weld", "res://assets/animations/hellem_weld.res"], ["lowe
 	["mug_stand", "res://assets/animations/hellem_mug_stand.res"], ["lamp_take", "res://assets/animations/hellem_lamp_take.res"],
 	["ladder_top", "res://assets/animations/hellem_ladder_top.res"], ["lamp_search", "res://assets/animations/hellem_lamp_search.res"],
 	["torch_idle", "res://assets/animations/pose_he_torch_idle.res"], ["torch_walk", "res://assets/animations/pose_he_torch_walk.res"],
-	["walk", "res://assets/animations/pose_he_walk.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
+	["walk", "res://assets/animations/pose_he_walk2.res"], ["idle", "res://assets/animations/pose_he_idle.res"],
 	["talk", "res://assets/animations/pose_he_talk.res"], ["radio", "res://assets/animations/pose_he_radio.res"],
-	["weld_steady", "res://assets/animations/hellem_weld_steady.res"]]
+	["weld_steady", "res://assets/animations/hellem_weld_steady.res"],
+	["hurt_idle", "res://assets/animations/hellem_hurt_idle.res"],
+	["hurt_turn_l", "res://assets/animations/hellem_hurt_turn_l.res"], ["hurt_turn_r", "res://assets/animations/hellem_hurt_turn_r.res"],
+	["hurt_alarm", "res://assets/animations/hellem_hurt_alarm.res"], ["hurt_stunned", "res://assets/animations/hellem_hurt_stunned.res"],
+	["hurt_overwhelmed", "res://assets/animations/hellem_hurt_overwhelmed.res"]]
 ## Her own walk and idle (Meshy text-to-motion on her rig, 15/10): the arms close to her sides (the
 ## library's Walking_Woman and Idle held them out from the body). Played for those two, in place.
 const OWN_CLIPS := {"Walking_Woman": "z/walk", "Idle": "z/idle", "x/Talk_with_Hands_Open": "z/talk",
 	"x/Phone_Call_Gesture": "z/radio"}
-const OWN_WALK_PACE := 0.70   # the ground her walk covers at its own speed (m/s, from the hips)
+const OWN_WALK_PACE := 1.28   # the ground her walk covers at its own speed (m/s, from the hips; a purposeful walk:
+# the first one, 0.70, ran at 1.6× and her arms flapped — Allan, 15/10: "anda toda largadona")
 ## Her poses holding the flashlight up (Meshy text-to-motion on her rig, 15/10; Allan: "toda pose você
 ## gera no Meshy e só faz a transição"): searching, standing, and walking with it. Played in place.
 const TORCH_IDLE := "z/torch_idle"
@@ -98,7 +107,7 @@ const PICK_FACE := Vector3(0, 0, -1)   # the case is on her right as she faces t
 const TORCH_TAKE := 0.45     # seconds for the torch to turn from lying on the case into her fist (and back)
 ## Her walks' own pace (m/s, measured from the planted foot): each plays at speed / pace, so her
 ## feet stay planted (13/10 finishing audit: they slid 0.2-0.4 m/s).
-const WALK_PACE := {"Walking_Woman": 1.30, "Injured_Walk": 0.34, "Walk_Slowly_and_Look_Around": 0.18}
+const WALK_PACE := {"Walking_Woman": 1.30, "Injured_Walk": 0.365, "Walk_Slowly_and_Look_Around": 0.18}
 const SEARCH_SPEED := 0.32   # following the cable along the archive floor, looking
 const YAW_RATE := 4.0        # rad/s, how fast she turns to face where she goes, walking
 const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle_Turn_*), ~90°/s
@@ -110,15 +119,41 @@ const STAND_TURN := 1.6      # rad/s turning on the spot, stepping round (z/Idle
 const WELD := "z/weld_steady"
 const SLOW_BLEND := {"z/weld": 0.9, WELD: 0.9, "x/Female_Crouch_Pick_Up_Place_Side": 0.6}
 const FLASHLIGHT_MODEL := preload("res://assets/models/props/flashlight_angle.glb")   # (an angle head: held up with the thumb up, its lens ahead)
+## Her leg, hurt on night 1 (the bridge gave way: outcome "ferida"), carried through every night
+## after it (flag hellem.leg, Allan 18/10: "passou só um dia, ela já tá com a perna boa"): she
+## limps everywhere at the limp's own pace and stands with her weight off it (Meshy clip).
+const HURT_IDLE := "z/hurt_idle"
+## Her reactions to what the night reveals (events emit "hellem_react_<kind>"; Allan 18/10: "tantas
+## revelações e a Hellem fica paradona"): she gets up if she is sitting, turns to the operator and
+## shows it. Meshy clips; a reaction not shown within REACT_STALE seconds is dropped.
+const REACT_CLIPS := {"listen": "y/Listening_Gesture", "alarm": "x/Alert", "stunned": "y/Look_Around_Dumbfounded",
+	"overwhelmed": "y/Headache_Relief"}
+const REACT_STALE := 60.0   # (mission seconds)
+## The same reactions on her hurt leg: standing on the good one (Meshy clips on her rig). Listening has
+## none of its own: its gesture stepped on the hurt leg, so she shows alarm instead.
+const REACT_HURT := {"listen": "z/hurt_alarm", "alarm": "z/hurt_alarm", "stunned": "z/hurt_stunned",
+	"overwhelmed": "z/hurt_overwhelmed"}
+## Turning on the spot on the hurt leg: small hops on the good one (Meshy), slower than stepping round.
+const LIMP_TURN := 0.8
+## The splint on the hurt (right) shin: two slats, tape and torn cloth (Meshy), sized to the shin.
+const SPLINT_MODEL := preload("res://assets/models/props/leg_splint.glb")
+const SPLINT_SIZE := Vector3(0.15, 0.28, 0.13)   # metres: along the shin (y); across and front-back come from her trouser leg
+const SPLINT_INNER := Vector2(0.72, 0.80)        # the model's inside over its outside, across (between the slats) and front to back
+const SPLINT_HOLE_SHIFT := Vector3(0.015, 0, 0.04)   # the model's hole is not in the middle of its box: this puts it round the leg (measured, R2b)
+const SPLINT_AT := 0.52                          # down the shin from the knee (0) to the ankle (1)
 const LOOPS := ["Idle", "z/torch_walk", "z/walk", "z/idle", "Walking_Woman", "Injured_Walk", "Walk_Slowly_and_Look_Around",
 	"Short_Breathe_and_Look_Around", "x/Chair_Sit_Idle_F", "x/Sit_and_Doze_Off", "x/Alert",
 	"y/Torch_Look_Around", "y/Headache_Relief", "y/Listening_Gesture", "y/Wave_for_Help",
-	"z/weld", WELD, "z/lower", "z/point", "z/Ladder_Climb"]
+	"z/weld", WELD, "z/lower", "z/point", "z/Ladder_Climb", HURT_IDLE, "z/hurt_turn_l", "z/hurt_turn_r"]
 ## Each Meshy clip keeps its own root offset; these move the model so the hips line up from clip
 ## to clip. Sitting puts the hips over the seat of her chair, 0.30 m behind her spot and 0.60 m up
 ## (the school chair's seat is at 0.49 m); the seated clips' feet are then planted on the floor by
 ## leg IK (FeetOnFloor), whatever height each clip was made for.
 const CLIP_OFFSET := {
+	# The hurt-leg clips plant her good (left) foot where the hurt idle plants it, so it doesn't slide
+	# between them (finishing inspector 18/10, measured on each clip's planted LeftFoot).
+	"z/hurt_alarm": Vector3(0.18, 0.0, -0.04), "z/hurt_turn_r": Vector3(0.04, 0.0, 0.09),
+	"z/hurt_turn_l": Vector3(0.065, 0.0, -0.06),
 	WELD: Vector3(0.426, 0.0, -0.117),   # kneeling close at the seam: her nozzle 1.5 cm off the bar (measured on the clip's mean, 16/10)
 	"z/weld": Vector3(0.0423, 0.0, 0.0453),   # 6.2 cm nearer the wall: the torch's nozzle 0.2-6.4 cm off the bar welded across door K-49's gap (never into it; its flame is 3.5 cm)
 	"x/Chair_Sit_Idle_F": Vector3(-0.21, -0.06, 0.315),
@@ -188,6 +223,9 @@ var _acted_on: String = ""   # the task she already reached for (plays the lever
 var _sitting: String = ""   # "" | "down" (sitting down) | "sat" | "up" (getting up)
 var _idle_time: float = 0.0
 var _once: String = ""      # a one-shot clip playing (lever, talk, radio, crouch)
+var _limp: bool = false     # her leg hurt on night 1 (hellem.leg): she limps and stands off it
+var _splint: Node3D = null  # on that shin while it is hurt
+var _reacts: Array = []     # [kind, time] reactions waiting to be shown (REACT_CLIPS)
 var _clip_left: float = 0.0  # seconds left of the one-shot or sit/stand clip (timed, not polled)
 var _shift: Tween
 var _down: String = ""      # "" | "falling" | "lying" | "rising" (collapsed from the bad air)
@@ -223,6 +261,8 @@ var _shaft := ""             # chapter 5 in the K-49 shaft: "" | in | turn | dow
 var _shaft_t: float = 0.0
 var _shaft_leg: int = 0
 var _dismount_y: float = 0.0
+var _turn_first := false        # turning on the spot before she sets off
+var _gait: float = 0.0          # 0 standing … 1 at her walking pace (eased in)
 var _climb_speed: float = 0.27   # m/s up or down the ladder (the climb clip's own pace)
 var _posed: bool = false     # held in a dev pose: no errands, but the sip still follows the clip
 var _mug_attach := {}        # "Right"/"Left" -> BoneAttachment3D on that hand
@@ -252,6 +292,9 @@ var _skel: Skeleton3D
 
 
 func _ready() -> void:
+	Sim.event_emitted.connect(func(event_name: String) -> void:
+		if event_name.begins_with("hellem_react_") and REACT_CLIPS.has(event_name.trim_prefix("hellem_react_")):
+			_reacts.append([event_name.trim_prefix("hellem_react_"), Sim.sim.clock.time_s if Sim.sim else 0.0]))
 	_model = CitySet.MARA.instantiate() as Node3D
 	HandRig.sharpen_model(_model)   # (the arms bend at the elbow and wrist only)
 	add_child(_model)
@@ -348,9 +391,18 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 			for clip in source.get_animation_list():
 				var name: String = str(spec[0]) if str(clip) == "retarget_clip" else str(CLIP_NAMES.get(str(clip), str(clip)))
 				var take := source.get_animation(clip)
+				if name.begins_with("hurt_turn"):   # (the code turns her: the clip keeps only its hops, its 90° taken out of the hips)
+					take = take.duplicate(true) as Animation
+					_hips_no_turn(take)
+					if name == "hurt_turn_r":
+						_cut_clip(take, 1.2)   # (past 1.2 s its hips rise 11 cm and the good foot floats: R2b)
 				if name.begins_with("torch_") or name in ["walk", "idle"]:   # (Meshy's walk carries her forward in the hips: the actor walks her)
 					take = take.duplicate(true) as Animation
 					PlayerBody._in_place(take)
+				if name in ["walk", "torch_walk", "radio", "idle", "torch_idle", "talk", "hurt_idle", "hurt_turn_l", "hurt_turn_r"]:   # (the lap closes: R1)
+					if take == source.get_animation(clip):
+						take = take.duplicate(true) as Animation
+					PlayerBody.seam(take)
 				lib.add_animation(name, take)
 		# Climbing in place: the climb's rise (and its creep towards the ladder) taken out of the
 		# hips, so it loops on the spot and the actor moves at that pace ("climb": cm per second).
@@ -392,6 +444,102 @@ static func add_extra_clips(anim: AnimationPlayer) -> void:
 				lib.add_animation(turn, a)
 		op.free()
 		anim.add_animation_library("z", lib)
+
+
+## The splint, on her right shin's bone: along the shin from knee to ankle, its slats on each side
+## (the model's X across her leg), scaled from the model's own size to SPLINT_SIZE, so it rides with
+## the leg in every clip.
+func _make_splint() -> Node3D:
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return Node3D.new()
+	var sk := skeletons[0] as Skeleton3D
+	var knee_i := sk.find_bone("RightLeg")
+	var foot_i := sk.find_bone("RightFoot")
+	if knee_i < 0 or foot_i < 0:
+		return Node3D.new()
+	# Everything in world space at her rest pose: the knee and ankle, and her trouser leg's vertices
+	# (the skinned mesh's own geometry is its rest shape).
+	var knee_rest := sk.global_transform * sk.get_bone_global_rest(knee_i)
+	var knee := knee_rest.origin
+	var foot := (sk.global_transform * sk.get_bone_global_rest(foot_i)).origin
+	var other := (sk.global_transform * sk.get_bone_global_rest(sk.find_bone("LeftLeg"))).origin
+	var up := (knee - foot).normalized()
+	var shin := knee.distance_to(foot)
+	# Her trouser leg round the middle of the shin: centred and as wide as the cloth really is
+	# (finishing inspector 18/10: centred on the bone it sat 4 cm out and the trousers came through).
+	var centre := knee.lerp(foot, SPLINT_AT)
+	var radius := 0.0
+	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null:
+			continue
+		var pts := PackedVector3Array()
+		for v: Vector3 in (mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var w := mi.global_transform * v
+			var t := (knee - w).dot(up) / shin
+			if t < SPLINT_AT - 0.08 or t > SPLINT_AT + 0.08:
+				continue
+			var off := (w - knee) + up * (knee - w).dot(up)   # (off the shin's line)
+			if off.length() < 0.13 and w.distance_to(knee.lerp(foot, t)) < w.distance_to(other - up * t * shin):
+				pts.append(w)
+		if pts.size() > 20:
+			var c := Vector3.ZERO
+			for w in pts:
+				c += w
+			c /= pts.size()
+			centre = c
+			for w in pts:
+				radius = maxf(radius, ((w - c) - up * (w - c).dot(up)).length())
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = "RightLeg"
+	sk.add_child(attach)
+	var model := SPLINT_MODEL.instantiate() as Node3D
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var b := mi.transform * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var side := knee - other   # (her own sideways: from the left knee to the right one, whatever way she faces)
+	var across := (side - up * up.dot(side)).normalized()
+	var basis := Basis(across, up, across.cross(up))
+	# Its slats (the model's sides, X) and its wraps (front and back, Z) just outside the cloth.
+	var fit := maxf(radius, 0.06) + 0.008
+	var size := Vector3(fit * 2.0 / SPLINT_INNER.x, SPLINT_SIZE.y, fit * 2.0 / SPLINT_INNER.y)
+	var scale := Vector3(size.x / maxf(box.size.x, 0.001), size.y / maxf(box.size.y, 0.001), size.z / maxf(box.size.z, 0.001))
+	var world := Transform3D(basis * Basis.from_scale(scale), centre - basis * (box.get_center() * scale) + basis * SPLINT_HOLE_SHIFT)
+	model.transform = knee_rest.affine_inverse() * world   # (the attachment carries the bone's own pose)
+	attach.add_child(model)
+	return attach
+
+
+## Keys past `length` dropped and the clip ended there.
+static func _cut_clip(a: Animation, length: float) -> void:
+	for t in a.get_track_count():
+		for k in range(a.track_get_key_count(t) - 1, -1, -1):
+			if a.track_get_key_time(t, k) > length + 0.001:
+				a.track_remove_key(t, k)
+	a.length = length
+
+
+## A turn-on-the-spot clip without its turn: the hips' yaw and their drift along the floor held at
+## the first key, so looping it while the code turns her does not turn her twice.
+static func _hips_no_turn(a: Animation) -> void:
+	for t in a.get_track_count():
+		if not str(a.track_get_path(t)).to_lower().ends_with("hips"):
+			continue
+		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D and a.track_get_key_count(t) > 0:
+			var q0 := a.track_get_key_value(t, 0) as Quaternion
+			var yaw0 := Basis(q0).get_euler().y
+			for k in a.track_get_key_count(t):
+				var q := a.track_get_key_value(t, k) as Quaternion
+				var undo := Quaternion(Vector3.UP, yaw0 - Basis(q).get_euler().y)
+				a.track_set_key_value(t, k, undo * q)
+		elif a.track_get_type(t) == Animation.TYPE_POSITION_3D and a.track_get_key_count(t) > 0:
+			var p0 := a.track_get_key_value(t, 0) as Vector3
+			for k in a.track_get_key_count(t):
+				var v := a.track_get_key_value(t, k) as Vector3
+				a.track_set_key_value(t, k, Vector3(p0.x, v.y, p0.z))
 
 
 ## Leg IK that keeps her feet flat on the floor while she sits (influence 0 otherwise).
@@ -558,9 +706,22 @@ func _make_mug() -> Node3D:
 	cup.top_radius = 0.042
 	cup.bottom_radius = 0.038
 	cup.height = MUG_HALF * 2.0
+	cup.cap_top = false   # open: coffee inside, not a white lid (it read as milk; R1 review, 17/10)
 	body.mesh = cup
-	body.material_override = StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1)
+	var enamel := StationBuilder.paint(Color(0.82, 0.83, 0.78), 0.35, 0.1).duplicate() as StandardMaterial3D
+	enamel.cull_mode = BaseMaterial3D.CULL_DISABLED   # (its inside wall shows over the rim)
+	body.material_override = enamel
 	mug.add_child(body)
+	var coffee := MeshInstance3D.new()
+	var surface := CylinderMesh.new()
+	surface.top_radius = 0.0405
+	surface.bottom_radius = 0.0405
+	surface.height = 0.002
+	surface.radial_segments = 24
+	coffee.mesh = surface
+	coffee.position.y = MUG_HALF - 0.016
+	coffee.material_override = StationBuilder.paint(Color(0.07, 0.04, 0.025), 0.08)
+	mug.add_child(coffee)
 	var rim := MeshInstance3D.new()
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.036
@@ -1076,7 +1237,8 @@ func _process(delta: float) -> void:
 		return
 	var off := angle_difference(rotation.y, _yaw_goal)
 	_turning = _path.is_empty() and absf(off) > 0.12
-	rotation.y = rotate_toward(rotation.y, _yaw_goal, (STAND_TURN if _path.is_empty() else YAW_RATE) * delta)
+	var stand_turn := LIMP_TURN if _limp else STAND_TURN
+	rotation.y = rotate_toward(rotation.y, _yaw_goal, (stand_turn if _path.is_empty() or _turn_first else YAW_RATE) * delta)
 	_footfalls(delta)
 	if _scar == null and sim.world.is_flag("hellem.scar"):
 		_scar = _make_scar()
@@ -1086,6 +1248,11 @@ func _process(delta: float) -> void:
 		visible = not sim.world.is_flag("hellem.lost_k") and _shaft != "below"
 	var condition := sim.mara_condition()
 	var task_id := str(sim.task.get("id", ""))
+	_limp = sim.world.is_flag("hellem.leg")
+	if _limp and _splint == null:
+		_splint = _make_splint()
+	while not _reacts.is_empty() and sim.clock.time_s - float(_reacts[0][1]) > REACT_STALE:
+		_reacts.pop_front()   # (the moment has passed: she was busy, away or asleep)
 	_flashlight.visible = _lamp_state == "held" and task_id in ["follow_cable", "find_plan"]
 	if _torch and kit_torch == null:   # no kit to take it from: in her hand while she cuts
 		_torch.visible = task_id == "cut_k49" and _at == "k49" and _path.is_empty()
@@ -1131,6 +1298,8 @@ func _process(delta: float) -> void:
 		if _clip_left > 0.0:
 			return
 		_once = ""
+	if _react_step(delta, condition, task_id):
+		return
 	# At a spot: reach for the lever once per errand at the panel; in the archive crouch over the
 	# cable once, then search with the torch; the Eco stuns her, then she stays alert; the bad air
 	# gives her a headache; at home she listens when the operator comes to her, drinks every other
@@ -1181,6 +1350,10 @@ func _process(delta: float) -> void:
 			return
 		_idle_time += delta
 		if _idle_time >= SIT_AFTER:
+			if not _turned_to(SPOTS["home"]["face"]):   # (back square to her chair first: after a reaction she faced the operator)
+				_turn_to(SPOTS["home"]["face"], delta)
+				_play("Idle")
+				return
 			_sit_down()
 		else:
 			_play("Idle")
@@ -1412,6 +1585,24 @@ func dev_pose(spec: String) -> void:
 	_drink_update()
 
 
+## A reaction waiting (REACT_CLIPS): idle in the station, awake, with no errand in her hands, she
+## turns to the operator and shows it once. True while it takes her (turning, then the clip).
+func _react_step(delta: float, condition: String, task_id: String) -> bool:
+	if _reacts.is_empty() or condition != "ok" or task_id != "" or _at in ["exit", "gone"]:
+		return false
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player:
+		var to := Vector3(player.global_position.x - global_position.x, 0, player.global_position.z - global_position.z)
+		if to.length() > 0.3 and absf(angle_difference(rotation.y, atan2(to.x, to.z))) > 0.12:
+			_turn_to(to.normalized(), delta)
+			_play("Idle")
+			return true
+	var kind := str(_reacts.pop_front()[0])
+	var clip := str(REACT_HURT[kind]) if _limp and _anim and _anim.has_animation(str(REACT_HURT[kind])) else str(REACT_CLIPS[kind])
+	_play_once(clip)
+	return true
+
+
 ## The operator standing near her and looking her way (she turns her attention to them).
 func _operator_close() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Player
@@ -1468,7 +1659,7 @@ func _seated(delta: float, condition: String, want: String, eco: bool) -> void:
 			if _clip_left <= 0.0:
 				_sitting = "sat"
 		"sat":
-			if want != "home" or (eco and condition == "ok"):
+			if want != "home" or (eco and condition == "ok") or (not _reacts.is_empty() and condition == "ok" and str(Sim.sim.task.get("id", "")) == ""):
 				_sitting = "up"
 				_once = ""
 				_play_timed("x/Sit_to_Stand_Transition_F", 1.5)
@@ -1484,8 +1675,12 @@ func _seated(delta: float, condition: String, want: String, eco: bool) -> void:
 				_play("Idle")
 
 
-## Plays a clip that is not looped and notes how long it lasts at that speed.
+## Plays a clip that is not looped and notes how long it lasts at that speed. (Not looped: the sit
+## down, played backwards, wrapped round to its standing end for a frame and she popped up and sat
+## again; Allan, 15/10: "a animação de sentar buga e aparece duas vezes".)
 func _play_timed(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
+	if _anim and _anim.has_animation(clip) and not clip in LOOPS:
+		_anim.get_animation(clip).loop_mode = Animation.LOOP_NONE
 	_play(clip, speed, backwards)
 	var own := str(OWN_CLIPS.get(clip, clip)) if _anim and _anim.has_animation(str(OWN_CLIPS.get(clip, ""))) else clip
 	_clip_left = _anim.get_animation(own).length / speed if _anim and _anim.has_animation(own) else 0.0
@@ -1508,6 +1703,8 @@ func _wanted_spot(sim: Simulation, task_id: String) -> String:
 		return TASK_SPOT.get(task_id, "panel")
 	if not sim.power.feeder_on.get("B", true) and not sim.power.reclose_left.has("B"):
 		return "panel"   # holding the city link open
+	if sim.world.is_flag("mara.at_lever"):
+		return "panel"   # at B's lever, waiting for the operator's "now"
 	return "home"
 
 
@@ -1559,11 +1756,33 @@ func _footfalls(delta: float) -> void:
 
 
 func _walk(delta: float, drowsy: bool) -> void:
-	var speed := DROWSY_SPEED if drowsy else WALK_SPEED
+	var speed := LIMP_SPEED if _limp else (DROWSY_SPEED if drowsy else WALK_SPEED)
 	var slow_search := _going == "archive" and str(Sim.sim.task.get("id", "")) == "follow_cable" \
 		and global_position.distance_to(SPOTS["archive"]["pos"]) < 3.5   # searching once in the archive
 	if slow_search:
 		speed = minf(speed, SEARCH_SPEED)
+	# She gets going over the first steps and slows into the last one, the clip at the same pace
+	# (R2 review: at full speed from the first frame of the blend out of standing, both feet slid
+	# ~1.2 m/s; she also stopped dead).
+	_gait = move_toward(_gait, 1.0, delta / GAIT_UP)
+	speed *= lerpf(0.25, 1.0, smoothstep(0.0, 1.0, _gait))
+	if _path.size() > 0:
+		var left := Vector2(_path[_path.size() - 1].x - global_position.x, _path[_path.size() - 1].z - global_position.z).length()
+		speed *= clampf(left / GAIT_DOWN, 0.4, 1.0)
+	# Facing well away from where she sets off, she first turns on the spot (her own step-round
+	# clips), then walks (R4 review: she spun 180° in place in the walk's first steps, feet sliding).
+	while _leg < _path.size() - 1 and Vector2(_path[_leg + 1].x - global_position.x, _path[_leg + 1].z - global_position.z).length() < 0.05:
+		_leg += 1   # (a point where she already stands: its zero-length leg read as a turn of 107°, and she spun for good; R5)
+	if _leg < _path.size() - 1 and _gait < 0.2:
+		var to0 := _path[_leg + 1] - global_position
+		var off := angle_difference(rotation.y, atan2(to0.x, to0.z))
+		if absf(off) > (0.2 if _turn_first else TURN_FIRST):   # (turned all the way before the first step: R2b, the rest was done in one step, the foot sliding)
+			_turn_first = true
+			_face(to0)
+			_gait = 0.0
+			_play("z/Idle_Turn_Left" if off > 0.0 else "z/Idle_Turn_Right")
+			return
+	_turn_first = false
 	var remaining := speed * delta
 	if _leg < _path.size() - 1:
 		_step_round(_path[_leg + 1])
@@ -1580,6 +1799,13 @@ func _walk(delta: float, drowsy: bool) -> void:
 			global_position += to / dist * remaining
 			remaining = 0.0
 			_face(to)
+			# Her last steps turn her the way she will stand, not after she has stopped (R4).
+			var end := _path[_path.size() - 1]
+			var to_end := Vector2(end.x - global_position.x, end.z - global_position.z).length()
+			if _leg + 1 == _path.size() - 1 and to_end < GAIT_DOWN and SPOTS.has(_going):
+				var k := 1.0 - to_end / GAIT_DOWN
+				var final: Vector3 = SPOTS[_going]["face"]
+				_face(to.normalized().lerp(Vector3(final.x, 0, final.z).normalized(), k))
 	if _leg >= _path.size() - 1:
 		_path = PackedVector3Array()
 		_at = _going
@@ -1588,9 +1814,10 @@ func _walk(delta: float, drowsy: bool) -> void:
 		if _at == "home":
 			_arrivals += 1
 			_idle_time = 0.0
+		_gait = 0.0
 		_play("Idle")
 		return
-	var walk := "Injured_Walk" if drowsy else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman")
+	var walk := "Injured_Walk" if drowsy or _limp else ("Walk_Slowly_and_Look_Around" if slow_search else "Walking_Woman")
 	_play(walk, speed / float(WALK_PACE[walk]))
 
 
@@ -1643,8 +1870,12 @@ func _face(dir: Vector3, instant: bool = false) -> void:
 
 
 func _play(clip: String, speed: float = 1.0, backwards: bool = false) -> void:
+	if clip == "Idle" and _limp and not _turning and _anim and _anim.has_animation(HURT_IDLE):
+		clip = HURT_IDLE   # (standing with her weight off the hurt leg)
 	if clip == "Idle" and _turning:
 		clip = "z/Idle_Turn_Left" if angle_difference(rotation.y, _yaw_goal) > 0.0 else "z/Idle_Turn_Right"
+	if _limp and clip.begins_with("z/Idle_Turn_") and _anim and _anim.has_animation("z/hurt_turn_l"):
+		clip = "z/hurt_turn_l" if clip == "z/Idle_Turn_Left" else "z/hurt_turn_r"
 	if _anim == null or not _anim.has_animation(clip):
 		return
 	if WALK_PACE.has(clip) and clip != "Injured_Walk" and _lamp and _lamp.visible and _lamp_state == "held":

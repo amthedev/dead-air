@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd7v1y6y430ai"
 path.s3tc="res://.godot/imported/disp.jpg-385703fffb90cf36ce04bf5ab2215aeb.s3tc.ctex"
+path.etc2="res://.godot/imported/disp.jpg-385703fffb90cf36ce04bf5ab2215aeb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/asphalt_02/disp.jpg"
-dest_files=["res://.godot/imported/disp.jpg-385703fffb90cf36ce04bf5ab2215aeb.s3tc.ctex"]
+dest_files=["res://.godot/imported/disp.jpg-385703fffb90cf36ce04bf5ab2215aeb.s3tc.ctex", "res://.godot/imported/disp.jpg-385703fffb90cf36ce04bf5ab2215aeb.etc2.ctex"]
 
 [params]
 

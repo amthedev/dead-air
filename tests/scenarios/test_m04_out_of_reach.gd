@@ -11,6 +11,8 @@ const REVEAL_S := 23.0   # game seconds: the lab video's reveal is read before H
 
 func before_each() -> void:
 	sim = Simulation.create("m04")
+	# door K-49 found behind the archive shelf on an earlier night (it is never found for you: Allan 17/10)
+	sim.world.set_flag("k49.found", true)
 	lines.clear()
 	sim.line_requested.connect(func(key: String, _heard: bool) -> void: lines.append(key))
 
@@ -75,7 +77,7 @@ func test_only_the_gallery_is_line_k() -> void:
 	assert_false(sim.robot_in_k, "inside Sala K")
 	_do({"type": "robot.at", "x": -8.4, "z": -40.0})
 	assert_true(sim.robot_in_k)
-	assert_eq(sim.k_signal() > 0.5, true)
+	assert_between(sim.k_signal(), 0.05, 0.22, "Sala K's rack alone: a weak link (Allan 17/10: the antenna is needed)")
 
 
 func test_the_link_dies_past_the_second_junction() -> void:
@@ -95,11 +97,11 @@ func test_bends_cost_signal() -> void:
 
 
 func test_repeaters_extend_the_link_to_the_lab() -> void:
+	_antenna()   # (without it no repeater holds: test_the_lab_needs_the_antenna)
 	_to_gallery()
 	_drop_at(["N1", "N3", "N7"])
 	_drive(_route(["N7", "N8", "LAB"]))
 	assert_gt(sim.k_signal(), 0.05, "the robot can be driven in the lab")
-	assert_lt(sim.k_signal(), 0.38, "but without the antenna the video will not come through")
 	assert_eq(sim.repeaters_left, 0)
 	assert_false(sim.apply({"type": "robot.drop_repeater"})["ok"], "only three")
 
@@ -302,7 +304,7 @@ func test_cutting_k_on_night_2_weakens_the_gallery() -> void:
 	var cut := Simulation.create("m04")
 	cut.apply_carry({"outcome": "aurora", "trust": 60, "k_cut": true})
 	assert_true(cut.world.is_flag("k.cut"))
-	assert_almost_eq(float(cut.k_base()["q"]), 0.5, 0.001, "its rack is dead: a weaker line")
+	assert_almost_eq(float(cut.k_base()["q"]), 0.12, 0.001, "its rack is dead: a weaker line still")
 	cut.world.set_flag("k.antenna", true)
 	assert_almost_eq(float(cut.k_base()["q"]), 0.95, 0.001, "the antenna down the K-49 shaft makes up for it")
 
@@ -412,3 +414,72 @@ func test_the_way_home_names_the_cells_when_the_battery_is_low() -> void:
 	assert_eq(_objective(), "obj.m04.home_cells")
 	sim.world.set_flag("k.fed", true)
 	assert_eq(_objective(), "obj.m04.home", "once used, no more")
+
+
+## Allan 17/10: the shelf is never pulled out for you on night four; until the operator finds the
+## door behind it, Hellem has nothing to cut.
+func test_no_cutting_until_the_door_is_found() -> void:
+	var fresh := Simulation.create("m04")
+	var r := fresh.apply({"type": "mara.task", "task": "cut_k49"})
+	assert_false(bool(r.get("accepted", r.get("ok", false))), "the door is still hidden behind the shelf")
+	fresh.apply({"type": "k49.found"})
+	assert_true(fresh.world.is_flag("k49.found"))
+	r = fresh.apply({"type": "mara.task", "task": "cut_k49"})
+	assert_true(bool(r.get("accepted", r.get("ok", false))), "found: she can cut it now")
+
+
+## Allan 17/10: lowering the antenna down the K-49 shaft is not an extra. Sala K's rack alone is too
+## weak to feed a repeater (under connect_min), so no chain of three, wherever they stand, reaches
+## the lab; with the antenna at the ramp's foot a chain does, and well enough for its video.
+func _best_at_lab(fresh: Simulation) -> float:
+	var spots: Array[Vector2] = []
+	for n in fresh.knet.nodes:
+		spots.append(fresh.knet.nodes[n])
+	for e in fresh.knet.edges:   # and the middle of every tunnel
+		spots.append((fresh.knet.nodes[e["a"]] + fresh.knet.nodes[e["b"]]) * 0.5)
+	var lab: Vector2 = fresh.knet.nodes["LAB"]
+	var base := fresh.k_base()
+	var best := fresh.knet.signal_at(lab, base["pos"], float(base["q"]), [])
+	for i in spots.size():
+		for j in range(i + 1, spots.size()):
+			for k in range(j + 1, spots.size()):
+				best = maxf(best, fresh.knet.signal_at(lab, base["pos"], float(base["q"]), [spots[i], spots[j], spots[k]]))
+	return best
+
+
+func test_the_lab_needs_the_antenna() -> void:
+	var fresh := Simulation.create("m04")
+	assert_lt(_best_at_lab(fresh), 0.05, "without the antenna no chain reaches the lab")
+	fresh.world.set_flag("k.antenna", true)
+	var video_min := float(fresh.mission_data()["k_network"]["video"]["min_signal"])
+	assert_gt(_best_at_lab(fresh), video_min, "with it a chain of three carries even the video")
+
+
+## Allan 17/10: after the door he did not know what to do, and the robot "drove itself". Hellem
+## says what the shaft is for once it opens, and why the robot backs up when it loses the link.
+func test_hellem_points_to_the_antenna_once_the_door_opens() -> void:
+	_do({"type": "mara.task", "task": "cut_k49"})
+	sim.advance(185.0)
+	assert_true(lines.has("m04.mara.after_door"), "the shaft is for the antenna")
+
+
+func test_losing_the_link_without_the_antenna_is_explained() -> void:
+	_to_gallery()
+	_do({"type": "robot.backtrack"})
+	sim.advance(2.0)
+	assert_true(lines.has("m04.mara.lost_no_antenna"), "it backs up by itself: the rack does not reach")
+	assert_false(lines.has("m04.mara.lost_repeater"))
+	_antenna()
+	_do({"type": "robot.backtrack"})
+	sim.advance(2.0)
+	assert_true(lines.has("m04.mara.lost_repeater"), "with the antenna: drop a repeater before the bend")
+
+
+func test_the_objective_starts_at_the_hidden_door() -> void:
+	sim.world.set_flag("k49.found", false)   # (before_each found it: here nobody has yet)
+	assert_eq(_objective(), "obj.m04.find_door")
+	sim.world.set_flag("k49.found", true)
+	assert_eq(_objective(), "obj.m04.open_door")
+	_do({"type": "mara.task", "task": "cut_k49"})
+	sim.advance(185.0)
+	assert_eq(_objective(), "obj.m04.antenna")

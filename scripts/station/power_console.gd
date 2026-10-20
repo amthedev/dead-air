@@ -147,7 +147,8 @@ func shown_powered(id: String) -> bool:
 	var p := Sim.sim.power
 	var i := p.ids().find(id)
 	var switched := _shown_switched[i] if i >= 0 and i < _shown_switched.size() else p.is_switched(id)
-	return _shown_ok and p.generator_on and switched and bool(p.feeder_on.get(p.feeder(id), true))
+	# (generator_live: switched on and warm, and with diesel in it; a stalled machine does nothing: Upkeep)
+	return _shown_ok and p.generator_live() and switched and bool(p.feeder_on.get(p.feeder(id), true)) and not p.jammed.has(id)
 
 
 ## Load `id` as the station shows it (lights, screens): what the panel shows once it has a panel,
@@ -177,7 +178,11 @@ func _switch_feeder(id: String, on: bool) -> void:
 		"A", "B":
 			Sim.intent({"type": "power.feeder", "feeder": id, "on": on})
 		"gen":
-			Sim.intent({"type": "power.generator", "on": on})
+			var r := Sim.intent({"type": "power.generator", "on": on})
+			if not r.get("ok", true) and str(r.get("reason", "")) == "generator_stopped":
+				var station := get_tree().get_first_node_in_group("station")
+				if station:
+					station.note(tr("station.generator_stopped"), 4.0)   # dead: start it by hand first
 		"k":
 			Sim.intent({"type": "power.k_tie", "on": on})
 	AudioDirector.play_sfx("breaker" if id != "k" else "relay", -4.0, 0.9)
@@ -215,11 +220,19 @@ static func mmss(seconds: float) -> String:
 ## trip on. Only a reset that can work lights the button.
 func _show_reset(p: PowerGrid) -> void:
 	var why := p.reset_refusal()
-	if _shown_ok:   # the screen reads the breaker as its handle stands (it said OK before the handle moved)
+	if Sim.sim and Sim.sim.fire.burning() and not p.breaker_ok:   # (on fire: nothing resets it)
+		why = "fire"
+	if why == "fire":
+		_breaker.text = tr("power.breaker_tripped")
+		_reset.text = tr("fire.reset_refused")
+	elif _shown_ok:   # the screen reads the breaker as its handle stands (it said OK before the handle moved)
 		_breaker.text = tr("power.breaker_ok")
 	elif p.breaker_ok:   # reset, the handle still on its way home
 		_breaker.text = tr("power.breaker_tripped")
 		_reset.text = tr("power.reset")
+	elif p.fuse_pulled:   # a station fuse out in Sala K: nothing here brings it back
+		_breaker.text = tr("power.breaker_fuse")
+		_reset.text = tr("power.reset_fuse")
 	elif why == "locked_out":   # over capacity too: what to do while the relays cool
 		_breaker.text = tr("power.breaker_over") if p.demand() > p.capacity else tr("power.breaker_cooling")
 		_reset.text = tr("power.reset_locked") % mmss(p.lockout_left)
@@ -289,8 +302,12 @@ func _refresh_chapter2(p: PowerGrid, delta: float) -> void:
 	(_feeder_buttons["k"] as Button).visible = sim.signals.is_discovered("K8") \
 		or not p.k_on_bus or bool(sim.mission_data().get("s49_visible", false))
 	var co2 := float(sim.meters.get("co2", 0.0))
-	_air.text = tr("power.air") % int(800.0 + co2 * 3.0)
-	_air.add_theme_color_override("font_color", UiTheme.ALERT if sim.mara_condition() != "ok" else UiTheme.PHOSPHOR_DIM)
+	# The upkeep's two gauges beside the air (Upkeep: diesel, the ventilation's filter).
+	var up := sim.upkeep
+	_air.text = "%s   %s   %s" % [tr("power.air") % int(800.0 + co2 * 3.0), tr("power.fuel") % int(ceil(up.fuel)),
+		tr("power.filter") % int(ceil(up.filter))]
+	var bad := sim.mara_condition() != "ok" or up.fuel < Upkeep.LOW or up.filter < Upkeep.FILTER_WARN
+	_air.add_theme_color_override("font_color", UiTheme.ALERT if bad else UiTheme.PHOSPHOR_DIM)
 	# Reading the ammeter against the panel is the K1 observation.
 	_focus_time = _focus_time + delta if focused else 0.0
 	if _focus_time > 2.0 and sim.is_available("K1") and not sim.signals.is_discovered("K1"):

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dthk1u57cn31i"
 path.s3tc="res://.godot/imported/normal.jpg-61aac6fff299f41f332626b2f3daf997.s3tc.ctex"
+path.etc2="res://.godot/imported/normal.jpg-61aac6fff299f41f332626b2f3daf997.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/concrete_block_wall/normal.jpg"
-dest_files=["res://.godot/imported/normal.jpg-61aac6fff299f41f332626b2f3daf997.s3tc.ctex"]
+dest_files=["res://.godot/imported/normal.jpg-61aac6fff299f41f332626b2f3daf997.s3tc.ctex", "res://.godot/imported/normal.jpg-61aac6fff299f41f332626b2f3daf997.etc2.ctex"]
 
 [params]
 

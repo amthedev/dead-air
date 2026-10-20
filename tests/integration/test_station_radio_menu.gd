@@ -373,6 +373,7 @@ func test_long_texts_take_two_lines_instead_of_being_cut() -> void:
 ## Waits on the screens count real seconds (Allan, 14/10): Hellem's errand countdown too.
 func test_hellems_errand_counts_down_in_real_seconds() -> void:
 	await _night("m02")
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
 	var r := Sim.intent({"type": "mara.task", "task": "feeder_b_off"})
 	assert_true(bool(r.get("ok", false)), "she takes the errand")
 	await _refresh()

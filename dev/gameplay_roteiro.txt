@@ -1,0 +1,29 @@
+# DEAD AIR, gameplay para dublar (Allan, 18/10): investigação, robô, Hellem e os sustos, numa noite.
+# tools/gameplay_montage.sh <logo.png> dev/gameplay_roteiro.txt dublagem
+# <corte> <início s> <segundos>
+# Ato 1: o turno, a investigação
+14_cam01_ponte 0.4 5.4      # as câmeras; a CAM-01 na ponte congelada
+15_cam02_patio 1.5 4.3      # a CAM-02: chuva no pátio ferroviário
+11_anomalia 0.5 7.3         # zoom na CAM-03: alguém andando na Linha Norte
+12_quadro 0.5 7.3           # o quadro de sinais: ANALISAR, os cartões se ligam
+13_fita 0.5 8.3             # a fita gravada no monitor
+# Ato 2: o robô
+10_robo 0.6 8.4             # o robô desce o túnel; a imagem vira visão noturna
+17_valvula 0.5 12.3         # a garra gira a válvula V-3
+18_comporta 0.5 8.3         # inspeção do pilar P2
+# Ato 3: a estação começa a falhar
+07_olho 0.6 7.4             # CAM-03: tem alguém na sala de rádio
+01_cadeira 0.5 12.4         # o homem sentado de costas no rádio; a lanterna: cadeira vazia
+04_fogo 0.5 21.6            # o disjuntor estoura, o painel pega fogo; o extintor
+05_ar 0.5 14.2              # sem ventilação: falta de ar
+# Ato 4: Hellem e a cidade
+21_hellem 0.5 9.3           # Hellem na cadeira, toma um gole (respiro)
+16_linha_tempo 0.5 6.3      # a linha do tempo da Rua Aurora
+08_cam04_bonde 0.5 8.2      # o bonde em chamas na CAM-04
+03_corredor 0.5 12.9        # o corredor: o homem no fundo, depois mais perto
+22_porta_k49 7.5 14.4       # Hellem corta a porta soldada K-49 com o maçarico
+20_lab 0.5 9.3              # o robô no laboratório 49/K, o vídeo sendo copiado
+# Ato 5: o fim
+23_no_ar 0.5 8.3            # No Ar em todas as frequências
+06_eco 0.5 13.2             # 04:12, o Eco
+02_apagao 0.5 12.4          # o gerador morre; o homem na porta; a lanterna: ele some

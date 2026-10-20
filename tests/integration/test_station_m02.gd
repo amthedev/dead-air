@@ -5,7 +5,12 @@ extends GutTest
 var station: Station
 
 
+var _hints_was: Variant
+
+
 func before_each() -> void:
+	_hints_was = Settings._cfg.get_value("game", "hints", null)
+	Settings._cfg.set_value("game", "hints", 2)   # (these tests are about the full hints)
 	Sim.new_game("m02")
 	station = load("res://scenes/station/station.tscn").instantiate()
 	add_child_autofree(station)
@@ -13,6 +18,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	if _hints_was == null:
+		if Settings._cfg.has_section_key("game", "hints"):
+			Settings._cfg.erase_section_key("game", "hints")
+	else:
+		Settings._cfg.set_value("game", "hints", _hints_was)
 	get_tree().paused = false
 	Sim.fast_forward = false
 
@@ -109,6 +119,7 @@ func test_a_deduction_shows_on_the_note_and_the_sheet() -> void:
 
 
 func test_intercom_errand_sends_mara_to_the_power_room() -> void:
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)   # (her errands about it open once the extra load is seen)
 	var radio := station.consoles["radio"] as RadioConsole
 	radio._menu_state = "tasks"
 	radio._refresh(0.1)
@@ -158,16 +169,59 @@ func test_tag_and_shelf_reveal_the_welded_door() -> void:
 		if it.prompt_key in ["station.k_tag.read", "station.shelf_gap"]:
 			it.use(null)
 	assert_true(Sim.sim.signals.is_discovered("K4"))
-	assert_true(Sim.sim.signals.is_discovered("K5"))
+	assert_true(Sim.sim.signals.is_discovered("K5"), "seen through the gap behind the shelf")
 	var shelf := station.get_node("Shelf2") as Node3D
+	var grip := shelf.get_node("Grip") as ShelfGrip
 	var before := shelf.position
-	station._process(0.1)
-	assert_eq(station._shelf_move, "waiting", "it waits for a hand on it (it never slides by itself in sight)")
-	for i in 90:   # nobody came, and the operator is not looking at it: found pulled out
-		station._step_shelf(0.1)
+	assert_true(grip.interactable.enabled, "after the look, its upright can be taken hold of")
+	for i in 120:   # nobody touches it, looked at or not: it never moves by itself (Allan 17/10)
+		station._process(0.1)
+	assert_almost_eq(shelf.position.distance_to(before), 0.0, 0.001, "it stays against the wall")
+	assert_false(Sim.sim.world.is_flag("k49.found"))
+	# The operator steps up to it; nothing moves until both gloves are closed on the upright.
+	station.player.enter_focus(grip)
+	for i in 10:
+		station._step_shelf(0.05)
+	assert_almost_eq(shelf.position.distance_to(before), 0.0, 0.001, "no hand on it yet: it does not move")
+	grip.set_hand_contact("left", true)
+	grip.set_hand_contact("right", true)
+	grip._refresh(0.1)
+	assert_eq(station._shelf_move, "", "not before the gloves have had time to get there (ShelfGrip.SETTLE)")
+	grip._refresh(ShelfGrip.SETTLE)   # (the reach's time gone by: it takes hold)
+	for i in 400:
+		station._step_shelf(0.05)
+		if station._shelf_move == "out":
+			break
+	assert_eq(station._shelf_move, "out", "dragged all the way to its corner")
 	assert_gt(shelf.position.distance_to(before), 0.5, "the shelf stands away from the door")
-	var gap := station.get_node("ShelfGap") as Interactable
-	assert_false(gap.enabled, "the gap offers nothing more once the shelf is out (playtest 03)")
+	assert_true(Sim.sim.world.is_flag("k49.found"), "the door is found (locks: k49_shelf)")
+	assert_false(grip.interactable.enabled, "nothing more to take hold of once it is out (playtest 03)")
+	assert_null(station.player.console, "he lets go of it in its corner")
+
+
+func test_the_shelf_stops_when_the_operator_lets_go() -> void:
+	(station.get_node("ShelfGap") as Interactable).use(null)   # the look
+	var shelf := station.get_node("Shelf2") as Node3D
+	var grip := shelf.get_node("Grip") as ShelfGrip
+	station.player.enter_focus(grip)
+	grip.set_hand_contact("left", true)
+	grip.set_hand_contact("right", true)
+	grip._refresh(ShelfGrip.SETTLE + 0.1)
+	for i in 40:
+		station._step_shelf(0.05)
+	station.player.exit_focus()   # lets go part way
+	assert_gt(station._shelf_e, 0.01, "it had started to move with him")
+	grip.set_hand_contact("left", false)
+	grip.set_hand_contact("right", false)
+	for i in 120:
+		station._step_shelf(0.05)
+	var at := shelf.position
+	for i in 120:
+		station._step_shelf(0.05)
+	assert_ne(station._shelf_move, "out", "it drags to a stop without him")
+	assert_almost_eq(shelf.position.distance_to(at), 0.0, 0.001, "and does not go on by itself")
+	assert_false(Sim.sim.world.is_flag("k49.found"))
+	assert_true(grip.interactable.enabled, "it can be taken up again")
 
 
 func test_robot_finds_sala_k_and_the_loop_tape() -> void:
@@ -197,6 +251,7 @@ func test_hellem_sits_when_idle_and_gets_up_for_an_errand() -> void:
 		hellem._process(0.1)
 	assert_eq(hellem._sitting, "sat", "nothing to do: she sits in her chair")
 	var start := hellem.global_position
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
 	Sim.intent({"type": "mara.task", "task": "feeder_b_off"})
 	for i in 25:
 		hellem._process(0.1)
@@ -235,17 +290,18 @@ func test_bad_air_knocks_hellem_down_away_from_her_chair() -> void:
 ## Playtest 03: nothing told the player where the Sala K duct was. Once the welded door is found
 ## (K5), Hellem says it on the intercom (west wall, ~12 m from the base, on the left), once; the
 ## objective's tunnel step says it too, and the robot's distance reads "BASE n m", not a bare "n m".
-func test_the_k_duct_is_pointed_out_once_the_door_is_found() -> void:
+## R3 review, 17/10: she no longer names the duct by herself (the cable on the tunnel wall is the
+## clue); only a hint, when the player is stuck, points there.
+func test_the_k_duct_is_not_given_away_when_the_door_is_found() -> void:
 	var lines: Array[String] = []
 	Sim.sim.line_requested.connect(func(key: String, _h: bool) -> void: lines.append(key))
 	Sim.sim.signals.discover("K5", Sim.sim.clock.time_s)
 	Sim.sim.advance(2.0)
 	Sim.sim.advance(2.0)
-	assert_eq(lines.count("m02.mara.k_duct"), 1, "Hellem points at the duct, once")
+	assert_eq(lines.count("m02.mara.k_duct"), 0, "found the door: she does not hand over the duct")
 	for locale in ["en", "pt_BR"]:
 		TranslationServer.set_locale(locale)
 		assert_ne(tr("m02.mara.k_duct"), "m02.mara.k_duct", locale)
-		assert_true(tr("obj.m02.step.k_tunnel").contains("12"), "the objective says how far (%s)" % locale)
 		assert_ne(tr("robot.from_base"), "robot.from_base", locale)
 	Settings.apply_all()
 	var robot_console := station.consoles["robot"] as RobotConsole
@@ -340,3 +396,41 @@ func test_the_objective_steps_aside_at_a_console() -> void:
 		assert_lt(line.get_global_rect().position.x, screen.x * 0.5)
 	Settings._cfg.set_value("game", "objective", objective_was)
 	get_tree().root.size = root_size
+
+
+## Allan, 15/10: once Hellem is with you, you ask her in person and she just speaks (no intercom).
+func test_hellem_is_asked_in_person_when_near() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
+	station.player.global_position = hellem.global_position + Vector3(-1.5, 0, 0)
+	await wait_physics_frames(2)
+	assert_true(HellemTalk.near(hellem, station.player), "a step and a half away, in sight")
+	talk._open()
+	var ask := _button_with(talk, tr("task.feeder_b_off"))
+	assert_not_null(ask, "her errands are offered in person")
+	ask.pressed.emit()
+	assert_eq(str(Sim.sim.task.get("id", "")), "feeder_b_off", "asked in person, she goes")
+	assert_false(talk._panel.visible)
+	station._subtitles.on_radio_line("m02.mara.panel_ready", true)
+	assert_false(str(station._subtitles._queue[-1]["text"]).contains(tr("sub.intercom")), "beside you: no intercom tag")
+	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
+	assert_false(HellemTalk.near(hellem, station.player), "far away she is on the intercom again")
+
+
+## Allan, 15/10: a portable radio, so asking her does not mean walking to the big set every time.
+func test_hellem_is_asked_on_the_portable_radio_from_anywhere() -> void:
+	var hellem := station.get_node("Hellem") as MaraActor
+	var talk := station.find_children("*", "HellemTalk", false, false)[0] as HellemTalk
+	Sim.sim.signals.discover("K1", Sim.sim.clock.time_s)
+	station.player.global_position = hellem.global_position + Vector3(-20, 0, 0)
+	var press := InputEventAction.new()
+	press.action = "walkie"
+	press.pressed = true
+	talk._unhandled_input(press)
+	assert_true(talk._panel.visible, "[V] anywhere: the radio's errands")
+	var ask := _button_with(talk, tr("task.feeder_b_off"))
+	ask.pressed.emit()
+	assert_eq(str(Sim.sim.task.get("id", "")), "feeder_b_off")
+	station._subtitles.on_radio_line("m02.mara.panel_ready", true)
+	assert_true(str(station._subtitles._queue[-1]["text"]).contains(tr("sub.intercom")), "far off she answers over the radio")

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d202b22dbvhv"
 path.s3tc="res://.godot/imported/tape_deck_Image_1.jpg-0aa2e4b080932f28f89d17efe0b0861e.s3tc.ctex"
+path.etc2="res://.godot/imported/tape_deck_Image_1.jpg-0aa2e4b080932f28f89d17efe0b0861e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/station/tape_deck_Image_1.jpg"
-dest_files=["res://.godot/imported/tape_deck_Image_1.jpg-0aa2e4b080932f28f89d17efe0b0861e.s3tc.ctex"]
+dest_files=["res://.godot/imported/tape_deck_Image_1.jpg-0aa2e4b080932f28f89d17efe0b0861e.s3tc.ctex", "res://.godot/imported/tape_deck_Image_1.jpg-0aa2e4b080932f28f89d17efe0b0861e.etc2.ctex"]
 
 [params]
 

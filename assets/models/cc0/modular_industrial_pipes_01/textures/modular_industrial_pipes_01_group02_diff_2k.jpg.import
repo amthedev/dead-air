@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuguaixd8mxad"
 path.s3tc="res://.godot/imported/modular_industrial_pipes_01_group02_diff_2k.jpg-cc24b0f8ef9f81fb9daed50a4df4f513.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_industrial_pipes_01_group02_diff_2k.jpg-cc24b0f8ef9f81fb9daed50a4df4f513.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cc0/modular_industrial_pipes_01/textures/modular_industrial_pipes_01_group02_diff_2k.jpg"
-dest_files=["res://.godot/imported/modular_industrial_pipes_01_group02_diff_2k.jpg-cc24b0f8ef9f81fb9daed50a4df4f513.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_industrial_pipes_01_group02_diff_2k.jpg-cc24b0f8ef9f81fb9daed50a4df4f513.s3tc.ctex", "res://.godot/imported/modular_industrial_pipes_01_group02_diff_2k.jpg-cc24b0f8ef9f81fb9daed50a4df4f513.etc2.ctex"]
 
 [params]
 

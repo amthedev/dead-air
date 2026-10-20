@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqi85yrnj2281"
 path.s3tc="res://.godot/imported/k_fuse_Image_1.jpg-1bb53c53cd27ec16e0b00417f6859bec.s3tc.ctex"
+path.etc2="res://.godot/imported/k_fuse_Image_1.jpg-1bb53c53cd27ec16e0b00417f6859bec.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tunnel/k_fuse_Image_1.jpg"
-dest_files=["res://.godot/imported/k_fuse_Image_1.jpg-1bb53c53cd27ec16e0b00417f6859bec.s3tc.ctex"]
+dest_files=["res://.godot/imported/k_fuse_Image_1.jpg-1bb53c53cd27ec16e0b00417f6859bec.s3tc.ctex", "res://.godot/imported/k_fuse_Image_1.jpg-1bb53c53cd27ec16e0b00417f6859bec.etc2.ctex"]
 
 [params]
 

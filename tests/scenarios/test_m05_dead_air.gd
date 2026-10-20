@@ -84,6 +84,16 @@ func test_claims_open_on_time() -> void:
 	assert_eq(sim.open_claims().size(), 5)
 
 
+func test_the_next_claim_comes_once_the_last_is_answered() -> void:
+	_campaign(FULL)
+	_until("02:51")
+	assert_eq(_counter("E1", "C1"), "won")
+	sim.advance(1.0)
+	assert_eq(str(sim.world.flag("claim.E2")), "open", "the player's pace, not 03:05 (R3 review)")
+	assert_true(lines.has("m05.ensaio.claim_E2"))
+	assert_ne(str(sim.world.flag("claim.E3")), "open", "one at a time")
+
+
 func test_the_right_evidence_wins_a_claim() -> void:
 	_until("02:51")
 	assert_eq(_hold(), 5)
@@ -120,12 +130,17 @@ func test_tonight_alone_can_silence_it() -> void:
 	assert_eq(_hold(), 0)
 	sim.advance(1.0)
 	assert_true(lines.has("m05.ensaio.silent"))
-	assert_true(lines.has("m05.mara.quiet"))
+	if sim.mara_condition() == "asleep":   # (the deck needed the ventilation's units: she sleeps, her words wait)
+		assert_true(str(sim.world.flag("mara.held")).contains("m05.mara.quiet"))
+	else:
+		assert_true(lines.has("m05.mara.quiet"))
 
 
 func test_silence_cuts_line_k_everywhere() -> void:
 	_campaign(FULL)
-	_until("03:00")
+	_until("03:06")
+	assert_eq(_counter("E1", "C1"), "won")
+	assert_eq(_counter("E2", "C5"), "won")   # (its hold down to 3: R3 review, the debate is not optional)
 	_do({"type": "power.k_tie", "on": false})
 	sim.advance(1.0)
 	assert_true(sim.world.is_flag("k.cut.station"))
@@ -139,6 +154,21 @@ func test_silence_cuts_line_k_everywhere() -> void:
 	assert_eq(sim.outcome, "", "decided after the Eco, not at it")
 	_until("04:16")
 	assert_eq(sim.outcome, "silencio_real")
+
+
+func test_cuts_alone_do_not_silence_it() -> void:
+	_campaign(FULL)
+	_until("03:00")
+	_do({"type": "power.k_tie", "on": false})
+	sim.advance(1.0)
+	_do({"type": "act", "id": "cut_riser"})
+	_do({"type": "robot.interact", "target": "lab_breaker"})
+	sim.advance(1.0)
+	assert_true(lines.has("m05.ensaio.holds"), "it says it is not in the wires")
+	assert_false(lines.has("m05.ensaio.dying"))
+	_until("04:16")
+	assert_eq(sim.outcome, "operador", "with its hold at 5 it comes back through every cut")
+	assert_eq(EndingCard.report_variant("operador", sim), "held")
 
 
 func test_the_riser_needs_door_k49_open() -> void:
@@ -206,6 +236,16 @@ func test_the_hidden_frame_needs_every_piece_kept() -> void:
 	assert_eq(_hold(), 0)
 	_until("04:12:30")
 	assert_false(sim.act_available("send_d1"), "the drawer of night five was never opened")
+
+
+func test_the_card_names_the_pieces_not_kept() -> void:
+	var missing := FULL.duplicate(true)
+	missing["m03"]["drawer_214"] = false
+	_campaign(missing)
+	assert_eq(EndingCard.missing_pieces(sim), [str(TranslationServer.translate("end.piece.drawer"))] as Array[String])
+	sim = Simulation.create("m05")
+	_campaign(FULL)
+	assert_eq(EndingCard.missing_pieces(sim), [] as Array[String], "all kept")
 
 
 func test_operator_is_what_happens_if_nothing_does() -> void:

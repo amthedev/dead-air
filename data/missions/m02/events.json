@@ -1,20 +1,210 @@
 {
 	"events": [
-		{"id": "phantom_1", "at": "01:30", "when": {"not": {"flag": "k.cut"}}, "do": [{"phantom": 1}, {"mara_say": "m02.mara.meter_odd"}]},
-		{"id": "phantom_2", "at": "02:20", "when": {"not": {"flag": "k.cut"}}, "do": [{"phantom": 2}]},
-		{"id": "phantom_3", "at": "03:10", "when": {"not": {"flag": "k.cut"}}, "do": [{"phantom": 3}]},
-		{"id": "phantom_4", "at": "03:50", "when": {"not": {"flag": "k.cut"}}, "do": [{"phantom": 4}]},
-		{"id": "teo_1", "at": "02:00", "do": [{"set_flag": {"radio.on_air": "teo.t1"}}, {"radio_say": "m02.teo.t1"}]},
-		{"id": "teo_1_off", "at": "02:01", "do": [{"set_flag": {"radio.on_air": ""}}]},
-		{"id": "teo_2", "at": "02:40", "do": [{"set_flag": {"radio.on_air": "teo.t2"}}, {"radio_say": "m02.teo.t2"}]},
-		{"id": "teo_2_off", "at": "02:41", "do": [{"set_flag": {"radio.on_air": ""}}]},
-		{"id": "teo_3", "at": "03:20", "do": [{"set_flag": {"radio.on_air": "teo.t3"}}, {"radio_say": "m02.teo.t3"}]},
-		{"id": "teo_3_off", "at": "03:21", "do": [{"set_flag": {"radio.on_air": ""}}]},
-		{"id": "mara_drowsy", "when": {"mara_condition": "drowsy"}, "do": [{"mara_say": "m02.mara.air"}]},
-		{"id": "generator_trap", "when": {"generator_on": false}, "do": [{"trust": -15}, {"mara_say": "m02.mara.generator"}, {"set_flag": {"trap.generator": true}}, {"blackout": 300}]},
-		{"id": "k_isolated", "when": {"k_on_bus": false}, "do": [{"set_flag": {"k.isolated": true}}, {"mara_say": "m02.mara.isolated"}]},
-		{"id": "k_duct_hint", "when": {"all": [{"discovered": "K5"}, {"not": {"discovered": "K6"}}]}, "do": [{"mara_say": "m02.mara.k_duct"}]},
-		{"id": "k_cut_line", "when": {"flag": "k.cut"}, "do": [{"mara_say": "m02.mara.cut"}]},
-		{"id": "eco", "at": "04:12", "do": [{"eco": true}]}
+		{
+			"id": "phantom_1",
+			"at": "01:30",
+			"when": {
+				"not": {
+					"flag": "k.cut"
+				}
+			},
+			"do": [
+				{
+					"phantom": 1
+				},
+				{
+					"mara_say": "m02.mara.meter_odd"
+				}
+			]
+		},
+		{
+			"id": "phantom_2",
+			"at": "02:20",
+			"when": {
+				"not": {
+					"flag": "k.cut"
+				}
+			},
+			"do": [
+				{
+					"phantom": 2
+				}
+			]
+		},
+		{
+			"id": "phantom_3",
+			"at": "03:10",
+			"when": {
+				"not": {
+					"flag": "k.cut"
+				}
+			},
+			"do": [
+				{
+					"phantom": 3
+				}
+			]
+		},
+		{
+			"id": "phantom_4",
+			"at": "03:50",
+			"when": {
+				"not": {
+					"flag": "k.cut"
+				}
+			},
+			"do": [
+				{
+					"phantom": 4
+				}
+			]
+		},
+		{
+			"id": "teo_1",
+			"at": "02:00",
+			"do": [
+				{
+					"set_flag": {
+						"radio.on_air": "teo.t1"
+					}
+				},
+				{
+					"radio_say": "m02.teo.t1"
+				}
+			]
+		},
+		{
+			"id": "teo_1_off",
+			"at": "02:01",
+			"do": [
+				{
+					"set_flag": {
+						"radio.on_air": ""
+					}
+				}
+			]
+		},
+		{
+			"id": "teo_2",
+			"at": "02:40",
+			"do": [
+				{
+					"set_flag": {
+						"radio.on_air": "teo.t2"
+					}
+				},
+				{
+					"radio_say": "m02.teo.t2"
+				}
+			]
+		},
+		{
+			"id": "teo_2_off",
+			"at": "02:41",
+			"do": [
+				{
+					"set_flag": {
+						"radio.on_air": ""
+					}
+				}
+			]
+		},
+		{
+			"id": "teo_3",
+			"at": "03:20",
+			"do": [
+				{
+					"set_flag": {
+						"radio.on_air": "teo.t3"
+					}
+				},
+				{
+					"radio_say": "m02.teo.t3"
+				}
+			]
+		},
+		{
+			"id": "teo_3_off",
+			"at": "03:21",
+			"do": [
+				{
+					"set_flag": {
+						"radio.on_air": ""
+					}
+				}
+			]
+		},
+		{
+			"id": "mara_drowsy",
+			"when": {
+				"mara_condition": "drowsy"
+			},
+			"do": [
+				{
+					"mara_say": "m02.mara.air"
+				}
+			]
+		},
+		{
+			"id": "generator_trap",
+			"when": {
+				"generator_on": false
+			},
+			"do": [
+				{
+					"mara_say": "m02.mara.generator"
+				},
+				{
+					"trust": -15
+				},
+				{
+					"set_flag": {
+						"trap.generator": true
+					}
+				},
+				{
+					"blackout": 300
+				}
+			]
+		},
+		{
+			"id": "k_isolated",
+			"when": {
+				"k_on_bus": false
+			},
+			"do": [
+				{
+					"set_flag": {
+						"k.isolated": true
+					}
+				},
+				{
+					"mara_say": "m02.mara.isolated"
+				}
+			]
+		},
+		{
+			"id": "k_cut_line",
+			"when": {
+				"flag": "k.cut"
+			},
+			"do": [
+				{
+					"mara_say": "m02.mara.cut"
+				}
+			]
+		},
+		{
+			"id": "eco",
+			"at": "04:12",
+			"do": [
+				{
+					"eco": true
+				}
+			]
+		},
+		{"id": "react_meter", "at": "01:30", "when": {"all": [{"flag": "mara.in_station"}, {"not": {"flag": "k.cut"}}]}, "do": [{"emit": "hellem_react_alarm"}]},
+		{"id": "react_tape_k", "when": {"all": [{"flag": "mara.in_station"}, {"flag": "tape.k_loop"}]}, "do": [{"emit": "hellem_react_listen"}]},
+		{"id": "react_isolated", "when": {"all": [{"flag": "mara.in_station"}, {"k_on_bus": false}]}, "do": [{"emit": "hellem_react_stunned"}]}
 	]
 }

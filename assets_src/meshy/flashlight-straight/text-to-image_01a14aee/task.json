@@ -1,0 +1,16 @@
+{
+  "id": "01a14aee-f90c-7020-841d-d1910589df8e",
+  "type": "text-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Photorealistic game asset, single object, plain background, side view. A heavy-duty straight aluminium flashlight from the 1990s: long cylindrical body with a knurled grip, wider reflector head at one end with a clear glass lens and a polished silver reflector inside, black rubber tail cap with a push button at the other end, worn black anodised finish with scratches and chipped paint showing silver metal, about 30 cm long. Held horizontally, lens pointing left. No hands, no text.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1792258537760,
+  "started_at": 1792258537767,
+  "finished_at": 1792258561631,
+  "expires_at": 1792517761631,
+  "image_urls": [
+    "https://assets.meshy.ai/87e5ca55-0b41-426a-b787-fb9ff8b949d2/uploads/image_01a14aee-f90c-7020-841d-d1910589df8e_0.png?Expires=1792517761&Signature=dZl~JumUuEqWZS-7OXEx9zlugvzSi35gylnZuFttIVR8WHAzuOF3C27RNuF5ysSs3NnVT-S5zQcjZ3W~5NULKJd7T-DgqqFiXalL73OWpgZXEX6xwUPArxVMGAelPYUVMaFjvU6PhWTl2MEmEn514GbyDAOJBHiQiqOVjFltIDNLdptNXbjBtvQwH8MhfUYBChnPykodXkzp4NLvhXrFSDq7281of3-m6phYN0IbPa1hyi8OuWDcV6dkeW4iSblZZG7u8GaSvRyH6qnDboQ03tZynkcubeUoaDwpED1M1YG2jD51PcH~YYPVBKdybV8voLH1aEoGeU--UAxIdDFtSg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

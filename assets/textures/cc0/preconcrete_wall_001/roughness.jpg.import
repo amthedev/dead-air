@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7fgyklvk0q4g"
 path.s3tc="res://.godot/imported/roughness.jpg-49ca382ca15e36050386bc2bad272584.s3tc.ctex"
+path.etc2="res://.godot/imported/roughness.jpg-49ca382ca15e36050386bc2bad272584.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cc0/preconcrete_wall_001/roughness.jpg"
-dest_files=["res://.godot/imported/roughness.jpg-49ca382ca15e36050386bc2bad272584.s3tc.ctex"]
+dest_files=["res://.godot/imported/roughness.jpg-49ca382ca15e36050386bc2bad272584.s3tc.ctex", "res://.godot/imported/roughness.jpg-49ca382ca15e36050386bc2bad272584.etc2.ctex"]
 
 [params]
 

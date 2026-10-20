@@ -18,8 +18,9 @@ const CAST: Array[PackedScene] = [TEO, SURVIVORS[0], SURVIVORS[1], SURVIVORS[2],
 ## Aurora metro entrance (stairs going down under a canopy). Their placement is measured on the
 ## imported models (scale 1.1 and 1.45 in data/asset_fixes.json).
 const TRAM_MODEL := preload("res://assets/models/articulated/tram_12.scn")
-const FIRE_SHADER := preload("res://assets/shaders/fire.gdshader")
 const SMOKE_SHADER := preload("res://assets/shaders/smoke.gdshader")
+const FLAME_TEX := preload("res://assets/shaders/flame_flipbook.gdshader")
+const FLAME_ATLAS := preload("res://assets/textures/fx/fire_flipbook.png")
 const METRO_MODEL := preload("res://assets/models/city/metro_aurora.glb")
 const TRAM_SHIFT := -0.2         # the model's doors line up with NEAR_DOOR / FAR_DOOR
 const PANTOGRAPH_Z := 2.55       # the pan head, along the car from its centre (towards the hospital)
@@ -43,6 +44,8 @@ var _headlights: Array[MeshInstance3D] = []
 var _flames: Array[MeshInstance3D] = []   # fire sheets (assets/shaders/fire.gdshader)
 var _smoke: Array[MeshInstance3D] = []    # smoke columns (assets/shaders/smoke.gdshader)
 var _fire_light: OmniLight3D
+var _smoke_column: GPUParticles3D   # the thick black column over the burning car
+var _embers: GPUParticles3D
 var _arc_light: OmniLight3D
 var _arc_spark: MeshInstance3D
 var _sparks: GPUParticles3D
@@ -334,14 +337,48 @@ func _build_effects() -> void:
 	add_child(_fire_light)
 	# The fire (shaders): along the car, a sheet of flame out of the roof and one out of the windows on
 	# each side, every one with its own seed; above it, columns of smoke lit from below.
+	# Flames (Allan, 17/10, with photos of burning trains: "tem que ficar assim"): photographic tongues
+	# (the panel fire's atlas) licking out of every window on both sides and off the roof, each
+	# flickering on its own; a thick black column of smoke rolling up and away on the wind; embers.
 	var seed := 0.0
-	for z in [-5.6, -2.8, 0.0, 2.8, 5.6]:
-		for spec: Array in [[0.0, 1.9, 4.0, 3.6], [-1.15, 1.4, 2.1, 2.4], [1.15, 1.4, 2.1, 2.4]]:   # x, base, width, height
+	for z in [-5.4, -3.6, -1.8, 0.0, 1.8, 3.6, 5.4]:
+		for spec: Array in [[-1.25, 1.3, 1.3, 2.4], [1.25, 1.3, 1.3, 2.4], [0.0, 2.9, 2.2, 3.4]]:   # x, base, width, height
 			seed += 1.37
-			_flames.append(_fire_sheet(FIRE_SHADER, Vector3(spec[0], spec[1] + spec[3] * 0.5, TRAM_Z + z + (seed - floor(seed) - 0.5) * 0.6), Vector2(spec[2], spec[3]), seed))
+			_flames.append(_photo_flame(Vector3(spec[0], spec[1], TRAM_Z + z + (seed - floor(seed) - 0.5) * 0.5), Vector2(spec[2], spec[3]), seed))
 	for z in [-3.0, 2.5]:
 		seed += 2.11
 		_smoke.append(_fire_sheet(SMOKE_SHADER, Vector3(0.3, 3.2 + 6.0, TRAM_Z + z), Vector2(7.0, 12.0), seed))
+	_smoke_column = _particles(Vector3(1.0, 0.3, 5.5), Vector3(0, 3.6, TRAM_Z), 520, 12.0, Vector2(2.2, 3.6),
+		Color(0.06, 0.055, 0.055, 0.92), false, 4.0, 0.25)
+	var sm := _smoke_column.process_material as ParticleProcessMaterial
+	sm.gravity = Vector3(0.9, 0.35, 0.3)   # (rising, the wind taking it down the street)
+	sm.turbulence_enabled = true
+	sm.turbulence_noise_strength = 1.2
+	sm.turbulence_noise_scale = 6.0
+	sm.turbulence_influence_min = 0.05
+	sm.turbulence_influence_max = 0.15
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.5))
+	grow.add_point(Vector2(1.0, 4.0))
+	grow.max_value = 4.0
+	var grow_tex := CurveTexture.new()
+	grow_tex.curve = grow
+	sm.scale_curve = grow_tex
+	# Lit by the fire from below, as night photos of a burning train show it: orange-brown at its
+	# foot, going to sooty grey as it climbs (shaded, black smoke vanished in the night sky).
+	var tint := Gradient.new()
+	tint.offsets = PackedFloat32Array([0.0, 0.08, 0.3, 0.7, 1.0])
+	tint.colors = PackedColorArray([Color(0.55, 0.2, 0.05, 0.0), Color(0.5, 0.18, 0.05, 0.95), Color(0.26, 0.12, 0.07, 0.95),
+		Color(0.13, 0.1, 0.09, 0.85), Color(0.09, 0.085, 0.085, 0.0)])   # (at night it shows only as far as the fire lights it)
+	var tint_tex := GradientTexture1D.new()
+	tint_tex.gradient = tint
+	sm.color_ramp = tint_tex
+	var draw := (_smoke_column.draw_pass_1 as QuadMesh).material as StandardMaterial3D
+	draw.albedo_color = Color.WHITE
+	draw.albedo_texture = _puff()   # (billows, not round balls)
+	_smoke_column.visibility_aabb = AABB(Vector3(-20, -4, -20), Vector3(40, 40, 40))
+	_embers = _particles(Vector3(1.2, 0.3, 5.5), Vector3(0, 3.0, TRAM_Z), 90, 3.0, Vector2(1.5, 3.5),
+		Color(1.0, 0.55, 0.15, 1.0), true, 0.06, 0.8)
 	_arc_light = OmniLight3D.new()
 	_arc_light.light_color = Color(0.62, 0.78, 1.0)
 	_arc_light.omni_range = 30.0
@@ -360,6 +397,29 @@ func _build_effects() -> void:
 	add_child(_arc_spark)
 	_sparks = _particles(Vector3(0.3, 0.1, 0.3), _arc_light.position + Vector3(0, 0.2, 0), 60, 0.7, Vector2(3.0, 6.0),
 		Color(0.85, 0.92, 1.0), true, 0.08, -9.8)
+
+
+## A tongue of photographic flame standing on `base` (its foot), turning to face the camera.
+func _photo_flame(base: Vector3, size: Vector2, seed: float) -> MeshInstance3D:
+	var sheet := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.center_offset = Vector3(0, size.y * 0.5, 0)
+	sheet.mesh = quad
+	sheet.position = base
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet.set_meta("qa_float_ok", true)
+	var m := ShaderMaterial.new()
+	m.shader = FLAME_TEX
+	m.set_shader_parameter("atlas", FLAME_ATLAS)
+	m.set_shader_parameter("billboard", true)
+	m.set_shader_parameter("seed", seed)
+	m.set_shader_parameter("flip", fmod(seed, 2.0) > 1.0)
+	m.set_shader_parameter("brightness", 1.4)
+	sheet.material_override = m
+	sheet.visible = false
+	add_child(sheet)
+	return sheet
 
 
 ## A sheet for the fire or its smoke: a quad that turns about its up axis to face the camera, the
@@ -433,6 +493,32 @@ func _particles(extents: Vector3, pos: Vector3, amount: int, lifetime: float, sp
 	p.visible = false
 	add_child(p)
 	return p
+
+
+static var _puff_tex: Texture2D
+
+
+## A billow of smoke: lumpy noise inside a soft round edge.
+static func _puff() -> Texture2D:
+	if _puff_tex:
+		return _puff_tex
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_PERLIN
+	noise.fractal_octaves = 4
+	noise.frequency = 0.035
+	for y in n:
+		for x in n:
+			var u := (float(x) / (n - 1) - 0.5) * 2.0
+			var v := (float(y) / (n - 1) - 0.5) * 2.0
+			var r := sqrt(u * u + v * v)
+			var lump := noise.get_noise_2d(x, y) * 0.5 + 0.5
+			var a := clampf((1.0 - r) * 1.6 - (1.0 - lump) * 0.9, 0.0, 1.0)
+			var shade := 0.75 + 0.25 * lump
+			img.set_pixel(x, y, Color(shade, shade, shade, a * a))
+	_puff_tex = ImageTexture.create_from_image(img)
+	return _puff_tex
 
 
 static var _dot: Texture2D
@@ -550,6 +636,8 @@ func _set_tram(state: String, lit: bool, arc: bool) -> void:
 		# Without the fire under it the smoke would vanish into the night: grey, caught by the lamps.
 		(sm.material_override as ShaderMaterial).set_shader_parameter("color", Color(0.07, 0.068, 0.072) if burning else Color(0.2, 0.195, 0.2))
 	_fire_light.light_energy = (5.0 + 1.5 * sin(Time.get_ticks_msec() / 90.0)) if burning else (0.4 if state == "queimado" else 0.0)
+	_toggle(_smoke_column, burning)
+	_toggle(_embers, burning)
 	_toggle(_sparks, arc)
 	_arc_light.light_energy = 14.0 if arc else 0.0
 	_arc_spark.visible = arc
