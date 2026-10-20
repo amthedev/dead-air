@@ -101,3 +101,17 @@ O Allan trocou de conta e as mensagens sumiram das sessões. Este arquivo diz, p
   - **quadrados pretos em grade** na imagem do PC do Lucas (AMD Radeon RX 550, Windows), perto da Hellem, sumindo quando ela sai (print de 18/10 01:51). Suspeitas: iluminação em clusters do Forward+ em placa AMD antiga, ou SSIL/SDFGI. Ideia: modo de compatibilidade (`--rendering-method mobile` ou sem SSIL/SDFGI) para placas antigas;
   - trocar a chave da API do itch e a ADMIN_KEY (as duas apareceram no chat).
 
+
+## Versões publicadas pelo launcher (1.6 → 2.5, 18–20/10)
+- Histórico: `fcd2d34e-…`, `3a1aed2b-…`, `a5c59ec4-…`, `d27a5860-…`. Releases em `amthedev/dead-air-releases`, apontadas por `admin_cli.py content`.
+- **1.7:** os dois sustos e as crises de cada noite.
+- **1.9:** a Hellem na voz da dubladora (179 tomadas) e o Lucas Gabriel como operador/ENSAIO.
+- **2.0–2.3:** cenas de abertura de cada noite, manual visual, desempenho com MetalFX.
+- **2.4:** corrigido o bug das vozes WAV de 24 bits ("voz da Hellem bugada", `VoiceLines._wav_from_bytes`) e reescritas as 98 dicas.
+- **2.5:** vozes no barramento `VoiceRadio`.
+- **Botão Atualizar:** um diálogo no jogo; "Atualizar" instala pelo launcher. **Falta o Allan subir o launcher novo no itch.**
+- **Outros feitos de outras sessões:** página do itch como "acesso antecipado"; post da loja a 24,99; vídeo TikTok "Bistecone" (susto + gancho, `~/Downloads/DEAD_AIR_tiktok_bistecone.mp4`); vídeo "A câmera mente"; limpeza de disco (jogos apagados pelo Allan); PR #14 juntou tudo no `main` em 8de7c6b (20/10).
+
+## Hellem com a perna machucada e reações (sessão `450616f4-…`, 19–20/10)
+- **Feito (d8301da, bc86f4d, no `main`):** a perna quebrada na noite 1 continua nas noites 2–5 (flag `hellem.leg`); ela manca (`Injured_Walk`), fica parada sem apoiar a perna, gira pulando na perna boa, usa tala na canela (`leg_splint.glb`), recusa descer o duto K na noite 5 (`m05.mara.descend_leg`); as tarefas só terminam quando ela chega; ela vira para o operador e reage às revelações (eventos `hellem_react_*`). Testes em `tests/integration/test_hellem_continuity.gd`.
+- **Pendente (precisa de créditos do Meshy; saldo 174, abaixo de 300 pede aprovação):** clipes de dor com a perna em alturas diferentes; clipes de duas pernas ainda tocando quando manca (alavanca, caneca, conversa, levantar); pés deslizando um pouco; lado interno de baixo da tala deixa a calça aparecer; ao sentar ela cruza as pernas (antigo).
