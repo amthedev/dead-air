@@ -100,6 +100,17 @@ _Atualize este arquivo ao fim de cada bloco de trabalho. Uma sessão nova deve c
 
 **Falta (decisão/ação do Allan):** jogar a campanha nos builds; aprovar texto/preço da página do itch; trocar a `ADMIN_KEY` (ficou exposta no chat). Assinatura e publicação no itch são só do Allan.
 
+## Versão 2.7 — fechada para venda (20/10)
+
+**main = esta versão.** O Allan pediu para fechar o jogo e não mexer mais. O que entrou desde a 2.6:
+- Manutenção com o corpo (`UpkeepRoom`): 18 galões contados para a semana nas pilhas da porta, carregar, despejar no tanque de dia, largar o vazio, devolver; resto do tambor; filtro tirado, batido com poeira e devolvido; antebraços em 1ª pessoa no serviço.
+- Terror: galão TURNO 213 (noite 3), abastecimento por ninguém (noite 4), galão oco no escuro (noite 4), o registro escreve o futuro (noite 5), o que cai do filtro (noites 2 e 3), o duto aberto puxa ar viciado, pedidos de energia (Teo noite 3, Hellem noite 4).
+- 666 testes passando; autoplay das 5 noites OK.
+
+**Fica de fora, de propósito:** o ramo `origin/claude/exciting-hypatia-alr7mb` (acústica por sala, sons em arquivo da "foundry"). Ele troca o sistema de som inteiro e conflita com o som do main, que é mais novo. Juntar seria refazer o som; decidido não fazer antes da venda. Está guardado no GitHub.
+
+**Pendências conhecidas (não bloqueiam a venda):** falas novas do Teo e da Hellem (pedidos de energia) sem voz gravada, só legenda; o "resto do tambor" tem acabamento imperfeito (mão longe do galão); quadrados pretos na AMD RX 550 (modo de compatibilidade não feito).
+
 ## Fase atual
 
 **Fase 4 — Campanha completa em código: capítulos 1 a 5 jogáveis (3 e 4 já com a arte do Meshy; o 5, "Dead Air", é o final, com os quatro desfechos da `HISTORIA.md` §5).**

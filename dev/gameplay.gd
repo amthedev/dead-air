@@ -17,6 +17,11 @@ const CLIPS := {
 	"eco": {"mission": "m01", "seconds": 14.0, "advance_to": "04:11:52"},
 	"susto": {"mission": "m01", "seconds": 12.5, "dark": true},
 	"soco": {"mission": "m01", "seconds": 6.5, "dark": true},
+	# "Vendeu milhões, o meu vendeu zero" (Allan, 20/10): plain, still, funny beats for his rant.
+	"porta": {"mission": "m01", "seconds": 7.0},
+	"vendas": {"mission": "m01", "seconds": 7.0, "dark": true},
+	"desistiu": {"mission": "m02", "seconds": 12.0},
+	"robo_parede": {"mission": "m02", "seconds": 12.0},
 }
 
 var station: Station
@@ -495,3 +500,123 @@ func eco() -> void:
 	_turn(88.0, -6.0, 3.0)
 	await _at(8.0)
 	_turn(10.0, -10.0, 2.6)
+
+
+# ---------------------------------------------------------------- "vendeu zero" (Allan, 20/10)
+
+## The blast door at the corridor's end, shut, lit, and nothing happening: the "FNAF is a bear at a
+## door" beat. The edit lays a cricket over it.
+func porta() -> void:
+	_place(Vector3(8.6, 0, 0.1), -90.0, -3.0)
+	_sway = 0.25
+
+
+## The radio's own screen reads "VENDAS: 0", blinking like a fault light, in the dark room.
+func vendas() -> void:
+	var radio := station.get_node("RadioChair") as Node3D
+	var at := radio.global_position + Vector3(0.0, 1.32, -0.85)
+	var sign := Label3D.new()
+	sign.text = "VENDAS: 0"
+	sign.font_size = 96
+	sign.pixel_size = 0.0016
+	sign.modulate = Color(1.0, 0.25, 0.18)
+	sign.outline_size = 0
+	sign.shaded = false
+	sign.no_depth_test = false
+	station.add_child(sign)
+	sign.global_position = at
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.3, 0.2)
+	glow.light_energy = 0.6
+	glow.omni_range = 1.4
+	station.add_child(glow)
+	glow.global_position = at + Vector3(0, 0, 0.25)
+	_place(radio.global_position + Vector3(0.0, 0, 1.1), 0.0, -8.0)
+	_look_at(at, 0.01)
+	_sway = 0.3
+	var t := create_tween().set_loops()
+	t.tween_callback(func() -> void: sign.visible = true; glow.visible = true)
+	t.tween_interval(0.7)
+	t.tween_callback(func() -> void: sign.visible = false; glow.visible = false)
+	t.tween_interval(0.35)
+
+
+## Hellem at her mug looks at the operator, then turns her back on him and drinks: "até a Hellem
+## desistiu".
+func desistiu() -> void:
+	var mara := station._mara
+	_place(Vector3(-0.4, 0, -3.7), -90.0, -6.0)
+	await get_tree().process_frame
+	mara._face(player.global_position - mara.global_position, true)
+	_look_at(mara.global_position + Vector3(0, 1.45, 0), 0.01)
+	_sway = 0.3
+	await _at(2.6)
+	mara._face(mara.global_position - player.global_position)   # (round, her back to him)
+	await _at(5.2)
+	mara._play_once("z/mug_stand")
+	_turn(rad_to_deg(_yaw), rad_to_deg(_pitch) - 1.0, 4.0)
+
+
+## The robot in the tunnel driving into the wall, backing off and driving into it again: "o único
+## que jogou foi o robô". A camera stands off to its side; a work light so it reads.
+func robo_parede() -> void:
+	var robot := station.robot
+	var tunnel := station.tunnel
+	await get_tree().physics_frame
+	(station.consoles["robot"] as RobotConsole).lift_state = "down"
+	station.lift.position.y = -Station.TUNNEL_DEPTH
+	var space := robot.get_world_3d().direct_space_state
+	var at := tunnel.to_global(Vector3(0, 0, -26.0))
+	robot.global_position = at
+	await get_tree().physics_frame
+	at = robot.global_position
+	# The nearest wall round it: it will face that, 1.6 m off.
+	var best := Vector3.ZERO
+	var best_d := INF
+	for i in 16:
+		var dir := Vector3(sin(i * TAU / 16), 0, cos(i * TAU / 16))
+		var from := at + Vector3(0, 0.4, 0)
+		var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * 8.0, 1, [robot.get_rid()]))
+		if h and from.distance_to(h["position"]) < best_d:
+			best_d = from.distance_to(h["position"])
+			best = dir
+	robot.global_position = at - best * maxf(0.0, 1.6 - best_d) if best_d < 1.6 else at + best * (best_d - 1.6)
+	robot.look_at(robot.global_position + best, Vector3.UP)
+	robot.velocity = Vector3.ZERO
+	robot.carried = false
+	robot._approach = {}
+	robot.returning = false
+	robot.set_light("lamp")
+	print("robo_parede: wall %.2f m off" % best_d)
+	var cam := Camera3D.new()
+	cam.fov = 55.0
+	station.add_child(cam)
+	var side := best.cross(Vector3.UP).normalized()
+	cam.global_position = robot.global_position - best * 1.3 + side * 0.9 + Vector3(0, 1.0, 0)
+	cam.look_at(robot.global_position + best * 0.9 + Vector3(0, 0.3, 0))
+	cam.current = true
+	var work := OmniLight3D.new()
+	work.light_color = Color(1.0, 0.85, 0.65)
+	work.light_energy = 1.4
+	work.omni_range = 6.0
+	station.add_child(work)
+	work.global_position = cam.global_position + Vector3(0, 1.0, 0) - side * 0.6
+	# Into the wall, a clank and a jolt, back off, again: moved by hand (its own physics off), each run
+	# a little more stubborn than the last.
+	robot.set_physics_process(false)
+	var start := robot.global_position
+	var stop_at := start + best * 1.05
+	var pitch0 := robot.rotation.x
+	for n in 3:
+		await _at(0.8 + n * 3.4)
+		var run := create_tween()
+		run.tween_property(robot, "global_position", stop_at, 1.1 - n * 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await run.finished
+		AudioDirector.play_at("clank", stop_at + Vector3(0, 0.4, 0), station, 2.0, 0.8)
+		var jolt := create_tween()
+		jolt.tween_property(robot, "global_position", stop_at - best * 0.12, 0.08)
+		jolt.parallel().tween_property(robot, "rotation:x", pitch0 + deg_to_rad(6.0), 0.08)
+		jolt.tween_property(robot, "rotation:x", pitch0, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		jolt.tween_interval(0.5)
+		jolt.tween_property(robot, "global_position", start, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await jolt.finished
