@@ -17,8 +17,13 @@ const DIR := "user://content/"
 const STAY_UP := 12.0   # seconds the game has to stay open before the launcher closes
 ## A file only the full game has (the launcher's pack leaves the models out).
 const PROBE := "res://assets/models/characters/operator.glb"
+## update_in_place could not replace the running program (Windows locks the .exe in use): the caller
+## should hand off to the launcher instead, which replaces it with the game closed.
+const RELAUNCH_NEEDS_LAUNCHER := "relaunch_needs_launcher"
 
 var _http: HTTPRequest
+var _updating := false            ## running update_in_place (not the launcher's first ensure)
+var _copy_program_blocked := false  ## _copy_program failed because the program file was in use
 
 
 ## The launcher that opened this game (the path it was started with). "" when this copy is the
@@ -76,6 +81,25 @@ func ensure() -> String:
 	var answer := await feed()
 	if answer.has("error"):
 		return str(answer["error"])
+	return await _download_and_open(answer)
+
+
+## Update in place, without the launcher (Allan, 20/10: update without closing the game and opening
+## the launcher again). The game it is running in already downloaded the pack before — so this runs
+## the same download-and-reopen as ensure(), but on the running game: it fetches the new pack, copies
+## the program next to it, opens the new one and quits the old, all from inside the game. On a full
+## build (the whole game in one file, nothing beside it to replace) there is nothing to update here.
+## "" means the new game is up and this one is quitting; anything else is why it could not.
+func update_in_place(answer: Dictionary) -> String:
+	if OS.has_feature("editor"):
+		return "update_in_place não roda no editor (é só no jogo exportado)."
+	_updating = true
+	return await _download_and_open(answer)
+
+
+## Shared by ensure() and update_in_place(): download the pack this answer points to (when it is not
+## already here), copy the program beside it, open it and quit this one.
+func _download_and_open(answer: Dictionary) -> String:
 	var version := str(answer.get("version", ""))
 	var url := str(answer.get("url", ""))
 	var size := int(answer.get("size", 0))
@@ -112,6 +136,10 @@ func ensure() -> String:
 		_set_installed_version(version)
 		var err := _copy_program()
 		if err != "":
+			# Updating in place and the program itself could not be replaced (on Windows the running
+			# .exe is locked): fall back to the launcher, which replaces it while the game is closed.
+			if _updating and _copy_program_blocked:
+				return RELAUNCH_NEEDS_LAUNCHER
 			return err
 		exe = ProjectSettings.globalize_path(DIR + GAME + "." + OS.get_executable_path().get_extension()) \
 			if OS.get_executable_path().get_extension() != "" else ProjectSettings.globalize_path(DIR + GAME)
@@ -255,15 +283,21 @@ func _copy_program() -> String:
 			files[fw.path_join(rel)] = ProjectSettings.globalize_path(DIR).path_join(rel)
 	for to: String in files.values():
 		DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	_copy_program_blocked = false
+	var program_dest: String = files[OS.get_executable_path()]
 	for from in files:
 		var to: String = files[from]
 		var a := FileAccess.open(from, FileAccess.READ)
 		var b := FileAccess.open(to, FileAccess.READ)
 		if a and b and a.get_length() == b.get_length():
-			continue
+			continue   # same size: already in place, nothing to overwrite (so no lock to hit)
 		b = null
 		a = null
 		if DirAccess.copy_absolute(from, to) != OK:
+			# The program itself is locked by this running copy: let the caller fall back to the
+			# launcher. Any other file failing is a real error (no space, no permission).
+			if to == program_dest:
+				_copy_program_blocked = true
 			return "Não foi possível preparar o jogo na pasta %s." % ProjectSettings.globalize_path(DIR)
 	if OS.get_name() in ["Linux", "macOS"]:
 		FileAccess.set_unix_permissions(files[OS.get_executable_path()], 493)   # (rwxr-xr-x)

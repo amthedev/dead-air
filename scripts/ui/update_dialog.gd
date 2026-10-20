@@ -3,10 +3,13 @@ extends Control
 ## The window the update notice in the menu opens: what changed, how big the download is, and the
 ## button that installs the new version.
 ##
-## The update itself is the launcher's job: the game hands the session over, the launcher comes
-## back, downloads the new pack (it is the one that knows how to do that) and opens the game
-## again. (Allan, 19/10: the button went to the itch.io page instead of updating, so the update
-## only happened by leaving the game and running the launcher again.)
+## The update happens inside the game: it downloads the new pack and restarts itself (Allan, 20/10:
+## update without closing the game and opening the launcher again). The player sees a progress bar,
+## the screen blinks once, and the game is back updated — the launcher never shows. Only when the
+## program file itself changed and cannot be replaced while it runs (Windows locks the running .exe)
+## does it fall back to the old way: hand the session to the launcher, which replaces it with the
+## game closed. (Before 19/10 the button only opened the itch.io page; then it went through the
+## launcher every time; now it updates in place.)
 
 signal closed
 
@@ -20,6 +23,7 @@ var _version: Label
 var _size: Label
 var _status: Label
 var _do: Button
+var _bar: ProgressBar
 var _busy := false
 
 
@@ -92,6 +96,13 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(680, 0)
 	box.add_child(_status)
+	_bar = ProgressBar.new()
+	_bar.custom_minimum_size = Vector2(680, 10)
+	_bar.show_percentage = false
+	_bar.min_value = 0.0
+	_bar.max_value = 1.0
+	_bar.visible = false
+	box.add_child(_bar)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", 24)
@@ -176,21 +187,54 @@ func _apply_content() -> void:
 		_do.disabled = true
 
 
-## The update: the game hands the session to the launcher, the launcher downloads the new pack and
-## opens the game again. The game closes in the middle (it is the launcher that continues).
+## The update: the game downloads the new pack and restarts itself, in place — the launcher never
+## shows. It only falls back to the launcher when the running program itself cannot be replaced
+## (Windows locks the .exe in use), or when this copy is a full build with no pack to swap.
 func _start() -> void:
 	if _busy:
 		return
 	_busy = true
 	_do.disabled = true
+	_status.add_theme_color_override("font_color", UiTheme.AMBER)
+	_status.text = tr("update.working")
+	# The full game in one file (editor or a full build) has no separate pack to update here.
+	if OS.has_feature("editor") or (ContentPack.present() and ContentPack.launcher_path() == ""):
+		_to_launcher_or_page()
+		return
+	var pack := ContentPack.new()
+	add_child(pack)
+	pack.status.connect(func(t: String) -> void: _status.text = t)
+	pack.progress.connect(func(done: int, total: int) -> void:
+		_bar.visible = true
+		_bar.value = float(done) / float(total) if total > 0 else 0.0)
+	var feed: Dictionary = _content if not _content.is_empty() else await pack.feed()
+	var err := await pack.update_in_place(feed)
+	# "" or "quit" mean the new game is up and this one is on its way out. Nothing else to do.
+	if err == "" or err == "quit":
+		return
+	if err == ContentPack.RELAUNCH_NEEDS_LAUNCHER:
+		pack.queue_free()
+		_to_launcher_or_page()
+		return
+	# A real failure (no space, no connection, corrupt download): say so and let the player retry.
+	pack.queue_free()
+	_bar.visible = false
+	_status.add_theme_color_override("font_color", UiTheme.ALERT)
+	_status.text = err
+	_busy = false
+	_do.disabled = false
+
+
+## The old way, for the two cases update-in-place cannot handle: hand the session to the launcher
+## (it replaces the program with the game closed), or, for a full build, open the download page.
+func _to_launcher_or_page() -> void:
 	var exe := ContentPack.launcher_path()
 	if exe == "":
-		# This copy is the whole game (not the launcher): there is nothing to update in place, so
-		# the page with the download is the way.
 		var url := str(_update.get("url", ""))
 		if url == "":
 			_busy = false
 			_do.disabled = false
+			_bar.visible = false
 			_status.text = tr("update.no_page")
 			return
 		OS.shell_open(url)
@@ -200,11 +244,11 @@ func _start() -> void:
 	if not ContentPack.start_launcher(exe):
 		_busy = false
 		_do.disabled = false
+		_bar.visible = false
 		_status.text = tr("update.error_launcher")
 		return
 	print("update: the launcher is coming back (%s)" % exe)
 	_status.text = tr("update.working")
-	_status.add_theme_color_override("font_color", UiTheme.AMBER)
 	await get_tree().create_timer(1.2).timeout
 	get_tree().quit()
 

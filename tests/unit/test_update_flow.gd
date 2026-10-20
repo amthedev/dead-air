@@ -109,3 +109,32 @@ func test_a_pack_of_the_same_version_is_not_an_update() -> void:
 	assert_true(ContentPack.needs_update("2.5", {"version": "2.6"}))
 	assert_false(ContentPack.needs_update("2.5", {"version": ""}))
 	assert_false(ContentPack.needs_update("2.5", {}))
+
+
+## Update in place (20/10): the game downloads the new pack and restarts itself, without going back
+## to the launcher. In the editor there is nothing to update in place (the whole game is loaded, no
+## pack to swap), so it says so instead of trying.
+func test_update_in_place_does_nothing_in_the_editor() -> void:
+	var pack := ContentPack.new()
+	add_child_autofree(pack)
+	var err: String = await pack.update_in_place({"version": "9.9", "url": "http://x", "size": 1})
+	assert_string_contains(err, "editor", "it does not try to restart from the editor")
+
+
+## An update with no pack behind it (the server has no version/url yet) is refused with a clear
+## reason, not a crash. Runs the real path up to the point before any download.
+func test_update_in_place_without_a_pack_is_refused() -> void:
+	if OS.has_feature("editor"):
+		pass_test("the editor is covered by its own test; this one needs the exported game")
+		return
+	var pack := ContentPack.new()
+	add_child_autofree(pack)
+	var err: String = await pack.update_in_place({"version": "", "url": ""})
+	assert_ne(err, "", "no pack: a reason, not silence")
+
+
+## The fallback sentinel the dialog watches for (the running program could not be replaced) is its
+## own value, not an empty string that would read as success.
+func test_the_launcher_fallback_sentinel_is_distinct() -> void:
+	assert_ne(ContentPack.RELAUNCH_NEEDS_LAUNCHER, "", "a real sentinel, not empty")
+	assert_ne(ContentPack.RELAUNCH_NEEDS_LAUNCHER, "quit", "not confused with the quit path")
