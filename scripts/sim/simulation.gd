@@ -11,7 +11,7 @@ signal line_requested(key: String, heard: bool)
 signal emitted(event_name: String)
 signal mission_ended(outcome: String)
 
-const SAVE_VERSION := 6   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses; 5: the hand-started generator (generator_ready, generator_warm); 6: the upkeep (Upkeep: diesel, filter; PowerGrid.fuel_out, jammed)
+const SAVE_VERSION := 7   # 2: the panel fire (PanelFire); 3: the player's mind (PlayerMind); 4: Sala K's station fuses; 5: the hand-started generator (generator_ready, generator_warm); 6: the upkeep (Upkeep: diesel, filter; PowerGrid.fuel_out, jammed); 7: the week's diesel cans, the can in hand, the log, the filter out
 const MAX_SUBSTEP := 1.0
 
 const OUTCOME_CROSSING := "travessia"
@@ -90,6 +90,7 @@ func setup(data: MissionData) -> void:
 	if _mission.has("debate"):
 		world.set_flag("ensaio.hold", int(_mission["debate"].get("hold_start", 5)))
 	power.setup(data.power)
+	upkeep.setup(_mission.get("upkeep", {}))   # (the week's stock if no night before left one: apply_world)
 	signals.setup(data.signals)
 	mara.setup(data.routes["routes"])
 	_persuasion = data.routes.get("persuasion", {})
@@ -142,10 +143,12 @@ func apply_carry(results: Dictionary) -> void:
 ## a valve opened on night 1 stays open. Applied on a fresh night, before the station is built.
 func apply_world(snapshot: Dictionary) -> void:
 	Locks.merge(world, snapshot)
+	upkeep.restore_week(world, _mission.get("upkeep", {}))   # the diesel cans the week has left
 
 
 ## What this night leaves the world in, for the nights after it (SaveSystem.record_world).
 func world_snapshot() -> Dictionary:
+	upkeep.record_week(world)
 	return Locks.snapshot(world)
 
 
@@ -277,10 +280,28 @@ func apply(intent: Dictionary) -> Dictionary:
 	else:
 		intent_log.append({"t": clock.time_s, "intent": intent.duplicate(true)})
 	match str(intent.get("type", "")):
-		"upkeep.refuel":   # a can of diesel from the drum into the generator's tank
-			return upkeep.refuel(power)
-		"upkeep.clean":   # the ventilation's filter out, cleaned, back in
+		"upkeep.take_can":   # a can off the pallet into the hand ("which": full, or dark: the TURNO 213 one)
+			return upkeep.take_can(str(intent.get("which", Upkeep.FULL)), MissionClock.format(clock.time_s))
+		"upkeep.put_back":   # the full can back on the pallet
+			return upkeep.put_back()
+		"upkeep.drop_empty":   # the empty can set down
+			return upkeep.drop_empty()
+		"upkeep.pump":   # the old drum's last dregs pumped into a can (once a night, the pallet bare)
+			return upkeep.pump_dregs(MissionClock.format(clock.time_s))
+		"upkeep.refuel":   # the can in hand poured into the generator's tank
+			var r := upkeep.refuel(power)
+			if bool(r.get("ok", false)) and str(r.get("poured", "")) == Upkeep.DARK:
+				mind.dread = maxf(mind.dread, 0.55)   # (its fumes: the things that are not there come closer)
+				world.set_flag("upkeep.dark_poured", true)
+			return r
+		"upkeep.take_filter":   # the ventilation's filter out of its housing (the fan stops)
+			return upkeep.take_filter()
+		"upkeep.put_filter":   # back in, beaten clean (or as it was: "cleaned": false)
+			return upkeep.put_filter(power, bool(intent.get("cleaned", true)))
+		"upkeep.clean":   # the ventilation's filter out, cleaned, back in (in one go)
 			return upkeep.clean(power)
+		"upkeep.ghost":   # the station saw nobody in the power room: the pending refuel by nobody happens
+			return upkeep.apply_ghost(MissionClock.format(clock.time_s))
 		"fire.spray":   # the extinguisher on the panel's fire for `dt` seconds
 			return {"ok": true, "out": fire.spray(float(intent.get("dt", 0.0)))}
 		"power.switch":
@@ -774,6 +795,8 @@ func run_effects(effects: Array) -> void:
 					upkeep.fuel = minf(upkeep.fuel, float(value))
 				"clog":   # the ventilation's filter nearly choked: clean it or the air goes foul
 					upkeep.filter = minf(upkeep.filter, float(value))
+				"ghost_refuel":   # a can gone and the tank lower, logged in his hand: once nobody is watching
+					upkeep.queue_ghost(value as Dictionary)
 				"dread":   # a spell of the things that are not there, light or no light
 					mind.dread = maxf(mind.dread, float(value))
 				_:
@@ -786,7 +809,7 @@ static func known_effects() -> Array[String]:
 	return ["if", "then", "else", "set_fact", "set_flag", "discover", "mara_say", "mara_route",
 		"mara_injure", "trust", "emit", "eco", "phantom", "station_fuse", "feeder", "feeder_hold", "reset_breaker", "radio_say",
 		"add_flag", "k_bus", "outcome", "teo_say", "group_route", "group_injure", "ensaio_say",
-		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock", "ignite", "starve", "clog", "dread"]
+		"robot_battery", "trip_breaker", "stamp_fact", "blackout", "unlock", "ignite", "starve", "clog", "ghost_refuel", "dread"]
 
 
 func _say(key: String) -> void:

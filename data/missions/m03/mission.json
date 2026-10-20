@@ -1,6 +1,7 @@
 {
 	"failed_outcomes": ["incendio", "perdidos"],
 	"id": "m03",
+	"upkeep": {"stock": 11, "extra_can": true},
 	"title_key": "m03.title",
 	"day": 5,
 	"start": "02:20",

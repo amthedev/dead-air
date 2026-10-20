@@ -1,5 +1,5 @@
 {
-	"persist": ["flag:k.cut", "flag:k.cut.lab", "flag:k49.found", "flag:tapes.shelf"],
+	"persist": ["flag:k.cut", "flag:k.cut.lab", "flag:k49.found", "flag:tapes.shelf", "flag:upkeep.cans", "flag:upkeep.log", "flag:upkeep.can213"],
 	"locks": {
 		"valve_v3": {
 			"initial": "locked",

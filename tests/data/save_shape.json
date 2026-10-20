@@ -1,5 +1,5 @@
 {
-	"save_version": 6,
+	"save_version": 7,
 	"shape": [
 		"accumulators",
 		"clock",
@@ -85,8 +85,15 @@
 		"timeline.checks",
 		"timeline.last",
 		"upkeep",
+		"upkeep.can213",
+		"upkeep.cans",
+		"upkeep.dregs_used",
 		"upkeep.filter",
+		"upkeep.filter_out",
 		"upkeep.fuel",
+		"upkeep.ghost",
+		"upkeep.held",
+		"upkeep.log",
 		"world",
 		"world.facts",
 		"world.flags",

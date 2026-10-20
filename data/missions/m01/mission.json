@@ -1,6 +1,7 @@
 {
 	"failed_outcomes": ["silencio"],
 	"id": "m01",
+	"upkeep": {"stock": 18},
 	"title_key": "m01.title",
 	"day": 3,
 	"start": "03:00",
