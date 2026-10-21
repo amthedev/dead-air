@@ -22,6 +22,38 @@ def voice_over_room(x: np.ndarray, sr: int) -> float:
     return float(db[-1] - db[len(db) // 10])
 
 
+def voice_span(x: np.ndarray, sr: int) -> tuple:
+    """Where the voice is (start, end samples): the first and last sustained stretch (120 ms and more)
+    15 dB over the room. The clicks of a mouse or a key that start and stop a recording (Allan, 20/10:
+    "no final ficava o som do mouse dele") are a few ms long: they never count as voice, and the cut
+    falls before any of them that comes after the last word (or before the first)."""
+    w = max(1, int(sr * 0.01))
+    db = 20 * np.log10(np.array([np.sqrt(np.mean(x[i:i + w] ** 2)) + 1e-9 for i in range(0, len(x) - w, w)]))
+    if len(db) < 20:
+        return 0, len(x)
+    loud = db > np.percentile(db, 10) + 15
+    runs, s0 = [], None
+    for i, v in enumerate(list(loud) + [False]):
+        if v and s0 is None:
+            s0 = i
+        if not v and s0 is not None:
+            runs.append((s0, i))
+            s0 = None
+    voiced = [r for r in runs if r[1] - r[0] >= 12]
+    if not voiced:
+        return 0, len(x)
+    first, last = voiced[0][0], voiced[-1][1]
+    end = last + 15                                        # 150 ms of the word's tail and breath
+    for a, b in runs:
+        if a >= last + 3 and b - a < 6 and a < end:        # a click before that: cut just before it
+            end = a - 1
+    start = first - 8                                      # 80 ms before the first word
+    for a, b in runs:
+        if b <= first - 3 and b - a < 6 and b > start:     # a click (the record key) just before it
+            start = b + 1
+    return max(0, start * w), min(len(x), end * w)
+
+
 args = sys.argv[1:]
 for src, dst in zip(args[0::2], args[1::2]):
     x, sr = sf.read(src, always_2d=False)
@@ -31,5 +63,6 @@ for src, dst in zip(args[0::2], args[1::2]):
         print("NO_VOICE", src)
         continue
     y = nr.reduce_noise(y=x, sr=sr, stationary=True, prop_decrease=0.75, n_std_thresh_stationary=2.0)
-    sf.write(dst, y, sr, subtype="PCM_24")
+    a, b = voice_span(x, sr)   # (measured on the take as it came: the clicks are cut off with the room)
+    sf.write(dst, y[a:b], sr, subtype="PCM_24")
     print("OK", dst)

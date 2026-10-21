@@ -1253,7 +1253,7 @@ update.error_launcher,Could not open the launcher. Open it again from your short
 credits.voices,Voice cast,Dublagem
 credits.voice.operator,Lucas Gabriel — the operator,Lucas Gabriel — o operador
 credits.voice.hellem,Virgília — Hellem,Virgília — Hellem
-credits.voice.teo,VT — Teo,VT — Teo
+credits.voice.teo,VT and Gustavo — Teo,VT e Gustavo — Teo
 credits.voice.unknown,Allan Matheus — the unknown voice,Allan Matheus — a voz desconhecida
 station.start_generator,Start the generator,Dar partida no gerador
 station.generator_started,The generator catches and turns over. Now switch it on at the panel.,O gerador pega e começa a girar. Agora liga ele no painel.

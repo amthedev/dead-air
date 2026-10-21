@@ -7,7 +7,9 @@ it, and writes it where the game looks for voiced lines (assets/audio/voice/pt_B
     ADMIN_KEY=... python3 tools/import_server_voices.py            # then: $GODOT --headless --path . --editor --quit
 
 Who speaks (CAST): the operator / ENSAIO in Lucas Gabriel's takes (replacing the synthesized ones),
-Hellem in her actress's (only the lines the game does not have yet: hers were imported on 19/10).
+Hellem in her actress's (only the lines the game does not have yet: hers were imported on 19/10),
+Teo in Gustavo's (20/10; the lines he has not recorded keep the synthesized Teo). --only <char>
+imports one of them. The mouse/key clicks around a take are cut off (voice_denoise.voice_span).
 --force re-imports every line of the cast, --dry-run lists what would change.
 
 Each take: the room's hiss taken out by its own measured profile (tools/voice_denoise.py, gentle; a
@@ -32,6 +34,7 @@ OGGENC = "/opt/homebrew/bin/oggenc" if os.path.exists("/opt/homebrew/bin/oggenc"
 CAST = {
     "operador": (7, True),    # Lucas Gabriel: the operator and the ENSAIO (were synthesized)
     "hellem": (3, False),     # her actress: only lines still missing in the game
+    "teo": (11, True),        # Gustavo (20/10): his takes replace the synthesized Teo, line by line
 }
 
 # Lines the game carries as a montage of a take and something else (m04.mara.confess: its first
@@ -75,6 +78,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--only", default="", help="one character of the cast (operador, hellem, teo)")
     a = ap.parse_args()
     key = os.environ.get("ADMIN_KEY", "")
     if not key:
@@ -85,6 +89,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         todo = []   # (line_id, raw path, out path)
         for char, (uid, replace) in CAST.items():
+            if a.only and char != a.only:
+                continue
             for line in api(f"/api/admin/lines/{char}", key)["lines"]:
                 lid = line["id"]
                 out = os.path.join(DEST, lid + ".ogg")
