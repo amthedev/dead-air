@@ -121,7 +121,7 @@ Fonte: [polyhaven.com](https://polyhaven.com), licença CC0 1.0.
 
 ## Sons gerados
 
-- `assets/audio/sfx/*.ogg` (19 sons: passos, fogo, extintor, batidas, ambiente, gerador, ventilação, goteira, dobradiça, metal, baque, arrasto, relé, disjuntor, porta blindada, motor, chiado de rádio, chocalho, cadeira): gerados localmente com **Stable Audio Open 1.0** (Stability AI, Stability AI Community License: uso comercial livre até US$ 1 milhão de receita anual; acima disso, licença paga em stability.ai/license).
+- `assets/audio/sfx/*.ogg` (31 sons; os 12 mais novos, de 20/10: o Eco, cliques, botões, bipes, lençol, cortiça, maçarico, fita, rangido da porta blindada, ar ruim e vozes no rádio. Os 19 primeiros: passos, fogo, extintor, batidas, ambiente, gerador, ventilação, goteira, dobradiça, metal, baque, arrasto, relé, disjuntor, porta blindada, motor, chiado de rádio, chocalho, cadeira): gerados localmente com **Stable Audio Open 1.0** (Stability AI, Stability AI Community License: uso comercial livre até US$ 1 milhão de receita anual; acima disso, licença paga em stability.ai/license).
 - **Teo, operador/ENSAIO e voz desconhecida** (85 falas): Chatterbox com o timbre do Allan (gravação de referência feita e autorizada por ele, 16/10/2026).
 - **Hellem, 52 falas das noites 1 e 2** (`m01.mara.*`, `m02.mara.*` listadas no estúdio): gravadas por pessoas no estúdio de dublagem (amthedev/dead-air-dublagem) e escolhidas pelo Allan; silêncio das pontas cortado, filtro de 70 Hz e volume igualado. Substituem as versões feitas por IA dessas falas.
 
