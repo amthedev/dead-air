@@ -49,8 +49,9 @@ var _looking_down: bool = false   # the eyes at his feet: the light lowered to h
 var light_on: bool = false   # the flashlight switched on (its beam shows once it is in the hand)
 var note_cb := func(_text: String) -> void: pass   # (the station's note line, set by it)
 var console: Console = null           # focused console
-## Hands on a job (the upkeep's: pouring, the filter): he stands where the job put him and looks
-## around as he likes, but walks nowhere and reaches for nothing else until it is done.
+## Hands on a job (the upkeep's: pouring, the filter): he stands where the job put him, his eyes on the
+## work (Allan, 20/10: "não conseguir se mexer para nenhum lado, nem virar a câmera"), and reaches for
+## nothing else until it is done.
 var task_lock: bool = false
 ## Where his eyes sit back from the head while his hands work close to his face (the filter held up
 ## before it): his own space, eased in and out. Only the camera moves (Allan, 15/10: "ajuste só da
@@ -185,7 +186,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if console:
 		_focus_unhandled(event)
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _look_grace <= 0.0:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _look_grace <= 0.0 and not task_lock:   # (on a job his eyes stay on it: Allan, 20/10)
 		var sens := float(Settings.get_value("controls/mouse_sensitivity"))
 		_look(-event.relative.x * sens, -event.relative.y * sens)
 	elif event.is_action_pressed("interact") and _hover and get_tree().get_nodes_in_group("held_tool").is_empty():   # (the extinguisher's trigger is not a hand on a lever)
@@ -274,7 +275,7 @@ func _physics_process(delta: float) -> void:
 	if console == null and not get_tree().paused:
 		if not task_lock:
 			input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down") if not task_lock else Vector2.ZERO
 		if stick != Vector2.ZERO:
 			var s := float(Settings.get_value("controls/stick_sensitivity")) * delta
 			_look(-stick.x * s, -stick.y * s)

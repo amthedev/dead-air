@@ -1313,3 +1313,5 @@ demo.first_night,Free version: the first night,Versão gratuita: a primeira noit
 demo.buy,Get the full game,Comprar o jogo completo
 demo.buy_line,"The whole week, five nights, four endings","A semana inteira, cinco noites, quatro finais"
 demo.end,"That was the first night. The Echo came, and the city went quiet again. The rest of the week — the line that isn't on the plans, the other Hellem, whose voice it really is — is in the full game.","Essa foi a primeira noite. O Eco chegou, e a cidade calou de novo. O resto da semana — a linha que não está na planta, a outra Hellem, de quem é a voz de verdade — está no jogo completo."
+upkeep.drop_extinguisher,Put the extinguisher down first ([Q]).,Largue o extintor primeiro ([Q]).
+upkeep.hands_busy,Your hands are full. Set the can down first ([Q] drops an empty one).,As mãos estão ocupadas. Largue o galão primeiro ([Q] larga um vazio).

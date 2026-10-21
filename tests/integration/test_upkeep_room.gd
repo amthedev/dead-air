@@ -107,3 +107,48 @@ func test_the_day_tank_shows_the_diesel() -> void:
 	var low := room._glass_fluid.scale.y
 	room._show_level(90.0)
 	assert_gt(room._glass_fluid.scale.y, low * 3.0, "the sight glass rises with the tank")
+
+
+## One thing in the hands at a time (Allan, 20/10: "se pegar o extintor e o galão ao mesmo tempo, buga
+## tudo"): with a can, the extinguisher stays on its stand; with the extinguisher, no can comes off.
+func test_no_extinguisher_with_a_can_in_hand() -> void:
+	await _start("m02")
+	Sim.intent({"type": "upkeep.take_can"})
+	station.player.body.hauling = true
+	var ext := station.get("_extinguisher") as Extinguisher
+	ext._take()
+	assert_false(ext.carried, "the can is in his hand: the extinguisher stays")
+
+
+func test_no_can_with_the_extinguisher_in_hand() -> void:
+	await _start("m02")
+	var ext := station.get("_extinguisher") as Extinguisher
+	ext._take()
+	assert_true(ext.carried)
+	var room := _room()
+	var stock := Sim.sim.upkeep.cans
+	for i in room._fill_order():
+		if room._slots[i]["can"] != null:
+			room._take(i)
+			break
+	await wait_seconds(1.5)
+	assert_eq(Sim.sim.upkeep.held, "", "no can comes off with the extinguisher in his hands")
+	assert_eq(Sim.sim.upkeep.cans, stock)
+	assert_eq(room._job, "")
+
+
+## On a job his eyes stay on the work: the look stick (as the mouse) does not turn him.
+func test_the_view_does_not_turn_on_a_job() -> void:
+	await _start("m02")
+	var p := station.player
+	p.task_lock = true
+	var yaw := p.rotation.y
+	Input.action_press("look_right", 1.0)
+	for k in 10:
+		p._physics_process(1.0 / 30.0)
+	assert_almost_eq(p.rotation.y, yaw, 0.0001, "on a job: he does not turn")
+	p.task_lock = false
+	for k in 10:
+		p._physics_process(1.0 / 30.0)
+	Input.action_release("look_right")
+	assert_ne(p.rotation.y, yaw, "off the job, the stick turns him again")

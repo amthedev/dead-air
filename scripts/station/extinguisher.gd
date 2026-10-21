@@ -129,6 +129,10 @@ func _is_body(c: Vector3) -> bool:
 func _take() -> void:
 	if carried or player == null:
 		return
+	if player.body.hauling or player.task_lock:   # (one thing in the hands at a time: a can or the filter, then this)
+		if player.note_cb.is_valid():
+			player.note_cb.call(tr("upkeep.hands_busy"))
+		return
 	carried = true
 	var subs := get_tree().get_first_node_in_group(Subtitles.GROUP) as Subtitles
 	if subs:   # ("Get the extinguisher" is done: R3/R4, it stayed up with it in his hands)

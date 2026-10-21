@@ -555,6 +555,8 @@ func _use_slot(i: int) -> void:
 ## (his pick-up clip, from where its hand meets that height), the can is his once the fist is on its
 ## handle, and it hangs from his right fist.
 func _take(i: int) -> void:
+	if _extinguisher_in_hand():
+		return
 	if _job != "" or Sim.sim.upkeep.held != "":
 		return
 	var can: Node3D = _can213 if i < 0 else _slots[i]["can"]
@@ -583,6 +585,8 @@ func _put_back(i: int) -> void:
 
 
 func _use_tank() -> void:
+	if _extinguisher_in_hand():
+		return
 	if _job != "" or Sim.sim == null:
 		return
 	var up := Sim.sim.upkeep
@@ -636,6 +640,8 @@ func _upright(yaw: float) -> Basis:
 
 
 func _start_filter() -> void:
+	if _extinguisher_in_hand():
+		return
 	if _job != "" or Sim.sim == null or Sim.sim.upkeep.held != "":
 		return
 	if Sim.sim.upkeep.filter >= 95.0 and not Sim.sim.power.jammed.has("ventilation"):
@@ -654,6 +660,8 @@ func _start_filter() -> void:
 
 
 func _start_dregs() -> void:
+	if _extinguisher_in_hand():
+		return
 	if _job != "" or Sim.sim == null:
 		return
 	var up := Sim.sim.upkeep
@@ -767,6 +775,8 @@ func _glide(feet: Vector3, yaw: float, pitch: float) -> void:
 
 ## An empty can he set down, picked up again.
 func _take_dropped(can: Node3D) -> void:
+	if _extinguisher_in_hand():
+		return
 	if _job != "" or Sim.sim.upkeep.held != "":
 		return
 	_begin("take", -2)
@@ -1238,3 +1248,11 @@ static func _bounds(n: Node3D) -> AABB:
 		out = b if first else out.merge(b)
 		first = false
 	return out
+
+
+## The extinguisher is in his hands (one thing at a time: Allan, 20/10, "deixa só pegar um de cada vez").
+func _extinguisher_in_hand() -> bool:
+	if get_tree().get_nodes_in_group("held_tool").is_empty():
+		return false
+	station.note(tr("upkeep.drop_extinguisher"), 3.0)
+	return true
