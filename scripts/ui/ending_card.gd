@@ -71,6 +71,9 @@ func _buttons() -> void:
 	for c in _row.get_children():
 		c.queue_free()
 	var next := SaveSystem.next_chapter()
+	if Demo.on() and not _failed:   # (the free first night ends here: the week goes on in the full game)
+		_demo_buttons()
+		return
 	if _failed:   # only the night again (from its start, or from its decision), or the menu
 		var retry := MenuTheme.entry_button(tr("end.try_again"))
 		retry.pressed.connect(func() -> void:
@@ -319,3 +322,30 @@ func _process(delta: float) -> void:
 		var stick := Input.get_axis("look_up", "look_down")
 		if absf(stick) > 0.2:
 			_scroll.scroll_vertical += int(stick * 700.0 * delta)
+
+
+## The free first night is over: what comes next is in the full game (the store page), or this night
+## again, or the menu.
+func _demo_buttons() -> void:
+	var line := Label.new()
+	line.text = tr("demo.end")
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size = Vector2(900, 0)
+	line.add_theme_font_size_override("font_size", 24)
+	line.add_theme_color_override("font_color", UiTheme.AMBER)
+	_row.add_child(line)
+	var buy := MenuTheme.entry_button(tr("demo.buy"))
+	buy.pressed.connect(func() -> void: OS.shell_open(Demo.STORE_URL))
+	_row.add_child(buy)
+	var again := MenuTheme.entry_button(tr("end.replay_night"))
+	again.pressed.connect(func() -> void:
+		get_tree().paused = false
+		SaveSystem.replay(_mission)
+		get_tree().reload_current_scene())
+	_row.add_child(again)
+	var menu := MenuTheme.entry_button(tr("end.menu"))
+	menu.pressed.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	_row.add_child(menu)
+	buy.grab_focus.call_deferred()

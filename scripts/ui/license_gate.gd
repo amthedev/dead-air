@@ -20,6 +20,9 @@ var _retry: Button
 
 
 func _ready() -> void:
+	if Demo.on():   # (the free first night: no licence, straight to the menu)
+		get_tree().change_scene_to_file.call_deferred("res://scenes/main_menu.tscn")
+		return
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color(0.02, 0.025, 0.03)

@@ -175,8 +175,11 @@ func _build_menu() -> void:
 	# What to do.
 	var resume := SaveSystem.resume()
 	if not resume.is_empty():
-		_entry(tr("menu.continue"), _night_line(resume), _continue.bind(resume))
-	_entry(tr("menu.new_shift"), "", _new_shift.bind(not resume.is_empty() or SaveSystem.next_chapter() == "end"))
+		if not Demo.on() or str(resume.get("mission", Demo.NIGHT)) == Demo.NIGHT and (not resume.has("slot") or SaveSystem.mission_of(str(resume["slot"])) == Demo.NIGHT):
+			_entry(tr("menu.continue"), _night_line(resume), _continue.bind(resume))
+	_entry(tr("menu.new_shift"), tr("demo.first_night") if Demo.on() else "", _new_shift.bind(not resume.is_empty() or SaveSystem.next_chapter() == "end"))
+	if Demo.on():   # (the free first night: the rest of the week is in the full game)
+		_entry(tr("demo.buy"), tr("demo.buy_line"), func() -> void: OS.shell_open(Demo.STORE_URL))
 	_entry(tr("menu.manual"), "", func() -> void:
 		var book := StationManual.new()
 		add_child(book)

@@ -1309,3 +1309,7 @@ torch.hands_can,"The can is in your right hand, where the flashlight goes.","O g
 upkeep.no_room,There is no room to stand and reach it from here.,Não há espaço para ficar de pé e alcançar daqui.
 power.ward_lights,Ward lights (hospital),Luz da enfermaria (hospital)
 upkeep.hollow,Nothing comes out. The can was empty. It weighed like a full one.,Não sai nada. O galão estava vazio. Pesava como um cheio.
+demo.first_night,Free version: the first night,Versão gratuita: a primeira noite
+demo.buy,Get the full game,Comprar o jogo completo
+demo.buy_line,"The whole week, five nights, four endings","A semana inteira, cinco noites, quatro finais"
+demo.end,"That was the first night. The Echo came, and the city went quiet again. The rest of the week — the line that isn't on the plans, the other Hellem, whose voice it really is — is in the full game.","Essa foi a primeira noite. O Eco chegou, e a cidade calou de novo. O resto da semana — a linha que não está na planta, a outra Hellem, de quem é a voz de verdade — está no jogo completo."
