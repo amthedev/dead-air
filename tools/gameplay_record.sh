@@ -49,7 +49,7 @@ one() {
 		return
 	fi
 	case $1 in
-		01_cadeira|02_apagao|03_corredor|04_fogo|05_ar|06_eco|30_porta|31_vendas|32_desistiu|33_robo_parede) rec $1 $G -- --clip=${1#*_} ;;
+		01_cadeira|02_apagao|03_corredor|04_fogo|05_ar|06_eco|35_susto|36_soco|30_porta|31_vendas|32_desistiu|33_robo_parede|34_gratis) rec $1 $G -- --clip=${1#*_} ;;
 		07_olho) rec $1 $T -- --shot=eye --mission=m05 --advance=300 --focus=cameras --zoom=2 --mute-voices ;;
 		08_cam04_bonde) rec $1 $T -- --shot=street --mission=m03 --flag=teo.located --advance=1574 --focus=cameras --zoom=0 --mute-voices ;;
 		09_bonde_fogo) rec $1 --quit-after 600 res://dev/set_view.tscn -- --set=aurora --frame=R4 --color=1 --cam=4.5,3.2,-3.5 --at=0,3.0,-12.5 ;;

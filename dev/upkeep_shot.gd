@@ -8,7 +8,8 @@ extends Node
 ## --dark=1 starves the generator first (the room on its emergency light); "look" only frames the room.
 
 var args := {"out": "dev/out/upkeep/x", "at": "0", "witness": "0", "action": "look", "mission": "m02",
-	"wcam": "-6.6,1.75,3.6", "wlook": "-9.6,0.8,6.3", "fuel": "20", "filter": "10", "dark": "0", "eyes": "", "face": "", "fill": "0", "walk": "0"}
+	"wcam": "-6.6,1.75,3.6", "wlook": "-9.6,0.8,6.3", "fuel": "20", "filter": "10", "dark": "0", "eyes": "", "face": "", "fill": "0", "walk": "0", "clean": "0", "wcam2": "", "dur": "6"}
+var _cam: Camera3D
 var station: Station
 var _frames := 0
 var _t := -INF
@@ -16,6 +17,7 @@ var _shots: Array[float] = []
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # (a document open pauses the game: the shots still come)
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		if p.size() == 2:
@@ -60,6 +62,9 @@ func _process(delta: float) -> void:
 			add_child(fill)
 			fill.global_position = _v("wcam") + Vector3(0, 0.4, 0)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # (the real mouse over the window must not turn him)
+		if str(args["clean"]) == "1":   # (for a video: no notes, subtitles or crosshair over the picture)
+			for cl: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+				cl.visible = false
 		_start_action()
 		if str(args["witness"]) == "1":
 			var cam := Camera3D.new()
@@ -68,9 +73,20 @@ func _process(delta: float) -> void:
 			cam.look_at(_v("wlook"), Vector3.UP)
 			cam.fov = 62
 			cam.current = true
+			_cam = cam
 		_t = 0.0
 	elif _t != -INF:
 		_t += delta
+		if str(args["clean"]) == "1":   # (notes come up later in the night: kept off every frame)
+			for cl: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+				cl.visible = false
+			var sub := station.get("_subtitles") as CanvasLayer
+			if sub:
+				sub.offset = Vector2(0, -10000)   # (it sets its own visible each frame: moved off the picture)
+		if _cam and str(args["wcam2"]) != "":   # (a slow dolly from wcam to wcam2 over --dur seconds, eased)
+			var k := smoothstep(0.0, 1.0, clampf(_t / float(args["dur"]), 0.0, 1.0))
+			_cam.global_position = _v("wcam").lerp(_v("wcam2"), k)
+			_cam.look_at(_v("wlook"), Vector3.UP)
 		if str(args["walk"]) != "0" and _t > 0.4:   # (walks him forward, as the key would)
 			Input.action_press("move_forward")
 		if not _shots.is_empty() and _t >= _shots[0]:
@@ -91,6 +107,18 @@ func _process(delta: float) -> void:
 func _start_action() -> void:
 	var act := str(args["action"])
 	if act == "look":
+		return
+	if act == "ghost":   # (the refuel by nobody: he is out of the room, a can goes and the tank fills)
+		station.player.global_position = Vector3(0.0, 0.0, -4.0)
+		Sim.sim.upkeep.queue_ghost({"cans": 1, "fuel": 10})
+		for sl: Dictionary in (station.get_node("Upkeep") as UpkeepRoom)._slots:
+			if sl["can"] != null:
+				print("slot ", (sl["can"] as Node3D).global_position)
+		return
+	if act == "log":   # (the diesel log with tonight's line already in it, for a can not yet taken)
+		Sim.sim.upkeep.prophecy = "04:12"
+		var room := station.get_node("Upkeep") as UpkeepRoom
+		get_tree().root.add_child(DocumentProp.DocumentReader.new(tr("upkeep.log.title"), room.log_text()))
 		return
 	var u := station.get_node_or_null("Upkeep") as Node
 	if u == null:

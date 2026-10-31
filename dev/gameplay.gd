@@ -22,6 +22,7 @@ const CLIPS := {
 	"vendas": {"mission": "m01", "seconds": 7.0, "dark": true},
 	"desistiu": {"mission": "m02", "seconds": 12.0},
 	"robo_parede": {"mission": "m02", "seconds": 12.0},
+	"gratis": {"mission": "m01", "seconds": 6.0, "dark": true},
 }
 
 var station: Station
@@ -513,20 +514,29 @@ func porta() -> void:
 
 ## The radio's own screen reads "VENDAS: 0", blinking like a fault light, in the dark room.
 func vendas() -> void:
+	_sign("VENDAS: 0", Color(1.0, 0.25, 0.18), true)
+
+
+## The same screen, the demo's news: "CAPÍTULO 1: GRÁTIS" lit green, steady (Allan, 20/10).
+func gratis() -> void:
+	_sign("CAPÍTULO 1\nGRÁTIS", Color(0.35, 1.0, 0.45), false)
+
+
+func _sign(text: String, color: Color, blink: bool) -> void:
 	var radio := station.get_node("RadioChair") as Node3D
 	var at := radio.global_position + Vector3(0.0, 1.32, -0.85)
 	var sign := Label3D.new()
-	sign.text = "VENDAS: 0"
+	sign.text = text
 	sign.font_size = 96
 	sign.pixel_size = 0.0016
-	sign.modulate = Color(1.0, 0.25, 0.18)
+	sign.modulate = color
 	sign.outline_size = 0
 	sign.shaded = false
 	sign.no_depth_test = false
 	station.add_child(sign)
 	sign.global_position = at
 	var glow := OmniLight3D.new()
-	glow.light_color = Color(1.0, 0.3, 0.2)
+	glow.light_color = color
 	glow.light_energy = 0.6
 	glow.omni_range = 1.4
 	station.add_child(glow)
@@ -534,6 +544,8 @@ func vendas() -> void:
 	_place(radio.global_position + Vector3(0.0, 0, 1.1), 0.0, -8.0)
 	_look_at(at, 0.01)
 	_sway = 0.3
+	if not blink:
+		return
 	var t := create_tween().set_loops()
 	t.tween_callback(func() -> void: sign.visible = true; glow.visible = true)
 	t.tween_interval(0.7)

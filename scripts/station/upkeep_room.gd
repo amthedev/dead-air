@@ -1227,6 +1227,8 @@ func dev_start(act: String, _p: Node) -> void:
 					_use_tank()
 		"filter":
 			_start_filter()
+		"take213":
+			_take(-1)
 		"drop", "dregs":
 			Sim.sim.upkeep.held = Upkeep.EMPTY
 			_held = _can_at(Vector3.ZERO, 0.0)
